@@ -15,17 +15,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Initiative
 
-- [x] Popup when a concentrating character takes damage, to roll the concentration save
-- [x] Setting to replace the concentration popup with a flashy hint, or turn it off
-- [x] Set default concentration setting to Hint
-- [x] Let downed characters display death saves in the initiative view
-- [x] If a character is dead, replace the concentration popup/hint with a hint to end con(hint) or a popup asking to end con(popup). 
-- [x] Initiative: update `statSheet` links in initiative files when a sheet is renamed or moved in the sidebar (today they show "Sheet not found")
-- [x] Initiative: drag a stat sheet from the sidebar onto the Initiative view to add it
-- [x] Initiative: show a death save hint (or popup if setting) when it's a downed character's turn
-- [x] Initiative: count down status effect durations (e.g. "Bless, 10 rounds") with each round (optional duration field)
-- [x] Initiative: damage taken at 0 HP adds a death save failure (all for max health)
-- [x] Initiative: If damage is enough to instant-kill character, fail all death saves. 
+- [ ] Everything should be removable from the view in view mode, too
+- [ ] Add a plus button at the bottom in view mode, which extends into the "add participants" field from edit mode if pressed, and shrinks back when something was added. Edit mode should primarily be here to link/unlink sheets and rename things. 
 
 
 ## Dice Roller
