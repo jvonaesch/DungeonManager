@@ -1,7 +1,21 @@
 /** Dice rolling core. See docs/ui/Dice Roller.md#Dice model */
-export type DieSides = 4 | 6 | 8 | 10 | 12 | 20 | 100;
+/** Number of sides of a die. Any whole number from `MIN_SIDES` to `MAX_SIDES` works (e.g. d3, d7, d30). */
+export type DieSides = number;
 
+/** The standard dice, offered as buttons in the popup and drawn with their own shape. */
 export const DIE_SIDES: readonly DieSides[] = [4, 6, 8, 10, 12, 20, 100];
+
+export const MIN_SIDES = 2;
+export const MAX_SIDES = 1000;
+
+/** Standard dice have their own pictogram; all other sizes are drawn as a circle. */
+export function isStandardDie(sides: DieSides): boolean {
+  return DIE_SIDES.includes(sides);
+}
+
+export function isValidSides(sides: number): boolean {
+  return Number.isInteger(sides) && sides >= MIN_SIDES && sides <= MAX_SIDES;
+}
 
 /** Sum only the `count` highest or lowest dice of a group (e.g. advantage = 2d20, keep highest 1). */
 export interface Keep {
@@ -77,4 +91,16 @@ export function rollGroup(group: DiceGroup, random: () => number = Math.random):
 export function roll(diceRoll: DiceRoll, random: () => number = Math.random): DiceResult {
   const groups = diceRoll.groups.map((g) => rollGroup(g, random));
   return { dice: diceRoll, groups, total: sumKept(groups, diceRoll.modifier) };
+}
+
+/** Whether a die is a natural 20 that counts towards the total. */
+export function isNatural20(sides: DieSides, value: number, kept: boolean): boolean {
+  return sides === 20 && value === 20 && kept;
+}
+
+/** Whether any kept d20 of a result shows a 20. */
+export function hasNatural20(result: DiceResult): boolean {
+  return result.groups.some((g, gi) =>
+    g.rolls.some((value, i) => isNatural20(result.dice.groups[gi]?.sides ?? 0, value, g.kept[i])),
+  );
 }

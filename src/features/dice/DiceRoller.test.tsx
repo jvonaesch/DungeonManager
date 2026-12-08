@@ -83,3 +83,53 @@ describe('dice roller popup', () => {
     expect(screen.getAllByText(/\(dropped\)/)).toHaveLength(1);
   });
 });
+
+describe('dice roller additions', () => {
+  beforeEach(() => useSettings.setState({ diceAnimation: false }));
+
+  it('rolls advantage from the common rolls panel', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Advantage/, hidden: true }));
+    expect(screen.getByRole('heading', { name: '2d20kh1', hidden: true })).toBeInTheDocument();
+  });
+
+  it('edits the common rolls', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit common rolls', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add roll', hidden: true }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name of roll 5', hidden: true }), {
+      target: { value: 'Fireball' },
+    });
+    const notation = screen.getByRole('textbox', { name: 'Notation of roll 5', hidden: true });
+    fireEvent.change(notation, { target: { value: '8x6' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }));
+    expect(notation).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(notation, { target: { value: '8d6' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
+    fireEvent.click(screen.getByRole('button', { name: /^Fireball/, hidden: true }));
+    expect(screen.getByRole('heading', { name: '8d6', hidden: true })).toBeInTheDocument();
+  });
+
+  it('rolls a custom die size, drawn as a circle', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom die, d3', hidden: true }));
+    expect(screen.getByRole('heading', { name: '1d3', hidden: true })).toBeInTheDocument();
+    const sides = screen.getByRole('spinbutton', { name: 'Sides', hidden: true });
+    fireEvent.change(sides, { target: { value: '7' } });
+    fireEvent.submit(sides);
+    expect(screen.getByRole('heading', { name: '1d7', hidden: true })).toBeInTheDocument();
+  });
+
+  it('celebrates a natural 20', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    expect(screen.getByText('Natural 20!')).toBeInTheDocument();
+    expect(document.querySelector('.die--natural20')).not.toBeNull();
+    expect(screen.getByRole('status', { name: 'Total', hidden: true })).toHaveTextContent('natural 20');
+    vi.restoreAllMocks();
+  });
+});

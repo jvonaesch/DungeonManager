@@ -22,7 +22,8 @@ my-campaign/
 ├── portraits/
 │   └── aria-windrunner.png       portrait images (hidden in the sidebar by default)
 └── .dungeon-manager/
-    └── workspace.json            app state: the tile and tab layout
+    ├── workspace.json            app state: the tile and tab layout
+    └── common-rolls.json         the dice roller's common rolls for this campaign
 ```
 
 Entries starting with a dot are hidden from the sidebar. Image files, and folders that only hold images (like `portraits/`), are hidden too unless *Show images in the file tree* is on in [[Settings]]. Portraits uploaded in the [[Stat Sheet View#Portrait]] are stored in `portraits/`. A full example lives in `examples/example-campaign/`.

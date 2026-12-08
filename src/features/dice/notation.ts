@@ -1,7 +1,7 @@
 /** Dice notation: parsing and formatting. See docs/ui/Dice Roller.md#Notation */
-import { DIE_SIDES, effectiveKeep, type DiceGroup, type DiceRoll, type DieSides } from './dice';
+import { DIE_SIDES, effectiveKeep, isValidSides, MAX_SIDES, MIN_SIDES, type DiceGroup, type DiceRoll } from './dice';
 
-export { DIE_SIDES };
+export { DIE_SIDES, MAX_SIDES, MIN_SIDES };
 
 export const MAX_DICE = 20;
 export const MAX_GROUPS = 6;
@@ -77,9 +77,9 @@ export function parseNotation(text: string): ParseResult {
     const [, countText, sidesText, keepCode, keepText] = match;
     let count = countText ? Number(countText) : 1;
     const sides = sidesText === '%' ? 100 : Number(sidesText);
-    if (!DIE_SIDES.includes(sides as DieSides))
-      return { ok: false, error: `d${sides} is not a supported die (d4, d6, d8, d10, d12, d20, d100).` };
-    const group: DiceGroup = { count, sides: sides as DieSides };
+    if (!isValidSides(sides))
+      return { ok: false, error: `Dice need between ${MIN_SIDES} and ${MAX_SIDES} sides (d${sides} given).` };
+    const group: DiceGroup = { count, sides };
     if (keepCode === 'adv' || keepCode === 'dis') {
       if (count === 1) count = group.count = 2;
       group.keep = { mode: keepCode === 'adv' ? 'highest' : 'lowest', count: 1 };

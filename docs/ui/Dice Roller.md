@@ -8,24 +8,28 @@ Back to [[index]] · Code: `src/features/dice/` · Styles: `src/styles/dice-roll
 A popup that rolls dice and shows the result. It opens from the **Roll dice** button (d20 icon) in the [[Window Layout#Toolbar|toolbar]] and from every roll value in the [[Stat Sheet View#Rolling|Stat Sheet View]], which fills in the roll and a caption, and from the roll bonuses in the [[Initiative View#Rolling initiative|Initiative View]], which also takes the total back.
 
 ```text
-┌─────────────────────────────────┐
-│ 1d8 + 2d6 + 3                 × │  notation
-│ Aria Windrunner · Longbow       │  caption (+ "Advantage" etc.)
-├─────────────────────────────────┤
-│       [ 5 ]  +  [ 2 ] [ 6 ]     │  one pictogram per die, per group
-│           +3  =  16             │  modifier and total
-├─────────────────────────────────┤
-│ Roll [1d8 + 2d6 + 3          ]  │  typed notation, Enter rolls
-│ [1d8 ×] [2d6 ×]       + Add dice│  dice groups
-│ d4 d6 d8 d10 d12 d20 d100       │  die type of the selected group
-│ Dice − 2 +       Modifier − +3 +│
-│ + Advanced                      │  keep highest / lowest
-├─────────────────────────────────┤
-│ Enter to roll again [Roll again]│
-├─────────────────────────────────┤
-│ › Recent rolls (4)              │  optional history
-└─────────────────────────────────┘
+┌─────────────────────────────────┬──────────────┐
+│ 1d8 + 2d6 + 3                   │            × │  notation
+│ Aria Windrunner · Longbow       │              │  caption (+ "Advantage" etc.)
+├─────────────────────────────────┼──────────────┤
+│       [ 5 ]  +  [ 2 ] [ 6 ]     │ COMMON ROLLS✎│  one pictogram per die, per group
+│           +3  =  16             │ [Advantage ] │  modifier and total
+│        (☆ Natural 20!)          │ [Disadvant.] │  only on a natural 20
+├─────────────────────────────────┤ [Ability sc.]│
+│ Roll [1d8 + 2d6 + 3          ]  │ [Percentile] │  typed notation, Enter rolls
+│ [1d8 ×] [2d6 ×]       + Add dice│              │  dice groups
+│ d4 d6 d8 d10 d12 d20 d100 (d3)  │              │  die type; the circle is any size
+│ Sides [ 3 ]                     │              │  only for a custom size
+│ Dice − 2 +       Modifier − +3 +│              │
+│ + Advanced                      │              │  keep highest / lowest
+├─────────────────────────────────┴──────────────┤
+│ Enter to roll again                [Roll again]│
+├────────────────────────────────────────────────┤
+│ › Recent rolls (4)                             │  optional history
+└────────────────────────────────────────────────┘
 ```
+
+In windows narrower than 600 px the common rolls move below the controls as a row of buttons.
 
 ## Behaviour
 
@@ -53,8 +57,9 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
 | `4d6dl1`, `5d10dh2` | Drop the lowest / highest *n* dice |
 | `adv`, `dis`, `d20 adv`, `1d20 disadvantage` | Advantage / disadvantage: `2d20kh1` / `2d20kl1` |
 | `d%` | `1d100` |
+| `2d7`, `d3`, `1d1000` | Any die size from d2 to d1000 |
 
-Limits: dice d4, d6, d8, d10, d12, d20, d100; 1–20 dice per group; up to 6 groups; modifier −99 to +99. Dice cannot be subtracted. `formatNotation()` writes rolls back in the same notation (`1d8 + 4d6kh3 − 1`, with a typographic minus).
+Limits: dice with 2 to 1000 sides (`MIN_SIDES`, `MAX_SIDES`); 1–20 dice per group; up to 6 groups; modifier −99 to +99. Dice cannot be subtracted. `formatNotation()` writes rolls back in the same notation (`1d8 + 4d6kh3 − 1`, with a typographic minus).
 
 ## Mixed dice
 
@@ -66,17 +71,47 @@ The **Advanced** toggle (plus icon) reveals:
 
 - **Sum: All / Highest / Lowest**: sum only the *k* highest or lowest dice of the selected group. Choosing Highest or Lowest with one die switches to two dice.
 - **Keep** stepper: *k*, from 1 to one less than the number of dice.
-- **Advantage / Disadvantage** shortcuts: set the group to `2d20` keeping the highest / lowest one.
 
-Dropped dice are shown faded and announced as "dropped". The caption names the rule ("Advantage", "Keep highest 3"). The panel opens by itself when the selected group already has a rule.
+Dropped dice are shown faded and announced as "dropped". The caption names the rule ("Advantage", "Keep highest 3"). The panel opens by itself when the selected group already has a rule. Advantage and disadvantage are in the [[#Common rolls]] panel.
+
+## Any die size
+
+Besides the standard dice, the die type picker ends with a **circle** button for any other size. It switches the selected group to the last custom size used (d3 at first) and shows a **Sides** field (2 to 1000); `Enter` or leaving the field rolls with the new size. Typed notation such as `2d7` or `1d30` works too. Dice without a shape of their own are drawn as a circle.
+
+## Common rolls
+
+A small side panel next to the dice and controls lists one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). The defaults are *Advantage* (`adv`), *Disadvantage* (`dis`), *Ability score* (`4d6kh3`) and *Percentile* (`d100`).
+
+- A **d20 roll without modifier** (`adv`, `dis`, `d20`, `2d20kh1`) changes the selected dice group and keeps the modifier, the caption and the caller: from a Stealth roll of `1d20 + 5`, *Advantage* rolls `2d20kh1 + 5` and its total still goes back to the caller (e.g. the [[Initiative View]]).
+- **Anything else** (`8d6`, `1d8 + 3`, `4d6kh3`) is a roll of its own: it replaces the whole roll, is captioned with its name and no longer reports to the caller.
+
+### Editing
+
+The pencil button opens the editor in place of the dice controls: a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes.
+
+The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see [[Campaign Vault]]) and reloaded whenever another campaign is opened. Read-only snapshots keep it in `localStorage` (`dm-common-rolls:<folder name>`); without an open campaign it is kept in this browser (`dm-common-rolls`). Entries in the file that cannot be rolled are skipped; a missing or broken file means the defaults.
+
+```json
+{
+  "version": 1,
+  "rolls": [
+    { "label": "Advantage", "notation": "adv" },
+    { "label": "Fireball", "notation": "8d6" }
+  ]
+}
+```
+
+## Natural 20
+
+When a kept d20 shows a 20, the die turns gold (`--color-crit`, see [[Visual Style#Theme tokens]]) with a soft glow, pops and sends out a burst ring, the total turns gold and a **Natural 20!** badge with a star appears. Screen readers hear "natural 20" with the die and the total. A 20 on a dropped die (e.g. disadvantage) does not count. With reduced motion only the colours, glow and badge remain. History entries of such rolls carry a star.
 
 ## Roll history
 
-With *Roll history* on in [[Settings]] (default), every revealed roll is added to **Recent rolls**, a collapsible list at the bottom of the popup: caption, notation, kept dice and total, newest first, up to 20 entries (`HISTORY_SIZE`). Changing the modifier of the latest roll updates its entry. *Clear history* empties it. The history is kept in memory only and is gone after a reload.
+With *Roll history* on in [[Settings]] (default), every revealed roll is added to **Recent rolls**, a collapsible list at the bottom of the popup: caption, notation, kept dice and total, newest first, up to 20 entries (`HISTORY_SIZE`). Changing the modifier of the latest roll updates its entry. *Clear history* empties it. The history survives reloads: the store uses zustand's `persist` middleware and saves only the history and the roll counter in `localStorage` (`dm-roll-history`). It is per browser, not per campaign.
 
 ## Pictograms
 
-`DieFace.tsx` draws each die as a flat outline in the style of the [[Icons|icon set]], with the value in the middle: triangle (d4), square (d6), diamond (d8), kite (d10, d100), pentagon (d12), hexagon (d20). Without a value it shows the die name, which the die type picker uses.
+`DieFace.tsx` draws each die as a flat outline in the style of the [[Icons|icon set]], with the value in the middle: triangle (d4), square (d6), diamond (d8), kite (d10, d100), pentagon (d12), hexagon (d20) and a circle for every other size. Without a value it shows the die name, which the die type picker uses.
 
 ## Dice model
 
@@ -86,7 +121,9 @@ With *Roll history* on in [[Settings]] (default), every revealed roll is added t
 | `DiceRoll` | `{ groups: DiceGroup[], modifier }` |
 | `DiceResult` | `{ dice, groups: { rolls, kept }[], total }` |
 
-Helpers: `dice(count, sides, modifier)` and `d20(bonus, 'normal' | 'advantage' | 'disadvantage')` build rolls; `roll(dice, random?)` rolls them (the random source is injectable for tests); `keptDice()` decides which dice count (ties drop the later die).
+`DieSides` is any whole number from 2 to 1000; `DIE_SIDES` lists the standard dice and `isStandardDie()` / `isValidSides()` check sizes.
+
+Helpers: `dice(count, sides, modifier)` and `d20(bonus, 'normal' | 'advantage' | 'disadvantage')` build rolls; `roll(dice, random?)` rolls them (the random source is injectable for tests); `keptDice()` decides which dice count (ties drop the later die); `hasNatural20()` checks a result for a kept 20 on a d20.
 
 ## Code
 
@@ -94,13 +131,16 @@ Helpers: `dice(count, sides, modifier)` and `d20(bonus, 'normal' | 'advantage' |
 | --- | --- |
 | `dice.ts` | Dice model and rolling, see above |
 | `notation.ts` | `parseNotation()`, `formatNotation()`, `formatModifier()` (`+3`, `−1`), `describeKeep()`, limits |
-| `rollerStore.ts` | zustand store for the popup: open state, dice groups, selected group, result, shuffle timers, history. `openRoller(dice?, label?, onResult?)` is the entry point for other features |
+| `rollerStore.ts` | zustand store for the popup: open state, dice groups, selected group, result, shuffle timers, history. `openRoller(dice?, label?, onResult?)` is the entry point for other features; `rollCommon(notation, label)` rolls a common roll |
+| `commonRolls.ts` | Common rolls: defaults, file format, validation and the per-campaign store |
 | `DiceRoller.tsx` | The popup component, mounted once in `App.tsx` |
+| `CommonRollsPanel.tsx` | The common rolls side panel and its editor |
 | `DieFace.tsx` | Die pictograms |
 
-The roller state is not saved; the last dice and the history are kept until reload.
+Only the history (and the roll counter) is saved; the last dice are kept until reload.
 
 ## Related
+- [[Campaign Vault]]
 - [[Settings]]
 - [[Stat Sheet View]]
 - [[Initiative View]]

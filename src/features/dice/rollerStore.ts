@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import { dice as simpleDice, roll, sumKept, type DiceGroup, type DiceResult, type DiceRoll } from './dice';
+import { persist } from 'zustand/middleware';
+import {
+  hasNatural20,
+  dice as simpleDice,
+  roll,
+  sumKept,
+  type DiceGroup,
+  type DiceResult,
+  type DiceRoll,
+} from './dice';
 import { formatNotation, MAX_DICE, MAX_GROUPS, MAX_MODIFIER, parseNotation } from './notation';
 import { resolvePreferences } from '../settings/preferences';
 import { useSettings } from '../settings/settingsStore';
@@ -29,6 +38,8 @@ export interface HistoryEntry {
   /** Kept dice values, e.g. "4, 6". */
   detail: string;
   time: number;
+  /** A kept d20 showed a 20. */
+  natural20?: boolean;
 }
 
 interface RollerState {
@@ -70,6 +81,12 @@ interface RollerState {
   setModifier: (modifier: number) => void;
   /** Rolls typed notation. Returns an error message if it cannot be read. */
   rollNotation: (text: string) => string | null;
+  /**
+   * Rolls an entry of the common rolls panel. A single d20 group without modifier (e.g. `adv`, `dis`, `d20`)
+   * replaces the selected group and keeps the rest, the caption and the caller; anything else replaces the
+   * whole roll. Returns an error message if the notation cannot be read.
+   */
+  rollCommon: (notation: string, label: string) => string | null;
   clearHistory: () => void;
 }
 
@@ -127,108 +144,142 @@ function historyEntry(id: number, result: DiceResult, label?: string): HistoryEn
     total: result.total,
     detail: kept.join(', '),
     time: Date.now(),
+    ...(hasNatural20(result) ? { natural20: true } : {}),
   };
 }
 
-export const useRoller = create<RollerState>()((set, get) => {
-  /** Reports the revealed roll to the caller and adds it to the history. */
-  function record() {
-    const { result, rollId, label, history } = get();
-    if (result) resultCallback?.(result.total);
-    if (!result || !useSettings.getState().rollHistory || history[0]?.id === rollId) return;
-    set({ history: [historyEntry(rollId, result, label), ...history].slice(0, HISTORY_SIZE) });
-  }
+export const HISTORY_STORAGE_KEY = 'dm-roll-history';
 
-  function start(dice: DiceRoll) {
-    clearTimers();
-    const result = roll(dice);
-    const animate = shuffleEnabled();
-    set((s) => ({
-      dice,
-      active: clamp(s.active, 0, dice.groups.length - 1),
-      result,
-      faces: randomFaces(dice),
-      shuffling: animate,
-      rollId: s.rollId + 1,
-    }));
-    if (!animate) return record();
-    tick = setInterval(() => set({ faces: randomFaces(dice) }), SHUFFLE_TICK_MS);
-    // With "keep rolling" on, only Enter or the Stop button ends the shuffle.
-    if (!useSettings.getState().keepRolling) end = setTimeout(() => get().stop(), SHUFFLE_MS);
-  }
+export const useRoller = create<RollerState>()(
+  persist(
+    (set, get) => {
+      /** Reports the revealed roll to the caller and adds it to the history. */
+      function record() {
+        const { result, rollId, label, history } = get();
+        if (result) resultCallback?.(result.total);
+        if (!result || !useSettings.getState().rollHistory || history[0]?.id === rollId) return;
+        set({ history: [historyEntry(rollId, result, label), ...history].slice(0, HISTORY_SIZE) });
+      }
 
-  return {
-    open: false,
-    dice: defaultDice,
-    active: 0,
-    result: null,
-    faces: [],
-    shuffling: false,
-    rollId: 0,
-    history: [],
+      function start(dice: DiceRoll) {
+        clearTimers();
+        const result = roll(dice);
+        const animate = shuffleEnabled();
+        set((s) => ({
+          dice,
+          active: clamp(s.active, 0, dice.groups.length - 1),
+          result,
+          faces: randomFaces(dice),
+          shuffling: animate,
+          rollId: s.rollId + 1,
+        }));
+        if (!animate) return record();
+        tick = setInterval(() => set({ faces: randomFaces(dice) }), SHUFFLE_TICK_MS);
+        // With "keep rolling" on, only Enter or the Stop button ends the shuffle.
+        if (!useSettings.getState().keepRolling) end = setTimeout(() => get().stop(), SHUFFLE_MS);
+      }
 
-    openRoller: (dice, label, onResult) => {
-      resultCallback = onResult;
-      set({ open: true, label, resultTarget: onResult?.target, ...(dice ? { active: dice.groups.length - 1 } : {}) });
-      start(dice ?? get().dice);
+      return {
+        open: false,
+        dice: defaultDice,
+        active: 0,
+        result: null,
+        faces: [],
+        shuffling: false,
+        rollId: 0,
+        history: [],
+
+        openRoller: (dice, label, onResult) => {
+          resultCallback = onResult;
+          set({
+            open: true,
+            label,
+            resultTarget: onResult?.target,
+            ...(dice ? { active: dice.groups.length - 1 } : {}),
+          });
+          start(dice ?? get().dice);
+        },
+        close: () => {
+          const wasShuffling = get().shuffling;
+          clearTimers();
+          set({ open: false, shuffling: false });
+          if (wasShuffling) record();
+        },
+        reroll: () => start(get().dice),
+        stop: () => {
+          clearTimers();
+          if (!get().shuffling) return;
+          set({ shuffling: false });
+          record();
+        },
+        setGroup: (index, patch) => {
+          const { dice } = get();
+          if (!dice.groups[index]) return;
+          const groups = dice.groups.map((g, i) => (i === index ? normaliseGroup({ ...g, ...patch }) : g));
+          set({ active: index });
+          start({ ...dice, groups });
+        },
+        addGroup: () => {
+          const { dice } = get();
+          if (dice.groups.length >= MAX_GROUPS) return;
+          set({ active: dice.groups.length });
+          start({ ...dice, groups: [...dice.groups, { count: 1, sides: 6 }] });
+        },
+        removeGroup: (index) => {
+          const { dice, active } = get();
+          if (dice.groups.length <= 1) return;
+          set({ active: active >= index ? Math.max(0, active - 1) : active });
+          start({ ...dice, groups: dice.groups.filter((_, i) => i !== index) });
+        },
+        selectGroup: (index) => set({ active: clamp(index, 0, get().dice.groups.length - 1) }),
+        setModifier: (value) => {
+          const { dice, result, history, rollId } = get();
+          const modifier = clamp(value, -MAX_MODIFIER, MAX_MODIFIER);
+          const nextDice = { ...dice, modifier };
+          const nextResult = result && { ...result, dice: nextDice, total: sumKept(result.groups, modifier) };
+          set({
+            dice: nextDice,
+            result: nextResult,
+            // Keep the history in step when the modifier of the latest roll changes.
+            history:
+              nextResult && history[0]?.id === rollId
+                ? [{ ...history[0], notation: formatNotation(nextDice), total: nextResult.total }, ...history.slice(1)]
+                : history,
+          });
+          if (nextResult && !get().shuffling) resultCallback?.(nextResult.total);
+        },
+        rollNotation: (text) => {
+          const parsed = parseNotation(text);
+          if (!parsed.ok) return parsed.error;
+          resultCallback = undefined;
+          set({ label: undefined, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
+          start(parsed.dice);
+          return null;
+        },
+        rollCommon: (notation, label) => {
+          const parsed = parseNotation(notation);
+          if (!parsed.ok) return parsed.error;
+          const { groups, modifier } = parsed.dice;
+          const { dice, active } = get();
+          // d20 rolls such as advantage change the current check (keeping its bonus); others are rolls of their own.
+          if (groups.length === 1 && groups[0].sides === 20 && modifier === 0 && dice.groups[active]) {
+            set({ active });
+            start({ ...dice, groups: dice.groups.map((g, i) => (i === active ? normaliseGroup(groups[0]) : g)) });
+            return null;
+          }
+          resultCallback = undefined;
+          set({ label, resultTarget: undefined, active: groups.length - 1 });
+          start(parsed.dice);
+          return null;
+        },
+        clearHistory: () => set({ history: [] }),
+      };
     },
-    close: () => {
-      const wasShuffling = get().shuffling;
-      clearTimers();
-      set({ open: false, shuffling: false });
-      if (wasShuffling) record();
+    {
+      // Only the history survives a reload; the roll counter comes along so new entries get new ids.
+      name: HISTORY_STORAGE_KEY,
+      version: 1,
+      partialize: (s) => ({ history: s.history, rollId: s.rollId }),
     },
-    reroll: () => start(get().dice),
-    stop: () => {
-      clearTimers();
-      if (!get().shuffling) return;
-      set({ shuffling: false });
-      record();
-    },
-    setGroup: (index, patch) => {
-      const { dice } = get();
-      if (!dice.groups[index]) return;
-      const groups = dice.groups.map((g, i) => (i === index ? normaliseGroup({ ...g, ...patch }) : g));
-      set({ active: index });
-      start({ ...dice, groups });
-    },
-    addGroup: () => {
-      const { dice } = get();
-      if (dice.groups.length >= MAX_GROUPS) return;
-      set({ active: dice.groups.length });
-      start({ ...dice, groups: [...dice.groups, { count: 1, sides: 6 }] });
-    },
-    removeGroup: (index) => {
-      const { dice, active } = get();
-      if (dice.groups.length <= 1) return;
-      set({ active: active >= index ? Math.max(0, active - 1) : active });
-      start({ ...dice, groups: dice.groups.filter((_, i) => i !== index) });
-    },
-    selectGroup: (index) => set({ active: clamp(index, 0, get().dice.groups.length - 1) }),
-    setModifier: (value) => {
-      const { dice, result, history, rollId } = get();
-      const modifier = clamp(value, -MAX_MODIFIER, MAX_MODIFIER);
-      const nextDice = { ...dice, modifier };
-      const nextResult = result && { ...result, dice: nextDice, total: sumKept(result.groups, modifier) };
-      set({
-        dice: nextDice,
-        result: nextResult,
-        // Keep the history in step when the modifier of the latest roll changes.
-        history:
-          nextResult && history[0]?.id === rollId
-            ? [{ ...history[0], notation: formatNotation(nextDice), total: nextResult.total }, ...history.slice(1)]
-            : history,
-      });
-      if (nextResult && !get().shuffling) resultCallback?.(nextResult.total);
-    },
-    rollNotation: (text) => {
-      const parsed = parseNotation(text);
-      if (!parsed.ok) return parsed.error;
-      resultCallback = undefined;
-      set({ label: undefined, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
-      start(parsed.dice);
-      return null;
-    },
-    clearHistory: () => set({ history: [] }),
-  };
-});
+  ),
+);

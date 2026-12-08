@@ -1,9 +1,19 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { useSettings } from '../settings/settingsStore';
-import { effectiveKeep, keptDice, sumKept, type DiceGroup } from './dice';
+import { CommonRollsPanel } from './CommonRollsPanel';
+import {
+  effectiveKeep,
+  hasNatural20,
+  isNatural20,
+  isStandardDie,
+  isValidSides,
+  keptDice,
+  sumKept,
+  type DiceGroup,
+} from './dice';
 import { DieFace } from './DieFace';
-import { DIE_SIDES, describeKeep, formatGroup, formatModifier, formatNotation } from './notation';
+import { DIE_SIDES, describeKeep, formatGroup, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
 import { MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
 import '../../styles/dice-roller.css';
 
@@ -21,6 +31,8 @@ export function DiceRoller() {
   const rollButton = useRef<HTMLButtonElement>(null);
   // null: open automatically when the active group keeps only some dice.
   const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
+  // The size the custom die button switches to; follows the last custom size used.
+  const [customSides, setCustomSides] = useState(3);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -34,6 +46,11 @@ export function DiceRoller() {
 
   const group: DiceGroup = dice.groups[active] ?? dice.groups[0];
   const keep = effectiveKeep(group);
+  const customDie = !isStandardDie(group.sides);
+  const natural20 = !shuffling && !!result && hasNatural20(result);
+
+  // Remember the last custom size (state adjusted during render, see react.dev "You might not need an effect").
+  if (customDie && customSides !== group.sides) setCustomSides(group.sides);
   const showAdvanced = advancedOpen ?? !!keep;
   const waitingForStop = shuffling && keepRolling;
   const notation = formatNotation(dice);
@@ -84,189 +101,210 @@ export function DiceRoller() {
         </button>
       </header>
 
-      <section className="dice-roller__result" aria-busy={shuffling}>
-        <ul className="dice-roller__dice" aria-label="Rolled dice">
-          {dice.groups.map((g, gi) => {
-            const values = shuffling ? (faces[gi] ?? []) : (result?.groups[gi]?.rolls ?? []);
-            const kept = result?.groups[gi]?.kept ?? [];
-            return (
-              <Fragment key={`${rollId}-${gi}`}>
-                {gi > 0 && (
-                  <li className="dice-roller__plus" aria-hidden="true">
-                    +
-                  </li>
-                )}
-                {values.map((value, i) => {
-                  const dropped = !shuffling && kept[i] === false;
-                  const cls = shuffling ? 'die die--shuffling' : `die die--landed${dropped ? ' die--dropped' : ''}`;
-                  return (
-                    <li key={i} className={cls}>
-                      <DieFace sides={g.sides} value={value} />
-                      <span className="dice-roller__sr">
-                        d{g.sides}: {value}
-                        {dropped ? ' (dropped)' : ''}
-                      </span>
-                    </li>
-                  );
-                })}
-              </Fragment>
-            );
-          })}
-        </ul>
-        <p className="dice-roller__sum">
-          {dice.modifier !== 0 && (
-            <span className="dice-roller__modifier" aria-label={`modifier ${formatModifier(dice.modifier)}`}>
-              {formatModifier(dice.modifier)}
-            </span>
-          )}
-          <span className="dice-roller__equals" aria-hidden="true">
-            =
-          </span>
-          <output
-            className={shuffling ? 'dice-roller__total dice-roller__total--shuffling' : 'dice-roller__total'}
-            aria-live="polite"
-            aria-label="Total"
+      <div className="dice-roller__body">
+        <div className="dice-roller__main">
+          <section
+            className={natural20 ? 'dice-roller__result dice-roller__result--natural20' : 'dice-roller__result'}
+            aria-busy={shuffling}
           >
-            {/* The shuffling numbers are hidden from screen readers so only the result is announced. */}
-            {shuffling ? <span aria-hidden="true">{shownTotal}</span> : shownTotal}
-          </output>
-        </p>
-      </section>
-
-      <section className="dice-roller__controls" aria-label="Dice">
-        <NotationField key={notation} notation={notation} />
-
-        <div className="dice-roller__groups">
-          <div className="dice-roller__group-list" role="radiogroup" aria-label="Dice groups">
-            {dice.groups.map((g, i) => (
-              <span key={i} className="dice-roller__group">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={i === active}
-                  className="dice-roller__group-select"
-                  onClick={() => selectGroup(i)}
-                >
-                  {formatGroup(g)}
-                </button>
-                {dice.groups.length > 1 && (
-                  <button
-                    type="button"
-                    className="dice-roller__group-remove"
-                    onClick={() => removeGroup(i)}
-                    title={`Remove ${formatGroup(g)}`}
-                  >
-                    <Icon name="close" size={12} label={`Remove ${formatGroup(g)}`} />
-                  </button>
-                )}
+            <ul className="dice-roller__dice" aria-label="Rolled dice">
+              {dice.groups.map((g, gi) => {
+                const values = shuffling ? (faces[gi] ?? []) : (result?.groups[gi]?.rolls ?? []);
+                const kept = result?.groups[gi]?.kept ?? [];
+                return (
+                  <Fragment key={`${rollId}-${gi}`}>
+                    {gi > 0 && (
+                      <li className="dice-roller__plus" aria-hidden="true">
+                        +
+                      </li>
+                    )}
+                    {values.map((value, i) => {
+                      const dropped = !shuffling && kept[i] === false;
+                      const crit = !shuffling && isNatural20(g.sides, value, kept[i] !== false);
+                      const cls = shuffling
+                        ? 'die die--shuffling'
+                        : `die die--landed${dropped ? ' die--dropped' : ''}${crit ? ' die--natural20' : ''}`;
+                      return (
+                        <li key={i} className={cls}>
+                          <DieFace sides={g.sides} value={value} />
+                          <span className="dice-roller__sr">
+                            d{g.sides}: {value}
+                            {dropped ? ' (dropped)' : ''}
+                            {crit ? ' (natural 20)' : ''}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </Fragment>
+                );
+              })}
+            </ul>
+            <p className="dice-roller__sum">
+              {dice.modifier !== 0 && (
+                <span className="dice-roller__modifier" aria-label={`modifier ${formatModifier(dice.modifier)}`}>
+                  {formatModifier(dice.modifier)}
+                </span>
+              )}
+              <span className="dice-roller__equals" aria-hidden="true">
+                =
               </span>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="text-button dice-roller__add"
-            onClick={addGroup}
-            disabled={dice.groups.length >= MAX_GROUPS}
-          >
-            <Icon name="plus" size={14} />
-            Add dice
-          </button>
-        </div>
+              <output
+                className={shuffling ? 'dice-roller__total dice-roller__total--shuffling' : 'dice-roller__total'}
+                aria-live="polite"
+                aria-label="Total"
+              >
+                {/* The shuffling numbers are hidden from screen readers so only the result is announced. */}
+                {shuffling ? <span aria-hidden="true">{shownTotal}</span> : shownTotal}
+                {natural20 && <span className="dice-roller__sr">, natural 20</span>}
+              </output>
+            </p>
+            {natural20 && (
+              <p key={rollId} className="dice-roller__natural20" aria-hidden="true">
+                <Icon name="star" size={16} />
+                Natural 20!
+              </p>
+            )}
+          </section>
 
-        <div className="dice-roller__types" role="radiogroup" aria-label="Die type">
-          {DIE_SIDES.map((sides) => (
-            <button
-              key={sides}
-              type="button"
-              role="radio"
-              aria-checked={group.sides === sides}
-              aria-label={`d${sides}`}
-              className="dice-roller__type"
-              onClick={() => setGroup(active, { sides })}
-            >
-              <DieFace sides={sides} size={36} />
-            </button>
-          ))}
-        </div>
-        <div className="dice-roller__steppers">
-          <Stepper
-            label="Dice"
-            value={String(group.count)}
-            onDown={() => setGroup(active, { count: group.count - 1 })}
-            onUp={() => setGroup(active, { count: group.count + 1 })}
-            downDisabled={group.count <= 1}
-            upDisabled={group.count >= MAX_DICE}
-          />
-          <Stepper
-            label="Modifier"
-            value={formatModifier(dice.modifier)}
-            onDown={() => setModifier(dice.modifier - 1)}
-            onUp={() => setModifier(dice.modifier + 1)}
-            downDisabled={dice.modifier <= -MAX_MODIFIER}
-            upDisabled={dice.modifier >= MAX_MODIFIER}
-          />
-        </div>
+          <section className="dice-roller__controls" aria-label="Dice">
+            <NotationField key={notation} notation={notation} />
 
-        <button
-          type="button"
-          className="text-button dice-roller__advanced-toggle"
-          aria-expanded={showAdvanced}
-          aria-controls="dice-roller-advanced"
-          onClick={() => setAdvancedOpen(!showAdvanced)}
-        >
-          <Icon name={showAdvanced ? 'minus' : 'plus'} size={14} />
-          Advanced
-        </button>
-        {showAdvanced && (
-          <div id="dice-roller-advanced" className="dice-roller__advanced">
-            <div className="dice-roller__keep">
-              <span className="stepper__label" id="dice-roller-keep-label">
-                Sum
-              </span>
-              <div className="dice-roller__chips" role="radiogroup" aria-labelledby="dice-roller-keep-label">
-                {(['all', 'highest', 'lowest'] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={(keep?.mode ?? 'all') === mode}
-                    className="dice-roller__chip"
-                    onClick={() => setKeepMode(mode)}
-                  >
-                    {mode === 'all' ? 'All' : mode === 'highest' ? 'Highest' : 'Lowest'}
-                  </button>
+            <div className="dice-roller__groups">
+              <div className="dice-roller__group-list" role="radiogroup" aria-label="Dice groups">
+                {dice.groups.map((g, i) => (
+                  <span key={i} className="dice-roller__group">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={i === active}
+                      className="dice-roller__group-select"
+                      onClick={() => selectGroup(i)}
+                    >
+                      {formatGroup(g)}
+                    </button>
+                    {dice.groups.length > 1 && (
+                      <button
+                        type="button"
+                        className="dice-roller__group-remove"
+                        onClick={() => removeGroup(i)}
+                        title={`Remove ${formatGroup(g)}`}
+                      >
+                        <Icon name="close" size={12} label={`Remove ${formatGroup(g)}`} />
+                      </button>
+                    )}
+                  </span>
                 ))}
               </div>
-              {keep && (
-                <Stepper
-                  label="Keep"
-                  value={String(keep.count)}
-                  onDown={() => setGroup(active, { keep: { ...keep, count: keep.count - 1 } })}
-                  onUp={() => setGroup(active, { keep: { ...keep, count: keep.count + 1 } })}
-                  downDisabled={keep.count <= 1}
-                  upDisabled={keep.count >= group.count - 1}
-                />
-              )}
-            </div>
-            <div className="dice-roller__chips">
               <button
                 type="button"
-                className="dice-roller__chip"
-                onClick={() => setGroup(active, { count: 2, sides: 20, keep: { mode: 'highest', count: 1 } })}
+                className="text-button dice-roller__add"
+                onClick={addGroup}
+                disabled={dice.groups.length >= MAX_GROUPS}
               >
-                Advantage
-              </button>
-              <button
-                type="button"
-                className="dice-roller__chip"
-                onClick={() => setGroup(active, { count: 2, sides: 20, keep: { mode: 'lowest', count: 1 } })}
-              >
-                Disadvantage
+                <Icon name="plus" size={14} />
+                Add dice
               </button>
             </div>
-          </div>
-        )}
-      </section>
+
+            <div className="dice-roller__types" role="radiogroup" aria-label="Die type">
+              {DIE_SIDES.map((sides) => (
+                <button
+                  key={sides}
+                  type="button"
+                  role="radio"
+                  aria-checked={group.sides === sides}
+                  aria-label={`d${sides}`}
+                  className="dice-roller__type"
+                  onClick={() => setGroup(active, { sides })}
+                >
+                  <DieFace sides={sides} size={36} />
+                </button>
+              ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={customDie}
+                aria-label={`Custom die, d${customSides}`}
+                title="Any number of sides"
+                className="dice-roller__type"
+                onClick={() => setGroup(active, { sides: customSides })}
+              >
+                <DieFace sides={customDie ? group.sides : customSides} size={36} />
+              </button>
+            </div>
+            {customDie && (
+              <SidesField
+                key={`${rollId}-${group.sides}`}
+                sides={group.sides}
+                onChange={(sides) => setGroup(active, { sides })}
+              />
+            )}
+            <div className="dice-roller__steppers">
+              <Stepper
+                label="Dice"
+                value={String(group.count)}
+                onDown={() => setGroup(active, { count: group.count - 1 })}
+                onUp={() => setGroup(active, { count: group.count + 1 })}
+                downDisabled={group.count <= 1}
+                upDisabled={group.count >= MAX_DICE}
+              />
+              <Stepper
+                label="Modifier"
+                value={formatModifier(dice.modifier)}
+                onDown={() => setModifier(dice.modifier - 1)}
+                onUp={() => setModifier(dice.modifier + 1)}
+                downDisabled={dice.modifier <= -MAX_MODIFIER}
+                upDisabled={dice.modifier >= MAX_MODIFIER}
+              />
+            </div>
+
+            <button
+              type="button"
+              className="text-button dice-roller__advanced-toggle"
+              aria-expanded={showAdvanced}
+              aria-controls="dice-roller-advanced"
+              onClick={() => setAdvancedOpen(!showAdvanced)}
+            >
+              <Icon name={showAdvanced ? 'minus' : 'plus'} size={14} />
+              Advanced
+            </button>
+            {showAdvanced && (
+              <div id="dice-roller-advanced" className="dice-roller__advanced">
+                <div className="dice-roller__keep">
+                  <span className="stepper__label" id="dice-roller-keep-label">
+                    Sum
+                  </span>
+                  <div className="dice-roller__chips" role="radiogroup" aria-labelledby="dice-roller-keep-label">
+                    {(['all', 'highest', 'lowest'] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="radio"
+                        aria-checked={(keep?.mode ?? 'all') === mode}
+                        className="dice-roller__chip"
+                        onClick={() => setKeepMode(mode)}
+                      >
+                        {mode === 'all' ? 'All' : mode === 'highest' ? 'Highest' : 'Lowest'}
+                      </button>
+                    ))}
+                  </div>
+                  {keep && (
+                    <Stepper
+                      label="Keep"
+                      value={String(keep.count)}
+                      onDown={() => setGroup(active, { keep: { ...keep, count: keep.count - 1 } })}
+                      onUp={() => setGroup(active, { keep: { ...keep, count: keep.count + 1 } })}
+                      downDisabled={keep.count <= 1}
+                      upDisabled={keep.count >= group.count - 1}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+        <CommonRollsPanel />
+      </div>
 
       <footer className="dice-roller__footer">
         <span className="dice-roller__hint text-muted">
@@ -289,6 +327,9 @@ export function DiceRoller() {
             {history.map((entry) => (
               <li key={entry.id}>
                 <span className="dice-roller__history-what">
+                  {entry.natural20 && (
+                    <Icon name="star" size={14} className="icon dice-roller__history-natural20" label="Natural 20" />
+                  )}
                   {entry.label && <span>{entry.label}</span>}
                   <span className="text-muted">{entry.notation}</span>
                 </span>
@@ -303,6 +344,47 @@ export function DiceRoller() {
         </details>
       )}
     </dialog>
+  );
+}
+
+/** Number of sides of a custom die (d2 to d1000); applied with Enter or when leaving the field. */
+function SidesField({ sides, onChange }: { sides: number; onChange: (sides: number) => void }) {
+  const [text, setText] = useState(String(sides));
+  const value = Number(text);
+  const valid = isValidSides(value);
+
+  function apply() {
+    if (valid && value !== sides) onChange(value);
+  }
+
+  return (
+    <form
+      className="dice-roller__sides"
+      onSubmit={(e) => {
+        e.preventDefault();
+        apply();
+      }}
+    >
+      <label className="stepper__label" htmlFor="dice-roller-sides">
+        Sides
+      </label>
+      <input
+        id="dice-roller-sides"
+        className="text-input"
+        type="number"
+        inputMode="numeric"
+        min={MIN_SIDES}
+        max={MAX_SIDES}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={apply}
+        aria-invalid={!valid}
+        aria-describedby="dice-roller-sides-hint"
+      />
+      <span id="dice-roller-sides-hint" className={valid ? 'text-muted' : 'dice-roller__error'}>
+        {MIN_SIDES} to {MAX_SIDES}, Enter rolls
+      </span>
+    </form>
   );
 }
 

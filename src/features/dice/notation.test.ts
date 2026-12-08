@@ -76,9 +76,17 @@ describe('parseNotation', () => {
     expect(describeKeep(parse('4d6kh3').groups[0])).toBe('Keep highest 3');
   });
 
+  it('reads any die size from d2 to d1000', () => {
+    expect(parse('2d7 + 1')).toEqual({ groups: [{ count: 2, sides: 7 }], modifier: 1 });
+    expect(parse('d3').groups[0].sides).toBe(3);
+    expect(parse('1d1000').groups[0].sides).toBe(1000);
+    expect(formatNotation(parse('3d30kh1'))).toBe('3d30kh1');
+  });
+
   it('explains what is wrong', () => {
     expect(parseNotation('').ok).toBe(false);
-    expect(parseNotation('2d7')).toMatchObject({ ok: false, error: expect.stringContaining('d7') });
+    expect(parseNotation('2d1')).toMatchObject({ ok: false, error: expect.stringContaining('d1') });
+    expect(parseNotation('1d1001')).toMatchObject({ ok: false, error: expect.stringContaining('1000') });
     expect(parseNotation('5')).toMatchObject({ ok: false, error: expect.stringContaining('at least one die') });
     expect(parseNotation('1d20 - 1d4')).toMatchObject({ ok: false });
     expect(parseNotation('30d6')).toMatchObject({ ok: false, error: expect.stringContaining('20') });

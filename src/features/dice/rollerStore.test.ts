@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SHUFFLE_MS, useRoller } from './rollerStore';
+import { HISTORY_STORAGE_KEY, SHUFFLE_MS, useRoller } from './rollerStore';
 import { dice } from './dice';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 
@@ -118,7 +118,7 @@ describe('changing the dice', () => {
     useRoller.getState().openRoller();
     expect(useRoller.getState().rollNotation('1d8 + 2d6 + 1')).toBeNull();
     expect(useRoller.getState().dice.groups).toHaveLength(2);
-    expect(useRoller.getState().rollNotation('2d7')).toContain('d7');
+    expect(useRoller.getState().rollNotation('2d1')).toContain('d1');
   });
 });
 
@@ -139,5 +139,59 @@ describe('roll history', () => {
     useSettings.setState({ rollHistory: false });
     useRoller.getState().openRoller();
     expect(useRoller.getState().history).toHaveLength(0);
+  });
+});
+
+describe('common rolls', () => {
+  beforeEach(() => useSettings.setState({ diceAnimation: false }));
+
+  it('replaces only the selected group with a single-group roll and keeps the caller', () => {
+    const onResult = vi.fn();
+    useRoller.getState().openRoller(dice(1, 20, 5), 'Aria · Stealth', onResult);
+    expect(useRoller.getState().rollCommon('adv', 'Advantage')).toBeNull();
+    const state = useRoller.getState();
+    expect(state.dice).toEqual({ groups: [{ count: 2, sides: 20, keep: { mode: 'highest', count: 1 } }], modifier: 5 });
+    expect(state.label).toBe('Aria · Stealth');
+    expect(onResult).toHaveBeenLastCalledWith(state.result!.total);
+  });
+
+  it('replaces the whole roll otherwise, captioned with its name', () => {
+    const onResult = vi.fn();
+    useRoller.getState().openRoller(dice(1, 20, 5), 'Aria · Stealth', onResult);
+    onResult.mockClear();
+    useRoller.getState().rollCommon('8d6', 'Fireball');
+    expect(useRoller.getState().dice).toEqual(dice(8, 6));
+    useRoller.getState().rollCommon('1d8 + 3', 'Longsword');
+    expect(useRoller.getState().dice).toEqual(dice(1, 8, 3));
+    expect(useRoller.getState().label).toBe('Longsword');
+    expect(onResult).not.toHaveBeenCalled();
+    expect(useRoller.getState().rollCommon('nonsense', 'Bad')).not.toBeNull();
+  });
+});
+
+describe('history across reloads', () => {
+  beforeEach(() => useSettings.setState({ diceAnimation: false }));
+
+  it('is saved in localStorage and restored', async () => {
+    useRoller.getState().openRoller(dice(1, 20, 2), 'Aria · Stealth');
+    const stored = localStorage.getItem(HISTORY_STORAGE_KEY)!;
+    const saved = JSON.parse(stored);
+    expect(saved.state.history[0].label).toBe('Aria · Stealth');
+    expect(saved.state.result).toBeUndefined();
+
+    // Simulate a reload: forget the state in memory, then read it back from storage.
+    const { rollId } = useRoller.getState();
+    useRoller.setState({ history: [], rollId: 0 });
+    localStorage.setItem(HISTORY_STORAGE_KEY, stored);
+    await useRoller.persist.rehydrate();
+    expect(useRoller.getState().history[0].label).toBe('Aria · Stealth');
+    expect(useRoller.getState().rollId).toBe(rollId);
+  });
+
+  it('marks natural 20s', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    useRoller.getState().openRoller(dice(1, 20));
+    expect(useRoller.getState().history[0].natural20).toBe(true);
+    vi.restoreAllMocks();
   });
 });

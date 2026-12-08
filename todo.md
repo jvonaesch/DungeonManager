@@ -18,11 +18,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Dice Roller
 
-- [ ] Move the advantage/disadvantage buttons into a small side panel of "common rolls"
-- [ ] Edit option for the common rolls panel, customisable per campaign
-- [ ] Keep the roll history across reloads (currently in memory only)
-- [ ] Natural 20 special effect
-- [ ] Support for any dice size, displaying a circle as the icon
+- [x] Move the advantage/disadvantage buttons into a small side panel of "common rolls"
+- [x] Edit option for the common rolls panel, customisable per campaign
+- [x] Keep the roll history across reloads (currently in memory only)
+- [x] Natural 20 special effect
+- [x] Support for any dice size, displaying a circle as the icon
 
 ## Campaign & Content Library
 
@@ -52,3 +52,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Stat Sheet: weight and carrying capacity for equipment
 - [ ] Stat Sheet: roll death saves from the sheet and mark the result automatically (a natural 20 regains 1 HP)
 - [ ] Lazy-load views to shrink the main bundle (dockview and zod make up most of it)
+- [ ] Dice Roller: natural 1 effect (a quieter "fumble" counterpart to the natural 20)
+- [ ] Dice Roller: common rolls that roll a stat sheet value (e.g. "Aria · Perception") by referencing the sheet
+- [ ] Dice Roller: a global common rolls list that campaigns can start from

@@ -41,6 +41,7 @@ Colours are CSS variables in `theme.css`, selected by attributes on `<html>`:
 | `--color-border` / `-strong` | subtle slate lines | subtle slate lines |
 | `--color-mana-1` / `-2` | soft sky / soft violet | deeper sky / deeper violet |
 | `--color-focus` | focus ring colour | focus ring colour |
+| `--color-crit` | warm gold, for natural 20s in the [[Dice Roller#Natural 20]] | deep amber |
 
 Shared tokens: `--font-body`, `--font-heading`, `--radius`, `--stroke` (border width), `--focus-width`, `--duration`, `--ease`.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { d20, dice, keptDice, roll } from './dice';
+import { d20, dice, hasNatural20, isStandardDie, keptDice, roll } from './dice';
 
 describe('roll', () => {
   it('adds the modifier to the sum of the dice', () => {
@@ -46,5 +46,25 @@ describe('keptDice', () => {
 
   it('keeps everything without a rule', () => {
     expect(keptDice([1, 2], undefined)).toEqual([true, true]);
+  });
+});
+
+describe('any die size', () => {
+  it('rolls dice that are not standard', () => {
+    expect(roll(dice(1, 7), () => 0.999).groups[0].rolls).toEqual([7]);
+    expect(isStandardDie(7)).toBe(false);
+    expect(isStandardDie(20)).toBe(true);
+  });
+});
+
+describe('natural 20', () => {
+  it('needs a kept d20 showing 20', () => {
+    expect(hasNatural20(roll(dice(1, 20), () => 0.999))).toBe(true);
+    expect(hasNatural20(roll(dice(1, 20, 5), () => 0.5))).toBe(false);
+    // A 20 on another die size does not count.
+    expect(hasNatural20(roll(dice(1, 100), () => 0.195))).toBe(false);
+    // Disadvantage with a 20 and a 1: the 20 is dropped.
+    const values = [0.999, 0];
+    expect(hasNatural20(roll(d20(0, 'disadvantage'), () => values.shift()!))).toBe(false);
   });
 });

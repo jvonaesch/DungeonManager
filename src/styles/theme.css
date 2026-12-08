@@ -19,6 +19,7 @@
   --color-mana-soft: rgb(106 183 224 / 0.14);
   --color-on-mana: #0f141b;
   --color-danger: #e38585;
+  --color-crit: #e7c26a;
   --color-focus: #8cc8ea;
   --shadow-dialog: 0 18px 48px rgb(0 0 0 / 0.45);
   color-scheme: dark;
@@ -39,6 +40,7 @@
   --color-mana-soft: rgb(47 127 174 / 0.12);
   --color-on-mana: #ffffff;
   --color-danger: #b23b3b;
+  --color-crit: #855800;
   --color-focus: #2f7fae;
   --shadow-dialog: 0 18px 48px rgb(30 41 59 / 0.22);
   color-scheme: light;
@@ -55,6 +57,7 @@
   --color-mana-1: #9fd6f5;
   --color-mana-2: #b9b4f5;
   --color-focus: #ffffff;
+  --color-crit: #ffd97a;
 }
 
 [data-theme='light'][data-contrast='more'] {
@@ -70,6 +73,7 @@
   --color-mana-1: #0b5a87;
   --color-mana-2: #43379e;
   --color-focus: #000000;
+  --color-crit: #6b4700;
 }
 
 /* ---- Shared tokens ---- */
