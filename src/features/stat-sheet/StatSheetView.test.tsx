@@ -212,7 +212,7 @@ describe('StatSheetView', () => {
     expect(onChange.mock.lastCall![0].skillOverrides).toBeUndefined();
   });
 
-  it('uses plain numbers for creature saving throws and skills, hiding those at 0', () => {
+  it('uses the same proficiency markers and manual values for creatures', () => {
     const goblin: StatSheet = {
       ...aria,
       kind: 'creature',
@@ -223,25 +223,10 @@ describe('StatSheetView', () => {
       skills: { stealth: 2 },
       showUnsetProficiencies: undefined,
     };
-    const { unmount } = render(
-      <StatSheetView path="a.json" sheet={goblin} mode="view" writable onChange={() => undefined} />,
-    );
-    const skills = within(screen.getByRole('region', { name: 'Skills' }));
-    expect(skills.getAllByRole('listitem')).toHaveLength(1);
-    expect(skills.queryByText('expertise')).not.toBeInTheDocument();
-    expect(screen.getByText('None proficient')).toBeInTheDocument(); // saving throws
-    unmount();
-
     const onChange = renderSheet('edit', goblin);
-    expect(screen.getByLabelText('Stealth value')).toHaveValue('4');
-    expect(screen.queryByRole('button', { name: /Stealth proficiency/ })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Perception value'), { target: { value: '3' } });
-    expect(onChange.mock.lastCall![0]).toEqual(
-      expect.objectContaining({ skills: { stealth: 2, perception: 1 }, skillOverrides: { perception: 3 } }),
-    );
-    fireEvent.change(screen.getByLabelText('Dexterity saving throw value'), { target: { value: '4' } });
-    expect(onChange.mock.lastCall![0]).toEqual(
-      expect.objectContaining({ savingThrowProficiencies: ['dex'], savingThrowOverrides: { dex: 4 } }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Perception proficiency: not proficient' }));
+    expect(onChange.mock.lastCall![0].skills).toEqual({ stealth: 2, perception: 1 });
+    fireEvent.change(screen.getByLabelText('Athletics manual proficiency value'), { target: { value: '3' } });
+    expect(onChange.mock.lastCall![0].skillOverrides).toEqual({ athletics: 3 });
   });
 });

@@ -485,14 +485,9 @@
   font-size: 0.85rem;
 }
 
-.check__value .num-field__input,
 .check__manual .num-field__input {
   width: 3ch;
   text-align: center;
-}
-
-.check__value--zero .num-field__input {
-  color: var(--color-text-muted);
 }
 
 .check__manual {
