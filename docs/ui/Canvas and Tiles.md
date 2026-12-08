@@ -29,6 +29,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 
 | Item | Effect |
 | --- | --- |
+| Undo (Ctrl+Z) / Redo (Ctrl+Y) | Undoes or redoes the last change of the active file, see [[Documents#Undo and redo]]; greyed out when there is nothing to undo or redo |
 | Split right / Split down | Opens the active file again in a new tile next to this one |
 | Show JSON source / Show sheet / Show initiative | Stat sheets and initiative files: switches the active tab between the [[Stat Sheet View]] or [[Initiative View]] and the raw file |
 | Close other tabs | Keeps only the active tab |

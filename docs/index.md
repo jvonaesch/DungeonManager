@@ -58,7 +58,7 @@ flowchart LR
 ### Concepts
 - [[Campaign Vault]]: campaign folders on disk
 - [[Data Files]]: common rules for all JSON data files
-- [[Documents]]: open files, autosave and Ctrl+S, outside changes
+- [[Documents]]: open files, autosave and Ctrl+S, undo and redo (Ctrl+Z / Ctrl+Y), outside changes
 - [[Browser Support]]: which browsers can edit folders, browser copies, export as .zip
 
 ### Data formats

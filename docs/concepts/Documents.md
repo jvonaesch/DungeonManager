@@ -24,6 +24,20 @@ The tab of a dirty file shows a dot instead of the close icon (see [[Canvas and 
 
 Edits that are not document text are still written at once in both modes: creating, renaming, moving and deleting files, portraits, common rolls and the tile layout.
 
+## Undo and redo
+
+Every edit that goes through `setText()` (stat sheet, initiative view and the JSON source editor alike) is recorded in a per-file history (`history.ts`, the `documentHistory` instance in `documentStore.ts`):
+
+- **What is stored**: not a copy of the file but the change to its JSON text: where it starts, the text that was removed and the text that was inserted (`diffText()`). Undo applies it backwards, redo forwards (`applyPatch()`).
+- **Steps**: edits to one file less than 1 s apart become one step, so typing a word or a number, or clicking an arrow a few times, is undone at once. Up to 100 steps per file.
+- **Files**: histories are kept for the number of files set in [[Settings]] (*Undo history*, default 20, *Off* turns undo off); the file edited longest ago is forgotten first. Histories live in memory only: a reload or opening another campaign starts fresh. Renamed and moved files keep theirs; deleted files lose it.
+- **Keys** (`undo.ts`, mounted in `App.tsx`): **Ctrl+Z** undoes the last change of the focused tab's file, **Ctrl+Y** or **Ctrl+Shift+Z** redoes it (Cmd on macOS). A redo step stays available until that file is edited again. The tile menu has *Undo* and *Redo* items too ([[Canvas and Tiles#Tile menu]]).
+- **Text fields keep their own undo**: while the cursor is in a text field or the source editor, Ctrl+Z is left to the browser. Click outside the field (or press Tab to a button) to undo whole changes. Modal dialogs also leave the keys alone.
+- **Saving**: undo and redo change the text with `setText()` like an edit, so they autosave, or wait for Ctrl+S with autosave off.
+- **Initiative and linked sheets**: one click in the [[Initiative View]] can change the initiative file and a linked stat sheet (e.g. damage to a synced participant). Edits made in the same step share a group, and Ctrl+Z in an initiative tab undoes the newest group across the initiative file and its linked sheets together. In a stat sheet tab only that sheet's own changes are undone.
+- **Edit mode**: if the undone or redone change could only have been made in edit mode (max HP, names, abilities, features, renaming participants…), the tab switches to edit mode so the change is visible where it can be edited. Live play values that view mode can change (current and temporary HP, XP, conditions, concentration, death saves, coins, item quantities, spell slots, turns and initiative, adding, removing and sorting participants) leave the tab in its mode. The rules are in `editModeChanges.ts` and follow [[Stat Sheet View#Modes]] and [[Initiative View#Modes]].
+- **Outside changes**: when a file is reloaded with a different version from disk, its history is dropped, since the old steps no longer fit. A step that does not match the current text is never applied; the history of that file starts over.
+
 ## Outside changes
 
 After every folder check (see [[Campaign Vault#Outside changes]]) `syncWithDisk()` compares each open file's modification time with the one last read or written:

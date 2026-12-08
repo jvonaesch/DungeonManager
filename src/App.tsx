@@ -8,6 +8,7 @@ import { SettingsDialog } from './features/settings/SettingsDialog';
 import { useApplyPreferences } from './features/settings/preferences';
 import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
 import { useSaveShortcut } from './features/documents/useSaveShortcut';
+import { useUndoShortcut } from './features/documents/undo';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { FeatureLibraryDialog } from './features/library/FeatureLibraryDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
@@ -21,6 +22,7 @@ export default function App() {
   useApplyPreferences();
   useCampaignWatcher();
   useSaveShortcut();
+  useUndoShortcut();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
 
   return (

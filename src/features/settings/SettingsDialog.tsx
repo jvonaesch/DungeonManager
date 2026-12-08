@@ -162,6 +162,18 @@ export function SettingsDialog() {
             if (autosave) void flushAll();
           }}
         />
+        <Segmented<string>
+          label="Undo history"
+          hint="How many files remember their edits for Ctrl+Z (undo) and Ctrl+Y (redo). The file edited longest ago is forgotten first."
+          value={String(settings.undoFiles)}
+          onChange={(value) => settings.update({ undoFiles: Number(value) })}
+          choices={[
+            { value: '0', label: 'Off' },
+            { value: '5', label: '5 files' },
+            { value: '20', label: '20 files' },
+            { value: '50', label: '50 files' },
+          ]}
+        />
       </section>
 
       <section className="settings__section">

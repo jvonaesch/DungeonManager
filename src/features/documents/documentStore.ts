@@ -4,6 +4,7 @@ import { onPathEvent } from '../campaign/events';
 import { isInside, rebasePath } from '../campaign/fs/paths';
 import { parseDataFile, type ParsedFile } from '../../types/dataFile';
 import { useSettings } from '../settings/settingsStore';
+import { UndoHistory } from './history';
 
 /**
  * Contents of open files: loading, validation, debounced autosave (or saving on Ctrl+S only, see the
@@ -25,7 +26,11 @@ export interface Doc {
 interface DocumentState {
   docs: Record<string, Doc>;
   load: (path: string, force?: boolean) => Promise<void>;
-  setText: (path: string, text: string) => void;
+  /**
+   * Replaces a file's text and saves it like any edit. The change is recorded for undo
+   * unless `history: false` (used by undo and redo themselves).
+   */
+  setText: (path: string, text: string, options?: { history?: boolean }) => void;
   save: (path: string) => Promise<void>;
   /**
    * Forgets a file that is no longer shown. Saves it first with autosave on; without autosave, a file with
@@ -37,6 +42,8 @@ interface DocumentState {
 }
 
 export const SAVE_DELAY_MS = 600;
+/** Undo/redo steps of document edits, per file. See docs/concepts/Documents.md#Undo and redo */
+export const documentHistory = new UndoHistory();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export const useDocuments = create<DocumentState>()((set, get) => {
@@ -51,6 +58,9 @@ export const useDocuments = create<DocumentState>()((set, get) => {
       if (!fs || (get().docs[path] && !force)) return;
       try {
         const { text, lastModified } = await fs.readText(path);
+        // A different version from disk (changed outside the app): the old undo steps no longer apply.
+        const previous = get().docs[path];
+        if (previous && previous.text !== text) documentHistory.forget(path);
         set((s) => ({
           docs: {
             ...s.docs,
@@ -83,7 +93,13 @@ export const useDocuments = create<DocumentState>()((set, get) => {
       }
     },
 
-    setText: (path, text) => {
+    setText: (path, text, options = {}) => {
+      const before = get().docs[path]?.text;
+      if (before === undefined) return;
+      if (options.history !== false) {
+        documentHistory.maxFiles = useSettings.getState().undoFiles;
+        documentHistory.record(path, before, text);
+      }
       patch(path, { text, parsed: parseDataFile(text), dirty: true });
       clearTimeout(timers.get(path));
       if (!useSettings.getState().autosave) return;
@@ -138,6 +154,11 @@ export const useDocuments = create<DocumentState>()((set, get) => {
 
 // Keep documents in step with renames, moves and deletions in the sidebar.
 onPathEvent((event) => {
+  for (const path of documentHistory.paths()) {
+    if (event.type === 'removed' && isInside(path, event.path)) documentHistory.forget(path);
+    if (event.type === 'moved' && isInside(path, event.from))
+      documentHistory.move(path, rebasePath(path, event.from, event.to));
+  }
   useDocuments.setState((s) => {
     const docs: Record<string, Doc> = {};
     for (const [path, doc] of Object.entries(s.docs)) {
@@ -162,6 +183,11 @@ onPathEvent((event) => {
     }
     return { docs };
   });
+});
+
+// Paths belong to one campaign: start a fresh history when another campaign is opened.
+useCampaign.subscribe((state, prev) => {
+  if (state.fs !== prev.fs) documentHistory.clear();
 });
 
 /** Saves every file with unsaved edits (Ctrl+S; with autosave also before the page is closed or hidden). */
