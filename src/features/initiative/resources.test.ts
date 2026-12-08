@@ -91,7 +91,7 @@ describe('sheet resources', () => {
       { key: 'resource:Ki points', label: 'Ki points', unit: 'ki point', group: 'custom', max: 5, used: 2 },
     ]);
     expect(sheetResources(newStatSheet('Fighter'))).toEqual([]);
-    expect(sheetResources({ ...newStatSheet('Odd'), resources: 'nope' })).toEqual([]);
+    expect(sheetResources({ ...newStatSheet('Odd'), resources: 'nope' } as unknown as StatSheet)).toEqual([]);
   });
 
   it('uses the sheet amounts when synced and per-copy amounts otherwise', () => {
