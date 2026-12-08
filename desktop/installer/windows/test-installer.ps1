@@ -49,8 +49,12 @@ Check 'refuses foreign folder' { $r.Code -ne 0 }
 Check 'foreign folder intact' { Test-Path -LiteralPath (Join-Path $other 'notes.txt') }
 
 # Uninstall through the .cmd wrapper, as Settings -> Apps and a double-click would.
-& cmd.exe /c "`"$(Join-Path $Dir 'Uninstall.cmd')`" -Quiet"
-Check 'uninstall exit code' { $LASTEXITCODE -eq 0 }
+$out = & cmd.exe /c "`"$(Join-Path $Dir 'Uninstall.cmd')`" -Quiet" 2>&1 | Out-String
+$code = $LASTEXITCODE
+Write-Host $out
+Check 'uninstall exit code' { $code -eq 0 }
+# cmd.exe must not trip over its own deleted batch file or folder.
+Check 'uninstall without cmd errors' { $out -notmatch 'cannot find' }
 Check 'app removed' { -not (Test-Path -LiteralPath $Dir) }
 Check 'apps entry removed' { -not (Test-Path -Path $Key) }
 Check 'start menu shortcut removed' { -not (Test-Path -LiteralPath $StartMenuLink) }
