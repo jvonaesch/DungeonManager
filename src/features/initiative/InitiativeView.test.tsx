@@ -252,6 +252,8 @@ describe('InitiativeView', () => {
     fireEvent.click(within(row('Aria Windrunner')).getByRole('button', { name: 'Heal' }));
     expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 0 });
     expect(within(row('Aria Windrunner')).queryByText('Death saves')).not.toBeInTheDocument();
+    // Back above 0 HP: the end-concentration reminder is gone too.
+    expect(within(row('Aria Windrunner')).queryByRole('status')).not.toBeInTheDocument();
 
     // Creatures and ad-hoc participants have no death saves.
     fireEvent.change(within(row('Wolf')).getByLabelText('Damage or healing for Wolf'), { target: { value: '99' } });
@@ -259,12 +261,13 @@ describe('InitiativeView', () => {
     expect(within(row('Wolf')).queryByText('Death saves')).not.toBeInTheDocument();
   });
 
-  it('reminds to end concentration when a concentrating character dies', async () => {
+  it('reminds to end concentration when a concentrating character goes down or dies', async () => {
     await renderView();
     downAria();
-    fireEvent.click(
-      within(row('Aria Windrunner')).getByRole('button', { name: 'Dismiss Aria Windrunner concentration save' }),
-    );
+    expect(useRoller.getState().open).toBe(false);
+    const down = within(row('Aria Windrunner')).getByRole('status', { name: 'Aria Windrunner concentration reminder' });
+    expect(down).toHaveTextContent("Aria Windrunner is down but still concentrating on Hunter's Mark");
+    fireEvent.click(within(down).getByRole('button', { name: 'Dismiss Aria Windrunner concentration reminder' }));
     failDeathSave(3);
     expect(row('Aria Windrunner')).toHaveAccessibleName('Aria Windrunner, current turn, dead');
     const hint = within(row('Aria Windrunner')).getByRole('status', { name: 'Aria Windrunner concentration reminder' });
@@ -276,13 +279,14 @@ describe('InitiativeView', () => {
     expect(within(row('Aria Windrunner')).queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('asks in a popup to end concentration of a dead character with the popup setting', async () => {
+  it('asks in a popup to end concentration of a downed or dead character with the popup setting', async () => {
     useSettings.setState({ concentrationPrompt: 'popup' });
     await renderView();
     downAria();
-    act(() => useRoller.getState().close());
-    failDeathSave(3);
     expect(useRoller.getState().open).toBe(false);
+    expect(useConfirmStore.getState().request).toMatchObject({ title: 'Aria Windrunner is down' });
+    await act(async () => useConfirmStore.getState().request!.resolve(false));
+    failDeathSave(3);
     const request = useConfirmStore.getState().request;
     expect(request).toMatchObject({ title: 'Aria Windrunner is dead', confirmLabel: 'End concentration' });
     await act(async () => request!.resolve(true));

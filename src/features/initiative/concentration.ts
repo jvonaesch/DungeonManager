@@ -15,12 +15,16 @@ export interface SaveCheck {
   result: number | null;
 }
 
-/** A dead character (three failed death saves) is still concentrating: no save, just a reminder to end it. */
-export interface DeadCheck {
-  kind: 'dead';
+/**
+ * A downed (0 HP) or dead (three failed death saves) participant is still concentrating:
+ * no save, just a reminder to end it.
+ */
+export interface DownCheck {
+  kind: 'down';
+  dead: boolean;
 }
 
-export type ConcentrationCheck = SaveCheck | DeadCheck;
+export type ConcentrationCheck = SaveCheck | DownCheck;
 
 export const MAX_CONCENTRATION_DC = 30;
 
@@ -36,7 +40,7 @@ export function damageTaken(before: HitPoints, after: HitPoints): number {
 /**
  * The check a hit point change causes: only while concentrating and when hit points were lost.
  * Each new hit replaces an earlier check (every instance of damage needs its own save).
- * A dead participant makes no save; they get the reminder to end concentration instead.
+ * A participant dropped to 0 HP (or dead) makes no save; they get the reminder to end concentration instead.
  */
 export function checkAfterDamage(
   concentration: string | null,
@@ -46,7 +50,9 @@ export function checkAfterDamage(
 ): ConcentrationCheck | null {
   const damage = damageTaken(before, after);
   if (!concentration || damage <= 0) return null;
-  return dead ? { kind: 'dead' } : { kind: 'save', damage, dc: concentrationDc(damage), result: null };
+  return dead || after.current <= 0
+    ? { kind: 'down', dead }
+    : { kind: 'save', damage, dc: concentrationDc(damage), result: null };
 }
 
 export function savePassed(check: SaveCheck): boolean | null {

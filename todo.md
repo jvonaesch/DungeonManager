@@ -53,7 +53,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
 - [ ] Initiative: roll death saves from a downed character's row and mark the result automatically
 - [ ] Initiative: damage taken at 0 HP adds a death save failure (two for a critical hit)
-- [ ] Initiative: creatures at 0 HP count as dead for the concentration reminder
 - [ ] Stat Sheet: show which encounters a sheet is part of
 - [ ] Stat Sheet: weight and carrying capacity for equipment
 - [ ] Stat Sheet: manual values for single saving throws (like the skill override)

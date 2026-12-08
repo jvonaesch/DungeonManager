@@ -50,7 +50,7 @@ All operations are described in [[Campaign Vault#File operations]].
 ## Menus and dialogs
 
 - `src/app/menu/`: one shared popup menu (`openMenu(at, items)`), used for context menus, the new-file menu, the campaign menu and the tile menu. Arrow keys move, Enter picks, Escape or a click outside closes.
-- `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting, and to end the concentration of a dead character in the [[Initiative View]]).
+- `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting, and to end the concentration of a downed character in the [[Initiative View]]).
 
 ## UI state
 

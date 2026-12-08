@@ -69,18 +69,18 @@ When a participant who is **concentrating** loses hit points in this view (damag
 - In both modes the check stays on the participant's row until dismissed: *Took 22 damage: concentration save DC 11* with the clickable bonus while not rolled, then **Save passed** or **Save failed** with the total (rerolls in the dice popup update it). A failed save offers **End concentration**.
 - A new hit replaces the pending check (every hit needs its own save); ending concentration removes it. Checks belong to the open tab and are not saved in the file.
 - Damage dealt on the [[Stat Sheet View]] itself does not trigger a check.
-- A **dead** participant (three failed [[#Death saves]]) makes no save. When a concentrating character dies, or takes damage while dead, the setting decides again:
-  - **Popup**: a confirmation dialog titled *Aria is dead*, asking *Aria is still concentrating on Hunter's Mark. End concentration?* ([[Window Layout#Menus and dialogs]]).
-  - **Hint**: a glowing reminder *Aria is dead but still concentrating on Hunter's Mark* with **End concentration**.
+- A participant who **drops to 0 HP** (down) or is **dead** (three failed [[#Death saves]]) makes no save: in D&D they lose concentration anyway. When a concentrating participant goes down, takes damage while dead, or dies, the setting decides again:
+  - **Popup**: a confirmation dialog titled *Aria is down* (or *is dead*), asking *Aria is still concentrating on Hunter's Mark. End concentration?* ([[Window Layout#Menus and dialogs]]).
+  - **Hint**: a glowing reminder *Aria is down (dead) but still concentrating on Hunter's Mark* with **End concentration**.
   - **Off**: nothing.
-  In both modes the reminder stays on the row until concentration ends or it is dismissed; it disappears when the death saves are no longer three failures.
+  In both modes the reminder stays on the row until concentration ends or it is dismissed; it disappears when the participant is healed above 0 HP (and is not dead). This applies to every participant at 0 HP, creatures included.
 
 ## Death saves
 
 When a **character** drops to 0 HP, a *Death saves* row appears below its main line, with the same pips as on the stat sheet (`DeathSavesTrack`, see [[Stat Sheet View#Death saves and inspiration]]). Creatures and ad-hoc participants show none (unless their file already has death saves).
 
 - Synced participants read and write the sheet's death saves (and keep a copy in the file); others store them in the initiative file (`deathSaves`, see [[Initiative Format#Participant]]).
-- Three failures mark the participant **Dead** (instead of *Down*) and end concentration through the reminder in [[#Concentration saves]]. Three successes show **Stable**.
+- Three failures mark the participant **Dead** (instead of *Down*); a concentrating participant gets the end-concentration reminder from [[#Concentration saves]] again. Three successes show **Stable**.
 - Healing above 0 HP resets the death saves and hides the row, as on the sheet (`deathSaves.ts`).
 - Like HP, death saves stay usable in view mode.
 
@@ -107,7 +107,7 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | --- | --- |
 | `InitiativeView.tsx` | The view: encounter bar, participant rows, HP block, add card |
 | `turnOrder.ts` | Pure helpers for turns, rounds, line-up and HP ([[Initiative Format#Turn order]]) |
-| `concentration.ts` | Concentration save DC and when a hit causes a check or, for the dead, a reminder ([[#Concentration saves]]) |
+| `concentration.ts` | Concentration save DC and when a hit causes a check or, for the downed and dead, a reminder ([[#Concentration saves]]) |
 | `deathSaves.ts` | When a participant is dead, and the death save reset on healing ([[#Death saves]]) |
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |
