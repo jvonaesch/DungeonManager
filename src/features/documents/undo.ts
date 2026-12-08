@@ -25,9 +25,13 @@ export function undoShortcut(e: Key): 'undo' | 'redo' | null {
 
 const TEXT_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'tel', 'url', '']);
 
-/** Text fields keep the browser's own undo for what is typed in them. */
+/**
+ * Text fields keep the browser's own undo for what is typed in them. Number fields (`data-app-undo`, e.g. the
+ * round or hit points) don't: every change there is saved at once, so Ctrl+Z undoes it like a button click.
+ */
 export function isTextEntry(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
+  if (target.hasAttribute('data-app-undo')) return false;
   if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true;
   return target instanceof HTMLInputElement && TEXT_INPUTS.has(target.getAttribute('type') ?? '');
 }

@@ -33,11 +33,17 @@ export function NumberField({
   max?: number;
   className?: string;
 }) {
-  // While typing, keep the raw text so "-" or an empty field are possible on the way to a number.
-  const [draft, setDraft] = useState<string | null>(null);
+  // While typing, keep the raw text so "-" or an empty field are possible on the way to a number. The draft
+  // remembers the value it left behind; once the value changes from elsewhere (e.g. undo), the value shows again.
+  const [draft, setDraft] = useState<{ text: string; value: number } | null>(null);
+  const shown = draft && draft.value === value ? draft.text : blank ? '' : String(value);
   if (!editable) return <span className={`num-value ${className ?? ''}`}>{blank ? '—' : value}</span>;
 
-  const commit = (next: number) => onChange(clamp(Math.round(next), min, max));
+  const commit = (next: number) => {
+    const clamped = clamp(Math.round(next), min, max);
+    onChange(clamped);
+    return clamped;
+  };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
@@ -52,13 +58,13 @@ export function NumberField({
         type="text"
         inputMode="numeric"
         aria-label={label}
-        value={draft ?? (blank ? '' : String(value))}
+        value={shown}
+        data-app-undo=""
         placeholder={blank ? '—' : undefined}
         size={Math.max(2, String(value).length)}
         onChange={(e) => {
           const text = e.target.value.replace('−', '-');
-          setDraft(text);
-          if (/^-?\d+$/.test(text.trim())) commit(Number(text));
+          setDraft({ text, value: /^-?\d+$/.test(text.trim()) ? commit(Number(text)) : value });
         }}
         onBlur={() => setDraft(null)}
         onKeyDown={onKeyDown}

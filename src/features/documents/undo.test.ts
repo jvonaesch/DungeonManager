@@ -44,6 +44,9 @@ describe('undo shortcuts', () => {
     expect(isTextEntry(document.createElement('textarea'))).toBe(true);
     expect(isTextEntry(checkbox)).toBe(false);
     expect(isTextEntry(document.createElement('button'))).toBe(false);
+    const numberField = document.createElement('input');
+    numberField.setAttribute('data-app-undo', '');
+    expect(isTextEntry(numberField)).toBe(false);
   });
 });
 
