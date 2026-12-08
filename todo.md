@@ -7,19 +7,22 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Set up the base project structure (Vite + React + TypeScript)
 - [x] Create an Obsidian-compatible `docs/` folder explaining the base functionality
 - [x] Add README.md
-- [ ] Suggest further frameworks for approval (see [Tech Stack](docs/setup/Tech%20Stack.md))
-- [ ] Decide on the frameworks and install the approved ones
-- [ ] Set up linting/formatting (ESLint + Prettier) and a test runner
-- [ ] Set up CI (build + lint + test on push)
+- [x] Suggest further frameworks for approval (see [Tech Stack](docs/setup/Tech%20Stack.md))
+- [x] Decide on the frameworks and install the approved ones
+- [x] Set up linting/formatting (ESLint + Prettier) and a test runner (Vitest), see [Tooling](docs/setup/Tooling.md)
+- [x] Set up CI (build + lint + test on push), `.github/workflows/ci.yml`
 
 ## Phase 1: App Shell & Theming
 
 - [x] Toolbar with sidebar toggle and settings button (placeholder)
 - [x] Collapsible sidebar (placeholder content)
 - [x] Light/dark theme tokens as CSS variables
-- [ ] Persist UI state (sidebar open, theme) between sessions
-- [ ] Settings view (theme, default mode, dice animation, ...)
-- [ ] Apply the visual style: Hytale-inspired, mana-like flat buttons, slate dark mode, parchment light mode
+- [x] Persist UI state (sidebar open, settings) between sessions (zustand + persist)
+- [x] Own SVG icon set in an Obsidian-like style, real sidebar toggle icon
+- [x] Settings view (theme, contrast, motion, default sheet mode, dice animation)
+- [x] Apply the visual style: Hytale-inspired, subtle mana accents, slate dark and light modes
+- [x] Freely licensed fonts (Alegreya / Alegreya Sans), calm text colours
+- [x] Respect motion and contrast preferences (OS and in-app override)
 
 ## Phase 2: Campaign Vault (file system)
 
@@ -70,8 +73,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Phase 7: PWA & Release
 
-- [ ] Web app manifest and icons
-- [ ] Service worker for offline use
+- [x] Basic web app manifest and service worker (vite-plugin-pwa)
+- [ ] PNG app icons (192/512, maskable)
+- [ ] Verify offline use and updates
 - [ ] Install prompt
 - [ ] Deploy the website (e.g. GitHub Pages / Netlify / Vercel)
 

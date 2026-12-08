@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react';
+
+/**
+ * Dungeon Manager icon set. Original drawings on a 24×24 grid:
+ * flat, single colour (`currentColor`), bold 2.25px strokes, round caps and joins.
+ * See docs/ui/Icons.md for the drawing rules and how to add an icon.
+ */
+export const icons = {
+  'sidebar-collapse': (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+      <path d="M15.5 9.5 13 12l2.5 2.5" />
+    </>
+  ),
+  'sidebar-expand': (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+      <path d="M13 9.5 15.5 12 13 14.5" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="2.75" />
+      <circle cx="12" cy="12" r="6.25" />
+      <path d="M18.5 12h2M16.6 16.6l1.4 1.4M12 18.5v2M7.4 16.6 6 18M5.5 12h-2M7.4 7.4 6 6M12 5.5v-2M16.6 7.4 18 6" />
+    </>
+  ),
+  'folder-plus': (
+    <>
+      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z" />
+      <path d="M12 11v5.5M9.25 13.75h5.5" />
+    </>
+  ),
+  'file-plus': (
+    <>
+      <path d="M13.5 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8.5Z" />
+      <path d="M13.5 3v5.5H19" />
+      <path d="M12 11.5V17M9.25 14.25h5.5" />
+    </>
+  ),
+  'chevron-right': <path d="m9.5 6 6 6-6 6" />,
+  'chevron-down': <path d="m6 9.5 6 6 6-6" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M19.5 12h2M17.3 17.3l1.4 1.4M12 19.5v2M6.7 17.3l-1.4 1.4M4.5 12h-2M6.7 6.7 5.3 5.3M12 4.5v-2M17.3 6.7l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8.25 8.25 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />,
+  monitor: (
+    <>
+      <rect x="3" y="4" width="18" height="12.5" rx="2.5" />
+      <path d="M12 16.5V20M8 20h8" />
+    </>
+  ),
+  close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  d20: (
+    <>
+      <path d="M12 2.75 20 7.4v9.2l-8 4.65-8-4.65V7.4Z" />
+      <path d="M12 7.5 16.5 15h-9Z" />
+      <path d="M12 2.75V7.5M4 7.4l3.5 7.6M20 7.4 16.5 15M7.5 15 12 21.25 16.5 15" />
+    </>
+  ),
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof icons;

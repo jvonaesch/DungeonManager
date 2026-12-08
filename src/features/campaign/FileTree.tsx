@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import type { TreeNode } from './fileTree';
-import { displayName } from './fileTree';
+import type { TreeNode } from './treeNode';
+import { displayName } from './treeNode';
+import { Icon } from '../../icons/Icon';
 
 // TODO(Phase 2): replace with the tree read from the opened campaign folder.
 const demoTree: TreeNode[] = [
@@ -48,8 +49,8 @@ function FileTreeItem({ node }: { node: TreeNode }) {
 
   return (
     <li role="treeitem" aria-expanded={open} className="file-tree__item">
-      <button className="file-tree__folder" onClick={() => setOpen((o) => !o)}>
-        <span className="file-tree__chevron">{open ? '▾' : '▸'}</span>
+      <button type="button" className="file-tree__folder" onClick={() => setOpen((o) => !o)}>
+        <Icon name="chevron-right" size={14} className="icon file-tree__chevron" />
         {node.name}
       </button>
       {open && node.children.length > 0 && (

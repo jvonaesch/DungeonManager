@@ -16,4 +16,4 @@ Similar to VS Code or Obsidian, the canvas can be split into several **tiles**. 
 - Each tile has a **controls dropdown** in its top-right corner (split, close, …). Views may add their own controls next to it, e.g. the edit/view toggle of the [[Stat Sheet View]].
 - The layout is saved per campaign.
 
-A layout library is proposed in [[Tech Stack#Proposed, awaiting approval]].
+The tiles will be built with `dockview`, see [[Tech Stack#In use]].

@@ -11,7 +11,7 @@ A *Dungeons & Dragons* companion app for the table: stat sheets, initiative trac
 - **Initiative tracker** for HP, status effects, concentration and turn order.
 - **Clickable rolls** with a dice popup.
 - **Tiles and tabs** to arrange several sheets side by side.
-- Slate **dark mode** and parchment **light mode**.
+- Calm slate **dark** and **light** modes that respect contrast and motion preferences.
 
 ## Quick start
 
@@ -21,6 +21,8 @@ Requires Node.js 22.12 or newer.
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build in dist/
+npm run lint     # ESLint
+npm test         # Vitest
 ```
 
 ## Repository layout

@@ -1,33 +1,112 @@
 /*
  * Design tokens. See docs/ui/Visual Style.md
- * Dark: slate. Light: D&D book parchment. Accents: mana (cyan → violet).
+ * Both themes share the same cool slate character; light mode is the same room with the lights on.
+ * Accents: "mana" (sky → violet), always used softly.
  */
 :root,
 [data-theme='dark'] {
-  --color-bg: #151a23;
-  --color-surface: #1e2430;
-  --color-surface-raised: #283041;
-  --color-border: #364156;
-  --color-text: #e2e8f0;
-  --color-text-muted: #94a3b8;
-  --color-mana-1: #38bdf8;
-  --color-mana-2: #a78bfa;
-  --color-danger: #f87171;
-  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: Georgia, 'Times New Roman', serif;
-  --radius: 6px;
+  --color-bg: #151a22;
+  --color-surface: #1b212c;
+  --color-surface-raised: #232b38;
+  --color-hover: rgb(148 163 184 / 0.1);
+  --color-border: #2c3644;
+  --color-border-strong: #3b4757;
+  --color-text: #c9d1dc;
+  --color-text-strong: #e6ebf1;
+  --color-text-muted: #8591a1;
+  --color-mana-1: #6ab7e0;
+  --color-mana-2: #8c86dc;
+  --color-mana-soft: rgb(106 183 224 / 0.14);
+  --color-on-mana: #0f141b;
+  --color-danger: #e38585;
+  --color-focus: #8cc8ea;
+  --shadow-dialog: 0 18px 48px rgb(0 0 0 / 0.45);
   color-scheme: dark;
 }
 
 [data-theme='light'] {
-  --color-bg: #efe4cc;
-  --color-surface: #f7efdc;
-  --color-surface-raised: #fffaf0;
-  --color-border: #c9b48a;
-  --color-text: #2b2118;
-  --color-text-muted: #6b5a45;
-  --color-mana-1: #0e7490;
-  --color-mana-2: #6d28d9;
-  --color-danger: #9b1c1c;
+  --color-bg: #dfe4eb;
+  --color-surface: #e9edf2;
+  --color-surface-raised: #f4f6f9;
+  --color-hover: rgb(51 65 85 / 0.07);
+  --color-border: #cbd3dd;
+  --color-border-strong: #b3bdca;
+  --color-text: #3a4556;
+  --color-text-strong: #1d2533;
+  --color-text-muted: #6a7686;
+  --color-mana-1: #2f7fae;
+  --color-mana-2: #6a60c2;
+  --color-mana-soft: rgb(47 127 174 / 0.12);
+  --color-on-mana: #ffffff;
+  --color-danger: #b23b3b;
+  --color-focus: #2f7fae;
+  --shadow-dialog: 0 18px 48px rgb(30 41 59 / 0.22);
   color-scheme: light;
+}
+
+/* ---- High contrast: stronger text and borders, no muted greys ---- */
+[data-theme='dark'][data-contrast='more'] {
+  --color-text: #ffffff;
+  --color-text-strong: #ffffff;
+  --color-text-muted: #d3dae3;
+  --color-border: #7a889b;
+  --color-border-strong: #a7b3c2;
+  --color-hover: rgb(255 255 255 / 0.16);
+  --color-mana-1: #9fd6f5;
+  --color-mana-2: #b9b4f5;
+  --color-focus: #ffffff;
+}
+
+[data-theme='light'][data-contrast='more'] {
+  --color-bg: #f2f4f7;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-text: #000000;
+  --color-text-strong: #000000;
+  --color-text-muted: #262d38;
+  --color-border: #4f5a69;
+  --color-border-strong: #262d38;
+  --color-hover: rgb(0 0 0 / 0.1);
+  --color-mana-1: #0b5a87;
+  --color-mana-2: #43379e;
+  --color-focus: #000000;
+}
+
+/* ---- Shared tokens ---- */
+:root {
+  --font-body: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Alegreya Variable', Georgia, serif;
+  --font-size: 16px;
+  --weight-body: 400;
+  --radius: 6px;
+  --stroke: 1px;
+  --focus-width: 2px;
+  --duration: 140ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-contrast='more'] {
+  --weight-body: 500;
+  --stroke: 2px;
+  --focus-width: 3px;
+}
+
+/* ---- Reduced motion: no transitions or animations ---- */
+[data-motion='reduced'] {
+  --duration: 0ms;
+}
+
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Before the app has resolved preferences, honour the OS setting directly. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) {
+    --duration: 0ms;
+  }
 }

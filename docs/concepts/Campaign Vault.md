@@ -28,18 +28,18 @@ A full example lives in `examples/example-campaign/`.
 ## Responsibilities
 
 - Open a folder and remember it between sessions (Status: planned).
-- Read the folder recursively into a tree of `TreeNode`s (`fileTree.ts`) for the [[Window Layout#Sidebar|sidebar]].
+- Read the folder recursively into a tree of `TreeNode`s (`treeNode.ts`) for the [[Window Layout#Sidebar|sidebar]].
 - Create, rename, move and delete files and folders.
 - Load a file, validate it against its format, and hand it to the right view ([[Stat Sheet View]], [[Initiative View]]).
 - Write changes back to disk.
 
 ## Browser support
 
-The File System Access API is available in Chromium browsers. Firefox and Safari need a fallback (e.g. import/export or the Origin Private File System). See the proposals in [[Tech Stack#Proposed, awaiting approval]].
+The File System Access API is available in Chromium browsers. Firefox and Safari need a fallback (e.g. import/export or the Origin Private File System). `browser-fs-access` handles this, see [[Tech Stack#In use]].
 
 ## Current state
 
-`FileTree.tsx` renders a hard-coded demo tree mirroring the example campaign. Display names drop the file extension (`displayName()` in `fileTree.ts`).
+`FileTree.tsx` renders a hard-coded demo tree mirroring the example campaign. Display names drop the file extension (`displayName()` in `treeNode.ts`).
 
 ## Related
 - [[Data Files]]

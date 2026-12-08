@@ -3,33 +3,62 @@ tags: [ui, design]
 ---
 # Visual Style
 
-Back to [[index]] · Code: `src/styles/theme.css`, `src/styles/global.css`, `src/features/settings/theme.ts`
+Back to [[index]] · Code: `src/styles/theme.css`, `src/styles/global.css` · Related: [[Icons]], [[Settings]]
 
 ## Direction
 
-- Inspired by Hytale's website.
-- Magical, mana-inspired, but still **flat** buttons.
-- **Dark mode**: slate.
-- **Light mode**: D&D book parchment.
+- Inspired by Hytale's website: magical, "mana"-tinted accents on calm, flat surfaces.
+- **Dark mode**: cool slate.
+- **Light mode**: the same cool slate character with the lights on (not parchment), so switching themes feels like the same app.
+- **Gradients stay subtle**: only between neighbouring hues, used on primary actions, never on large surfaces.
+- **Text is calm**: body text is slightly softer than full white/black; headings and active items use the strong text colour. With high contrast active, all text is full strength.
+
+## Typography
+
+| Use | Font | Licence | Package |
+| --- | --- | --- | --- |
+| Body, UI | **Alegreya Sans** (400, 500, 700) | SIL Open Font License 1.1 | `@fontsource/alegreya-sans` |
+| Headings | **Alegreya** (variable weight) | SIL Open Font License 1.1 | `@fontsource-variable/alegreya` |
+
+Alegreya is a calligraphic book serif that hints at fantasy literature without the heavy "medieval" look; Alegreya Sans is its humanist companion and stays unobtrusive in dense UI. The fonts are bundled with the app (no requests to Google Fonts), so they work offline in the PWA. Section labels (`h3`, sidebar title) use small uppercase Alegreya Sans.
 
 ## Theme tokens
 
-Colours are CSS variables in `theme.css`, switched by the `data-theme` attribute on `<html>` (`applyTheme()` in `theme.ts`). The initial theme follows the system preference.
+Colours are CSS variables in `theme.css`, selected by attributes on `<html>`:
+
+| Attribute | Values | Set by |
+| --- | --- | --- |
+| `data-theme` | `dark`, `light` | [[Settings]] theme, or the OS colour scheme |
+| `data-contrast` | `normal`, `more` | [[Settings]] contrast, or `prefers-contrast` |
+| `data-motion` | `full`, `reduced` | [[Settings]] motion, or `prefers-reduced-motion` |
+
+`useApplyPreferences()` in `src/features/settings/preferences.ts` resolves the settings against the OS and writes the attributes; CSS only reads them. A small inline script in `index.html` sets `data-theme` before the first paint so there is no flash of the wrong theme.
 
 | Token | Dark | Light |
 | --- | --- | --- |
-| `--color-bg` | slate 900-ish | parchment |
-| `--color-surface` / `-raised` | slate panels | lighter parchment |
-| `--color-text` / `-muted` | light slate | ink brown |
-| `--color-mana-1` / `-2` | cyan → violet | deep teal → purple |
+| `--color-bg` / `-surface` / `-surface-raised` | slate 950 → 800 | slate 200 → 50 |
+| `--color-text` / `-strong` / `-muted` | soft light slate / near white / grey | slate 700 / slate 900 / grey |
+| `--color-border` / `-strong` | subtle slate lines | subtle slate lines |
+| `--color-mana-1` / `-2` | soft sky / soft violet | deeper sky / deeper violet |
+| `--color-focus` | focus ring colour | focus ring colour |
 
-Headings use a serif font (`--font-heading`) for the book feel; body text uses the system sans-serif.
+Shared tokens: `--font-body`, `--font-heading`, `--radius`, `--stroke` (border width), `--focus-width`, `--duration`, `--ease`.
+
+## Accessibility
+
+- **High contrast** (`data-contrast="more"`): full-strength text, stronger and 2px borders, 3px focus rings, medium body weight, brighter (dark) or deeper (light) accents.
+- **Reduced motion** (`data-motion="reduced"`): `--duration` becomes 0 and all transitions and animations are switched off. Before the app has started, the OS setting is honoured via a media query. Components that animate in JavaScript (e.g. the [[Dice Roller]]) check `useResolvedPreferences().motion`.
+- Every interactive element has a visible `:focus-visible` ring.
+- Icon-only buttons carry an accessible label (see [[Icons]]).
 
 ## Buttons
 
-- `.icon-button`: transparent, flat, highlighted on hover. Used in the toolbar and sidebar.
-- `.mana-button`: primary action, flat cyan-to-violet gradient.
+- `.icon-button`: transparent and flat, muted icon that brightens on hover. Toolbar and sidebar.
+- `.mana-button`: primary action. Sky fill with a slight violet tint towards one corner, soft halo on hover.
+- `.text-button`: quiet secondary action (e.g. "Reset to defaults").
+- `.segmented` and `.switch`: form controls used in [[Settings]].
 
-## To do
-
-Refine the palette and typography, pick an icon set, add subtle glow/hover effects. See the roadmap, Phase 1.
+## Related
+- [[Window Layout]]
+- [[Icons]]
+- [[Settings]]

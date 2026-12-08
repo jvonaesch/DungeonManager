@@ -4,7 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1e2430" />
+    <meta name="theme-color" content="#1b212c" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      // Apply the saved theme before first paint to avoid a flash. Full logic: src/features/settings/preferences.ts
+      try {
+        var t = (JSON.parse(localStorage.getItem('dm-settings') || '{}').state || {}).theme;
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
     <title>Dungeon Manager</title>
   </head>
   <body>

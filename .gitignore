@@ -16,3 +16,5 @@ npm-debug.log*
 # Obsidian workspace state (keep shared settings, ignore per-user layout)
 docs/.obsidian/workspace*.json
 docs/.obsidian/cache
+
+coverage/

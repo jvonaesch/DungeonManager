@@ -1,35 +1,30 @@
-import type { Theme } from '../../features/settings/theme';
-
-interface ToolbarProps {
-  sidebarOpen: boolean;
-  onToggleSidebar: () => void;
-  theme: Theme;
-  onToggleTheme: () => void;
-}
+import { Icon } from '../../icons/Icon';
+import { useUi } from '../uiStore';
 
 /** Narrow vertical bar on the far left. See docs/ui/Window Layout.md#Toolbar */
-export function Toolbar({ sidebarOpen, onToggleSidebar, theme, onToggleTheme }: ToolbarProps) {
+export function Toolbar() {
+  const sidebarOpen = useUi((s) => s.sidebarOpen);
+  const toggleSidebar = useUi((s) => s.toggleSidebar);
+  const setSettingsOpen = useUi((s) => s.setSettingsOpen);
+
   return (
     <nav className="toolbar" aria-label="Toolbar">
       <button
+        type="button"
         className="icon-button"
-        onClick={onToggleSidebar}
-        aria-pressed={sidebarOpen}
+        onClick={toggleSidebar}
+        aria-expanded={sidebarOpen}
+        aria-controls="sidebar"
         title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
       >
-        {sidebarOpen ? '⟨' : '⟩'}
+        <Icon
+          name={sidebarOpen ? 'sidebar-collapse' : 'sidebar-expand'}
+          label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+        />
       </button>
       <div className="toolbar__spacer" />
-      <button
-        className="icon-button"
-        onClick={onToggleTheme}
-        title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      >
-        {theme === 'dark' ? '☀' : '☾'}
-      </button>
-      {/* TODO(Phase 1): open the settings view */}
-      <button className="icon-button" title="Settings">
-        ⚙
+      <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} title="Settings">
+        <Icon name="settings" label="Settings" />
       </button>
     </nav>
   );

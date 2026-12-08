@@ -51,9 +51,12 @@ Lists all participants in turn order and lets the user track current HP, status 
 ## 3. Visual Style
 
 - Inspired by Hytale's website.
-- Magical, mana-inspired, but still **flat** buttons.
+- Magical, mana-inspired, but still **flat** buttons. Gradients stay subtle.
 - **Dark mode**: slate-coloured.
-- **Light mode**: inspired by the D&D books (parchment).
+- **Light mode**: same feel as dark mode (cool slate, just lighter).
+- **Icons**: similar in style to Obsidian's (flat, one colour, bold strokes) but not the same icons; the project keeps its own SVG set.
+- **Font**: freely licensed and fitting the theme. Text should not be intrusive unless a high-contrast preference is active.
+- Respect the user's **motion** and **contrast** preferences.
 
 ## 4. Documentation
 

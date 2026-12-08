@@ -16,9 +16,10 @@ Back to [[index]].
 | --- | --- |
 | `npm install` | Install dependencies. |
 | `npm run dev` | Start the Vite dev server with hot reload (default `http://localhost:5173`). |
-| `npm run build` | Type-check (`tsc -b`) and build the production bundle into `dist/`. |
+| `npm run build` | Type-check (`tsc -b`) and build the production bundle and PWA files into `dist/`. |
 | `npm run preview` | Serve the production build locally. |
 | `npm run typecheck` | Type-check only. |
+| `npm run lint` / `npm test` | Lint and run the tests, see [[Tooling]]. |
 
 ## Trying the example data
 
@@ -29,5 +30,6 @@ Back to [[index]].
 Open the `docs/` folder as a vault in Obsidian. See [[Documentation Guidelines]] for how pages are written and linked.
 
 ## Related
+- [[Tooling]]
 - [[Tech Stack]]
 - [[Project Structure]]
