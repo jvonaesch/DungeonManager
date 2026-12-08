@@ -117,7 +117,7 @@ node scripts/package-desktop.mjs --platform=win32 --arch=x64   # after `npm run 
 
 `.github/workflows/desktop.yml` builds Windows x64, Linux x64 and macOS (arm64 and x64) on their own runners:
 
-- **By hand**: *Actions → Desktop → Run workflow* (available once the workflow is on `main`), then download the archives from the run's *Artifacts*.
+- **By hand**: *Actions → Desktop → Run workflow*, then download the packages from the run's *Artifacts*. Each artifact is the package file itself (`…-win32-x64-setup.exe`, `…-win32-x64.zip`, `…-linux-x64.tar.gz`, `…-darwin-arm64.zip`, `…-darwin-x64.zip`), uploaded with `archive: false`, so there is no extra zip around it.
 - **On pull requests** that change `desktop/`, the packaging script, the workflow or `package.json`: the same build runs as a check, and its archives are downloadable from the run.
 - **With a version tag**: `git tag v0.2.0 && git push origin v0.2.0` builds all four and attaches them to a new GitHub release. Bump `version` in `package.json` first; it is part of the archive names.
 
