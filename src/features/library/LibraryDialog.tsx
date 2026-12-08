@@ -1,0 +1,488 @@
+import { useEffect, useRef, useState } from 'react';
+import type { StoreApi, UseBoundStore } from 'zustand';
+import { Icon } from '../../icons/Icon';
+import { confirm } from '../../app/dialogs/confirmStore';
+import { useCampaign } from '../campaign/campaignStore';
+import type { Feature } from '../../types/statSheet';
+import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
+import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
+import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
+import { hasSpell, searchSpells, spellLevelLabel, useSpellLibrary, type LibrarySpell } from './spellLibrary';
+import type { LibraryScope, LibraryState } from './libraryStore';
+import '../../styles/library.css';
+
+const close = closeLibrary;
+const otherScope = (scope: LibraryScope): LibraryScope => (scope === 'global' ? 'campaign' : 'global');
+const libraryName = (scope: LibraryScope) => (scope === 'global' ? 'global library' : 'campaign library');
+
+type Entry = { name: string; description?: string; source?: string };
+
+/** What differs between the kinds of entries. */
+interface Adapter<T extends Entry> {
+  useStore: UseBoundStore<StoreApi<LibraryState<T>>>;
+  search: (list: readonly T[], query: string) => T[];
+  has: (list: readonly T[], name: string) => boolean;
+  noun: string;
+  blank: T;
+  /** Shown after the name, e.g. the source. */
+  meta: (entry: T) => string;
+}
+
+const featureAdapter: Adapter<Feature> = {
+  useStore: useFeatureLibrary,
+  search: searchFeatures,
+  has: hasFeature,
+  noun: 'feature',
+  blank: { name: '', description: '' },
+  meta: (f) => f.source ?? '',
+};
+
+const spellAdapter: Adapter<LibrarySpell> = {
+  useStore: useSpellLibrary,
+  search: searchSpells,
+  has: hasSpell,
+  noun: 'spell',
+  blank: { name: '', level: 1 },
+  meta: (s) => [spellLevelLabel(s.level), s.source].filter(Boolean).join(' · '),
+};
+
+const adapters = { features: featureAdapter, spells: spellAdapter } as unknown as Record<LibraryKind, Adapter<Entry>>;
+
+/**
+ * The library dialog, mounted once in App.tsx: picks a feature or spell for a stat sheet, or (from the
+ * toolbar) edits the campaign and global libraries. Both can search the SRD. See docs/ui/Library.md
+ */
+export function LibraryDialog() {
+  const state = useLibraryPicker();
+  const open = state.mode !== null;
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal?.();
+    if (!open && dialog.open) dialog.close?.();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="settings feature-library"
+      aria-labelledby="feature-library-title"
+      onClose={close}
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
+      <header className="settings__header">
+        <h2 id="feature-library-title">{state.mode === 'pick' ? 'Add from library' : 'Library'}</h2>
+        <button type="button" className="icon-button" onClick={close} title="Close">
+          <Icon name="close" label="Close library" />
+        </button>
+      </header>
+      {/* Mounted only while open, so the search starts empty every time. */}
+      {state.mode === 'pick' && (
+        <LibraryContent fixedKind={state.kind} onPick={state.onPick as (entry: Entry) => void} />
+      )}
+      {state.mode === 'manage' && <LibraryContent />}
+    </dialog>
+  );
+}
+
+/** Radio buttons styled as a segmented control. */
+function Segmented<T extends string>({
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  choices: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="segmented" role="radiogroup" aria-label={label}>
+      {choices.map((choice) => (
+        <label key={choice.value} className="segmented__option">
+          <input
+            type="radio"
+            name={label}
+            value={choice.value}
+            checked={value === choice.value}
+            onChange={() => onChange(choice.value)}
+          />
+          <span>{choice.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Without `onPick` the dialog edits the libraries (features and spells); with it, clicking an entry picks
+ * it. *Search the SRD* switches to the SRD search.
+ */
+function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick?: (entry: Entry) => void }) {
+  const [chosenKind, setKind] = useState<LibraryKind>('features');
+  const kind = fixedKind ?? chosenKind;
+  const [view, setView] = useState<'saved' | 'srd'>('saved');
+  const adapter = adapters[kind];
+  const hasCampaign = useCampaign((s) => !!s.fs);
+  const campaign = adapter.useStore((s) => s.campaign);
+  const global = adapter.useStore((s) => s.global);
+  const error = adapter.useStore((s) => s.error);
+  const [savedTo, setSavedTo] = useState<Record<string, LibraryScope>>({});
+
+  async function saveFromSrd(scope: LibraryScope, entry: Entry) {
+    const list = scope === 'global' ? global : campaign;
+    if (adapter.has(list, entry.name)) {
+      const ok = await confirm({
+        title: `Replace “${entry.name}” in the ${libraryName(scope)}?`,
+        message: `The ${libraryName(scope)} already has a ${adapter.noun} with this name. It is replaced by the SRD text.`,
+        confirmLabel: 'Replace',
+      });
+      if (!ok) return;
+    }
+    if (await adapter.useStore.getState().save(scope, entry)) setSavedTo((s) => ({ ...s, [entry.name]: scope }));
+  }
+
+  async function pickFromSrd(entry: Entry) {
+    // Like a global entry: copied into the campaign library unless it has one with that name.
+    onPick?.(await adapter.useStore.getState().use('global', entry));
+    close();
+  }
+
+  function srdActions({ entry }: SrdEntry) {
+    if (onPick)
+      return (
+        <button type="button" className="mana-button" onClick={() => void pickFromSrd(entry)}>
+          <Icon name="plus" size={14} />
+          Add to sheet
+        </button>
+      );
+    const scopes: LibraryScope[] = hasCampaign ? ['campaign', 'global'] : ['global'];
+    return scopes.map((scope) => {
+      const done = savedTo[entry.name] === scope;
+      const exists = adapter.has(scope === 'global' ? global : campaign, entry.name);
+      return (
+        <button key={scope} type="button" className="text-button" onClick={() => void saveFromSrd(scope, entry)}>
+          <Icon name={done ? 'check' : scope === 'global' ? 'book' : 'bookmark'} size={14} />
+          {done ? `Saved to ${libraryName(scope)}` : `${exists ? 'Update in' : 'Save to'} ${libraryName(scope)}`}
+        </button>
+      );
+    });
+  }
+
+  return (
+    <div className="feature-library__body">
+      <div className="feature-library__views">
+        {!fixedKind && (
+          <Segmented
+            label="Library type"
+            value={kind}
+            choices={[
+              { value: 'features', label: 'Features' },
+              { value: 'spells', label: 'Spells' },
+            ]}
+            onChange={setKind}
+          />
+        )}
+        <Segmented
+          label="Show"
+          value={view}
+          choices={[
+            { value: 'saved', label: 'Saved' },
+            { value: 'srd', label: 'Search the SRD' },
+          ]}
+          onChange={setView}
+        />
+      </div>
+      {error && (
+        <p className="feature-library__error" role="alert">
+          {error}
+        </p>
+      )}
+      {view === 'srd' ? (
+        <SrdSearch key={kind} kind={kind} actions={srdActions} />
+      ) : (
+        <SavedEntries key={kind} adapter={adapter} onPick={onPick} />
+      )}
+    </div>
+  );
+}
+
+/** The saved entries of both libraries, with search; edit buttons in manage mode. */
+function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T>; onPick?: (entry: T) => void }) {
+  const campaign = adapter.useStore((s) => s.campaign);
+  const global = adapter.useStore((s) => s.global);
+  const hasCampaign = useCampaign((s) => !!s.fs);
+  const [query, setQuery] = useState('');
+  // Entry being edited: its library and name (null name: a new entry).
+  const [editing, setEditing] = useState<{ scope: LibraryScope; name: string | null } | null>(null);
+  const manage = !onPick;
+  const { noun } = adapter;
+  const plural = `${noun}s`;
+
+  async function pick(scope: LibraryScope, entry: T) {
+    onPick?.(await adapter.useStore.getState().use(scope, entry));
+    close();
+  }
+
+  async function remove(scope: LibraryScope, entry: T) {
+    const elsewhere =
+      scope === 'global'
+        ? 'It disappears from the global library for every campaign in this browser.'
+        : 'It disappears from this campaign’s library file.';
+    const ok = await confirm({
+      title: `Delete “${entry.name}” from the ${libraryName(scope)}?`,
+      message: `${elsewhere} This cannot be undone. Stat sheets that already use it keep their own copy.`,
+      confirmLabel: 'Delete for good',
+      danger: true,
+      focusCancel: true,
+    });
+    if (ok) await adapter.useStore.getState().remove(scope, entry.name);
+  }
+
+  async function copy(scope: LibraryScope, entry: T) {
+    const target = otherScope(scope);
+    const list = target === 'global' ? global : campaign;
+    if (adapter.has(list, entry.name)) {
+      const ok = await confirm({
+        title: `Replace “${entry.name}” in the ${libraryName(target)}?`,
+        message: `The ${libraryName(target)} already has a ${noun} with this name.`,
+        confirmLabel: 'Replace',
+      });
+      if (!ok) return;
+    }
+    await adapter.useStore.getState().save(target, entry);
+  }
+
+  const sections: { scope: LibraryScope; title: string; hint: string; all: T[] }[] = [
+    ...(hasCampaign
+      ? [{ scope: 'campaign' as const, title: 'This campaign', hint: 'Saved in the campaign folder.', all: campaign }]
+      : []),
+    {
+      scope: 'global',
+      title: 'All campaigns',
+      hint: manage
+        ? 'Kept in this browser, shared by all campaigns.'
+        : 'Kept in this browser. Using one copies it into the campaign library.',
+      all: global,
+    },
+  ];
+  const empty = campaign.length === 0 && global.length === 0;
+
+  return (
+    <>
+      <input
+        className="text-input feature-library__search"
+        type="search"
+        aria-label={`Search ${plural}`}
+        placeholder={`Search ${plural}…`}
+        value={query}
+        autoFocus
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {empty && !manage ? (
+        <p className="text-muted feature-library__empty">
+          The library is empty. Find {plural} with <em>Search the SRD</em>, save one from a stat sheet in edit mode with
+          its bookmark button, or add one with the library button in the toolbar.
+        </p>
+      ) : (
+        sections.map((section) => {
+          const entries = adapter.search(section.all, query);
+          const adding = editing?.scope === section.scope && editing.name === null;
+          return (
+            <section key={section.scope} className="feature-library__section" aria-label={section.title}>
+              <div className="feature-library__section-head">
+                <h3>{section.title}</h3>
+                {manage && (
+                  <button
+                    type="button"
+                    className="text-button sheet__add"
+                    onClick={() => setEditing({ scope: section.scope, name: null })}
+                  >
+                    <Icon name="plus" size={14} />
+                    New {noun}
+                  </button>
+                )}
+              </div>
+              <p className="text-muted feature-library__hint">{section.hint}</p>
+              {adding && (
+                <EntryEditor
+                  adapter={adapter}
+                  scope={section.scope}
+                  entry={adapter.blank}
+                  oldName={null}
+                  onDone={() => setEditing(null)}
+                />
+              )}
+              {entries.length === 0 && !adding ? (
+                <p className="text-muted feature-library__none">{query ? 'No matches' : 'Nothing saved yet'}</p>
+              ) : (
+                <ul>
+                  {entries.map((entry) => {
+                    const meta = adapter.meta(entry);
+                    return editing?.scope === section.scope && editing.name === entry.name ? (
+                      <li key={entry.name}>
+                        <EntryEditor
+                          adapter={adapter}
+                          scope={section.scope}
+                          entry={entry}
+                          oldName={entry.name}
+                          onDone={() => setEditing(null)}
+                        />
+                      </li>
+                    ) : (
+                      <li key={entry.name} className="feature-library__item">
+                        <button
+                          type="button"
+                          className="feature-library__pick"
+                          title={manage ? `Edit ${entry.name}` : undefined}
+                          onClick={() =>
+                            manage
+                              ? setEditing({ scope: section.scope, name: entry.name })
+                              : void pick(section.scope, entry)
+                          }
+                        >
+                          <span className="feature-library__name">
+                            <strong>{entry.name}</strong>
+                            {meta && <span className="text-muted"> · {meta}</span>}
+                          </span>
+                          {entry.description && (
+                            <span className="feature-library__description text-muted">{entry.description}</span>
+                          )}
+                        </button>
+                        {manage && (hasCampaign || section.scope === 'campaign') && (
+                          <button
+                            type="button"
+                            className="icon-button icon-button--small"
+                            title={`Copy ${entry.name} to the ${libraryName(otherScope(section.scope))}`}
+                            onClick={() => void copy(section.scope, entry)}
+                          >
+                            <Icon
+                              name={section.scope === 'global' ? 'bookmark' : 'book'}
+                              size={14}
+                              label={`Copy ${entry.name} to the ${libraryName(otherScope(section.scope))}`}
+                            />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="icon-button icon-button--small"
+                          title={`Delete ${entry.name} from the library`}
+                          onClick={() => void remove(section.scope, entry)}
+                        >
+                          <Icon name="trash" size={14} label={`Delete ${entry.name} from the library`} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })
+      )}
+    </>
+  );
+}
+
+/** Inline form to edit or create a library entry; spells also have a level and damage dice. */
+function EntryEditor<T extends Entry>({
+  adapter,
+  scope,
+  entry,
+  oldName,
+  onDone,
+}: {
+  adapter: Adapter<T>;
+  scope: LibraryScope;
+  entry: T;
+  oldName: string | null;
+  onDone: () => void;
+}) {
+  const [draft, setDraft] = useState(entry);
+  const what = oldName ?? `new ${adapter.noun}`;
+  const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
+
+  async function save() {
+    const store = adapter.useStore.getState();
+    const list = scope === 'global' ? store.global : store.campaign;
+    if (oldName === null && adapter.has(list, draft.name)) {
+      adapter.useStore.setState({
+        error: `The library already has a ${adapter.noun} called “${draft.name.trim()}”.`,
+      });
+      return;
+    }
+    const ok = oldName === null ? await store.save(scope, draft) : await store.update(scope, oldName, draft);
+    if (ok) onDone();
+  }
+
+  return (
+    <form
+      className="feature-library__editor"
+      aria-label={`Edit ${what}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <div className="feature-library__editor-row">
+        <input
+          className="text-input"
+          aria-label="Name"
+          placeholder="Name"
+          value={draft.name}
+          autoFocus
+          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+        />
+        <input
+          className="text-input"
+          aria-label="Source"
+          placeholder="Source"
+          value={draft.source ?? ''}
+          onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
+        />
+      </div>
+      {spell && (
+        <div className="feature-library__editor-row">
+          <select
+            className="text-input"
+            aria-label="Spell level"
+            value={spell.level}
+            onChange={(e) => setDraft({ ...draft, level: Number(e.target.value) })}
+          >
+            {Array.from({ length: 10 }, (_, level) => (
+              <option key={level} value={level}>
+                {spellLevelLabel(level)}
+              </option>
+            ))}
+          </select>
+          <input
+            className="text-input"
+            aria-label="Damage or healing dice"
+            placeholder="Dice, e.g. 8d6"
+            value={spell.damage ?? ''}
+            onChange={(e) => setDraft({ ...draft, damage: e.target.value || undefined })}
+          />
+        </div>
+      )}
+      <textarea
+        className="text-input"
+        aria-label="Description"
+        placeholder="Description"
+        rows={4}
+        value={draft.description ?? ''}
+        onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+      />
+      <div className="dialog__actions">
+        <button type="button" className="text-button" onClick={onDone}>
+          Cancel
+        </button>
+        <button type="submit" className="mana-button">
+          Save
+        </button>
+      </div>
+    </form>
+  );
+}

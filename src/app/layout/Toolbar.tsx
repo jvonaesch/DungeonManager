@@ -2,7 +2,7 @@ import { Icon } from '../../icons/Icon';
 import { useUi } from '../uiStore';
 import { useRoller } from '../../features/dice/rollerStore';
 import { InstallButton } from '../pwa/InstallButton';
-import { manageFeatureLibrary } from '../../features/library/libraryPicker';
+import { manageLibrary } from '../../features/library/libraryPicker';
 
 /** Narrow vertical bar on the far left. See docs/ui/Window Layout.md#Toolbar */
 export function Toolbar() {
@@ -29,8 +29,8 @@ export function Toolbar() {
       <button type="button" className="icon-button" onClick={() => openRoller()} title="Roll dice">
         <Icon name="d20" label="Roll dice" />
       </button>
-      <button type="button" className="icon-button" onClick={manageFeatureLibrary} title="Feature library">
-        <Icon name="book" label="Feature library" />
+      <button type="button" className="icon-button" onClick={manageLibrary} title="Library">
+        <Icon name="book" label="Library" />
       </button>
       <div className="toolbar__spacer" />
       <InstallButton variant="toolbar" />

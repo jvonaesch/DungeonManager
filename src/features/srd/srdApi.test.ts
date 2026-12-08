@@ -1,0 +1,277 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearSrdCache,
+  cleanText,
+  describeDoc,
+  filterCategory,
+  listCategory,
+  searchRefs,
+  srdGet,
+  toFeature,
+  toSpell,
+  unavailableReason,
+  type SrdDoc,
+} from './srdApi';
+
+// Shortened answers of the D&D 5e API (SRD 5.1 / 5.2, CC BY 4.0).
+const grappler2014: SrdDoc = {
+  index: 'grappler',
+  name: 'Grappler',
+  url: '/api/2014/feats/grappler',
+  prerequisites: [{ ability_score: { index: 'str', name: 'STR' }, minimum_score: 13 }],
+  desc: [
+    'You’ve developed the skills necessary…',
+    '- You have advantage on attack rolls against a creature you are grappling.',
+  ],
+};
+
+const grappler2024: SrdDoc = {
+  index: 'grappler',
+  name: 'Grappler',
+  url: '/api/2024/feats/grappler',
+  type: 'general',
+  prerequisites: { minimum_level: 4 },
+  prerequisite_options: { desc: 'Strength or Dexterity 13+' },
+  description: 'You gain the following benefits.\n**Punch and Grab.** When you hit…\n  **Fast Wrestler.** You don’t…',
+};
+
+const asi2024: SrdDoc = {
+  index: 'ability-score-improvement',
+  name: 'Ability Score Improvement',
+  url: '/api/2024/feats/ability-score-improvement',
+  type: 'general',
+  prerequisites: { minimum_level: 4 },
+  description: 'Increase one ability score of your choice by 2.',
+  repeatable: 'You can take this feat more than once.',
+};
+
+const agonizingBlast: SrdDoc = {
+  index: 'eldritch-invocation-agonizing-blast',
+  name: 'Eldritch Invocation: Agonizing Blast',
+  url: '/api/2014/features/eldritch-invocation-agonizing-blast',
+  class: { index: 'warlock', name: 'Warlock' },
+  level: 2,
+  prerequisites: [{ type: 'spell', spell: '/api/2014/spells/eldritch-blast' }],
+  desc: ['When you cast eldritch blast, add your Charisma modifier to the damage it deals on a hit.'],
+};
+
+const thirstingBlade: SrdDoc = {
+  index: 'eldritch-invocation-thirsting-blade',
+  name: 'Eldritch Invocation: Thirsting Blade',
+  url: '/api/2014/features/eldritch-invocation-thirsting-blade',
+  prerequisites: [
+    { type: 'level', level: 5 },
+    { type: 'feature', feature: '/api/2014/features/pact-of-the-blade' },
+  ],
+  desc: ['You can attack with your pact weapon twice.'],
+};
+
+const frenzy2014: SrdDoc = {
+  index: 'frenzy',
+  name: 'Frenzy',
+  url: '/api/2014/features/frenzy',
+  class: { index: 'barbarian', name: 'Barbarian' },
+  subclass: { index: 'berserker', name: 'Berserker' },
+  level: 3,
+  desc: ['You can go into a frenzy when you rage.'],
+};
+
+const rage2024: SrdDoc = {
+  index: 'barbarian-rage',
+  name: 'Rage',
+  url: '/api/2024/features/barbarian-rage',
+  class: { index: 'barbarian', name: 'Barbarian' },
+  level: { index: 'barbarian-1', name: 'Barbarian 1' },
+  description: 'You can imbue yourself with a primal power called Rage.\n  **Damage Resistance.** You have Resistance…',
+};
+
+const fireball2014: SrdDoc = {
+  index: 'fireball',
+  name: 'Fireball',
+  url: '/api/2014/spells/fireball',
+  level: 3,
+  school: { index: 'evocation', name: 'Evocation' },
+  casting_time: '1 action',
+  range: '150 feet',
+  components: ['V', 'S', 'M'],
+  material: 'A tiny ball of bat guano and sulfur.',
+  duration: 'Instantaneous',
+  concentration: false,
+  ritual: false,
+  damage: { damage_at_slot_level: { '3': '8d6', '4': '9d6' } },
+  desc: ['A bright streak flashes…'],
+  higher_level: ['When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d6.'],
+};
+
+const fireBolt2024: SrdDoc = {
+  index: 'fire-bolt',
+  name: 'Fire Bolt',
+  url: '/api/2024/spells/fire-bolt',
+  level: 0,
+  school: { index: 'evocation', name: 'Evocation' },
+  casting_time: 'Action',
+  range: '120 feet',
+  components: ['V', 'S'],
+  duration: 'Instantaneous',
+  concentration: false,
+  ritual: false,
+  damage: { damage_at_slot_level: { '0': '1d10' } },
+  description: 'You hurl a mote of fire.\n  Cantrip Upgrade. The damage increases by 1d10…',
+};
+
+const cureWounds2014: SrdDoc = {
+  index: 'cure-wounds',
+  name: 'Cure Wounds',
+  url: '/api/2014/spells/cure-wounds',
+  level: 1,
+  school: { name: 'Evocation' },
+  casting_time: '1 action',
+  range: 'Touch',
+  components: ['V', 'S'],
+  duration: 'Instantaneous',
+  heal_at_slot_level: { '1': '1d8 + MOD' },
+  desc: ['A creature you touch regains hit points.'],
+};
+
+const blessing2024: SrdDoc = {
+  index: 'bless',
+  name: 'Bless',
+  url: '/api/2024/spells/bless',
+  level: 1,
+  school: { name: 'Enchantment' },
+  casting_time: 'Action',
+  range: '30 feet',
+  components: ['V', 'S', 'M'],
+  material: 'a Holy Symbol worth 5+ GP',
+  duration: 'up to 1 minute',
+  concentration: true,
+  ritual: false,
+  description: 'You bless up to three creatures.',
+};
+
+describe('SRD conversion', () => {
+  it('turns 2014 and 2024 feats into features with prerequisites and the SRD as source', () => {
+    expect(toFeature('2014', 'feats', grappler2014)).toEqual({
+      name: 'Grappler',
+      description:
+        'Prerequisite: Strength 13 or higher\nYou’ve developed the skills necessary…\n- You have advantage on attack rolls against a creature you are grappling.',
+      source: 'Feat · SRD 5.1',
+    });
+    expect(toFeature('2024', 'feats', grappler2024)).toEqual({
+      name: 'Grappler',
+      description:
+        'Prerequisite: Level 4+, Strength or Dexterity 13+\nYou gain the following benefits.\nPunch and Grab. When you hit…\nFast Wrestler. You don’t…',
+      source: 'General feat · SRD 5.2',
+    });
+    expect(toFeature('2024', 'feats', asi2024).description).toMatch(
+      /\nRepeatable\. You can take this feat more than once\.$/,
+    );
+    expect(describeDoc('2024', 'feats', grappler2024)).toBe('General feat · Level 4+ · Strength or Dexterity 13+');
+  });
+
+  it('names invocations without their prefix and lists their prerequisites', () => {
+    expect(toFeature('2014', 'invocations', agonizingBlast)).toEqual({
+      name: 'Agonizing Blast',
+      description:
+        'Prerequisite: Eldritch Blast cantrip\nWhen you cast eldritch blast, add your Charisma modifier to the damage it deals on a hit.',
+      source: 'Eldritch invocation · SRD 5.1',
+    });
+    expect(describeDoc('2014', 'invocations', thirstingBlade)).toBe(
+      'Eldritch invocation · 5th level · Pact of the Blade',
+    );
+  });
+
+  it('uses class, subclass and level of class features as source', () => {
+    expect(toFeature('2014', 'class-features', frenzy2014).source).toBe('Barbarian (Berserker) 3 · SRD 5.1');
+    expect(toFeature('2024', 'class-features', rage2024)).toEqual({
+      name: 'Rage',
+      description: 'You can imbue yourself with a primal power called Rage.\nDamage Resistance. You have Resistance…',
+      source: 'Barbarian 1 · SRD 5.2',
+    });
+  });
+
+  it('turns spells into library spells with casting details and base damage', () => {
+    expect(toSpell('2014', fireball2014)).toEqual({
+      name: 'Fireball',
+      level: 3,
+      damage: '8d6',
+      source: 'SRD 5.1',
+      description:
+        'Level 3 Evocation · 1 action · 150 feet · V, S, M (A tiny ball of bat guano and sulfur.) · Instantaneous\n' +
+        'A bright streak flashes…\n' +
+        'At higher levels. When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d6.',
+    });
+    const bolt = toSpell('2024', fireBolt2024);
+    expect(bolt).toMatchObject({ name: 'Fire Bolt', level: 0, damage: '1d10', source: 'SRD 5.2' });
+    expect(bolt.description).toBe(
+      'Evocation cantrip · Action · 120 feet · V, S · Instantaneous\nYou hurl a mote of fire.\nCantrip Upgrade. The damage increases by 1d10…',
+    );
+    // "1d8 + MOD" is not a roll the dice roller understands.
+    expect(toSpell('2014', cureWounds2014).damage).toBeUndefined();
+    expect(toSpell('2024', blessing2024).description).toContain('Concentration, up to 1 minute');
+  });
+
+  it('accepts 2014 damage as a list', () => {
+    expect(toSpell('2014', { ...fireball2014, damage: [fireball2014.damage] }).damage).toBe('8d6');
+  });
+
+  it('cleans description text', () => {
+    expect(cleanText(['  a ', '', 'b'])).toBe('a\nb');
+    expect(cleanText('**Bold.** text\n   next')).toBe('Bold. text\nnext');
+    expect(cleanText(undefined)).toBe('');
+  });
+});
+
+describe('SRD lists', () => {
+  const refs = [
+    { index: 'rage', name: 'Rage', url: '/api/2014/features/rage' },
+    { index: 'eldritch-invocation-agonizing-blast', name: 'Eldritch Invocation: Agonizing Blast', url: '/x' },
+    { index: 'eldritch-invocation-armor-of-shadows', name: 'Eldritch Invocation: Armor of Shadows', url: '/y' },
+  ];
+
+  it('splits features into class features and invocations', () => {
+    expect(filterCategory('invocations', refs)).toHaveLength(2);
+    expect(filterCategory('class-features', refs).map((r) => r.index)).toEqual(['rage']);
+  });
+
+  it('searches names without the invocation prefix', () => {
+    expect(searchRefs(refs, 'a').map((r) => r.index)).toEqual([
+      'eldritch-invocation-agonizing-blast',
+      'eldritch-invocation-armor-of-shadows',
+      'rage',
+    ]);
+    expect(searchRefs(refs, 'eldritch')).toEqual([]);
+    expect(searchRefs(refs, 'ARMOR shad')).toHaveLength(1);
+  });
+
+  it('says that the 2024 data has no invocations yet', () => {
+    expect(unavailableReason('2024', 'invocations')).toMatch(/2014/);
+    expect(unavailableReason('2014', 'invocations')).toBeNull();
+    expect(unavailableReason('2024', 'feats')).toBeNull();
+  });
+});
+
+describe('srdGet', () => {
+  beforeEach(() => clearSrdCache());
+
+  it('fetches from dnd5eapi.co once and caches the answer', async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ count: 3, results: refs3 })));
+    const refs3 = [
+      { index: 'rage', name: 'Rage', url: '/api/2014/features/rage' },
+      { index: 'eldritch-invocation-x', name: 'Eldritch Invocation: X', url: '/x' },
+    ];
+    expect(await listCategory('2014', 'invocations', fetchFn)).toHaveLength(1);
+    expect(await listCategory('2014', 'class-features', fetchFn)).toHaveLength(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith('https://www.dnd5eapi.co/api/2014/features');
+  });
+
+  it('does not cache failed requests', async () => {
+    const fetchFn = vi
+      .fn<(url: string) => Promise<Response>>()
+      .mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockResolvedValueOnce(new Response('{"ok":1}'));
+    await expect(srdGet('/api/2024/feats', fetchFn)).rejects.toThrow('503');
+    expect(await srdGet('/api/2024/feats', fetchFn)).toEqual({ ok: 1 });
+  });
+});
