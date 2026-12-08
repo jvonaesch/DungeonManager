@@ -131,8 +131,8 @@ export function SettingsDialog() {
           ]}
         />
         <Segmented<Settings['deathSavePrompt']>
-          label="Death saves"
-          hint="When it is a downed character's turn in the Initiative view."
+          label="Death saves: rolls on a dying character's turn and failures from damage at 0 HP"
+          hint="Popup: the dice roller opens with the death save on their turn, and failures from damage at 0 HP (all three for massive damage) are marked right away. Hint: both wait as a glowing hint on the participant until you roll or mark them. Off: neither, death saves are tracked by hand."
           value={settings.deathSavePrompt}
           onChange={(deathSavePrompt) => settings.update({ deathSavePrompt })}
           choices={[

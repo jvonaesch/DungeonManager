@@ -21,7 +21,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Play | Keep rolling until stopped | on / off | off | The dice keep shuffling until `Enter` or **Stop** is pressed ([[Dice Roller#Behaviour]]); needs dice animation and full motion |
 | Play | Roll history | on / off | off | Lists recent rolls in the dice popup, kept across reloads ([[Dice Roller#Roll history]]) |
 | Play | Concentration saves | Popup / Hint / Off | Hint | What happens when a concentrating participant takes damage, see [[Initiative View#Concentration saves]] |
-| Play | Death saves | Popup / Hint / Off | Hint | What happens when it is a dying character's turn, see [[Initiative View#Death saves]] |
+| Play | Death saves: rolls on a dying character's turn and failures from damage at 0 HP | Popup / Hint / Off | Hint | Popup opens the dice roller with the death save on a dying character's turn and marks failures from damage at 0 HP (and massive damage) right away; Hint shows both as a glowing hint on the participant first; Off does neither. See [[Initiative View#Death saves]] |
 | Files | Show images in the file tree | on / off | off | Shows portraits and other images in the [[Window Layout#Sidebar|sidebar]] |
 | App | Install app | button | | Only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]]. The [[Desktop App]] shows a hint on updating instead |
 

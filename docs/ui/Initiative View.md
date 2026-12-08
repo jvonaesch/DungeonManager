@@ -89,8 +89,12 @@ When a **character** drops to 0 HP, a *Death saves* row appears below its main l
 - Damage to a character already at 0 HP is a failed death save; damage of at least their maximum HP is three failures (dead). A stable character starts over with one failure.
 - **Massive damage**: when a hit drops a character to 0 HP and the damage left over equals or exceeds their maximum HP, all three death saves fail at once.
 - Lowering HP by typing does not count as a hit at 0 HP.
+- What happens follows the same setting as the turn roll below ([[Settings]], *Death saves: rolls on a dying character's turn and failures from damage at 0 HP*):
+  - **Popup**: the failures are marked right away.
+  - **Hint** (default): the death saves row shows *Took 5 damage at 0 HP: 1 failed death save* (or *Massive damage (52): Aria dies outright*) in a glowing frame with **Mark failure** / **Mark as dead** and ×. Further hits before marking add up. Dismissing marks nothing; healing above 0 HP removes the hint.
+  - **Off**: nothing; death saves are tracked by hand.
 
-**Death save on their turn**: when *Next turn* (or a click on the turn dot) makes it the turn of a dying character (at 0 HP, not stable, not dead), what happens is set in [[Settings]] (*Death saves*):
+**Death save on their turn**: when *Next turn* (or a click on the turn dot) makes it the turn of a dying character (at 0 HP, not stable, not dead), the same setting decides:
 
 - **Popup**: the [[Dice Roller]] opens right away with a plain `1d20`, captioned *Name · Death save* with the note *Death save: 10 or higher succeeds*.
 - **Hint** (default): the death saves row shows *Aria's turn: roll a death save* in the same glowing frame as the concentration hint, with a clickable **d20**.

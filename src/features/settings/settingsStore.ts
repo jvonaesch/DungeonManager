@@ -26,7 +26,10 @@ export interface Settings {
   rollHistory: boolean;
   /** Concentration save after damage: a popup, a flashy hint on the participant, or nothing. */
   concentrationPrompt: ConcentrationPrompt;
-  /** Death save when it is a downed character's turn: a popup, a flashy hint on the participant, or nothing. */
+  /**
+   * Death saves in the Initiative view: the roll on a dying character's turn and failures from damage at 0 HP.
+   * Popup rolls right away and marks failures at once, Hint shows both on the participant first, Off does neither.
+   */
   deathSavePrompt: ConcentrationPrompt;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
   showImages: boolean;

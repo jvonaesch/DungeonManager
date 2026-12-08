@@ -339,20 +339,54 @@ describe('InitiativeView', () => {
     expect(within(row('Aria Windrunner')).queryByRole('status', { name: /death save/ })).not.toBeInTheDocument();
   });
 
-  it('fails death saves for damage at 0 HP and kills outright with massive damage', async () => {
+  const damageHint = () =>
+    within(row('Aria Windrunner')).getByRole('status', { name: 'Aria Windrunner death save failures from damage' });
+
+  it('proposes death save failures for damage at 0 HP as a hint', async () => {
+    await renderView();
+    damage('Aria Windrunner', '24');
+    damage('Aria Windrunner', '5');
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 0 });
+    expect(damageHint()).toHaveTextContent('Took 5 damage at 0 HP: 1 failed death save');
+    // A second hit adds up before marking.
+    damage('Aria Windrunner', '3');
+    expect(damageHint()).toHaveTextContent('Took 8 damage at 0 HP: 2 failed death saves');
+    fireEvent.click(within(damageHint()).getByRole('button', { name: 'Mark failures' }));
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 2 });
+    expect(within(row('Aria Windrunner')).queryByRole('status', { name: /from damage/ })).not.toBeInTheDocument();
+
+    damage('Aria Windrunner', '28');
+    expect(damageHint()).toHaveTextContent('Took 28 damage at 0 HP: 1 failed death save, Aria Windrunner dies');
+    fireEvent.click(within(damageHint()).getByRole('button', { name: 'Mark as dead' }));
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 3 });
+    expect(row('Aria Windrunner')).toHaveAccessibleName('Aria Windrunner, current turn, dead');
+  });
+
+  it('proposes death by massive damage as a hint, and dismissing marks nothing', async () => {
+    await renderView();
+    damage('Aria Windrunner', '52');
+    expect(damageHint()).toHaveTextContent('Massive damage (52): Aria Windrunner dies outright');
+    fireEvent.click(within(damageHint()).getByRole('button', { name: 'Dismiss Aria Windrunner death save failures' }));
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 0 });
+  });
+
+  it('marks death save failures from damage right away with the popup setting, and not at all when off', async () => {
+    useSettings.setState({ deathSavePrompt: 'popup' });
     await renderView();
     damage('Aria Windrunner', '24');
     damage('Aria Windrunner', '5');
     expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 1 });
     damage('Aria Windrunner', '28');
     expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 3 });
-    expect(row('Aria Windrunner')).toHaveAccessibleName('Aria Windrunner, current turn, dead');
+    expect(within(row('Aria Windrunner')).queryByRole('status', { name: /from damage/ })).not.toBeInTheDocument();
   });
 
-  it('kills a character outright when the damage beyond 0 HP reaches the maximum', async () => {
+  it('leaves death saves alone for damage with the setting off', async () => {
+    useSettings.setState({ deathSavePrompt: 'off' });
     await renderView();
     damage('Aria Windrunner', '52');
-    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 3 });
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 0 });
+    expect(within(row('Aria Windrunner')).queryByRole('status', { name: /from damage/ })).not.toBeInTheDocument();
   });
 
   it('counts status effect durations down with each round', async () => {

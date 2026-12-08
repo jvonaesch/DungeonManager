@@ -77,6 +77,17 @@ export interface InitiativeViewProps {
 
 const DEATH_SAVE_TARGET = 'Death save: 10 or higher succeeds';
 
+/** Death save failures from damage at 0 HP, proposed by the "Hint" setting until marked. */
+interface DamageFail {
+  /** Death saves once marked. */
+  saves: DeathSaves;
+  /** Death saves before the first of the hits. */
+  from: DeathSaves;
+  damage: number;
+  /** The hit that dropped them to 0 HP left at least their maximum HP over. */
+  massive: boolean;
+}
+
 function openSheet(path: string, groupId?: string) {
   const { api, openFile } = useWorkspace.getState();
   const open = documentPanels(api).some((p) => (p.params as unknown as DocumentParams).path === path);
@@ -139,6 +150,17 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
       confirmLabel: 'End concentration',
     }).then((ok) => ok && endConcentration(p.id));
 
+  // Death saves: the roll on a dying character's turn and failures from damage at 0 HP (Settings).
+  const deathPrompt = useSettings((s) => s.deathSavePrompt);
+  // Setting "Hint": failures from damage wait on the row until marked (not saved in the file).
+  const [damageFails, setDamageFails] = useState<Record<string, DamageFail>>({});
+  const setDamageFail = (id: string, fail: DamageFail | null) =>
+    setDamageFails((all) => {
+      const rest = { ...all };
+      delete rest[id];
+      return fail ? { ...rest, [id]: fail } : rest;
+    });
+
   /**
    * Changes live values; synced participants write them to their stat sheet as well as to the file copy.
    * `damage` is the amount from the Damage button, for death saves at 0 HP (typed HP have none).
@@ -149,11 +171,21 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     const sheets = latestSheets.current;
     const before = liveValues(p, sheets);
     const values = { ...change };
-    // Damage at 0 HP fails death saves; massive damage kills outright.
-    if (damage && !values.deathSaves && hasDeathSaves(p, sheets)) {
-      const saves = deathSavesAfterDamage(before.hp, damage, before.deathSaves);
-      if (saves) values.deathSaves = saves;
+    // Damage at 0 HP fails death saves; massive damage kills outright. "Popup" marks them right away,
+    // "Hint" proposes them on the row (several hits add up), "Off" leaves them to the DM.
+    if (damage && !values.deathSaves && deathPrompt !== 'off' && hasDeathSaves(p, sheets)) {
+      const pending = damageFails[p.id];
+      const saves = deathSavesAfterDamage(before.hp, damage, pending?.saves ?? before.deathSaves);
+      if (saves && deathPrompt === 'popup') values.deathSaves = saves;
+      else if (saves)
+        setDamageFail(p.id, {
+          saves,
+          damage: (pending?.damage ?? 0) + damage,
+          massive: before.hp.current > 0 || !!pending?.massive,
+          from: pending?.from ?? before.deathSaves ?? NO_DEATH_SAVES,
+        });
     }
+    if (values.hp && !isDown(values.hp)) setDamageFail(p.id, null);
     // Healed back above 0 hit points: death saves start over (as on the stat sheet).
     if (values.hp && !values.deathSaves) {
       const reset = deathSavesAfterHpChange(before.hp, values.hp, before.deathSaves);
@@ -190,7 +222,6 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
 
   // Death save of the downed character whose turn it is (not saved in the file). `base` are the saves before the
   // roll, so a reroll in the dice popup replaces the earlier result instead of adding to it.
-  const deathPrompt = useSettings((s) => s.deathSavePrompt);
   const [deathRoll, setDeathRoll] = useState<{ id: string; base?: DeathSaves; result: number | null } | null>(null);
   const deathRollRef = useRef(deathRoll);
   useEffect(() => {
@@ -399,6 +430,13 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
               deathFlashy={deathPrompt === 'hint'}
               onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
               onDismissDeathRoll={() => setDeathRoll(null)}
+              damageFail={live ? damageFails[p.id] : undefined}
+              onMarkDamageFail={() => {
+                const fail = damageFails[p.id];
+                setDamageFail(p.id, null);
+                if (fail) setLive(p, { deathSaves: fail.saves });
+              }}
+              onDismissDamageFail={() => setDamageFail(p.id, null)}
               check={live ? checks[p.id] : undefined}
               flashy={prompt === 'hint'}
               onSaveRolled={(total) => setSaveResult(p.id, total)}
@@ -437,6 +475,9 @@ function ParticipantRow({
   deathFlashy,
   onDeathRolled,
   onDismissDeathRoll,
+  damageFail,
+  onMarkDamageFail,
+  onDismissDamageFail,
 }: {
   participant: Participant;
   index: number;
@@ -461,6 +502,9 @@ function ParticipantRow({
   deathFlashy: boolean;
   onDeathRolled: (total: number) => void;
   onDismissDeathRoll: () => void;
+  damageFail?: DamageFail;
+  onMarkDamageFail: () => void;
+  onDismissDamageFail: () => void;
 }) {
   const sheet = linkedSheetOf(p, sheets);
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
@@ -650,6 +694,14 @@ function ParticipantRow({
                 editable={live}
                 onChange={(deathSaves) => onLive({ deathSaves })}
               />
+              {damageFail && (
+                <DamageFailHint
+                  name={p.name}
+                  fail={damageFail}
+                  onMark={onMarkDamageFail}
+                  onDismiss={onDismissDamageFail}
+                />
+              )}
               {deathRoll && (
                 <DeathSaveHint
                   name={p.name}
@@ -1081,5 +1133,41 @@ function EffectRounds({
       />
       {left === 0 && <span className="tag__expired">expired</span>}
     </>
+  );
+}
+
+/** Setting "Hint": death save failures caused by damage at 0 HP, to mark with one click. */
+function DamageFailHint({
+  name,
+  fail,
+  onMark,
+  onDismiss,
+}: {
+  name: string;
+  fail: DamageFail;
+  onMark: () => void;
+  onDismiss: () => void;
+}) {
+  const dies = isDead(fail.saves);
+  const count = Math.max(1, fail.saves.failures - fail.from.failures);
+  const failures = count === 1 ? '1 failed death save' : `${count} failed death saves`;
+  const text = fail.massive
+    ? `Massive damage (${fail.damage}): ${name} dies outright`
+    : `Took ${fail.damage} damage at 0 HP: ${failures}${dies ? `, ${name} dies` : ''}`;
+  return (
+    <span
+      className="concentration-check death-save-check concentration-check--pending concentration-check--flashy"
+      role="status"
+      aria-label={`${name} death save failures from damage`}
+    >
+      <Icon name="alert" size={14} />
+      <span>{text}</span>
+      <button type="button" className="text-button" onClick={onMark}>
+        {dies ? 'Mark as dead' : count === 1 ? 'Mark failure' : 'Mark failures'}
+      </button>
+      <button type="button" className="icon-button icon-button--small" title="Dismiss" onClick={onDismiss}>
+        <Icon name="close" size={12} label={`Dismiss ${name} death save failures`} />
+      </button>
+    </span>
   );
 }
