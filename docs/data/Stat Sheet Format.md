@@ -21,11 +21,13 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `armorClass`, `speed` | number | Speed in feet. |
 | `hitPoints` | `{ current, max, temp }` | `current` and `temp` are editable in view mode. |
 | `hitDice` | string? | Dice notation, e.g. `"3d10"`; clickable. |
-| `proficiencyBonus` | number? | Optional. Without it the bonus is derived from the total character level or the challenge rating, see [[#Derived values]]. Creatures without it hide the Proficiency tile. |
+| `proficiencyBonus` | number? | Optional. Without it the bonus is derived from the total character level or the challenge rating, see [[#Derived values]]. Creatures only show it in edit mode. |
 | `initiativeBonus` | number? | Extra initiative on top of the Dexterity modifier (e.g. the Alert feat). Default 0. |
 | `abilities` | `{ str, dex, con, int, wis, cha }` | Scores (1–30 in the editor). |
 | `savingThrowProficiencies` | ability keys[] | |
 | `skills` | `{ [skill]: 1 \| 2 }` | 1 = proficient, 2 = expertise. Keys see [[#Skills]]; skills without an entry are not proficient. |
+| `skillOverrides` | `{ [skill]: number }`? | Manual value a skill adds to its ability modifier, instead of proficiency bonus × level. Characters: set per skill in edit mode. Creatures: the number shown for each skill. See [[Stat Sheet View#Manual proficiency values]]. |
+| `savingThrowOverrides` | `{ [ability]: number }`? | Same for saving throws; used by creatures ([[Stat Sheet View#Creature saves and skills]]). |
 | `proficiencies` | string[] | Armor, weapons, tools, languages. |
 | `features` | `{ name, description, source? }[]` | Features and traits. |
 | `attacks` | `{ name, toHit, damage, damageType?, notes? }[]` | `toHit` is the attack bonus; `damage` uses dice notation, see [[Dice Roller#Notation]]. |
@@ -39,7 +41,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `showUnsetProficiencies` | boolean? | Show saving throws and skills without proficiency in view mode. Absent: the default from [[Settings]] for the sheet's kind (characters show, creatures hide). |
 | `notes` | string? | Free text. |
 
-All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].
+All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`, `skillOverrides`, `savingThrowOverrides`) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].
 
 ### Spellcasting
 
@@ -61,8 +63,8 @@ These are calculated, never stored (`abilities.ts`):
 | --- | --- |
 | Ability modifier | `floor((score − 10) / 2)` |
 | Proficiency bonus (when not set) | Characters: `2 + floor((level − 1) / 4)` from the total of all class levels. Creatures: `2 + floor((max(CR, 1) − 1) / 4)`, so CR 0–4 is +2 and CR 29–30 is +9. +2 when neither can be read. |
-| Saving throw | modifier + proficiency bonus if proficient |
-| Skill | modifier of the skill's ability + proficiency × (1 or 2) |
+| Saving throw | modifier + `savingThrowOverrides` value if set, else + proficiency bonus if proficient |
+| Skill | modifier of the skill's ability + `skillOverrides` value if set, else + proficiency × (1 or 2) |
 | Initiative | Dexterity modifier + `initiativeBonus` |
 | Passive Perception | 10 + Perception bonus |
 | Spell save DC | 8 + proficiency bonus + spellcasting modifier |

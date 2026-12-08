@@ -108,6 +108,10 @@ export const statSheetSchema = z.looseObject({
   savingThrowProficiencies: z.array(abilityKeySchema),
   /** Skill name -> proficiency level (1 = proficient, 2 = expertise). */
   skills: z.record(z.string(), z.union([z.literal(1), z.literal(2)])),
+  /** Skill name -> manual proficiency value, added to the ability modifier instead of the proficiency bonus. */
+  skillOverrides: z.record(z.string(), z.number()).optional(),
+  /** Ability -> manual saving throw proficiency value (creatures), instead of the proficiency bonus. */
+  savingThrowOverrides: z.partialRecord(abilityKeySchema, z.number()).optional(),
   proficiencies: z.array(z.string()),
   features: z.array(featureSchema),
   attacks: z.array(attackSchema),

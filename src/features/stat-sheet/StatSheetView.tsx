@@ -18,16 +18,23 @@ import {
   derivedProficiencyBonus,
   formatModifier,
   initiativeBonus,
+  isSavingThrowSet,
+  isSkillSet,
   modifierOf,
   passivePerception,
   proficiencyOf,
   savingThrowBonus,
+  savingThrowProficiency,
   showsUnsetProficiencies,
   skillBonus,
+  skillProficiency,
   SKILLS,
   spellAttackBonus,
   spellSaveDc,
+  withCreatureSavingThrow,
+  withCreatureSkill,
   withHitPoints,
+  withSkillOverride,
 } from './abilities';
 import {
   AddButton,
@@ -180,7 +187,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           />
           <span className="text-muted"> ft</span>
         </Stat>
-        {(edit || character || sheet.proficiencyBonus !== undefined) && (
+        {(edit || character) && (
           <Stat label="Proficiency">
             {edit ? (
               <>
@@ -356,27 +363,37 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             </label>
           )}
           <Card title="Saving Throws">
-            {!showUnset && sheet.savingThrowProficiencies.length === 0 && (
+            {!showUnset && !ABILITY_ORDER.some((key) => isSavingThrowSet(sheet, key)) && (
               <p className="text-muted sheet__empty">None proficient</p>
             )}
             <ul className="checks">
-              {ABILITY_ORDER.filter((key) => showUnset || sheet.savingThrowProficiencies.includes(key)).map((key) => {
+              {ABILITY_ORDER.filter((key) => showUnset || isSavingThrowSet(sheet, key)).map((key) => {
                 const proficient = sheet.savingThrowProficiencies.includes(key);
                 const bonus = savingThrowBonus(sheet, key);
                 return (
                   <li key={key} className="check">
-                    <ProficiencyMark
-                      level={proficient ? 1 : 0}
-                      editable={edit}
-                      label={`${ABILITY_NAMES[key]} saving throw proficiency`}
-                      onChange={(level) =>
-                        set({
-                          savingThrowProficiencies: level
-                            ? ABILITY_ORDER.filter((k) => k === key || sheet.savingThrowProficiencies.includes(k))
-                            : sheet.savingThrowProficiencies.filter((k) => k !== key),
-                        })
-                      }
-                    />
+                    {character ? (
+                      <ProficiencyMark
+                        level={proficient ? 1 : 0}
+                        editable={edit}
+                        label={`${ABILITY_NAMES[key]} saving throw proficiency`}
+                        onChange={(level) =>
+                          set({
+                            savingThrowProficiencies: level
+                              ? ABILITY_ORDER.filter((k) => k === key || sheet.savingThrowProficiencies.includes(k))
+                              : sheet.savingThrowProficiencies.filter((k) => k !== key),
+                          })
+                        }
+                      />
+                    ) : (
+                      edit && (
+                        <CheckValue
+                          label={`${ABILITY_NAMES[key]} saving throw value`}
+                          value={savingThrowProficiency(sheet, key)}
+                          onChange={(value) => set(withCreatureSavingThrow(sheet, key, value))}
+                        />
+                      )
+                    )}
                     <span className="check__name">{ABILITY_NAMES[key]}</span>
                     <Rollable
                       dice={d20(bonus)}
@@ -391,29 +408,72 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             </ul>
           </Card>
           <Card title="Skills">
-            {!showUnset && !SKILLS.some((skill) => sheet.skills[skill.id]) && (
+            {!showUnset && !SKILLS.some((skill) => isSkillSet(sheet, skill.id)) && (
               <p className="text-muted sheet__empty">None proficient</p>
             )}
+            {edit && (
+              <p className="text-muted sheet__hint">
+                {character
+                  ? 'The number replaces the proficiency bonus for one skill, e.g. half proficiency. Leave it empty for the automatic value.'
+                  : 'Each number is added to the ability modifier. Skills and saving throws at 0 are hidden in view mode.'}
+              </p>
+            )}
             <ul className="checks">
-              {SKILLS.filter((skill) => showUnset || sheet.skills[skill.id]).map((skill) => {
+              {SKILLS.filter((skill) => showUnset || isSkillSet(sheet, skill.id)).map((skill) => {
                 const bonus = skillBonus(sheet, skill);
+                const manual = sheet.skillOverrides?.[skill.id];
                 return (
                   <li key={skill.id} className="check">
-                    <ProficiencyMark
-                      level={sheet.skills[skill.id] ?? 0}
-                      editable={edit}
-                      expertise
-                      label={`${skill.name} proficiency`}
-                      onChange={(level) => {
-                        const skills = { ...sheet.skills };
-                        if (level) skills[skill.id] = level;
-                        else delete skills[skill.id];
-                        set({ skills });
-                      }}
-                    />
+                    {character ? (
+                      <ProficiencyMark
+                        level={sheet.skills[skill.id] ?? 0}
+                        editable={edit}
+                        expertise
+                        manual={manual !== undefined}
+                        label={`${skill.name} proficiency`}
+                        onChange={(level) => {
+                          const skills = { ...sheet.skills };
+                          if (level) skills[skill.id] = level;
+                          else delete skills[skill.id];
+                          set({ skills });
+                        }}
+                      />
+                    ) : (
+                      edit && (
+                        <CheckValue
+                          label={`${skill.name} value`}
+                          value={skillProficiency(sheet, skill.id)}
+                          onChange={(value) => set(withCreatureSkill(sheet, skill.id, value))}
+                        />
+                      )
+                    )}
                     <span className="check__name">
                       {skill.name} <span className="text-muted">({skill.ability.toUpperCase()})</span>
                     </span>
+                    {edit && character && (
+                      <span className="check__manual">
+                        <NumberField
+                          label={`${skill.name} manual proficiency value`}
+                          value={skillProficiency(sheet, skill.id)}
+                          blank={manual === undefined}
+                          min={-20}
+                          max={30}
+                          editable
+                          onChange={(value) => set(withSkillOverride(sheet, skill.id, value))}
+                        />
+                        {manual !== undefined && (
+                          <button
+                            type="button"
+                            className="icon-button check__reset"
+                            aria-label={`Use the automatic ${skill.name} value`}
+                            title="Use the automatic value"
+                            onClick={() => set(withSkillOverride(sheet, skill.id, undefined))}
+                          >
+                            <Icon name="close" size={12} />
+                          </button>
+                        )}
+                      </span>
+                    )}
                     <Rollable dice={d20(bonus)} label={`${who} · ${skill.name}`} name={skill.name}>
                       {formatModifier(bonus)}
                     </Rollable>
@@ -1024,22 +1084,35 @@ function EquipmentCard({
   );
 }
 
+/** Creatures: the number a saving throw or skill adds to its ability modifier (0 = not proficient). */
+function CheckValue({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  return (
+    <span className={`check__value${value === 0 ? ' check__value--zero' : ''}`}>
+      <NumberField label={label} value={value} min={-20} max={30} editable onChange={onChange} />
+    </span>
+  );
+}
+
 /** Proficiency marker: empty, proficient (filled) or expertise (double ring). Cycles on click in edit mode. */
 function ProficiencyMark({
   level,
   editable,
   expertise = false,
+  manual = false,
   label,
   onChange,
 }: {
   level: 0 | 1 | 2;
   editable: boolean;
   expertise?: boolean;
+  /** A manual value replaces the proficiency bonus; the mark gets a dashed ring. */
+  manual?: boolean;
   label: string;
   onChange: (level: 0 | 1 | 2) => void;
 }) {
-  const text = level === 2 ? 'expertise' : level === 1 ? 'proficient' : 'not proficient';
-  const mark = <span className={`prof prof--${level}`} aria-hidden="true" />;
+  const text =
+    (level === 2 ? 'expertise' : level === 1 ? 'proficient' : 'not proficient') + (manual ? ', manual value' : '');
+  const mark = <span className={`prof prof--${level}${manual ? ' prof--manual' : ''}`} aria-hidden="true" />;
   if (!editable)
     return (
       <span className="prof-wrap" title={text}>
