@@ -5,7 +5,7 @@ tags: [setup]
 
 Back to [[index]] · Code: `vite.config.ts`, `src/app/pwa/`, `public/icons/`, `.github/workflows/deploy.yml` · Library: [[Tech Stack#PWA]]
 
-Dungeon Manager is one build that works as a **website** and as an installable **PWA** (progressive web app): it runs offline, can be installed into its own window, and updates itself after asking.
+Dungeon Manager is one build that works as a **website** and as an installable **PWA** (progressive web app): it runs offline, can be installed into its own window, and updates itself after asking. The same build also ships as a portable desktop app with its own browser engine, see [[Desktop App]].
 
 ## App icons
 
@@ -22,6 +22,8 @@ The PNGs are generated from the SVG with `scripts/generate-icons.mjs`. It needs 
 npx -y playwright install chromium   # once
 npx -y -p playwright node scripts/generate-icons.mjs
 ```
+
+The same script writes the desktop app icons (`desktop/icons/icon.ico`, `icon.icns`, `icon.png`), see [[Desktop App#Icons]].
 
 ## Offline
 
@@ -41,7 +43,7 @@ Dismissing the notice keeps the current version until the next start.
 
 ## Install
 
-Browsers that support it (Chromium-based desktop and Android) fire `beforeinstallprompt`. The app keeps the event and shows its own **Install app** button: a `download` icon in the [[Window Layout#Toolbar|toolbar]] above the settings button, and in the *App* section of [[Settings]]. Both disappear once the app is installed or the prompt was used. Where there is no such event (Safari, Firefox), the *App* section points to the browser's own "Add to Home Screen" / "Install" menu item. Inside the installed app (`display-mode: standalone`) the section says so instead.
+Browsers that support it (Chromium-based desktop and Android) fire `beforeinstallprompt`. The app keeps the event and shows its own **Install app** button: a `download` icon in the [[Window Layout#Toolbar|toolbar]] above the settings button, and in the *App* section of [[Settings]]. Both disappear once the app is installed or the prompt was used. Where there is no such event (Safari, Firefox), the *App* section points to the browser's own "Add to Home Screen" / "Install" menu item. Inside the installed app (`display-mode: standalone`) the section says so instead. In the [[Desktop App]] `registerPwa()` returns early: no service worker, no install button, and the section says it runs as the desktop app.
 
 ## Verified
 
@@ -76,3 +78,4 @@ The File System Access API needs a secure context, which GitHub Pages (HTTPS) pr
 - [[Getting Started]]
 - [[Window Layout]]
 - [[Settings]]
+- [[Desktop App]]

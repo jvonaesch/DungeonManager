@@ -1,9 +1,11 @@
-// Renders the PNG app icons in public/icons/ from public/favicon.svg. See docs/setup/PWA and Release.md#App icons
+// Renders the PNG app icons in public/icons/ and the desktop app icons in desktop/icons/ from public/favicon.svg.
+// See docs/setup/PWA and Release.md#App icons and docs/setup/Desktop App.md#Icons
 // Needs a Chromium for Playwright, which is NOT a project dependency: run it with
 //   npx -y -p playwright node scripts/generate-icons.mjs
 // (install a browser first with `npx -y playwright install chromium` if you have none).
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import playwright from 'playwright';
+import { packIcns, packIco } from './iconFormats.mjs';
 
 const { chromium } = playwright;
 
@@ -20,7 +22,9 @@ const icons = [
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-for (const [file, size, scale, background] of icons) {
+
+/** Renders the logo on a square canvas and returns the PNG (or writes it to `path`). */
+async function render(size, scale = 1, background = null, path = undefined) {
   await page.setViewportSize({ width: size, height: size });
   const logo = Math.round(size * scale);
   await page.setContent(
@@ -28,10 +32,24 @@ for (const [file, size, scale, background] of icons) {
       <div style="width:${logo}px;height:${logo}px">${svg.replace('<svg ', '<svg width="100%" height="100%" ')}</div>
     </body></html>`,
   );
-  await page.screenshot({
-    path: new URL(`../public/icons/${file}`, import.meta.url).pathname,
-    omitBackground: !background,
-  });
+  return page.screenshot({ path, omitBackground: !background });
+}
+
+for (const [file, size, scale, background] of icons) {
+  await render(size, scale, background, new URL(`../public/icons/${file}`, import.meta.url).pathname);
   console.log(`public/icons/${file}`);
 }
+
+// Desktop app (Electron): Windows .ico and macOS .icns with several sizes, transparent background.
+const desktopDir = new URL('../desktop/icons/', import.meta.url);
+await mkdir(desktopDir, { recursive: true });
+const pngs = async (sizes) => {
+  const out = [];
+  for (const size of sizes) out.push([size, await render(size)]); // one at a time: they share the page
+  return out;
+};
+await writeFile(new URL('icon.ico', desktopDir), packIco(await pngs([16, 24, 32, 48, 64, 128, 256])));
+await writeFile(new URL('icon.icns', desktopDir), packIcns(await pngs([16, 32, 64, 128, 256, 512, 1024])));
+await writeFile(new URL('icon.png', desktopDir), await render(512));
+console.log('desktop/icons/icon.ico, icon.icns, icon.png');
 await browser.close();

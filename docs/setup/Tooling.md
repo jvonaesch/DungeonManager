@@ -9,7 +9,7 @@ Back to [[index]] · Libraries are listed in [[Tech Stack]].
 
 | Command | What it does |
 | --- | --- |
-| `npm run lint` | ESLint over all TypeScript files (`eslint.config.js`). |
+| `npm run lint` | ESLint over all TypeScript files and the Node scripts in `desktop/` and `scripts/` (`eslint.config.js`). |
 | `npm run format` | Format all files with Prettier. |
 | `npm run format:check` | Check formatting without changing files (used in CI). |
 | `npm test` | Run all tests once with Vitest. |
@@ -19,7 +19,7 @@ Back to [[index]] · Libraries are listed in [[Tech Stack]].
 
 ## Linting
 
-`eslint.config.js` (flat config) combines `@eslint/js` recommended, `typescript-eslint` recommended, `eslint-plugin-react-hooks` and `eslint-plugin-react-refresh`. `eslint-config-prettier` turns off rules that clash with Prettier.
+`eslint.config.js` (flat config) combines `@eslint/js` recommended, `typescript-eslint` recommended, `eslint-plugin-react-hooks` and `eslint-plugin-react-refresh`. `eslint-config-prettier` turns off rules that clash with Prettier. The plain JavaScript in `desktop/` (Electron main process) and `scripts/` is linted with `@eslint/js` recommended and Node globals.
 
 ## Formatting
 
@@ -32,11 +32,13 @@ Back to [[index]] · Libraries are listed in [[Tech Stack]].
 - Tests live next to the code they test: `name.test.ts` for logic, `Name.test.tsx` for components.
 - Import `describe`, `it`, `expect` from `vitest` explicitly (no globals).
 
-Current tests cover dice rolling ([[Dice Roller]]), ability modifiers ([[Stat Sheet Format]]), turn order ([[Initiative Format]]) and the sidebar file tree ([[Window Layout#Sidebar]]).
+Current tests cover dice rolling ([[Dice Roller]]), ability modifiers ([[Stat Sheet Format]]), turn order ([[Initiative Format]]) the sidebar file tree ([[Window Layout#Sidebar]]), and the desktop app's asset paths and icon files ([[Desktop App]]; `desktop/*.test.mjs`, `scripts/*.test.mjs`).
 
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to `main` and on pull requests: `npm ci`, lint, format check, tests, build. `npm ci` needs a `package-lock.json` that matches `package.json`, so commit the lock file after every `npm install`.
+
+`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]].
 
 ## Editor
 

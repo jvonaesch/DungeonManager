@@ -18,6 +18,7 @@ export function SettingsDialog() {
   const setOpen = useUi((s) => s.setSettingsOpen);
   const settings = useSettings();
   const installed = usePwa((s) => s.installed);
+  const desktop = usePwa((s) => s.desktop);
   const installable = usePwa((s) => !!s.installEvent);
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -145,11 +146,13 @@ export function SettingsDialog() {
         <h3>App</h3>
         <div className="setting">
           <p className="setting__hint">
-            {installed
-              ? 'Running as an installed app. It works offline and updates itself; you are asked before a new version loads.'
-              : installable
-                ? 'Install Dungeon Manager to open it in its own window and use it offline.'
-                : 'Dungeon Manager works offline once loaded. To install it, use your browser\'s "Install app" or "Add to Home Screen" menu item.'}
+            {desktop
+              ? 'Running as the desktop app. It works offline; to update, download the new version and replace the app folder.'
+              : installed
+                ? 'Running as an installed app. It works offline and updates itself; you are asked before a new version loads.'
+                : installable
+                  ? 'Install Dungeon Manager to open it in its own window and use it offline.'
+                  : 'Dungeon Manager works offline once loaded. To install it, use your browser\'s "Install app" or "Add to Home Screen" menu item.'}
           </p>
           <InstallButton variant="settings" />
         </div>

@@ -22,7 +22,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Play | Roll history | on / off | off | Lists recent rolls in the dice popup, kept across reloads ([[Dice Roller#Roll history]]) |
 | Play | Concentration saves | Popup / Hint / Off | Hint | What happens when a concentrating participant takes damage, see [[Initiative View#Concentration saves]] |
 | Files | Show images in the file tree | on / off | off | Shows portraits and other images in the [[Window Layout#Sidebar|sidebar]] |
-| App | Install app | button | | Only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]] |
+| App | Install app | button | | Only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]]. The [[Desktop App]] shows a hint on updating instead |
 
 "Reset to defaults" restores all values.
 

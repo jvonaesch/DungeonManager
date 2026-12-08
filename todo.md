@@ -31,6 +31,13 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Support for any dice size, displaying a circle as the icon
 - [x] Make the default setting for rolling history off
 
+## Desktop App
+
+- [x] Portable desktop app with a bundled browser (Electron) for Windows, Linux and macOS, built as .zip / .tar.gz
+- [x] Campaign folders (open, write, reopen from Recent) work in the desktop app
+- [x] GitHub workflow that builds all platforms and attaches them to a release on version tags
+- [ ] Check the first start of the Windows and macOS packages on real machines
+
 ## Campaign & Content Library
 
 - [ ] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
@@ -58,3 +65,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Dice Roller: natural 1 effect (a quieter "fumble" counterpart to the natural 20)
 - [ ] Dice Roller: common rolls that roll a stat sheet value (e.g. "Aria · Perception") by referencing the sheet
 - [ ] Dice Roller: a global common rolls list that campaigns can start from
+- [ ] Desktop: remember window size, position and maximised state between starts
+- [ ] Desktop: check for a new version on GitHub releases and offer the download
+- [ ] Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
+- [ ] Desktop: optional installer (Start menu entry, file association for campaign folders) next to the portable zip
