@@ -109,3 +109,34 @@
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+
+/* Manage mode (toolbar): section header with "New feature" and the inline editor. */
+.feature-library__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.feature-library__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 10px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-mana-soft);
+}
+
+.feature-library__editor-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 6px;
+}
+
+.feature-library__editor textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}

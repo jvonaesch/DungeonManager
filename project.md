@@ -33,14 +33,14 @@ There is one data file type per kind of content:
 └──┴──────────────┴──────────────────────────────────────┘
 ```
 
-- **Toolbar** (far left): button to expand/collapse the sidebar, below it a settings button.
+- **Toolbar** (far left): button to expand/collapse the sidebar, the dice roller and the feature library, below them a settings button.
 - **Sidebar**: by default shows the campaign's file tree (without file extensions) with expandable directories. Buttons at the top add a folder or file to the current folder.
 - **Canvas** (right of the sidebar): like VS Code or Obsidian, users can split the canvas into several **tiles**; each tile holds **tabs**. Tabs are closeable (× button or middle click) and have both top corners rounded. Each data file type has a default tab view.
 
 ### 2.1 Stat Sheet View
 
 - **Top bar**: optional character portrait (falls back to the character's initial letter; portraits are not shown in the file tree by default; clicking it enlarges it; removing it deletes the image file). Ability scores to its right.
-- **Body**: saving throws, skills, proficiencies, equipment and currency, features, attacks and spellcasting, arranged roughly like the official D&D character sheet. Characters also track death saves and inspiration. Features can be saved to a per-campaign or global **feature library** and re-used on other sheets; using a global feature copies it into the campaign library. Saving throws and skills without proficiency can be hidden per sheet, with a default in the settings. The proficiency bonus is optional (derived from level or CR); creatures only show it when it is set. Hit dice and XP are shown for characters only.
+- **Body**: saving throws, skills, proficiencies, equipment and currency, features, attacks and spellcasting, arranged roughly like the official D&D character sheet. Characters also track death saves and inspiration. Features can be saved to a per-campaign or global **feature library** and re-used on other sheets; using a global feature copies it into the campaign library. A toolbar button opens an editor for both libraries. Saving throws and skills without proficiency can be hidden per sheet, with a default in the settings. The proficiency bonus is optional (derived from level or CR); creatures only show it when it is set. Hit dice and XP are shown for characters only.
 - **Rolling**: every element that shows a roll value or roll bonus is clickable and opens a **dice popup** showing pictograms of the dice, the rolled values, and the sum plus modifier. When the popup opens, the numbers shuffle for about half a second before stopping on the result; an option in the settings keeps them rolling until Enter or Stop is pressed. The popup also handles mixed dice; its advanced options hold a field for typed dice notation, dice of any size (drawn as a circle) and "sum of the k highest/lowest dice". A list of **common rolls** floating to the left of the centred popup (by default advantage and disadvantage) can be extended and is saved per campaign. A natural 20 gets a special effect, and an optional roll history survives reloads.
 - **Top-right controls**: a tile-controls dropdown menu and a toggle between two modes:
   - **Edit mode**: ability scores and numeric bonuses can be changed with up/down arrows or typed in. All text is editable.
