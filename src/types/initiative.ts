@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { deathSavesSchema } from './statSheet';
 
+/** Per-turn resources used this turn; movement is in feet. See docs/ui/Initiative View.md#Resource panel */
+export const turnUsedSchema = z.object({
+  action: z.boolean().optional(),
+  bonusAction: z.boolean().optional(),
+  reaction: z.boolean().optional(),
+  interaction: z.boolean().optional(),
+  movement: z.number().int().min(0).optional(),
+});
+export type TurnUsed = z.infer<typeof turnUsedSchema>;
+
 /** See docs/data/Initiative Format.md */
 export const participantSchema = z.looseObject({
   id: z.string(),
@@ -27,6 +37,15 @@ export const participantSchema = z.looseObject({
    * Rounds left = that round minus the current round; at 0 or below the effect is expired.
    */
   effectEnds: z.record(z.string(), z.number().int()).optional(),
+  /** Walking speed in feet of participants without a linked sheet (linked ones use the sheet's). Default 30. */
+  speed: z.number().int().min(0).optional(),
+  /** What the participant used this turn; cleared when their turn starts. Absent: everything available. */
+  turnUsed: turnUsedSchema.optional(),
+  /**
+   * Template copies (unsynced): used spell slots and custom resources by key (`slot:3`, `resource:Ki points`).
+   * Synced participants use the amounts on the sheet instead.
+   */
+  resourcesUsed: z.record(z.string(), z.number().int().min(0)).optional(),
 });
 export type Participant = z.infer<typeof participantSchema>;
 

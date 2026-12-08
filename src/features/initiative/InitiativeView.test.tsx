@@ -422,7 +422,7 @@ describe('InitiativeView', () => {
 
   it('adds stat sheets dragged from the sidebar, in view mode too', async () => {
     await renderView('view');
-    const view = screen.getByRole('list', { name: 'Turn order' }).parentElement!;
+    const view = screen.getByRole('list', { name: 'Turn order' }).closest('.initiative') as HTMLElement;
     const dataTransfer = { types: [DRAG_TYPE], getData: () => 'creatures/goblin.json', dropEffect: 'none' };
     fireEvent.dragOver(view, { dataTransfer });
     expect(view).toHaveClass('initiative--drop');
@@ -435,5 +435,61 @@ describe('InitiativeView', () => {
     await renderView('edit', false);
     expect(screen.queryByRole('button', { name: /Next turn/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Damage or healing for Wolf')).not.toBeInTheDocument();
+  });
+
+  describe('resource panel', () => {
+    const panel = (name: string) => screen.getByRole('complementary', { name: `${name} resources` });
+
+    it('expands one participant at a time', async () => {
+      await renderView();
+      fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
+      expect(panel('Aria Windrunner')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Hide Aria Windrunner resources' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Show Wolf resources' }));
+      expect(screen.queryByRole('complementary', { name: 'Aria Windrunner resources' })).not.toBeInTheDocument();
+      expect(within(panel('Wolf')).getByText(/come from a linked stat sheet/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Close Wolf resources' }));
+      expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    });
+
+    it('marks per-turn resources and resets them when the turn starts', async () => {
+      await renderView();
+      fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
+      fireEvent.click(screen.getByRole('button', { name: "Use Aria Windrunner's bonus action" }));
+      fireEvent.click(screen.getByRole('button', { name: "Use Aria Windrunner's reaction" }));
+      fireEvent.change(screen.getByLabelText('Aria Windrunner movement left'), { target: { value: '10' } });
+      fireEvent.blur(screen.getByLabelText('Aria Windrunner movement left'));
+      expect(latest.participants[0].turnUsed).toEqual({ bonusAction: true, reaction: true, movement: 20 });
+      expect(screen.getByRole('button', { name: "Restore Aria Windrunner's reaction" })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      // Other participants' turns leave Aria's resources alone; her own turn brings them back.
+      const next = screen.getByRole('button', { name: /Next turn/ });
+      for (let i = 0; i < 3; i++) fireEvent.click(next);
+      expect(latest.participants[0].turnUsed).toBeDefined();
+      fireEvent.click(next);
+      expect(latest.participants[0].turnUsed).toBeUndefined();
+      expect(screen.getByLabelText('Aria Windrunner movement left')).toHaveValue('30');
+    });
+
+    it('uses spell slots on the synced sheet', async () => {
+      await renderView();
+      fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Use a level 1 slot of Aria Windrunner' })[0]);
+      expect(ariaSheet().data.spellcasting!.slots[0].used).toBe(1);
+      expect(within(panel('Aria Windrunner')).getByRole('group', { name: /Level 1 slots: 2 of 3 left/ })).toBeVisible();
+    });
+
+    it('is read-only in a read-only campaign', async () => {
+      await renderView('view', false);
+      fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
+      expect(within(panel('Aria Windrunner')).getByText('Reaction')).toBeInTheDocument();
+      expect(within(panel('Aria Windrunner')).queryByRole('button', { name: /Use/ })).not.toBeInTheDocument();
+    });
   });
 });
