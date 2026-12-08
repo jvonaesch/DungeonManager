@@ -10,6 +10,8 @@ A *Dungeons & Dragons* companion web app built with **React**, released as a **w
 
 Similar to an Obsidian vault, all data of a campaign lives in **one folder** on the user's device. Sub-folders are free-form and contain JSON data files.
 
+Browsers that cannot write to folders (Firefox, Safari, mobile browsers) say precisely why, and edit a copy of the folder in the browser's own storage instead, which can be exported as a .zip. Edits save automatically by default; a setting switches to saving only with Ctrl+S.
+
 There is one data file type per kind of content:
 
 | File type | Purpose |
@@ -39,7 +41,7 @@ There is one data file type per kind of content:
 
 - **Top bar**: optional character portrait (falls back to the character's initial letter; portraits are not shown in the file tree by default; clicking it enlarges it; removing it deletes the image file). Ability scores to its right.
 - **Body**: saving throws, skills, proficiencies, equipment and currency, features, attacks and spellcasting, arranged roughly like the official D&D character sheet. Characters also track death saves and inspiration. Saving throws and skills without proficiency can be hidden per sheet, with a default in the settings. The proficiency bonus is optional (derived from level or CR); creatures only show it when it is set. Hit dice and XP are shown for characters only.
-- **Rolling**: every element that shows a roll value or roll bonus is clickable and opens a **dice popup** showing pictograms of the dice, the rolled values, and the sum plus modifier. When the popup opens, the numbers shuffle for about half a second before stopping on the result; an option in the settings keeps them rolling until Enter or Stop is pressed. The popup also accepts typed dice notation, mixed dice of any size (dice without a shape of their own are drawn as a circle) and "sum of the k highest/lowest dice". A list of **common rolls** floating to the left of the centred popup (by default advantage and disadvantage) can be extended and is saved per campaign. A natural 20 gets a special effect, and an optional roll history survives reloads.
+- **Rolling**: every element that shows a roll value or roll bonus is clickable and opens a **dice popup** showing pictograms of the dice, the rolled values, and the sum plus modifier. When the popup opens, the numbers shuffle for about half a second before stopping on the result; an option in the settings keeps them rolling until Enter or Stop is pressed. The popup also handles mixed dice; its advanced options hold a field for typed dice notation, dice of any size (drawn as a circle) and "sum of the k highest/lowest dice". A list of **common rolls** floating to the left of the centred popup (by default advantage and disadvantage) can be extended and is saved per campaign. A natural 20 gets a special effect, and an optional roll history survives reloads.
 - **Top-right controls**: a tile-controls dropdown menu and a toggle between two modes:
   - **Edit mode**: ability scores and numeric bonuses can be changed with up/down arrows or typed in. All text is editable.
   - **View mode**: only live play values remain editable (HP, XP, status effects, concentration, used spell slots, death saves, inspiration, coins, item quantities). Descriptions, initiative, ability scores etc. are locked.

@@ -29,7 +29,8 @@ export function DiceRoller() {
   const showHistory = useSettings((s) => s.rollHistory);
   const ref = useRef<HTMLDialogElement>(null);
   const rollButton = useRef<HTMLButtonElement>(null);
-  // null: open automatically when the active group keeps only some dice.
+  // null: open automatically when the active group keeps only some dice or uses a custom die size. Once toggled, the choice
+  // sticks until reload, so someone who types rolls keeps the Roll field in reach.
   const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
   // The size the custom die button switches to; follows the last custom size used.
   const [customSides, setCustomSides] = useState(3);
@@ -51,7 +52,7 @@ export function DiceRoller() {
 
   // Remember the last custom size (state adjusted during render, see react.dev "You might not need an effect").
   if (customDie && customSides !== group.sides) setCustomSides(group.sides);
-  const showAdvanced = advancedOpen ?? !!keep;
+  const showAdvanced = advancedOpen ?? (!!keep || customDie);
   const waitingForStop = shuffling && keepRolling;
   const notation = formatNotation(dice);
   const caption = [label, ...dice.groups.map(describeKeep)].filter(Boolean).join(' · ');
@@ -169,8 +170,6 @@ export function DiceRoller() {
         </section>
 
         <section className="dice-roller__controls" aria-label="Dice">
-          <NotationField key={notation} notation={notation} />
-
           <div className="dice-roller__groups">
             <div className="dice-roller__group-list" role="radiogroup" aria-label="Dice groups">
               {dice.groups.map((g, i) => (
@@ -222,25 +221,7 @@ export function DiceRoller() {
                 <DieFace sides={sides} size={36} />
               </button>
             ))}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={customDie}
-              aria-label={`Custom die, d${customSides}`}
-              title="Any number of sides"
-              className="dice-roller__type"
-              onClick={() => setGroup(active, { sides: customSides })}
-            >
-              <DieFace sides={customDie ? group.sides : customSides} size={36} />
-            </button>
           </div>
-          {customDie && (
-            <SidesField
-              key={`${rollId}-${group.sides}`}
-              sides={group.sides}
-              onChange={(sides) => setGroup(active, { sides })}
-            />
-          )}
           <div className="dice-roller__steppers">
             <Stepper
               label="Dice"
@@ -272,6 +253,27 @@ export function DiceRoller() {
           </button>
           {showAdvanced && (
             <div id="dice-roller-advanced" className="dice-roller__advanced">
+              <NotationField key={notation} notation={notation} />
+              <div className="dice-roller__custom">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={customDie}
+                  title="Any number of sides"
+                  className="dice-roller__chip dice-roller__custom-toggle"
+                  onClick={() => setGroup(active, { sides: customDie ? 20 : customSides })}
+                >
+                  <DieFace sides={customDie ? group.sides : customSides} size={24} />
+                  Custom die
+                </button>
+                {customDie && (
+                  <SidesField
+                    key={`${rollId}-${group.sides}`}
+                    sides={group.sides}
+                    onChange={(sides) => setGroup(active, { sides })}
+                  />
+                )}
+              </div>
               <div className="dice-roller__keep">
                 <span className="stepper__label" id="dice-roller-keep-label">
                   Sum

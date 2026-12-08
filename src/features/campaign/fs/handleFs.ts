@@ -2,8 +2,8 @@ import { basename, dirname, isInside } from './paths';
 import { CampaignFsError, isHidden, sortTree, type CampaignFs, type FileContent, type TreeNode } from './types';
 
 /**
- * Campaign stored in a real folder via the File System Access API (Chrome, Edge),
- * or in the browser's private storage (OPFS) for the example campaign.
+ * Campaign stored in a real folder via the File System Access API (Chrome, Edge, Opera),
+ * or in the browser's private storage (OPFS) for the example campaign and browser copies.
  * See docs/concepts/Campaign Vault.md#Storage backends
  */
 export class HandleFs implements CampaignFs {
@@ -26,11 +26,11 @@ export class HandleFs implements CampaignFs {
     return parent.getFileHandle(basename(path), { create });
   }
 
-  async readTree(): Promise<TreeNode[]> {
+  async readTree(includeHidden = false): Promise<TreeNode[]> {
     const walk = async (handle: FileSystemDirectoryHandle, prefix: string): Promise<TreeNode[]> => {
       const nodes: TreeNode[] = [];
       for await (const [name, entry] of handle.entries()) {
-        if (isHidden(name)) continue;
+        if (!includeHidden && isHidden(name)) continue;
         const path = prefix ? `${prefix}/${name}` : name;
         if (entry.kind === 'directory') {
           nodes.push({ kind: 'directory', name, path, children: await walk(entry as FileSystemDirectoryHandle, path) });

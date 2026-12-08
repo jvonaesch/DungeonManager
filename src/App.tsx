@@ -7,6 +7,7 @@ import { MenuHost } from './app/menu/MenuHost';
 import { SettingsDialog } from './features/settings/SettingsDialog';
 import { useApplyPreferences } from './features/settings/preferences';
 import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
+import { useSaveShortcut } from './features/documents/useSaveShortcut';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import './features/initiative/relink';
@@ -18,6 +19,7 @@ import './features/initiative/relink';
 export default function App() {
   useApplyPreferences();
   useCampaignWatcher();
+  useSaveShortcut();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
 
   return (

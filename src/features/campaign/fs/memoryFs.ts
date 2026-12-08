@@ -37,14 +37,14 @@ export class MemoryFs implements CampaignFs {
     if (!this.writable) throw new CampaignFsError('This campaign is read-only.');
   }
 
-  async readTree(): Promise<TreeNode[]> {
+  async readTree(includeHidden = false): Promise<TreeNode[]> {
     const build = (dir: string): TreeNode[] => {
       const nodes: TreeNode[] = [];
       for (const d of this.dirs)
-        if (dirname(d) === dir && !isHidden(basename(d)))
+        if (dirname(d) === dir && (includeHidden || !isHidden(basename(d))))
           nodes.push({ kind: 'directory', name: basename(d), path: d, children: build(d) });
       for (const [p, f] of this.files)
-        if (dirname(p) === dir && !isHidden(basename(p)))
+        if (dirname(p) === dir && (includeHidden || !isHidden(basename(p))))
           nodes.push({ kind: 'file', name: basename(p), path: p, lastModified: f.lastModified });
       return sortTree(nodes);
     };

@@ -29,8 +29,11 @@ export interface CampaignFs {
   readonly name: string;
   /** False for read-only snapshots (browsers without folder write access). */
   readonly writable: boolean;
-  /** Whole tree, folders first, sorted by name. Hidden entries (starting with `.`) are skipped. */
-  readTree(): Promise<TreeNode[]>;
+  /**
+   * Whole tree, folders first, sorted by name. Hidden entries (starting with `.`) are skipped unless
+   * `includeHidden` is set (used to export the whole campaign).
+   */
+  readTree(includeHidden?: boolean): Promise<TreeNode[]>;
   readText(path: string): Promise<FileContent>;
   /** Reads a file as binary data (images such as portraits). */
   readBlob(path: string): Promise<Blob>;
