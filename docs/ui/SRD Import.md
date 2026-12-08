@@ -11,8 +11,10 @@ The library dialog can search the **D&D 5e System Reference Document** and save 
 
 Open the [[Library]] (toolbar, or *Add from library* / *Add spell from library* on a stat sheet in edit mode) and switch to **Search the SRD**:
 
-1. Pick the **rules edition**: *2014 rules (SRD 5.1)* or *2024 rules (SRD 5.2)*. The choice is remembered in this browser (`localStorage` key `dm-srd`; default 2024).
-2. For features, pick the **category**: *Feats*, *Class features* or *Eldritch invocations*. Spells have no category.
+1. Pick the **rules edition**: *All rules editions* (default), *2014 rules (SRD 5.1)* or *2024 rules (SRD 5.2)*. The choice is remembered in this browser (`localStorage` key `dm-srd`, version 2; earlier saved choices were reset to *All* once).
+2. For features, pick the **category**: *All categories* (default), *Feats*, *Class features* or *Eldritch invocations*. Spells have no category.
+   - With *All*, each result line starts with where it comes from (*SRD 5.2 · Feats · …*), so entries that exist in both editions (e.g. Grappler) can be told apart. Same names are listed 2014 first.
+   - *All* leaves out what the API does not have (2024 invocations); only picking *2024* and *Eldritch invocations* explicitly explains that they are missing.
 3. Type in the search field: results whose name contains every word, sorted by name. The first 20 are shown (*Show more* adds 20); under each name a short line says what it is (e.g. *General feat · Level 4+*, *Barbarian (Berserker) 3*, *Eldritch invocation · 5th level · Pact of the Blade*, *Level 3 Evocation*) and the start of its text.
 4. Click a result to read the whole text and save or add it.
 
@@ -49,7 +51,7 @@ Some 2024 texts contain hyphens from the PDF's line breaks ("ex- pended"); they 
 
 ## Licence and attribution
 
-The SRD 5.1 and SRD 5.2 are published by Wizards of the Coast under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/legalcode) (CC BY 4.0). The panel always shows the attribution with links to the API, the SRD of the chosen edition and the licence, and every imported entry names its SRD in `source`. The wording suggested by Wizards of the Coast:
+The SRD 5.1 and SRD 5.2 are published by Wizards of the Coast under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/legalcode) (CC BY 4.0). The panel always shows the attribution with links to the API, the SRD of the chosen edition (both with *All*) and the licence, and every imported entry names its SRD in `source`. The wording suggested by Wizards of the Coast:
 
 > This work includes material from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
@@ -74,7 +76,7 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 
 | File | Contents |
 | --- | --- |
-| `srdApi.ts` | `srdGet()` (fetch with session cache, failed requests are retried), `listCategory()`, `getDetail()`, `searchRefs()`, `unavailableReason()`, and the conversion `toFeature()`, `toSpell()`, `describeDoc()`, `cleanText()` |
+| `srdApi.ts` | `srdGet()` (fetch with session cache, failed requests are retried), `listCategory()`, `searchScope()` and `listHits()` (the edition × category pairs of a search, results tagged with both), `getDetail()`, `searchRefs()`, `unavailableReason()`, and the conversion `toFeature()`, `toSpell()`, `describeDoc()`, `cleanText()` |
 | `SrdSearch.tsx` | The search panel (edition, category, search, results, attribution); the library dialog passes the save / add buttons |
 | `srdPrefs.ts` | Remembers the edition |
 

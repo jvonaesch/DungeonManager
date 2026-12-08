@@ -5,6 +5,8 @@ import {
   describeDoc,
   filterCategory,
   listCategory,
+  listHits,
+  searchScope,
   searchRefs,
   srdGet,
   toFeature,
@@ -249,6 +251,21 @@ describe('SRD lists', () => {
     expect(unavailableReason('2014', 'invocations')).toBeNull();
     expect(unavailableReason('2024', 'feats')).toBeNull();
   });
+
+  it('covers every edition and feature category for "all", without 2024 invocations', () => {
+    expect(searchScope('all', 'all')).toEqual([
+      ['2014', 'feats'],
+      ['2014', 'class-features'],
+      ['2014', 'invocations'],
+      ['2024', 'feats'],
+      ['2024', 'class-features'],
+    ]);
+    expect(searchScope('all', 'spells')).toEqual([
+      ['2014', 'spells'],
+      ['2024', 'spells'],
+    ]);
+    expect(searchScope('2024', 'invocations')).toEqual([]);
+  });
 });
 
 describe('srdGet', () => {
@@ -264,6 +281,20 @@ describe('srdGet', () => {
     expect(await listCategory('2014', 'class-features', fetchFn)).toHaveLength(1);
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(fetchFn).toHaveBeenCalledWith('https://www.dnd5eapi.co/api/2014/features');
+  });
+
+  it('tags each hit with its edition and category', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      const edition = url.includes('2014') ? '2014' : '2024';
+      return new Response(
+        JSON.stringify({ results: [{ index: 'alert', name: 'Alert', url: `/api/${edition}/feats/alert` }] }),
+      );
+    });
+    const hits = await listHits('all', 'feats', fetchFn);
+    expect(hits.map((h) => [h.edition, h.category, h.url])).toEqual([
+      ['2014', 'feats', '/api/2014/feats/alert'],
+      ['2024', 'feats', '/api/2024/feats/alert'],
+    ]);
   });
 
   it('does not cache failed requests', async () => {

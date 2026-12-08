@@ -131,6 +131,19 @@ describe('feature library dialog', () => {
 
 /** Answers of the D&D 5e API by path (shortened). */
 const srd: Record<string, unknown> = {
+  '/api/2014/feats': {
+    count: 1,
+    results: [{ index: 'grappler', name: 'Grappler', url: '/api/2014/feats/grappler' }],
+  },
+  '/api/2014/feats/grappler': {
+    index: 'grappler',
+    name: 'Grappler',
+    url: '/api/2014/feats/grappler',
+    prerequisites: [{ minimum_score: 13, ability_score: { index: 'str', name: 'STR' } }],
+    desc: ['You have advantage on attack rolls against a creature you are grappling.'],
+  },
+  '/api/2014/features': { count: 0, results: [] },
+  '/api/2024/features': { count: 0, results: [] },
   '/api/2024/feats': {
     count: 2,
     results: [
@@ -182,8 +195,9 @@ function stubSrd() {
 }
 
 describe('SRD search in the library dialog', () => {
-  it('finds a 2024 feat and saves it to the campaign library', async () => {
+  it('searches all editions and categories by default, and saves a 2024 feat to the campaign library', async () => {
     stubSrd();
+    useSrdPrefs.setState({ edition: 'all' });
     render(
       <>
         <Toolbar />
@@ -196,7 +210,13 @@ describe('SRD search in the library dialog', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
       target: { value: 'grap' },
     });
-    const result = await screen.findByRole('button', { name: /^Grappler.*General feat · Level 4\+/, hidden: true });
+    expect(
+      await screen.findByRole('button', { name: /^Grappler.*SRD 5\.1 · Feats/, hidden: true }),
+    ).toBeInTheDocument();
+    const result = await screen.findByRole('button', {
+      name: /^Grappler.*SRD 5\.2 · Feats · General feat · Level 4\+/,
+      hidden: true,
+    });
     expect(screen.queryByRole('button', { name: /^Alert/, hidden: true })).toBeNull();
     fireEvent.click(result);
     expect(screen.getByText(/^Prerequisite: Level 4\+\s+Punch and Grab/)).toBeInTheDocument();
@@ -212,6 +232,7 @@ describe('SRD search in the library dialog', () => {
     ]);
     expect(screen.getByRole('button', { name: 'Saved to campaign library', hidden: true })).toBeInTheDocument();
     expect(screen.getByText(/CC BY 4\.0/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'System Reference Document 5.1', hidden: true })).toBeInTheDocument();
   });
 
   it('explains that 2024 invocations are missing', () => {

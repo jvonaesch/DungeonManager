@@ -4,22 +4,25 @@ import type { Feature } from '../../types/statSheet';
 import type { LibraryKind } from '../library/libraryPicker';
 import type { LibrarySpell } from '../library/spellLibrary';
 import {
-  FEATURE_CATEGORIES,
   CC_BY_URL,
-  SRD_SOURCES,
+  EDITION_CHOICES,
+  FEATURE_CATEGORIES,
+  FEATURE_CATEGORY_CHOICES,
   SRD_EDITIONS,
+  SRD_SOURCES,
   describeDoc,
   displayName,
   getDetail,
-  listCategory,
+  listHits,
   searchRefs,
   srdLabel,
   toFeature,
   toSpell,
   unavailableReason,
-  type SrdCategory,
+  type SrdCategoryChoice,
   type SrdDoc,
-  type SrdRef,
+  type SrdEditionChoice,
+  type SrdHit,
 } from './srdApi';
 import { useSrdPrefs } from './srdPrefs';
 
@@ -30,7 +33,9 @@ export type SrdEntry = { kind: 'features'; entry: Feature } | { kind: 'spells'; 
 
 const LOADING = { status: 'loading' } as const;
 
-type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; refs: SrdRef[] };
+type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; refs: SrdHit[] };
+
+const categoryLabel = (hit: SrdHit) => FEATURE_CATEGORIES.find((c) => c.value === hit.category)?.label ?? '';
 
 /**
  * Searches the D&D 5e SRD API for feats, class features, eldritch invocations or spells. Clicking a result
@@ -39,8 +44,8 @@ type ListState = { status: 'loading' } | { status: 'error'; message: string } | 
 export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item: SrdEntry) => ReactNode }) {
   const edition = useSrdPrefs((s) => s.edition);
   const setEdition = useSrdPrefs((s) => s.setEdition);
-  const [featureCategory, setFeatureCategory] = useState<SrdCategory>('feats');
-  const category: SrdCategory = kind === 'spells' ? 'spells' : featureCategory;
+  const [featureCategory, setFeatureCategory] = useState<SrdCategoryChoice>('all');
+  const category: SrdCategoryChoice = kind === 'spells' ? 'spells' : featureCategory;
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
   // The loaded list belongs to one edition, category and attempt; anything else is still loading.
@@ -50,12 +55,13 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
   const [shown, setShown] = useState(PAGE);
   const [docs, setDocs] = useState<Record<string, SrdDoc | 'error'>>({});
   const [open, setOpen] = useState<string | null>(null);
-  const unavailable = unavailableReason(edition, category);
+  // Only a single edition and category can be unavailable; "all" simply leaves out what the API lacks.
+  const unavailable = edition !== 'all' && category !== 'all' ? unavailableReason(edition, category) : null;
 
   useEffect(() => {
     if (unavailable) return;
     let current = true;
-    listCategory(edition, category).then(
+    listHits(edition, category).then(
       (refs) => current && setLoaded({ key: listKey, list: { status: 'ready', refs } }),
       (e: Error) => current && setLoaded({ key: listKey, list: { status: 'error', message: e.message } }),
     );
@@ -83,10 +89,15 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `docs` only tells which details are loaded
   }, [visible.map((r) => r.url).join('\n')]);
 
-  function convert(doc: SrdDoc): SrdEntry {
+  function convert(hit: SrdHit, doc: SrdDoc): SrdEntry {
     return kind === 'spells'
-      ? { kind, entry: toSpell(edition, doc) }
-      : { kind, entry: toFeature(edition, category, doc) };
+      ? { kind, entry: toSpell(hit.edition, doc) }
+      : { kind, entry: toFeature(hit.edition, hit.category, doc) };
+  }
+
+  /** Where a result comes from, shown when the search spans several editions or categories. */
+  function origin(hit: SrdHit): string[] {
+    return [...(edition === 'all' ? [srdLabel(hit.edition)] : []), ...(category === 'all' ? [categoryLabel(hit)] : [])];
   }
 
   return (
@@ -97,12 +108,12 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
           aria-label="Rules edition"
           value={edition}
           onChange={(e) => {
-            setEdition(e.target.value as typeof edition);
+            setEdition(e.target.value as SrdEditionChoice);
             setShown(PAGE);
             setOpen(null);
           }}
         >
-          {SRD_EDITIONS.map((e) => (
+          {EDITION_CHOICES.map((e) => (
             <option key={e.value} value={e.value}>
               {e.label}
             </option>
@@ -114,12 +125,12 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
             aria-label="Category"
             value={featureCategory}
             onChange={(e) => {
-              setFeatureCategory(e.target.value as SrdCategory);
+              setFeatureCategory(e.target.value as SrdCategoryChoice);
               setShown(PAGE);
               setOpen(null);
             }}
           >
-            {FEATURE_CATEGORIES.map((c) => (
+            {FEATURE_CATEGORY_CHOICES.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>
@@ -160,7 +171,10 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
           {visible.map((ref) => {
             const doc = docs[ref.url];
             const loaded = doc && doc !== 'error' ? doc : null;
-            const item = loaded ? convert(loaded) : null;
+            const item = loaded ? convert(ref, loaded) : null;
+            const line = [...origin(ref), ...(loaded ? [describeDoc(ref.edition, ref.category, loaded)] : [])]
+              .filter(Boolean)
+              .join(' · ');
             const expanded = open === ref.url;
             return (
               <li key={ref.url} className="srd-search__item">
@@ -172,7 +186,7 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
                 >
                   <span className="feature-library__name">
                     <strong>{displayName(ref.name)}</strong>
-                    {loaded && <span className="text-muted"> · {describeDoc(edition, category, loaded)}</span>}
+                    {line && <span className="text-muted"> · {line}</span>}
                   </span>
                   {item && !expanded && (
                     <span className="feature-library__description text-muted">{previewText(item)}</span>
@@ -201,9 +215,14 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
           D&amp;D 5e API
         </a>
         . Includes material from the{' '}
-        <a href={SRD_SOURCES[edition]} target="_blank" rel="noreferrer">
-          System Reference Document {srdLabel(edition).slice(4)}
-        </a>{' '}
+        {(edition === 'all' ? SRD_EDITIONS.map((e) => e.value) : [edition]).map((e, i) => (
+          <span key={e}>
+            {i > 0 && ' and '}
+            <a href={SRD_SOURCES[e]} target="_blank" rel="noreferrer">
+              System Reference Document {srdLabel(e).slice(4)}
+            </a>
+          </span>
+        ))}{' '}
         by Wizards of the Coast LLC, licensed under{' '}
         <a href={CC_BY_URL} target="_blank" rel="noreferrer">
           CC BY 4.0
