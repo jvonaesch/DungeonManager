@@ -13,8 +13,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Initiative
 
-- [ ] Popup when a concentrating character takes damage, to roll the concentration save
-- [ ] Setting to replace the concentration popup with a flashy hint, or turn it off
+- [x] Popup when a concentrating character takes damage, to roll the concentration save
+- [x] Setting to replace the concentration popup with a flashy hint, or turn it off
 
 ## Dice Roller
 
@@ -45,6 +45,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: optionally skip participants who are down when advancing turns
 - [ ] Initiative: count down status effect durations (e.g. "Bless, 10 rounds") with each round
 - [ ] Initiative: keyboard shortcuts for Next/Previous turn
+- [ ] Initiative: concentration save popup also for damage dealt on the Stat Sheet view
+- [ ] Initiative: advantage on concentration saves (e.g. War Caster) as a per-sheet flag
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
 - [ ] Stat Sheet: show which encounters a sheet is part of
 - [ ] Lazy-load views to shrink the main bundle (dockview and zod make up most of it)

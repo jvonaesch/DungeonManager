@@ -107,6 +107,17 @@ export function SettingsDialog() {
           checked={settings.rollHistory}
           onChange={(rollHistory) => settings.update({ rollHistory })}
         />
+        <Segmented<Settings['concentrationPrompt']>
+          label="Concentration saves"
+          hint="When a concentrating participant takes damage in the Initiative view."
+          value={settings.concentrationPrompt}
+          onChange={(concentrationPrompt) => settings.update({ concentrationPrompt })}
+          choices={[
+            { value: 'popup', label: 'Popup' },
+            { value: 'hint', label: 'Hint' },
+            { value: 'off', label: 'Off' },
+          ]}
+        />
       </section>
 
       <section className="settings__section">

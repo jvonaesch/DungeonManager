@@ -164,6 +164,62 @@ describe('InitiativeView', () => {
     expect(latest.participants.some((p) => p.name === 'Wolf 2')).toBe(false);
   });
 
+  it('asks for a concentration save when a concentrating participant takes damage', async () => {
+    await renderView();
+    const aria = () => row('Aria Windrunner');
+    fireEvent.change(within(aria()).getByLabelText('Aria Windrunner concentrating on'), {
+      target: { value: "Hunter's Mark" },
+    });
+    fireEvent.change(within(aria()).getByLabelText('Damage or healing for Aria Windrunner'), {
+      target: { value: '22' },
+    });
+    fireEvent.click(within(aria()).getByRole('button', { name: 'Damage' }));
+
+    // jsdom has no showModal(), so the dialog counts as hidden there.
+    const dialog = screen.getByRole('dialog', { hidden: true });
+    expect(within(dialog).getByRole('heading', { hidden: true })).toHaveTextContent('Concentration save');
+    expect(dialog).toHaveTextContent("took 22 damage while concentrating on Hunter's Mark");
+    expect(dialog).toHaveTextContent('DC 11');
+
+    vi.spyOn(Math, 'random').mockReturnValue(0); // d20 = 1, Con +2: fails
+    fireEvent.click(within(dialog).getByRole('button', { name: /Roll save \+2/, hidden: true }));
+    vi.mocked(Math.random).mockRestore();
+    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument();
+    expect(useRoller.getState()).toMatchObject({
+      label: 'Aria Windrunner · Concentration save',
+      resultTarget: 'Concentration save, DC 11',
+    });
+
+    const check = within(aria()).getByRole('status', { name: 'Aria Windrunner concentration save' });
+    expect(check).toHaveTextContent('Save failed (3 vs DC 11)');
+    fireEvent.click(within(check).getByRole('button', { name: 'End concentration' }));
+    expect(ariaSheet().data.concentration).toBeNull();
+    expect(within(aria()).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows a hint instead of the popup, or nothing, depending on the setting', async () => {
+    useSettings.setState({ concentrationPrompt: 'hint' });
+    await renderView();
+    const damageWolf = (amount: string) => {
+      fireEvent.change(within(row('Wolf')).getByLabelText('Damage or healing for Wolf'), {
+        target: { value: amount },
+      });
+      fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Damage' }));
+    };
+    fireEvent.change(within(row('Wolf')).getByLabelText('Wolf concentrating on'), { target: { value: 'Bless' } });
+    damageWolf('3');
+    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument();
+    const hint = within(row('Wolf')).getByRole('status', { name: 'Wolf concentration save' });
+    expect(hint).toHaveClass('concentration-check--flashy');
+    expect(hint).toHaveTextContent('Took 3 damage: concentration save DC 10');
+    fireEvent.click(within(hint).getByRole('button', { name: 'Dismiss Wolf concentration save' }));
+    expect(within(row('Wolf')).queryByRole('status')).not.toBeInTheDocument();
+
+    act(() => useSettings.setState({ concentrationPrompt: 'off' }));
+    damageWolf('3');
+    expect(within(row('Wolf')).queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('is fully read-only in a read-only campaign', async () => {
     await renderView('edit', false);
     expect(screen.queryByRole('button', { name: /Next turn/ })).not.toBeInTheDocument();

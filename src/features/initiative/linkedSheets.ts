@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Participant } from '../../types/initiative';
 import type { HitPoints, StatSheet } from '../../types/statSheet';
-import { initiativeBonus } from '../stat-sheet/abilities';
+import { initiativeBonus, savingThrowBonus } from '../stat-sheet/abilities';
 import { serializeDataFile } from '../../types/dataFile';
 import { useDocuments } from '../documents/documentStore';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
@@ -92,4 +92,10 @@ export function writeLiveValues(path: string, sheet: StatSheet, values: Partial<
 export function rollBonus(p: Participant, sheets: Record<string, LinkedSheet>): number {
   const sheet = linkedSheetOf(p, sheets);
   return sheet ? initiativeBonus(sheet) : (p.dexModifier ?? 0);
+}
+
+/** Constitution save bonus for concentration saves: from the linked sheet, else +0. */
+export function concentrationBonus(p: Participant, sheets: Record<string, LinkedSheet>): number {
+  const sheet = linkedSheetOf(p, sheets);
+  return sheet ? savingThrowBonus(sheet, 'con') : 0;
 }
