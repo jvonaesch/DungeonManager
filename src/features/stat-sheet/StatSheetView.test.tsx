@@ -158,6 +158,21 @@ describe('StatSheetView', () => {
     expect(screen.getByRole('button', { name: 'Roll Stealth: 1d20 + 5' })).toBeInTheDocument();
   });
 
+  it('shows hit dice and XP for characters only, in both modes', () => {
+    const goblin: StatSheet = { ...aria, kind: 'creature', challengeRating: '1/4', hitDice: '2d6' };
+    for (const mode of ['view', 'edit'] as const) {
+      const { unmount } = render(
+        <StatSheetView path="a.json" sheet={goblin} mode={mode} writable onChange={() => undefined} />,
+      );
+      expect(screen.queryByText('Hit Dice')).not.toBeInTheDocument();
+      expect(screen.queryByText('XP')).not.toBeInTheDocument();
+      unmount();
+    }
+    renderSheet('view');
+    expect(screen.getByText('Hit Dice')).toBeInTheDocument();
+    expect(screen.getByText('XP')).toBeInTheDocument();
+  });
+
   it('shows the proficiency tile for creatures only in edit mode, where it can be cleared', () => {
     const ogre: StatSheet = { ...aria, kind: 'creature', challengeRating: '2', proficiencyBonus: 3 };
     const { unmount } = render(

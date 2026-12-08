@@ -17,10 +17,10 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `race` | string? | Race, or creature type. |
 | `classes` | `{ name, level }[]`? | Characters. `level` 1–20. |
 | `challengeRating` | string? | Creatures, e.g. `"1/4"`. |
-| `xp` | number | Editable in view mode. |
+| `xp` | number | Editable in view mode. Characters only: creatures keep the field (it is required) but the view hides it. |
 | `armorClass`, `speed` | number | Speed in feet. |
 | `hitPoints` | `{ current, max, temp }` | `current` and `temp` are editable in view mode. |
-| `hitDice` | string? | Dice notation, e.g. `"3d10"`; clickable. |
+| `hitDice` | string? | Dice notation, e.g. `"3d10"`; clickable. Shown for characters only. |
 | `proficiencyBonus` | number? | Optional. Without it the bonus is derived from the total character level or the challenge rating, see [[#Derived values]]. Creatures only show it in edit mode. |
 | `initiativeBonus` | number? | Extra initiative on top of the Dexterity modifier (e.g. the Alert feat). Default 0. |
 | `abilities` | `{ str, dex, con, int, wis, cha }` | Scores (1–30 in the editor). |
