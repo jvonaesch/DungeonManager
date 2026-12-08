@@ -2,8 +2,12 @@ import { Toolbar } from './app/layout/Toolbar';
 import { Sidebar } from './app/layout/Sidebar';
 import { Canvas } from './app/layout/Canvas';
 import { useUi } from './app/uiStore';
+import { ConfirmDialog } from './app/dialogs/ConfirmDialog';
+import { MenuHost } from './app/menu/MenuHost';
 import { SettingsDialog } from './features/settings/SettingsDialog';
 import { useApplyPreferences } from './features/settings/preferences';
+import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
+import { DiceRoller } from './features/dice/DiceRoller';
 
 /**
  * Root component: the three-column window layout.
@@ -11,6 +15,7 @@ import { useApplyPreferences } from './features/settings/preferences';
  */
 export default function App() {
   useApplyPreferences();
+  useCampaignWatcher();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
 
   return (
@@ -19,6 +24,9 @@ export default function App() {
       <Sidebar open={sidebarOpen} />
       <Canvas />
       <SettingsDialog />
+      <ConfirmDialog />
+      <MenuHost />
+      <DiceRoller />
     </div>
   );
 }

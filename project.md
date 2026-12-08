@@ -33,13 +33,13 @@ There is one data file type per kind of content:
 
 - **Toolbar** (far left): button to expand/collapse the sidebar, below it a settings button.
 - **Sidebar**: by default shows the campaign's file tree (without file extensions) with expandable directories. Buttons at the top add a folder or file to the current folder.
-- **Canvas** (right of the sidebar): like VS Code or Obsidian, users can split the canvas into several **tiles**; each tile holds **tabs**. Each data file type has a default tab view.
+- **Canvas** (right of the sidebar): like VS Code or Obsidian, users can split the canvas into several **tiles**; each tile holds **tabs**. Tabs are closeable (× button or middle click) and have both top corners rounded. Each data file type has a default tab view.
 
 ### 2.1 Stat Sheet View
 
 - **Top bar**: optional character portrait (falls back to the character's initial letter; portraits are not shown in the file tree by default). Ability scores to its right.
 - **Body**: proficiencies, features and attacks, arranged roughly like the official D&D character sheet.
-- **Rolling**: every element that shows a roll value or roll bonus is clickable and opens a **dice popup** showing pictograms of the dice, the rolled values, and the sum plus modifier.
+- **Rolling**: every element that shows a roll value or roll bonus is clickable and opens a **dice popup** showing pictograms of the dice, the rolled values, and the sum plus modifier. When the popup opens, the numbers shuffle for about half a second before stopping on the result; a later option keeps them rolling until Enter or Stop is pressed.
 - **Top-right controls**: a tile-controls dropdown menu and a toggle between two modes:
   - **Edit mode**: ability scores and numeric bonuses can be changed with up/down arrows or typed in. All text is editable.
   - **View mode**: only live play values remain editable (HP, XP, status effects, concentration). Descriptions, initiative, ability scores etc. are locked.

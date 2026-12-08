@@ -1,27 +1,70 @@
+import { useEffect } from 'react';
+import { DockviewReact, type DockviewTheme } from 'dockview-react';
+import 'dockview-react/dist/styles/dockview.css';
+import { DocumentPanel } from '../../features/documents/DocumentPanel';
+import { Tab } from '../../features/workspace/Tab';
+import { TileMenu } from '../../features/workspace/TileMenu';
+import { useWorkspace } from '../../features/workspace/workspaceStore';
+import { useCampaign } from '../../features/campaign/campaignStore';
+import { CampaignPicker } from '../../features/campaign/CampaignPicker';
 import { Icon } from '../../icons/Icon';
 
 /**
- * Main work area holding tiles with tabs.
- * Placeholder until Phase 3. See docs/ui/Canvas and Tiles.md
+ * Main work area: tiles with tabs (dockview). See docs/ui/Canvas and Tiles.md
+ * Colours come from our theme tokens, see the .dockview-theme-dm rules in global.css.
  */
+const theme: DockviewTheme = {
+  name: 'dungeon-manager',
+  className: 'dockview-theme-dm',
+  gap: 6,
+  dndTabIndicator: 'line',
+};
+
+const components = { document: DocumentPanel };
+
 export function Canvas() {
+  const setApi = useWorkspace((s) => s.setApi);
+  const fs = useCampaign((s) => s.fs);
+  const api = useWorkspace((s) => s.api);
+
+  // Load the saved layout whenever another campaign is opened (or clear the canvas when it is closed).
+  useEffect(() => {
+    if (api) void useWorkspace.getState().restoreLayout();
+  }, [api, fs]);
+
   return (
     <main className="canvas">
-      <section className="tile">
-        <div className="tile__tabs" role="tablist">
-          <span className="tile__tab tile__tab--active" role="tab" aria-selected="true">
-            Welcome
-          </span>
-        </div>
-        <div className="tile__body welcome">
-          <Icon name="d20" size={48} className="icon welcome__mark" />
-          <h1>Dungeon Manager</h1>
-          <p className="text-muted">Open a campaign folder to get started.</p>
-          <button type="button" className="mana-button">
-            Open campaign
-          </button>
-        </div>
-      </section>
+      <DockviewReact
+        className="canvas__dock"
+        theme={theme}
+        components={components}
+        defaultTabComponent={Tab}
+        rightHeaderActionsComponent={TileMenu}
+        watermarkComponent={Watermark}
+        onReady={(e) => setApi(e.api)}
+      />
     </main>
+  );
+}
+
+function Watermark() {
+  const fs = useCampaign((s) => s.fs);
+  return (
+    <div className="watermark">
+      <div className="welcome">
+        <Icon name="d20" size={48} className="icon welcome__mark" />
+        <h1>Dungeon Manager</h1>
+        {fs ? (
+          <p className="text-muted">
+            Select a file in the sidebar to open it here. Drag tabs to the edges to split the view.
+          </p>
+        ) : (
+          <>
+            <p className="text-muted">Open a campaign folder to get started. Your files stay on your device.</p>
+            <CampaignPicker />
+          </>
+        )}
+      </div>
+    </div>
   );
 }

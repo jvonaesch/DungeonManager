@@ -20,6 +20,20 @@ Every data file is a JSON object with two required fields:
 - Paths inside files (portraits, links to stat sheets) are **relative to the campaign root** and use `/`.
 - Unknown fields must be preserved when saving, so that newer app versions or other tools don't lose data.
 
+## Validation
+
+Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSchema`); the TypeScript types are inferred from them. Objects use `z.looseObject`, so unknown fields pass through and are kept.
+
+`parseDataFile(text)` in `dataFile.ts` returns one of:
+
+| Result | Meaning |
+| --- | --- |
+| `valid` | Known `type`, matches its schema. |
+| `invalid` | Broken JSON (`type: null`) or a known `type` with schema problems; lists the problems with their paths. |
+| `unknown` | Valid JSON without a known `type`; the app opens it as plain JSON. |
+
+`newDataFile(type, name)` creates a valid empty file, `serializeDataFile()` writes it with 2-space indentation and a trailing newline. See [[Documents]] for when files are validated and saved.
+
 ## Data file types
 
 | `type` | Format | Default view |
@@ -29,8 +43,8 @@ Every data file is a JSON object with two required fields:
 
 ## Adding a new type
 
-1. Add a type file in `src/types/` extending `DataFileBase`.
-2. Add it to `DataFileType` in `dataFile.ts`.
+1. Add a zod schema file in `src/types/` with `type: z.literal('…')` and `version`.
+2. Register it in `dataFileSchemas`, `dataFileLabels` and `newDataFile()` in `dataFile.ts`.
 3. Add a feature folder with its view.
 4. Document the format in `docs/data/` and the view in `docs/ui/`, and link them here.
 

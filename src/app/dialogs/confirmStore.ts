@@ -1,0 +1,19 @@
+import { create } from 'zustand';
+
+/** In-app confirmation dialog (instead of window.confirm). See docs/ui/Window Layout.md#Dialogs */
+export interface ConfirmRequest {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  danger?: boolean;
+  resolve: (ok: boolean) => void;
+}
+
+export const useConfirmStore = create<{ request: ConfirmRequest | null }>(() => ({ request: null }));
+
+export function confirm(options: Omit<ConfirmRequest, 'resolve'>): Promise<boolean> {
+  return new Promise((resolve) => {
+    useConfirmStore.getState().request?.resolve(false);
+    useConfirmStore.setState({ request: { ...options, resolve } });
+  });
+}

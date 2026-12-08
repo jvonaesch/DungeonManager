@@ -14,11 +14,11 @@ Back to [[index]].
 | Build | **Vite 8** | The standard React build tool (Create React App is deprecated). Fast dev server. | `vite.config.ts` |
 | PWA | **vite-plugin-pwa** | Generates the web app manifest and a service worker (`registerType: autoUpdate`). | `vite.config.ts`, see [[#PWA]] |
 | State | **zustand** | Small global stores without Redux boilerplate; `persist` middleware saves them to `localStorage`. | `src/app/uiStore.ts`, `src/features/settings/settingsStore.ts` |
-| Tiles & tabs | **dockview** | VS Code-style split tiles, tab drag & drop and layout serialization for the [[Canvas and Tiles]]. Chosen over `flexlayout-react` for its active maintenance and React-first API. | planned: `src/app/layout/Canvas.tsx` |
-| Schema validation | **zod** | Validate JSON files on load; later derive the TypeScript types in `src/types/` from zod schemas ([[Data Files]]). | planned: `src/types/` |
-| File access | **browser-fs-access** | File System Access API with fallbacks for Firefox/Safari ([[Campaign Vault]]). | planned: `src/features/campaign/` |
-| Persistence | **idb-keyval** | Store folder handles, recent campaigns and UI state in IndexedDB. | planned |
-| Drag & drop | **@dnd-kit/core** | Moving files in the tree, reordering initiative. | planned |
+| Tiles & tabs | **dockview-react** | VS Code-style split tiles, tab drag & drop and layout serialization for the [[Canvas and Tiles]]. Chosen over `flexlayout-react` for its active maintenance and React-first API. (The plain `dockview` package has no React binding.) | `src/app/layout/Canvas.tsx`, `src/features/workspace/` |
+| Schema validation | **zod** | Validates JSON files on load; the TypeScript types in `src/types/` are derived from the zod schemas ([[Data Files]]). | `src/types/` |
+| File access | File System Access API + **browser-fs-access** | Read/write folders in Chrome/Edge; browser-fs-access reads a folder once in Firefox/Safari ([[Campaign Vault]]). | `src/features/campaign/` |
+| Persistence | **idb-keyval** | Stores the folder handles of recent campaigns in IndexedDB. | `src/features/campaign/recent.ts` |
+| Drag & drop | **@dnd-kit/core** | Reordering the initiative list. The file tree uses native HTML drag & drop, which is enough there. | planned: Phase 6 |
 | Icons | own SVG set | Flat, single-colour, bold-stroke icons in an Obsidian-like style, drawn for this project. | `src/icons/`, see [[Icons]] |
 | Fonts | **Alegreya Sans** + **Alegreya** via Fontsource | Freely licensed (OFL 1.1), bundled for offline use. | `src/main.tsx`, see [[Visual Style#Typography]] |
 | Styling | Plain CSS + CSS variables | Theme tokens for light/dark mode, see [[Visual Style]]. | `src/styles/` |

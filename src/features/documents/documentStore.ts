@@ -1,0 +1,163 @@
+import { create } from 'zustand';
+import { useCampaign, findNode } from '../campaign/campaignStore';
+import { onPathEvent } from '../campaign/events';
+import { isInside, rebasePath } from '../campaign/fs/paths';
+import { parseDataFile, type ParsedFile } from '../../types/dataFile';
+
+/**
+ * Contents of open files: loading, validation, debounced autosave and reloading after outside edits.
+ * See docs/concepts/Documents.md
+ */
+export interface Doc {
+  text: string;
+  parsed: ParsedFile;
+  /** Modification time of the version on disk we last read or wrote. */
+  lastModified: number;
+  dirty: boolean;
+  saving: boolean;
+  error: string | null;
+  /** The file changed on disk while there were unsaved edits. */
+  conflict: boolean;
+}
+
+interface DocumentState {
+  docs: Record<string, Doc>;
+  load: (path: string, force?: boolean) => Promise<void>;
+  setText: (path: string, text: string) => void;
+  save: (path: string) => Promise<void>;
+  unload: (path: string) => Promise<void>;
+  /** Reloads open files that changed on disk. Called after the tree was re-read. */
+  syncWithDisk: () => Promise<void>;
+}
+
+export const SAVE_DELAY_MS = 600;
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+export const useDocuments = create<DocumentState>()((set, get) => {
+  const patch = (path: string, p: Partial<Doc>) =>
+    set((s) => (s.docs[path] ? { docs: { ...s.docs, [path]: { ...s.docs[path], ...p } } } : s));
+
+  return {
+    docs: {},
+
+    load: async (path, force = false) => {
+      const fs = useCampaign.getState().fs;
+      if (!fs || (get().docs[path] && !force)) return;
+      try {
+        const { text, lastModified } = await fs.readText(path);
+        set((s) => ({
+          docs: {
+            ...s.docs,
+            [path]: {
+              text,
+              parsed: parseDataFile(text),
+              lastModified,
+              dirty: false,
+              saving: false,
+              error: null,
+              conflict: false,
+            },
+          },
+        }));
+      } catch (e) {
+        set((s) => ({
+          docs: {
+            ...s.docs,
+            [path]: {
+              text: '',
+              parsed: { status: 'unknown', errors: [] },
+              lastModified: 0,
+              dirty: false,
+              saving: false,
+              error: (e as Error).message,
+              conflict: false,
+            },
+          },
+        }));
+      }
+    },
+
+    setText: (path, text) => {
+      patch(path, { text, parsed: parseDataFile(text), dirty: true });
+      clearTimeout(timers.get(path));
+      timers.set(
+        path,
+        setTimeout(() => void get().save(path), SAVE_DELAY_MS),
+      );
+    },
+
+    save: async (path) => {
+      clearTimeout(timers.get(path));
+      timers.delete(path);
+      const doc = get().docs[path];
+      const fs = useCampaign.getState().fs;
+      if (!doc || !doc.dirty || !fs) return;
+      // Never write text that is not valid JSON; keep it as unsaved until it is.
+      if (doc.parsed.status === 'invalid' && doc.parsed.type === null) return;
+      if (!fs.writable) return patch(path, { error: 'Read-only: changes cannot be saved in this browser.' });
+      patch(path, { saving: true });
+      try {
+        const text = doc.text;
+        const lastModified = await fs.writeText(path, text);
+        const current = get().docs[path];
+        // Only clear "dirty" if nothing was typed while saving.
+        patch(path, { saving: false, lastModified, error: null, conflict: false, dirty: current?.text !== text });
+      } catch (e) {
+        patch(path, { saving: false, error: `Saving failed: ${(e as Error).message}` });
+      }
+    },
+
+    unload: async (path) => {
+      await get().save(path);
+      set((s) => {
+        const docs = { ...s.docs };
+        delete docs[path];
+        return { docs };
+      });
+    },
+
+    syncWithDisk: async () => {
+      const tree = useCampaign.getState().tree;
+      for (const [path, doc] of Object.entries(get().docs)) {
+        const node = findNode(tree, path);
+        if (!node || node.kind !== 'file' || doc.saving || node.lastModified <= doc.lastModified) continue;
+        if (doc.dirty) patch(path, { conflict: true });
+        else await get().load(path, true);
+      }
+    },
+  };
+});
+
+// Keep documents in step with renames, moves and deletions in the sidebar.
+onPathEvent((event) => {
+  useDocuments.setState((s) => {
+    const docs: Record<string, Doc> = {};
+    for (const [path, doc] of Object.entries(s.docs)) {
+      if (event.type === 'removed') {
+        if (!isInside(path, event.path)) docs[path] = doc;
+        else clearTimeout(timers.get(path));
+      } else if (isInside(path, event.from)) {
+        const to = rebasePath(path, event.from, event.to);
+        docs[to] = doc;
+        // Re-target a pending autosave to the new location.
+        if (timers.has(path)) {
+          clearTimeout(timers.get(path));
+          timers.delete(path);
+          timers.set(
+            to,
+            setTimeout(() => void useDocuments.getState().save(to), SAVE_DELAY_MS),
+          );
+        }
+      } else {
+        docs[path] = doc;
+      }
+    }
+    return { docs };
+  });
+});
+
+/** Save everything before the page is closed or hidden. */
+export function flushAll(): Promise<void[]> {
+  const { docs, save } = useDocuments.getState();
+  return Promise.all(Object.keys(docs).map((p) => save(p)));
+}

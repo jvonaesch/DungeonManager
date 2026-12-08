@@ -35,6 +35,11 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // The app is a single offline-first PWA, precached as a whole, so one larger bundle is fine.
+    // dockview and zod make up most of it. Revisit with lazy-loaded views in Phase 4+.
+    chunkSizeWarningLimit: 1000,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

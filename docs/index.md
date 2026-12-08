@@ -14,12 +14,12 @@ Welcome to the documentation of **Dungeon Manager**, a D&D companion web app (we
 
 | Topic | Summary | Details |
 | --- | --- | --- |
-| Tech stack | React 19 + TypeScript, bundled with Vite, PWA via vite-plugin-pwa. zustand, dockview, zod and friends installed for the coming phases. | [[Tech Stack]] |
+| Tech stack | React 19 + TypeScript, bundled with Vite, PWA via vite-plugin-pwa. zustand stores, dockview tiles, zod schemas. | [[Tech Stack]] |
 | Quality | ESLint, Prettier, Vitest; GitHub Actions CI runs all of them. | [[Tooling]] |
 | Running it | `npm install`, then `npm run dev` (Node ≥ 22.12). | [[Getting Started]] |
 | Repository layout | `src/` app code split into `app/` (shell), `features/` (one folder per domain) and `types/` (data schemas); `docs/` this vault; `examples/` a sample campaign. | [[Project Structure]] |
-| User data | Each campaign is a folder on the user's device with JSON data files, like an Obsidian vault. | [[Campaign Vault]] · [[Data Files]] |
-| UI | Toolbar, collapsible sidebar with file tree, a canvas of tiles with tabs, and a settings dialog. | [[Window Layout]] · [[Canvas and Tiles]] |
+| User data | Each campaign is a folder on the user's device with JSON data files, like an Obsidian vault. Open files autosave. | [[Campaign Vault]] · [[Data Files]] · [[Documents]] |
+| UI | Toolbar, collapsible sidebar with file tree, a canvas of tiles with closeable tabs, and a settings dialog. | [[Window Layout]] · [[Canvas and Tiles]] |
 | Look & feel | Cool slate dark and light themes, subtle "mana" accents, Alegreya fonts, own Obsidian-style icons; honours contrast and motion preferences. | [[Visual Style]] · [[Icons]] · [[Settings]] |
 | Docs rules | Update the docs with every change; link generously. | [[Documentation Guidelines]] |
 
@@ -53,6 +53,7 @@ flowchart LR
 ### Concepts
 - [[Campaign Vault]]: campaign folders on disk
 - [[Data Files]]: common rules for all JSON data files
+- [[Documents]]: open files, autosave, outside changes
 
 ### Data formats
 - [[Stat Sheet Format]]
@@ -73,4 +74,4 @@ flowchart LR
 
 ## Status
 
-Phases 0 and 1 of the roadmap are complete: tooling and CI are in place, and the app shell (toolbar, collapsible sidebar, welcome tile, settings dialog) is styled and saves its state. The file tree still shows demo data until Phase 2. Pages mark unimplemented parts with `Status: planned`.
+Phases 0 to 3 of the roadmap are complete: tooling and CI, the styled app shell, campaign folders with a working file tree (create, rename, move, delete, autosave, outside changes) and a canvas of split tiles with tabs whose layout is saved per campaign. Files open as JSON source until the dedicated views arrive (Phase 4 and 6). The [[Dice Roller]] popup (Phase 5) already works from the toolbar. Pages mark unimplemented parts with `Status: planned`.

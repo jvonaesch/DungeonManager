@@ -20,7 +20,7 @@
     "@fontsource-variable/alegreya": "^5.3.1",
     "@fontsource/alegreya-sans": "^5.3.1",
     "browser-fs-access": "^0.39.0",
-    "dockview": "^8.11.1",
+    "dockview-react": "^8.11.1",
     "idb-keyval": "^6.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

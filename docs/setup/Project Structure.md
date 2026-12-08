@@ -25,17 +25,21 @@ DungeonManager/
 │   ├── App.tsx             Root component: Toolbar + Sidebar + Canvas + Settings
 │   ├── app/
 │   │   ├── layout/         Window shell: Toolbar, Sidebar, Canvas
+│   │   ├── menu/           Shared popup menu (context menus etc.)
+│   │   ├── dialogs/        Confirmation dialog
 │   │   └── uiStore.ts      Window state (sidebar open, settings dialog)
 │   ├── features/           One folder per domain
-│   │   ├── campaign/       Campaign vault and file tree
+│   │   ├── campaign/       Campaign vault: storage (fs/), recent list, example, file tree
+│   │   ├── documents/      Open files: loading, validation, autosave
+│   │   ├── workspace/      Tiles and tabs (dockview), layout saving
 │   │   ├── stat-sheet/     Stat Sheet view and helpers
 │   │   ├── initiative/     Initiative view and helpers
 │   │   ├── dice/           Dice rolling and popup
 │   │   └── settings/       Settings dialog, settings store, theme/motion/contrast preferences
 │   ├── icons/              Own SVG icon set and <Icon> component
-│   ├── types/              TypeScript types of the JSON data files
+│   ├── types/              zod schemas and types of the JSON data files
 │   ├── test/               Test setup (jest-dom matchers)
-│   └── styles/             theme.css (tokens), global.css (layout, components)
+│   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css (dice popup)
 ├── examples/
 │   └── example-campaign/   Sample campaign folder with JSON data files
 └── docs/                   This Obsidian vault
@@ -55,6 +59,9 @@ DungeonManager/
 | --- | --- |
 | `src/app/layout` | [[Window Layout]], [[Canvas and Tiles]] |
 | `src/features/campaign` | [[Campaign Vault]] |
+| `src/features/documents` | [[Documents]] |
+| `src/features/workspace` | [[Canvas and Tiles]] |
+| `src/app/menu`, `src/app/dialogs` | [[Window Layout#Menus and dialogs]] |
 | `src/features/stat-sheet` | [[Stat Sheet View]], [[Stat Sheet Format]] |
 | `src/features/initiative` | [[Initiative View]], [[Initiative Format]] |
 | `src/features/dice` | [[Dice Roller]] |
@@ -62,7 +69,7 @@ DungeonManager/
 | `src/app/uiStore.ts` | [[Window Layout#UI state]] |
 | `src/icons` | [[Icons]] |
 | `src/types` | [[Data Files]] |
-| `src/styles` | [[Visual Style]] |
+| `src/styles` | [[Visual Style]]; `dice-roller.css`: [[Dice Roller]] |
 
 ## Related
 - [[Tooling]]

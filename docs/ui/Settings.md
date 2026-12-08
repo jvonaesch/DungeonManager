@@ -15,7 +15,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Appearance | Contrast | System / Normal / High | System | `data-contrast`, see [[Visual Style#Accessibility]] |
 | Appearance | Motion | System / Full / Reduced | System | `data-motion`, see [[Visual Style#Accessibility]] |
 | Play | Stat sheets open in | View mode / Edit mode | View mode | Used by the [[Stat Sheet View]] (Phase 4) |
-| Play | Animate dice rolls | on / off | on | Used by the [[Dice Roller]] (Phase 5); always off when motion is reduced |
+| Play | Animate dice rolls | on / off | on | Shuffles the numbers for ~0.5 s in the [[Dice Roller]]; always off when motion is reduced |
 
 "Reset to defaults" restores all values.
 

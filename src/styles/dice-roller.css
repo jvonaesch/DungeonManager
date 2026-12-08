@@ -1,0 +1,220 @@
+/* ---- Dice roller popup: docs/ui/Dice Roller.md ---- */
+/* Shares the dialog look of .settings (see docs/ui/Visual Style.md). */
+.dice-roller {
+  width: min(460px, calc(100vw - 32px));
+  padding: 0;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dice-roller::backdrop {
+  background: rgb(10 14 20 / 0.5);
+}
+
+.dice-roller[open] {
+  animation: dice-roller-in var(--duration) var(--ease);
+}
+
+@keyframes dice-roller-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.dice-roller__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 14px 20px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.dice-roller__label {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.dice-roller__result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 20px 18px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.dice-roller__dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.die {
+  color: var(--color-mana-1);
+}
+
+.die__value {
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.die--shuffling {
+  color: var(--color-text-muted);
+  animation: die-wobble calc(var(--duration) * 0.6) ease-in-out infinite alternate;
+}
+
+.die--landed {
+  animation: die-land calc(var(--duration) * 1.5) var(--ease);
+}
+
+@keyframes die-wobble {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes die-land {
+  from {
+    transform: scale(0.88);
+  }
+}
+
+.dice-roller__sum {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--font-heading);
+}
+
+.dice-roller__modifier,
+.dice-roller__equals {
+  font-size: 1.4rem;
+  color: var(--color-text-muted);
+}
+
+.dice-roller__total {
+  min-width: 2ch;
+  font-size: 2.6rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-text-strong);
+  text-align: center;
+  transition: color var(--duration) var(--ease);
+}
+
+.dice-roller__total--shuffling {
+  color: var(--color-text-muted);
+}
+
+.dice-roller__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dice-roller__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.dice-roller__types {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.dice-roller__type {
+  display: inline-flex;
+  padding: 4px;
+  border: var(--stroke) solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+.dice-roller__type:hover {
+  color: var(--color-text-strong);
+  background: var(--color-hover);
+}
+
+.dice-roller__type[aria-checked='true'] {
+  color: var(--color-mana-1);
+  border-color: var(--color-border-strong);
+  background: var(--color-mana-soft);
+}
+
+.dice-roller__steppers {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper__label {
+  margin-right: 6px;
+  color: var(--color-text-strong);
+}
+
+.stepper__value {
+  min-width: 3ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper .icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dice-roller__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 10px 20px;
+}
+
+.dice-roller__footer .mana-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dice-roller__hint {
+  font-size: 0.85rem;
+}
+
+kbd {
+  padding: 1px 5px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.8rem;
+}

@@ -21,7 +21,7 @@ Back to [[index]] · Code: `src/App.tsx`, `src/app/layout/`, `src/app/uiStore.ts
 
 `Toolbar.tsx`, the narrow bar on the far left.
 
-- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]).
+- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]].
 - **Bottom**: the **settings** button, which opens the [[Settings]] dialog.
 
 ## Sidebar
@@ -29,13 +29,25 @@ Back to [[index]] · Code: `src/App.tsx`, `src/app/layout/`, `src/app/uiStore.ts
 `Sidebar.tsx` + `features/campaign/FileTree.tsx`.
 
 - Shows the [[Campaign Vault|campaign]] file tree with expandable directories; file names without extension. Open folders show a rotated chevron and an indent guide.
-- Header buttons add a **folder** or **file** to the current folder (Status: planned, Phase 2).
-- Currently renders a demo tree.
+- With no campaign open it shows the [[Campaign Vault#Opening a campaign|campaign picker]].
+- The **campaign name** in the header opens a menu: reload from disk, reset example campaign, close campaign.
+- Header buttons add a **folder** or a **file** (menu: Stat Sheet or Initiative) to the current folder.
+- Click a folder to expand it, click a file to open it in a tab. Keyboard: arrows expand/collapse, Enter opens, F2 renames, Delete deletes.
+- Right-click opens a context menu (open, open to the right, new…, rename, delete). Drag items onto folders to move them.
+- New and renamed items get an inline name field (Enter confirms, Escape cancels).
+- Notices explain read-only snapshots and the example campaign; errors appear in a box that hides itself after 8 s.
 - Whether the sidebar is open is saved between sessions.
+
+All operations are described in [[Campaign Vault#File operations]].
 
 ## Canvas
 
-`Canvas.tsx`, the main area to the right. Holds tiles with tabs; see [[Canvas and Tiles]]. Currently shows a single welcome tile.
+`Canvas.tsx`, the main area to the right. Holds tiles with closeable tabs; see [[Canvas and Tiles]].
+
+## Menus and dialogs
+
+- `src/app/menu/`: one shared popup menu (`openMenu(at, items)`), used for context menus, the new-file menu, the campaign menu and the tile menu. Arrow keys move, Enter picks, Escape or a click outside closes.
+- `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting).
 
 ## UI state
 

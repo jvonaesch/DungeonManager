@@ -1,62 +1,86 @@
-import type { DataFileBase } from './dataFile';
+import { z } from 'zod';
 
 /** See docs/data/Stat Sheet Format.md */
-export interface AbilityScores {
-  str: number;
-  dex: number;
-  con: number;
-  int: number;
-  wis: number;
-  cha: number;
-}
+export const abilitiesSchema = z.object({
+  str: z.number(),
+  dex: z.number(),
+  con: z.number(),
+  int: z.number(),
+  wis: z.number(),
+  cha: z.number(),
+});
+export type AbilityScores = z.infer<typeof abilitiesSchema>;
 
-export type StatSheetKind = 'character' | 'creature';
+export const hitPointsSchema = z.object({ current: z.number(), max: z.number(), temp: z.number() });
+export type HitPoints = z.infer<typeof hitPointsSchema>;
 
-export interface HitPoints {
-  current: number;
-  max: number;
-  temp: number;
-}
-
-export interface Attack {
-  name: string;
+export const attackSchema = z.looseObject({
+  name: z.string(),
   /** Attack roll bonus, e.g. 5 for "+5 to hit". */
-  toHit: number;
+  toHit: z.number(),
   /** Dice notation, e.g. "1d8+3". */
-  damage: string;
-  damageType?: string;
-  notes?: string;
-}
+  damage: z.string(),
+  damageType: z.string().optional(),
+  notes: z.string().optional(),
+});
+export type Attack = z.infer<typeof attackSchema>;
 
-export interface Feature {
-  name: string;
-  description: string;
-  source?: string;
-}
+export const featureSchema = z.looseObject({
+  name: z.string(),
+  description: z.string(),
+  source: z.string().optional(),
+});
+export type Feature = z.infer<typeof featureSchema>;
 
-export interface StatSheet extends DataFileBase<'statSheet'> {
-  kind: StatSheetKind;
-  name: string;
+export const statSheetSchema = z.looseObject({
+  type: z.literal('statSheet'),
+  version: z.literal(1),
+  kind: z.enum(['character', 'creature']),
+  name: z.string(),
   /** Path to an image inside the campaign folder, relative to the campaign root. */
-  portrait?: string;
-  race?: string;
-  classes?: { name: string; level: number }[];
+  portrait: z.string().optional(),
+  race: z.string().optional(),
+  classes: z.array(z.object({ name: z.string(), level: z.number().int().min(1) })).optional(),
   /** Challenge rating, creatures only. */
-  challengeRating?: string;
-  xp: number;
-  armorClass: number;
-  speed: number;
-  hitPoints: HitPoints;
-  hitDice?: string;
-  proficiencyBonus: number;
-  abilities: AbilityScores;
-  savingThrowProficiencies: (keyof AbilityScores)[];
+  challengeRating: z.string().optional(),
+  xp: z.number(),
+  armorClass: z.number(),
+  speed: z.number(),
+  hitPoints: hitPointsSchema,
+  hitDice: z.string().optional(),
+  proficiencyBonus: z.number(),
+  abilities: abilitiesSchema,
+  savingThrowProficiencies: z.array(abilitiesSchema.keyof()),
   /** Skill name -> proficiency level (1 = proficient, 2 = expertise). */
-  skills: Record<string, 1 | 2>;
-  proficiencies: string[];
-  features: Feature[];
-  attacks: Attack[];
-  statusEffects: string[];
-  concentration: string | null;
-  notes?: string;
+  skills: z.record(z.string(), z.union([z.literal(1), z.literal(2)])),
+  proficiencies: z.array(z.string()),
+  features: z.array(featureSchema),
+  attacks: z.array(attackSchema),
+  statusEffects: z.array(z.string()),
+  concentration: z.string().nullable(),
+  notes: z.string().optional(),
+});
+export type StatSheet = z.infer<typeof statSheetSchema>;
+export type StatSheetKind = StatSheet['kind'];
+
+export function newStatSheet(name: string): StatSheet {
+  return {
+    type: 'statSheet',
+    version: 1,
+    kind: 'character',
+    name,
+    xp: 0,
+    armorClass: 10,
+    speed: 30,
+    hitPoints: { current: 10, max: 10, temp: 0 },
+    proficiencyBonus: 2,
+    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    savingThrowProficiencies: [],
+    skills: {},
+    proficiencies: [],
+    features: [],
+    attacks: [],
+    statusEffects: [],
+    concentration: null,
+  };
 }

@@ -1,19 +1,52 @@
 ---
 tags: [ui]
-status: planned
 ---
 # Canvas and Tiles
 
-Back to [[index]] · Part of [[Window Layout#Canvas]] · Code: `src/app/layout/Canvas.tsx`
+Back to [[index]] · Part of [[Window Layout#Canvas]] · Code: `src/app/layout/Canvas.tsx`, `src/features/workspace/`
 
-Similar to VS Code or Obsidian, the canvas can be split into several **tiles**. Each tile contains **tabs**; each tab shows one opened file.
+Like VS Code or Obsidian, the canvas can be split into several **tiles**; each tile holds **tabs**, each tab shows one file. It is built on **dockview** (`dockview-react`), themed with our tokens (`.dockview-theme-dm` in `global.css`).
 
-## Behaviour (planned)
+## Opening files
 
-- Clicking a file in the [[Window Layout#Sidebar|sidebar]] opens it as a tab in the active tile.
-- The view is chosen by the file's `type` ([[Data Files]]): [[Stat Sheet View]] or [[Initiative View]].
-- Tiles can be split horizontally/vertically and resized; tabs can be dragged between tiles.
-- Each tile has a **controls dropdown** in its top-right corner (split, close, …). Views may add their own controls next to it, e.g. the edit/view toggle of the [[Stat Sheet View]].
-- The layout is saved per campaign.
+- Clicking a file in the [[Window Layout#Sidebar|sidebar]] opens it in the active tile, or focuses its tab if it is already open.
+- Context menu → *Open to the right* opens it in a new tile beside the active one.
+- Each tab renders a [[Documents#Document panel|document panel]]; the view depends on the file's `type` ([[Data Files]]).
+- With no tabs open, the canvas shows the welcome screen (or the [[Campaign Vault#Opening a campaign|campaign picker]] when no campaign is open).
 
-The tiles will be built with `dockview`, see [[Tech Stack#In use]].
+## Tabs
+
+`Tab.tsx`, our own tab component:
+
+- **Both top corners rounded**, a mana-coloured top line on the active tab of the active tile.
+- **Closeable**: × button (visible on the active and hovered tab, always in high contrast), or middle click.
+- A dot replaces the × while the file has unsaved changes; hovering shows the × again.
+- Drag tabs to reorder them, into another tile, or onto a tile edge to create a new split (dockview).
+
+## Tile menu
+
+`TileMenu.tsx`, the ⋯ button in each tile's top-right corner:
+
+| Item | Effect |
+| --- | --- |
+| Split right / Split down | Opens the active file again in a new tile next to this one |
+| Close other tabs | Keeps only the active tab |
+| Close tile | Closes the tile and its tabs |
+
+Views may add their own controls next to it later, e.g. the edit/view toggle of the [[Stat Sheet View]].
+
+## Saving the layout
+
+`workspaceStore.ts` saves the layout (`api.toJSON()`, versioned) 0.8 s after any change:
+
+| Campaign | Saved in |
+| --- | --- |
+| Folder | `.dungeon-manager/workspace.json` inside the campaign folder |
+| Example campaign | `localStorage` (`dm-layout:example`) |
+| Read-only snapshot | not saved |
+
+Opening the campaign restores the layout; tabs of files that no longer exist are dropped. Renamed or moved files keep their tabs (retitled); deleted files close theirs.
+
+## Related
+- [[Window Layout]]
+- [[Documents]]

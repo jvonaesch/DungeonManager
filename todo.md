@@ -26,25 +26,26 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Phase 2: Campaign Vault (file system)
 
-- [ ] Open/select a campaign folder (File System Access API; fallback for unsupported browsers)
-- [ ] Remember recently opened campaigns
-- [ ] Read the folder recursively and build the file tree
-- [ ] Sidebar tree view: expandable folders, names without extensions
-- [ ] "New folder" / "New file" buttons acting on the current folder
-- [ ] Rename, move (drag & drop) and delete files/folders
-- [ ] Detect the data file type from the JSON (`type` field) and validate against its schema
-- [ ] Save changes back to disk (debounced autosave)
-- [ ] Detect external changes to the folder and reload
+- [x] Open/select a campaign folder (File System Access API; fallback for unsupported browsers)
+- [x] Remember recently opened campaigns
+- [x] Read the folder recursively and build the file tree
+- [x] Sidebar tree view: expandable folders, names without extensions
+- [x] "New folder" / "New file" buttons acting on the current folder
+- [x] Rename, move (drag & drop) and delete files/folders
+- [x] Detect the data file type from the JSON (`type` field) and validate against its schema
+- [x] Save changes back to disk (debounced autosave)
+- [x] Detect external changes to the folder and reload
 
 ## Phase 3: Canvas, Tiles & Tabs
 
-- [ ] Canvas with one default tile
-- [ ] Open a file in a tab by clicking it in the sidebar
-- [ ] Multiple tabs per tile; switch, reorder, close
-- [ ] Split tiles horizontally/vertically and resize them
-- [ ] Drag tabs between tiles
-- [ ] Tile controls dropdown menu
-- [ ] Persist the canvas layout per campaign
+- [x] Canvas with one default tile
+- [x] Open a file in a tab by clicking it in the sidebar
+- [x] Multiple tabs per tile; switch, reorder, close
+- [x] Tabs are closeable (× button, middle click) and have both top corners rounded
+- [x] Split tiles horizontally/vertically and resize them
+- [x] Drag tabs between tiles
+- [x] Tile controls dropdown menu
+- [x] Persist the canvas layout per campaign
 
 ## Phase 4: Stat Sheet
 
@@ -59,8 +60,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Phase 5: Dice Roller
 
 - [ ] Dice notation parser (e.g. `2d6+3`, advantage/disadvantage)
-- [ ] Dice popup with die pictograms, individual results, sum + modifier
+- [x] Dice popup with die pictograms, individual results, sum + modifier (opened from the toolbar for now)
+- [x] Shuffle the numbers for ~0.5 s when the popup opens (skipped with reduced motion or dice animation off)
+- [ ] Setting: keep rolling until Enter / Stop is pressed instead of stopping after ~0.5 s
 - [ ] Make every roll value / bonus on the Stat Sheet clickable
+- [ ] Mixed dice in one roll (e.g. `1d8 + 2d6`)
 - [ ] Optional roll history
 
 ## Phase 6: Initiative
@@ -78,6 +82,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Verify offline use and updates
 - [ ] Install prompt
 - [ ] Deploy the website (e.g. GitHub Pages / Netlify / Vercel)
+
+
+## Dice Roller
+
+- [ ] Add advanced option (with a plus icon) with the possibility to choose sum of the `k` (select) highest/lowest dice instead. 
 
 ## Later
 
