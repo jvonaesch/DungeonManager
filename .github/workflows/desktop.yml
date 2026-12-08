@@ -1,11 +1,26 @@
 # Builds the portable desktop app (Electron) for Windows, Linux and macOS. See docs/setup/Desktop App.md#Releasing
 # Run it by hand (Actions → Desktop → Run workflow) and download the archives from the run's artifacts,
-# or push a version tag (git tag v0.2.0 && git push origin v0.2.0) to also attach them to a GitHub release.
+# or publish a GitHub release with them: either enter a tag in "release_tag" when running it by hand
+# (it creates the tag on the commit it builds), or push a version tag (git tag v0.2.0 && git push origin v0.2.0).
+# Release notes come from .github/release-notes/<tag>.md when that file exists, otherwise GitHub generates them.
 # Pull requests that change the desktop shell or its packaging build it too, as a check.
 name: Desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Also publish a GitHub release with this new tag, e.g. v0.1.0 (leave empty to only build)'
+        type: string
+        default: ''
+      title:
+        description: 'Release title (default: Dungeon Manager <tag>)'
+        type: string
+        default: ''
+      prerelease:
+        description: 'Mark the release as a pre-release'
+        type: boolean
+        default: true
   push:
     tags: ['v*']
   pull_request:
@@ -78,18 +93,30 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/release-notes
       - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
           # The artifacts are the plain package files; keep the .zip archives as they are.
           skip-decompress: true
-      - run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --title "Dungeon Manager $GITHUB_REF_NAME" --generate-notes
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+          TITLE: ${{ inputs.title }}
+          # Pre-release when chosen by hand, or for tags like v0.2.0-beta.1.
+          PRERELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.prerelease) || contains(github.ref_name, '-') }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "${TITLE:-Dungeon Manager $TAG}")
+          if [ -f ".github/release-notes/$TAG.md" ]; then args+=(--notes-file ".github/release-notes/$TAG.md"); else args+=(--generate-notes); fi
+          if [ "$PRERELEASE" = true ]; then args+=(--prerelease); fi
+          gh release create "$TAG" release/* "${args[@]}"
