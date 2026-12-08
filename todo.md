@@ -67,6 +67,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Campaign & Content Library
 
 - [x] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
+- [x] Spells as a library entry type (campaign and global spell library, save from and add to stat sheets)
+- [x] Search the D&D 5e SRD API (2014 and 2024) for feats and import them into the library
+- [x] SRD search for class features and eldritch invocations (2014 only: the API has no 2024 invocations yet)
+- [x] SRD search for spells
+- [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist
 
 ## Editing
 
@@ -106,6 +111,10 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)
 - [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
 - [ ] Editing: show the undo history of a file as a list (what changed, when) to jump back several steps
-- [ ] Library: the same library for attacks, spells and equipment
+- [ ] Library: the same library for attacks and equipment
+- [ ] SRD: import monsters from the SRD API as creature stat sheets
+- [ ] SRD: filter spells by class and level, class features by class
+- [ ] SRD: keep SRD lists cached offline (IndexedDB) so search works without a connection
+- [ ] SRD: join 2024 words split by the PDF's line breaks ("ex- pended")
 - [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)
 - [ ] Stat Sheet: short rest / long rest buttons that restore resources and spell slots by their recharge

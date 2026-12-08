@@ -1,4 +1,4 @@
-/* Feature library dialog: docs/ui/Feature Library.md (frame and header come from .settings) */
+/* Library dialog (features, spells, SRD search): docs/ui/Library.md (frame and header come from .settings) */
 .feature-library {
   width: min(560px, calc(100vw - 32px));
 }
@@ -139,4 +139,94 @@
   width: 100%;
   resize: vertical;
   font: inherit;
+}
+
+/* Kind (features / spells) and view (saved / SRD) switches at the top of the dialog. */
+.feature-library__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feature-library__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+/* SRD search: docs/ui/SRD Import.md */
+.srd-search {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.srd-search__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px;
+}
+
+.srd-search__results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.srd-search__item {
+  display: flex;
+  flex-direction: column;
+}
+
+.srd-search__item .feature-library__pick[aria-expanded='true'] {
+  border-color: var(--color-border-strong);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.srd-search__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--color-mana-soft);
+}
+
+.srd-search__text {
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: pre-line;
+}
+
+.srd-search__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.srd-search .text-button,
+.srd-search .mana-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.srd-search__more {
+  align-self: flex-start;
+}
+
+.srd-search__attribution {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+}
+
+.srd-search__attribution a {
+  color: inherit;
 }

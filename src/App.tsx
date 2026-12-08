@@ -10,7 +10,7 @@ import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
 import { useSaveShortcut } from './features/documents/useSaveShortcut';
 import { useUndoShortcut } from './features/documents/undo';
 import { DiceRoller } from './features/dice/DiceRoller';
-import { FeatureLibraryDialog } from './features/library/FeatureLibraryDialog';
+import { LibraryDialog } from './features/library/LibraryDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import './features/initiative/relink';
 
@@ -34,7 +34,7 @@ export default function App() {
       <ConfirmDialog />
       <MenuHost />
       <DiceRoller />
-      <FeatureLibraryDialog />
+      <LibraryDialog />
       <PwaNotice />
     </div>
   );

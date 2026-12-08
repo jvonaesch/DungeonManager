@@ -2,17 +2,27 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../../icons/Icon';
 import { openMenu } from '../../app/menu/menuStore';
 import { useCampaign } from '../campaign/campaignStore';
-import type { Feature } from '../../types/statSheet';
-import { hasFeature, useFeatureLibrary, type LibraryScope } from './featureLibrary';
+import type { StoreApi, UseBoundStore } from 'zustand';
+import type { LibraryScope, LibraryState } from './libraryStore';
+
+const key = (name: string) => name.trim().toLocaleLowerCase();
 
 /**
- * Bookmark button on a feature in the stat sheet editor: saves it to the campaign or global library.
- * After saving, the bookmark lights up for a moment.
+ * Bookmark button on a feature or spell in the stat sheet editor: saves it to the campaign or global
+ * library of `library` (the feature or spell library). After saving, the bookmark lights up for a moment.
  */
-export function SaveToLibraryButton({ feature }: { feature: Feature }) {
+export function SaveToLibraryButton<T extends { name: string }>({
+  entry: feature,
+  library,
+  noun = 'feature',
+}: {
+  entry: T;
+  library: UseBoundStore<StoreApi<LibraryState<T>>>;
+  noun?: string;
+}) {
   const [saved, setSaved] = useState<LibraryScope | null>(null);
   const hasCampaign = useCampaign((s) => !!s.fs);
-  const label = `Save ${feature.name || 'feature'} to the library`;
+  const label = `Save ${feature.name || noun} to the library`;
 
   useEffect(() => {
     if (!saved) return;
@@ -21,12 +31,12 @@ export function SaveToLibraryButton({ feature }: { feature: Feature }) {
   }, [saved]);
 
   async function save(scope: LibraryScope) {
-    if (await useFeatureLibrary.getState().save(scope, feature)) setSaved(scope);
+    if (await library.getState().save(scope, feature)) setSaved(scope);
   }
 
   function menuLabel(scope: LibraryScope) {
-    const { campaign, global } = useFeatureLibrary.getState();
-    const exists = hasFeature(scope === 'global' ? global : campaign, feature.name);
+    const { campaign, global } = library.getState();
+    const exists = (scope === 'global' ? global : campaign).some((e) => key(e.name) === key(feature.name));
     const where = scope === 'global' ? 'global library' : 'campaign library';
     return exists ? `Update in ${where}` : `Save to ${where}`;
   }

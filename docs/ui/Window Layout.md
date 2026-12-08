@@ -21,7 +21,7 @@ Back to [[index]] · Code: `src/App.tsx`, `src/app/layout/`, `src/app/uiStore.ts
 
 `Toolbar.tsx`, the narrow bar on the far left.
 
-- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]], and the **Feature library** button (`book`), which opens the [[Feature Library#Editing the libraries|library editor]].
+- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]], and the **Library** button (`book`), which opens the [[Library#Editing the libraries|library editor]].
 - **Bottom**: an **Install app** button (`download` icon) while the browser offers installing ([[PWA and Release#Install]]), then the **settings** button, which opens the [[Settings]] dialog.
 
 The update / offline notice of the PWA appears in the bottom-right corner of the window ([[PWA and Release#Updates]]).
@@ -50,14 +50,14 @@ All operations are described in [[Campaign Vault#File operations]].
 ## Menus and dialogs
 
 - `src/app/menu/`: one shared popup menu (`openMenu(at, items)`), used for context menus, the new-file menu, the campaign menu and the tile menu. Arrow keys move, Enter picks, Escape or a click outside closes.
-- `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting, and to end the concentration of a downed character in the [[Initiative View]]). `focusCancel: true` puts the focus on *Cancel* for deletions that matter, such as [[Feature Library]] entries.
+- `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting, and to end the concentration of a downed character in the [[Initiative View]]). `focusCancel: true` puts the focus on *Cancel* for deletions that matter, such as [[Library]] entries.
 
 ## UI state
 
 `src/app/uiStore.ts` is a zustand store for window state: `sidebarOpen` (saved in `localStorage` under `dm-ui`) and `settingsOpen` (not saved). User preferences live in the separate settings store, see [[Settings#State and persistence]].
 
 ## Related
-- [[Feature Library]]
+- [[Library]]
 - [[Visual Style]]
 - [[Settings]]
 - [[Mobile Rollout]]

@@ -49,7 +49,9 @@ import { deleteUnusedPortrait, savePortrait, usePortraitUrl } from './portrait';
 import { PortraitLightbox } from './PortraitLightbox';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { confirm } from '../../app/dialogs/confirmStore';
-import { openFeatureLibrary } from '../library/libraryPicker';
+import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
+import { useFeatureLibrary } from '../library/featureLibrary';
+import { useSpellLibrary } from '../library/spellLibrary';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import '../../styles/stat-sheet.css';
 
@@ -604,7 +606,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           onChange={(source) => setFeature(i, { source: source || undefined })}
                           className="sheet__short-input"
                         />
-                        <SaveToLibraryButton feature={feature} />
+                        <SaveToLibraryButton entry={feature} library={useFeatureLibrary} />
                         <RemoveButton
                           label={`Remove ${feature.name || 'feature'}`}
                           onClick={() => set({ features: sheet.features.filter((_, j) => j !== i) })}
@@ -1288,6 +1290,7 @@ function SpellcastingCard({
                     onChange={(damage) => setSpell(i, { damage: damage || undefined })}
                     className="sheet__short-input"
                   />
+                  <SaveToLibraryButton entry={spell} library={useSpellLibrary} noun="spell" />
                   <RemoveButton
                     label={`Remove ${spell.name || 'spell'}`}
                     onClick={() => update({ spells: sc.spells.filter((_, j) => j !== i) })}
@@ -1334,9 +1337,19 @@ function SpellcastingCard({
         )}
         {!edit && sc.spells.length === 0 && <p className="text-muted sheet__empty">No spells</p>}
         {edit && (
-          <AddButton onClick={() => update({ spells: [...sc.spells, { name: 'New spell', level: 1 }] })}>
-            Add spell
-          </AddButton>
+          <div className="sheet__add-row">
+            <AddButton onClick={() => update({ spells: [...sc.spells, { name: 'New spell', level: 1 }] })}>
+              Add spell
+            </AddButton>
+            <button
+              type="button"
+              className="text-button sheet__add"
+              onClick={() => openSpellLibrary((spell) => update({ spells: [...sc.spells, spell] }))}
+            >
+              <Icon name="book" size={14} />
+              Add spell from library
+            </button>
+          </div>
         )}
       </div>
     </Card>
