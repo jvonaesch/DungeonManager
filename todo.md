@@ -42,7 +42,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Portable desktop app with a bundled browser (Electron) for Windows, Linux and macOS, built as .zip / .tar.gz
 - [x] Campaign folders (open, write, reopen from Recent) work in the desktop app
 - [x] GitHub workflow that builds all platforms and attaches them to a release on version tags
-- [ ] Check the first start of the Windows and macOS packages on real machines
+- [x] Check the first start of the Windows package on real machines
+- [ ] Check the first start of the macOS package on real machines
 
 ## Campaign & Content Library
 
