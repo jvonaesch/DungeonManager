@@ -69,11 +69,12 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Phase 6: Initiative
 
-- [ ] Finalise the Initiative JSON schema (see [Initiative Format](docs/data/Initiative%20Format.md))
-- [ ] Specify the Initiative view layout in project.md
-- [ ] Add participants from Stat Sheets (linked) or as ad-hoc entries
-- [ ] Roll / enter initiative, sort turn order, track the current turn and round
-- [ ] Track HP, status effects, concentration per participant (synced to linked Stat Sheets)
+- [x] Finalise the Initiative JSON schema (see [Initiative Format](docs/data/Initiative%20Format.md))
+- [x] Specify the Initiative view layout in project.md
+- [x] Add participants from Stat Sheets (linked) or as ad-hoc entries
+- [x] Roll / enter initiative, sort turn order, track the current turn and round
+- [x] Track HP, status effects, concentration per participant (synced to linked Stat Sheets)
+- [x] Edit/View modes like the Stat Sheet; damage/heal field; numbered creature copies
 
 ## Phase 7: PWA & Release
 

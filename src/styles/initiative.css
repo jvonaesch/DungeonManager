@@ -1,0 +1,375 @@
+/* ---- Initiative view: docs/ui/Initiative View.md (builds on stat-sheet.css) ---- */
+.initiative {
+  max-width: 1100px;
+}
+
+/* ---- Encounter bar: name, round, turn controls ---- */
+.initiative__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding-bottom: 14px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.initiative__title {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.initiative__summary {
+  font-size: 0.9rem;
+}
+
+.initiative__round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 14px 8px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+
+.initiative__round-value,
+.initiative__round-value .num-field__input {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.initiative__turns,
+.initiative__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.initiative__tools {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+
+.initiative .text-button,
+.initiative .secondary-button,
+.initiative .mana-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.initiative .secondary-button,
+.initiative .mana-button {
+  padding: 6px 14px;
+}
+
+.initiative button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+  box-shadow: none;
+}
+
+.initiative__empty {
+  padding: 24px 0;
+  text-align: center;
+}
+
+/* ---- Turn order: one card per participant ---- */
+.initiative__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combatant {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: var(--stroke) solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  transition:
+    border-color var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease),
+    opacity var(--duration) var(--ease);
+}
+
+.combatant--active {
+  border-color: color-mix(in srgb, var(--color-mana-1) 60%, var(--color-border));
+  border-left-color: var(--color-mana-1);
+  box-shadow: 0 0 0 3px var(--color-mana-soft);
+}
+
+.combatant--down {
+  opacity: 0.7;
+}
+
+.combatant--down .combatant__name {
+  text-decoration: line-through;
+}
+
+.combatant__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.combatant__initiative {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.combatant__turn {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: none;
+  transition:
+    background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+button.combatant__turn {
+  cursor: pointer;
+}
+
+button.combatant__turn:hover {
+  border-color: var(--color-mana-1);
+  background: var(--color-mana-soft);
+}
+
+.combatant--active .combatant__turn {
+  border-color: var(--color-mana-1);
+  background: var(--color-mana-1);
+}
+
+.combatant__init,
+.combatant__init .num-field__input {
+  min-width: 2ch;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.combatant__init--unset,
+.combatant__init--unset .num-field__input {
+  color: var(--color-text-muted);
+}
+
+.roll.combatant__bonus {
+  font-size: 0.85rem;
+}
+
+.portrait.combatant__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.combatant__avatar .portrait__initial {
+  font-size: 1.3rem;
+}
+
+.combatant__identity {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.combatant__name {
+  overflow-wrap: anywhere;
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.combatant__name--link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.combatant__name--link:hover {
+  color: var(--color-mana-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-contrast='more'] .combatant__name--link {
+  text-decoration: underline;
+}
+
+.combatant__name-input {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+}
+
+.combatant__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.82rem;
+}
+
+.combatant__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.combatant__broken {
+  color: var(--color-danger);
+}
+
+.combatant__down-label {
+  padding: 0 6px;
+  border: var(--stroke) solid var(--color-danger);
+  border-radius: 999px;
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+.combatant__link-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.check-label input {
+  accent-color: var(--color-mana-1);
+}
+
+.combatant__ac {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
+}
+
+.combatant__hp {
+  display: flex;
+  flex: 0 1 300px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.combatant__hp .hp > .icon {
+  color: var(--color-text-muted);
+}
+
+.hp-bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.hp-bar__fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-mana-1), var(--color-mana-2));
+  transition: width var(--duration) var(--ease);
+}
+
+.combatant--down .hp-bar__fill {
+  background: var(--color-danger);
+}
+
+.hp-adjust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.hp-adjust__input {
+  width: 6em;
+}
+
+.combatant__edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.combatant__conditions {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(240px, 2fr);
+  align-items: start;
+  gap: 6px 20px;
+  padding-top: 8px;
+  border-top: var(--stroke) dashed var(--color-border);
+  font-size: 0.92rem;
+}
+
+/* ---- Adding participants (edit mode) ---- */
+.initiative__add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.initiative__add-row select {
+  max-width: 28em;
+}
+
+.initiative__add-row > .text-input {
+  flex: 0 1 22em;
+}
+
+.initiative__hint {
+  font-size: 0.85rem;
+}
+
+@container (max-width: 640px) {
+  .combatant__conditions {
+    grid-template-columns: 1fr;
+  }
+
+  .combatant__hp {
+    flex-basis: 100%;
+  }
+
+  .initiative__tools {
+    justify-content: flex-start;
+  }
+}

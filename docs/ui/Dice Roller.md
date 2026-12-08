@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Code: `src/features/dice/` · Styles: `src/styles/dice-roller.css`
 
-A popup that rolls dice and shows the result. It opens from the **Roll dice** button (d20 icon) in the [[Window Layout#Toolbar|toolbar]] and from every roll value in the [[Stat Sheet View#Rolling|Stat Sheet View]], which fills in the roll and a caption (later also the [[Initiative View]]).
+A popup that rolls dice and shows the result. It opens from the **Roll dice** button (d20 icon) in the [[Window Layout#Toolbar|toolbar]] and from every roll value in the [[Stat Sheet View#Rolling|Stat Sheet View]], which fills in the roll and a caption, and from the roll bonuses in the [[Initiative View#Rolling initiative|Initiative View]], which also takes the total back.
 
 ```text
 ┌─────────────────────────────────┐
@@ -36,6 +36,10 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
 - **No shuffle when motion is reduced** or when *Animate dice rolls* is off in [[Settings]]: the result appears at once (this also overrides *Keep rolling*). The check (`shuffleEnabled()` in `rollerStore.ts`) uses `resolvePreferences()`, so both the in-app motion setting and the OS `prefers-reduced-motion` count. CSS animations are switched off too, see [[Visual Style#Accessibility]].
 - **Roll again** with the button or `Enter` anywhere in the popup. `Enter` during a shuffle stops it early and reveals the result.
 - **Changing the dice**: picking a die type, changing the number of dice (1–20) or the keep rule rolls again; changing the modifier (−99 to +99) only updates the total.
+
+## Results for the caller
+
+`openRoller()` takes an optional `onResult(total)` callback. It is called when the result is revealed (after the shuffle, or at once without it), and again for every reroll or modifier change in the popup until another roll is opened or notation is typed. A `target` note on the callback (e.g. *Entered as initiative*) is shown under the caption, so it is clear where the total goes. The [[Initiative View#Rolling initiative]] uses this.
 
 ## Notation
 
@@ -90,7 +94,7 @@ Helpers: `dice(count, sides, modifier)` and `d20(bonus, 'normal' | 'advantage' |
 | --- | --- |
 | `dice.ts` | Dice model and rolling, see above |
 | `notation.ts` | `parseNotation()`, `formatNotation()`, `formatModifier()` (`+3`, `−1`), `describeKeep()`, limits |
-| `rollerStore.ts` | zustand store for the popup: open state, dice groups, selected group, result, shuffle timers, history. `openRoller(dice?, label?)` is the entry point for other features |
+| `rollerStore.ts` | zustand store for the popup: open state, dice groups, selected group, result, shuffle timers, history. `openRoller(dice?, label?, onResult?)` is the entry point for other features |
 | `DiceRoller.tsx` | The popup component, mounted once in `App.tsx` |
 | `DieFace.tsx` | Die pictograms |
 
@@ -99,5 +103,6 @@ The roller state is not saved; the last dice and the history are kept until relo
 ## Related
 - [[Settings]]
 - [[Stat Sheet View]]
+- [[Initiative View]]
 - [[Visual Style]]
 - [[Icons]]

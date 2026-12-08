@@ -30,11 +30,11 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 | Item | Effect |
 | --- | --- |
 | Split right / Split down | Opens the active file again in a new tile next to this one |
-| Show JSON source / Show sheet | Stat sheets only: switches the active tab between the [[Stat Sheet View]] and the raw file |
+| Show JSON source / Show sheet / Show initiative | Stat sheets and initiative files: switches the active tab between the [[Stat Sheet View]] or [[Initiative View]] and the raw file |
 | Close other tabs | Keeps only the active tab |
 | Close tile | Closes the tile and its tabs |
 
-When the active tab is a stat sheet in a writable campaign, the **Edit/View toggle** of the [[Stat Sheet View#Modes]] sits left of the ⋯ button.
+When the active tab is a stat sheet or initiative file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button.
 
 ## Saving the layout
 

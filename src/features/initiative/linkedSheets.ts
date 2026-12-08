@@ -1,0 +1,95 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import type { Participant } from '../../types/initiative';
+import type { HitPoints, StatSheet } from '../../types/statSheet';
+import { initiativeBonus } from '../stat-sheet/abilities';
+import { serializeDataFile } from '../../types/dataFile';
+import { useDocuments } from '../documents/documentStore';
+import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
+
+/**
+ * Linked stat sheets of an Initiative file. They are loaded as documents (so they autosave and follow
+ * outside changes like any open file) and shared with open Stat Sheet tabs of the same file.
+ * See docs/ui/Initiative View.md#Linked stat sheets
+ */
+export type LinkedSheet = { status: 'loading' } | { status: 'missing' } | { status: 'valid'; sheet: StatSheet };
+
+export interface LiveValues {
+  hp: HitPoints;
+  statusEffects: string[];
+  concentration: string | null;
+}
+
+/** Loads the given stat sheets and returns their state by path. Unloads them again when no tab shows them. */
+export function useLinkedSheets(paths: string[]): Record<string, LinkedSheet> {
+  const key = [...new Set(paths)].sort().join('\n');
+  const unique = useMemo(() => (key ? key.split('\n') : []), [key]);
+  const parsed = useDocuments(useShallow((s) => unique.map((p) => s.docs[p])));
+
+  // (Re)load sheets that are not loaded, e.g. after their own tab was closed and unloaded them.
+  const missing = unique.filter((_, i) => !parsed[i]).join('\n');
+  useEffect(() => {
+    if (!missing) return;
+    const { load } = useDocuments.getState();
+    for (const path of missing.split('\n')) void load(path);
+  }, [missing]);
+
+  // When the view closes, unload the sheets it loaded unless a tab still shows them.
+  const used = useRef(unique);
+  useEffect(() => {
+    used.current = unique;
+  }, [unique]);
+  useEffect(
+    () => () => {
+      const shown = new Set(
+        documentPanels(useWorkspace.getState().api).map((p) => (p.params as unknown as DocumentParams).path),
+      );
+      for (const path of used.current) if (!shown.has(path)) void useDocuments.getState().unload(path);
+    },
+    [],
+  );
+
+  const result: Record<string, LinkedSheet> = {};
+  unique.forEach((path, i) => {
+    const doc = parsed[i];
+    if (!doc) result[path] = { status: 'loading' };
+    else if (doc.parsed.status === 'valid' && doc.parsed.type === 'statSheet')
+      result[path] = { status: 'valid', sheet: doc.parsed.data as StatSheet };
+    else result[path] = { status: 'missing' };
+  });
+  return result;
+}
+
+/** The sheet a participant is linked to, if it is loaded and valid. */
+export function linkedSheetOf(p: Participant, sheets: Record<string, LinkedSheet>): StatSheet | undefined {
+  const linked = p.statSheet ? sheets[p.statSheet] : undefined;
+  return linked?.status === 'valid' ? linked.sheet : undefined;
+}
+
+/** Whether a participant's live values come from its stat sheet right now. */
+export function isSynced(p: Participant, sheets: Record<string, LinkedSheet>): boolean {
+  return !!p.sync && !!linkedSheetOf(p, sheets);
+}
+
+/** HP, status effects and concentration: from the linked sheet when synced, otherwise from the file. */
+export function liveValues(p: Participant, sheets: Record<string, LinkedSheet>): LiveValues {
+  const sheet = p.sync ? linkedSheetOf(p, sheets) : undefined;
+  return sheet
+    ? { hp: sheet.hitPoints, statusEffects: sheet.statusEffects, concentration: sheet.concentration }
+    : { hp: p.hp, statusEffects: p.statusEffects, concentration: p.concentration };
+}
+
+/** Writes live values to a synced participant's stat sheet (autosaved like any edit). */
+export function writeLiveValues(path: string, sheet: StatSheet, values: Partial<LiveValues>): void {
+  const next: StatSheet = { ...sheet };
+  if (values.hp) next.hitPoints = values.hp;
+  if (values.statusEffects) next.statusEffects = values.statusEffects;
+  if (values.concentration !== undefined) next.concentration = values.concentration;
+  useDocuments.getState().setText(path, serializeDataFile(next));
+}
+
+/** Initiative bonus used for rolling: from the linked sheet, else the dexterity modifier. */
+export function rollBonus(p: Participant, sheets: Record<string, LinkedSheet>): number {
+  const sheet = linkedSheetOf(p, sheets);
+  return sheet ? initiativeBonus(sheet) : (p.dexModifier ?? 0);
+}

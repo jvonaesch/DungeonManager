@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import type { Participant } from '../../types/initiative';
-import { sortByInitiative } from './turnOrder';
+import { newInitiative, type Initiative, type Participant } from '../../types/initiative';
+import { newStatSheet } from '../../types/statSheet';
+import {
+  activeParticipant,
+  adHocParticipant,
+  addParticipants,
+  applyDamage,
+  applyHealing,
+  creatureNames,
+  isSorted,
+  moveParticipant,
+  nextTurn,
+  participantsFromSheet,
+  previousTurn,
+  removeParticipant,
+  resetEncounter,
+  sortByInitiative,
+  sortTurnOrder,
+  uniqueId,
+  uniqueName,
+} from './turnOrder';
 
 const participant = (id: string, initiative: number | null, dexModifier?: number): Participant => ({
   id,
@@ -12,6 +31,15 @@ const participant = (id: string, initiative: number | null, dexModifier?: number
   concentration: null,
 });
 
+const encounter = (ids: string[], currentTurn = 0, round = 1): Initiative => ({
+  ...newInitiative('Test'),
+  round,
+  currentTurn,
+  participants: ids.map((id, i) => participant(id, 20 - i)),
+});
+
+const ids = (init: Initiative) => init.participants.map((p) => p.id);
+
 describe('sortByInitiative', () => {
   it('sorts highest first, breaks ties by dex and puts unrolled last', () => {
     const sorted = sortByInitiative([
@@ -21,5 +49,107 @@ describe('sortByInitiative', () => {
       participant('d', 10, 3),
     ]);
     expect(sorted.map((p) => p.id)).toEqual(['c', 'd', 'a', 'b']);
+    expect(isSorted(sorted)).toBe(true);
+    expect(isSorted([participant('x', 1), participant('y', 5)])).toBe(false);
+  });
+
+  it('keeps the active participant active when sorting', () => {
+    const init = {
+      ...encounter(['a', 'b', 'c'], 1),
+      participants: [participant('a', 5), participant('b', 10), participant('c', 15)],
+    };
+    const sorted = sortTurnOrder(init);
+    expect(ids(sorted)).toEqual(['c', 'b', 'a']);
+    expect(activeParticipant(sorted)?.id).toBe('b');
+  });
+});
+
+describe('turns and rounds', () => {
+  it('advances turns and starts a new round after the last participant', () => {
+    let init = encounter(['a', 'b']);
+    init = nextTurn(init);
+    expect([init.currentTurn, init.round]).toEqual([1, 1]);
+    init = nextTurn(init);
+    expect([init.currentTurn, init.round]).toEqual([0, 2]);
+    init = previousTurn(init);
+    expect([init.currentTurn, init.round]).toEqual([1, 1]);
+    init = previousTurn(previousTurn(init));
+    expect([init.currentTurn, init.round]).toEqual([0, 1]);
+  });
+
+  it('does nothing without participants and resets to round 1', () => {
+    const empty = newInitiative('Empty');
+    expect(nextTurn(empty)).toBe(empty);
+    const reset = resetEncounter(encounter(['a', 'b'], 1, 4));
+    expect([reset.currentTurn, reset.round]).toEqual([0, 1]);
+    expect(reset.participants.every((p) => p.initiative === null)).toBe(true);
+  });
+});
+
+describe('adding, removing and moving', () => {
+  it('keeps the turn with the same participant when an earlier one is removed', () => {
+    const init = removeParticipant(encounter(['a', 'b', 'c'], 2), 'a');
+    expect(ids(init)).toEqual(['b', 'c']);
+    expect(activeParticipant(init)?.id).toBe('c');
+  });
+
+  it('passes the turn on when the active (last) participant is removed', () => {
+    expect(removeParticipant(encounter(['a', 'b'], 1), 'b').currentTurn).toBe(0);
+    expect(removeParticipant(encounter(['a'], 0), 'a').currentTurn).toBe(0);
+  });
+
+  it('moves participants and keeps the active one', () => {
+    const init = moveParticipant(encounter(['a', 'b', 'c'], 0), 'a', 1);
+    expect(ids(init)).toEqual(['b', 'a', 'c']);
+    expect(activeParticipant(init)?.id).toBe('a');
+    expect(moveParticipant(init, 'b', -1)).toBe(init);
+  });
+
+  it('numbers duplicate names and ids', () => {
+    expect(uniqueName('Goblin', ['Goblin', 'Goblin 2'])).toBe('Goblin 3');
+    expect(uniqueId('Aria Windrunner', [])).toBe('aria-windrunner');
+    expect(uniqueId('Goblin', ['goblin'])).toBe('goblin-2');
+    const init = addParticipants(newInitiative('x'), [adHocParticipant(newInitiative('x'), 'Guard')]);
+    expect(adHocParticipant(init, 'Guard')).toMatchObject({ id: 'guard-2', name: 'Guard 2', initiative: null });
+  });
+
+  it('continues the numbering of creature copies', () => {
+    expect(creatureNames('Goblin', 1, [])).toEqual(['Goblin']);
+    expect(creatureNames('Goblin', 2, [])).toEqual(['Goblin 1', 'Goblin 2']);
+    expect(creatureNames('Goblin', 1, ['Goblin 1', 'Goblin 2'])).toEqual(['Goblin 3']);
+    expect(creatureNames('Goblin', 2, ['Goblin'])).toEqual(['Goblin 2', 'Goblin 3']);
+    expect(creatureNames('Orc (big)', 1, ['Orc (big) 1'])).toEqual(['Orc (big) 2']);
+  });
+
+  it('links characters with sync and numbers creature copies with their own HP', () => {
+    const hero = { ...newStatSheet('Aria'), hitPoints: { current: 5, max: 20, temp: 2 }, statusEffects: ['Poisoned'] };
+    expect(participantsFromSheet(newInitiative('x'), 'characters/aria.json', hero)).toEqual([
+      expect.objectContaining({
+        name: 'Aria',
+        statSheet: 'characters/aria.json',
+        sync: true,
+        dexModifier: 0,
+        hp: { current: 5, max: 20, temp: 2 },
+        statusEffects: ['Poisoned'],
+      }),
+    ]);
+    const goblin = { ...newStatSheet('Goblin'), kind: 'creature' as const, hitPoints: { current: 3, max: 7, temp: 0 } };
+    const copies = participantsFromSheet(newInitiative('x'), 'creatures/goblin.json', goblin, 2);
+    expect(copies.map((p) => [p.id, p.name, p.sync, p.hp.current])).toEqual([
+      ['goblin-1', 'Goblin 1', false, 7],
+      ['goblin-2', 'Goblin 2', false, 7],
+    ]);
+  });
+});
+
+describe('hit points', () => {
+  it('takes damage from temporary hit points first and never below 0', () => {
+    expect(applyDamage({ current: 10, max: 10, temp: 3 }, 5)).toEqual({ current: 8, max: 10, temp: 0 });
+    expect(applyDamage({ current: 4, max: 10, temp: 0 }, 9)).toEqual({ current: 0, max: 10, temp: 0 });
+  });
+
+  it('heals up to the maximum', () => {
+    expect(applyHealing({ current: 8, max: 10, temp: 0 }, 5)).toEqual({ current: 10, max: 10, temp: 0 });
+    expect(applyHealing({ current: -2, max: 10, temp: 0 }, 3)).toEqual({ current: 3, max: 10, temp: 0 });
   });
 });

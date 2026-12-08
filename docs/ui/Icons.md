@@ -41,6 +41,12 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `eye` | *View* side of the stat sheet Edit/View toggle (the *Edit* side uses `pencil`) |
 | `image` | Choosing a portrait in the [[Stat Sheet View#Portrait]] |
 | `braces` | *Show JSON source* in the tile menu |
+| `chevron-left` | Spare left arrow (pairs with `chevron-right`) |
+| `skip-back`, `skip-forward` | *Previous* / *Next turn* in the [[Initiative View]] |
+| `sort` | *Sort* turn order in the [[Initiative View]] |
+| `link` | Participants linked to a stat sheet, *Add from stat sheet* |
+| `shield` | Armor Class in the [[Initiative View]] |
+| `heart` | Hit points in the [[Initiative View]] |
 | `d20` | App mark on the welcome tile, toolbar **Roll dice** button and the [[Dice Roller]]'s roll button |
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]) |
 | `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets |

@@ -48,9 +48,14 @@ interface RollerState {
   rollId: number;
   /** Most recent first. Only filled while the history setting is on. */
   history: HistoryEntry[];
+  /** Where the total goes when a caller asked for it (e.g. "Entered as initiative"), shown in the popup. */
+  resultTarget?: string;
 
-  /** Opens the popup and rolls immediately. */
-  openRoller: (dice?: DiceRoll, label?: string) => void;
+  /**
+   * Opens the popup and rolls immediately. With `onResult`, the revealed total (and that of every reroll or
+   * modifier change until the next roll is opened) is passed back, e.g. to enter it as initiative.
+   */
+  openRoller: (dice?: DiceRoll, label?: string, onResult?: ResultCallback) => void;
   close: () => void;
   /** Rolls the current dice again. */
   reroll: () => void;
@@ -68,6 +73,13 @@ interface RollerState {
   clearHistory: () => void;
 }
 
+export interface ResultCallback {
+  (total: number): void;
+  /** Short note shown in the popup, e.g. "Entered as initiative". */
+  target?: string;
+}
+
+let resultCallback: ResultCallback | undefined;
 let tick: ReturnType<typeof setInterval> | undefined;
 let end: ReturnType<typeof setTimeout> | undefined;
 
@@ -119,9 +131,10 @@ function historyEntry(id: number, result: DiceResult, label?: string): HistoryEn
 }
 
 export const useRoller = create<RollerState>()((set, get) => {
-  /** Adds the revealed roll to the history. */
+  /** Reports the revealed roll to the caller and adds it to the history. */
   function record() {
     const { result, rollId, label, history } = get();
+    if (result) resultCallback?.(result.total);
     if (!result || !useSettings.getState().rollHistory || history[0]?.id === rollId) return;
     set({ history: [historyEntry(rollId, result, label), ...history].slice(0, HISTORY_SIZE) });
   }
@@ -154,8 +167,9 @@ export const useRoller = create<RollerState>()((set, get) => {
     rollId: 0,
     history: [],
 
-    openRoller: (dice, label) => {
-      set({ open: true, label, ...(dice ? { active: dice.groups.length - 1 } : {}) });
+    openRoller: (dice, label, onResult) => {
+      resultCallback = onResult;
+      set({ open: true, label, resultTarget: onResult?.target, ...(dice ? { active: dice.groups.length - 1 } : {}) });
       start(dice ?? get().dice);
     },
     close: () => {
@@ -205,11 +219,13 @@ export const useRoller = create<RollerState>()((set, get) => {
             ? [{ ...history[0], notation: formatNotation(nextDice), total: nextResult.total }, ...history.slice(1)]
             : history,
       });
+      if (nextResult && !get().shuffling) resultCallback?.(nextResult.total);
     },
     rollNotation: (text) => {
       const parsed = parseNotation(text);
       if (!parsed.ok) return parsed.error;
-      set({ label: undefined, active: parsed.dice.groups.length - 1 });
+      resultCallback = undefined;
+      set({ label: undefined, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
       start(parsed.dice);
       return null;
     },

@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
+import { InitiativeView } from './InitiativeView';
+import { exampleFiles } from '../campaign/example';
+import { MemoryFs } from '../campaign/fs/memoryFs';
+import { useCampaign } from '../campaign/campaignStore';
+import { useDocuments } from '../documents/documentStore';
+import { parseDataFile } from '../../types/dataFile';
+import type { Initiative } from '../../types/initiative';
+import type { StatSheet } from '../../types/statSheet';
+import { useRoller } from '../dice/rollerStore';
+import { defaultSettings, useSettings } from '../settings/settingsStore';
+
+const ENCOUNTER = 'encounters/goblin-ambush.json';
+const ARIA = 'characters/aria-windrunner.json';
+
+const ambush = (() => {
+  const parsed = parseDataFile(exampleFiles[ENCOUNTER]);
+  if (parsed.status !== 'valid') throw new Error('example is invalid');
+  return parsed.data as Initiative;
+})();
+
+let latest: Initiative;
+
+/** Renders the view with its own state, like the document panel does with the file. */
+function Harness({ mode, writable }: { mode: 'edit' | 'view'; writable: boolean }) {
+  const [initiative, setInitiative] = useState(ambush);
+  return (
+    <InitiativeView
+      initiative={initiative}
+      mode={mode}
+      writable={writable}
+      onChange={(next) => {
+        latest = next;
+        setInitiative(next);
+      }}
+    />
+  );
+}
+
+async function renderView(mode: 'edit' | 'view' = 'view', writable = true) {
+  latest = ambush;
+  render(<Harness mode={mode} writable={writable} />);
+  // Wait until the linked sheets are loaded (Aria's AC 15 comes from her sheet).
+  await waitFor(() => expect(useDocuments.getState().docs[ARIA]?.parsed.status).toBe('valid'));
+}
+
+const row = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
+const ariaSheet = () => useDocuments.getState().docs[ARIA].parsed as { data: StatSheet };
+
+beforeEach(async () => {
+  useSettings.setState({ ...defaultSettings, diceAnimation: false });
+  await useCampaign.getState().openFs(new MemoryFs('Test', { ...exampleFiles }), 'folder');
+  useDocuments.setState({ docs: {} });
+});
+
+afterEach(() => {
+  act(() => useRoller.getState().close());
+  vi.useRealTimers();
+});
+
+describe('InitiativeView', () => {
+  it('lists participants in turn order and marks the current turn', async () => {
+    await renderView();
+    const items = [...screen.getByRole('list', { name: 'Turn order' }).children];
+    expect(items.map((li) => li.getAttribute('aria-label'))).toEqual([
+      'Aria Windrunner, current turn',
+      'Goblin 1',
+      'Goblin 2',
+      'Wolf',
+    ]);
+    expect(items[0]).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByText('Synced with sheet')).toBeInTheDocument();
+    expect(screen.getAllByText('From sheet')).toHaveLength(2);
+  });
+
+  it('advances turns and rounds', async () => {
+    await renderView();
+    const next = screen.getByRole('button', { name: /Next turn/ });
+    for (let i = 0; i < 4; i++) fireEvent.click(next);
+    expect(latest.round).toBe(2);
+    expect(latest.currentTurn).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
+    expect([latest.round, latest.currentTurn]).toEqual([1, 3]);
+  });
+
+  it('applies damage to a creature copy without touching its sheet', async () => {
+    await renderView();
+    const goblin = row('Goblin 1');
+    fireEvent.change(within(goblin).getByLabelText('Damage or healing for Goblin 1'), { target: { value: '9' } });
+    fireEvent.click(within(goblin).getByRole('button', { name: 'Damage' }));
+    expect(latest.participants[1].hp.current).toBe(0);
+    expect(row('Goblin 1')).toHaveAccessibleName('Goblin 1, down');
+  });
+
+  it('writes live values of synced characters to their stat sheet', async () => {
+    await renderView();
+    const aria = row('Aria Windrunner');
+    fireEvent.change(within(aria).getByLabelText('Damage or healing for Aria Windrunner'), { target: { value: '5' } });
+    fireEvent.click(within(aria).getByRole('button', { name: 'Damage' }));
+    expect(ariaSheet().data.hitPoints.current).toBe(19);
+    expect(latest.participants[0].hp.current).toBe(19);
+
+    fireEvent.change(within(aria).getByLabelText('Aria Windrunner concentrating on'), {
+      target: { value: "Hunter's Mark" },
+    });
+    expect(ariaSheet().data.concentration).toBe("Hunter's Mark");
+  });
+
+  it('shows changes made on the stat sheet', async () => {
+    await renderView();
+    const sheet = ariaSheet().data;
+    act(() =>
+      useDocuments
+        .getState()
+        .setText(ARIA, JSON.stringify({ ...sheet, hitPoints: { ...sheet.hitPoints, current: 3 } })),
+    );
+    expect(within(row('Aria Windrunner')).getByLabelText('Aria Windrunner current hit points')).toHaveValue('3');
+  });
+
+  it('rolls initiative through the dice popup and enters the result', async () => {
+    await renderView();
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Wolf initiative: 1d20 + 2' }));
+    const roller = useRoller.getState();
+    expect(roller.resultTarget).toBe('Entered as initiative');
+    expect(latest.participants.find((p) => p.id === 'wolf')?.initiative).toBe(roller.result?.total);
+  });
+
+  it('rolls missing initiative for everyone and sorts', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.999); // d20 = 20
+    await renderView();
+    fireEvent.click(screen.getByRole('button', { name: /Roll initiative/ }));
+    vi.mocked(Math.random).mockRestore();
+    expect(latest.participants.map((p) => p.id)).toEqual(['wolf', 'aria-windrunner', 'goblin-1', 'goblin-2']);
+    // The turn stays with Aria.
+    expect(latest.currentTurn).toBe(1);
+  });
+
+  it('only allows the line-up to change in edit mode', async () => {
+    await renderView('view');
+    expect(screen.queryByRole('button', { name: 'Remove Wolf' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Add participants' })).not.toBeInTheDocument();
+  });
+
+  it('adds ad-hoc participants and copies of creatures in edit mode', async () => {
+    await renderView('edit');
+    fireEvent.change(screen.getByLabelText('Name of an ad-hoc participant'), { target: { value: 'Wolf' } });
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[1],
+    );
+    expect(latest.participants.at(-1)).toMatchObject({ name: 'Wolf 2', initiative: null });
+
+    const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(3));
+    fireEvent.change(select, { target: { value: 'creatures/goblin.json' } });
+    fireEvent.change(screen.getByLabelText('Number of creatures'), { target: { value: '2' } });
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[0],
+    );
+    expect(latest.participants.slice(-2).map((p) => p.name)).toEqual(['Goblin 3', 'Goblin 4']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Wolf 2' }));
+    expect(latest.participants.some((p) => p.name === 'Wolf 2')).toBe(false);
+  });
+
+  it('is fully read-only in a read-only campaign', async () => {
+    await renderView('edit', false);
+    expect(screen.queryByRole('button', { name: /Next turn/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Damage or healing for Wolf')).not.toBeInTheDocument();
+  });
+});

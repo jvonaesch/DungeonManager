@@ -5,6 +5,8 @@ import { useDocuments } from './documentStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { dataFileLabels, serializeDataFile } from '../../types/dataFile';
 import type { StatSheet } from '../../types/statSheet';
+import type { Initiative } from '../../types/initiative';
+import { InitiativeView } from '../initiative/InitiativeView';
 import type { DocumentParams } from '../workspace/workspaceStore';
 import { isImagePath } from '../campaign/fs/paths';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
@@ -92,6 +94,16 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
             onChange={(next) => setText(path, serializeDataFile(next))}
           />
         </div>
+      ) : parsed.status === 'valid' && parsed.type === 'initiative' && !showSource ? (
+        <div className="doc__scroll">
+          <InitiativeView
+            initiative={parsed.data as Initiative}
+            mode={mode}
+            writable={writable}
+            groupId={api.group?.id}
+            onChange={(next) => setText(path, serializeDataFile(next))}
+          />
+        </div>
       ) : (
         <SourceEditor path={path} type={type} writable={writable} showSource={showSource} />
       )}
@@ -129,7 +141,9 @@ function SourceEditor({
             ? 'JSON source of this stat sheet; changes save automatically. Switch back with "Show sheet" in the tile menu.'
             : 'Fix the problems above to open the Stat Sheet view. Changes save automatically.'
           : type === 'initiative'
-            ? 'The Initiative view arrives in Phase 6. Until then you can edit the file source here; changes save automatically.'
+            ? showSource && parsed.status === 'valid'
+              ? 'JSON source of this initiative file; changes save automatically. Switch back with "Show initiative" in the tile menu.'
+              : 'Fix the problems above to open the Initiative view. Changes save automatically.'
             : 'Changes save automatically.'}
       </p>
       <textarea

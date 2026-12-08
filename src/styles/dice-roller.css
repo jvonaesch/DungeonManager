@@ -41,6 +41,12 @@
   color: var(--color-text-muted);
 }
 
+.dice-roller__target {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--color-mana-1);
+}
+
 .dice-roller__result {
   display: flex;
   flex-direction: column;

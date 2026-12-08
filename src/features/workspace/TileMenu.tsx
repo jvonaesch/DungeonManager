@@ -13,10 +13,12 @@ import { useSheetMode, useSheetUi, useShowSource } from '../stat-sheet/sheetUi';
 export function TileMenu({ group, activePanel, panels, containerApi }: IDockviewHeaderActionsProps) {
   const path = (activePanel?.params as Partial<DocumentParams> | undefined)?.path;
   const panelId = activePanel?.id;
-  const isSheet = useDocuments((s) => {
+  /** Data files with their own view (stat sheets, initiative) get the Edit/View toggle and a source switch. */
+  const viewType = useDocuments((s) => {
     const parsed = path ? s.docs[path]?.parsed : undefined;
-    return parsed?.status === 'valid' && parsed.type === 'statSheet';
+    return parsed?.status === 'valid' ? parsed.type : null;
   });
+  const isSheet = viewType !== null;
   const writable = useCampaign((s) => !!s.fs?.writable);
   const mode = useSheetMode(panelId);
   const showSource = useShowSource(panelId);
@@ -26,7 +28,11 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
   return (
     <div className="tile-actions">
       {isSheet && !showSource && writable && panelId && (
-        <div className="mode-toggle" role="radiogroup" aria-label="Sheet mode">
+        <div
+          className="mode-toggle"
+          role="radiogroup"
+          aria-label={viewType === 'initiative' ? 'Initiative mode' : 'Sheet mode'}
+        >
           {(['view', 'edit'] as const).map((m) => (
             <button
               key={m}
@@ -34,7 +40,15 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
               role="radio"
               aria-checked={mode === m}
               className="mode-toggle__option"
-              title={m === 'edit' ? 'Edit mode: change everything' : 'View mode: only live values (HP, XP, conditions)'}
+              title={
+                m === 'edit'
+                  ? viewType === 'initiative'
+                    ? 'Edit mode: add, remove and change participants'
+                    : 'Edit mode: change everything'
+                  : viewType === 'initiative'
+                    ? 'View mode: only live values (turns, initiative, HP, conditions)'
+                    : 'View mode: only live values (HP, XP, conditions)'
+              }
               onClick={() => useSheetUi.getState().setMode(panelId, m)}
             >
               <Icon name={m === 'edit' ? 'pencil' : 'eye'} size={14} />
@@ -57,8 +71,16 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                 ? [
                     'separator' as const,
                     {
-                      label: showSource ? 'Show sheet' : 'Show JSON source',
-                      icon: showSource ? ('user' as const) : ('braces' as const),
+                      label: showSource
+                        ? viewType === 'initiative'
+                          ? 'Show initiative'
+                          : 'Show sheet'
+                        : 'Show JSON source',
+                      icon: showSource
+                        ? viewType === 'initiative'
+                          ? ('hourglass' as const)
+                          : ('user' as const)
+                        : ('braces' as const),
                       onSelect: () => useSheetUi.getState().toggleSource(panelId),
                     },
                   ]
