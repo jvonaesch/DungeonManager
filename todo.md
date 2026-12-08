@@ -10,12 +10,17 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Click a portrait thumbnail to enlarge it
 - [x] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
 - [x] Only on creation, stat sheets will always open in edit mode
+- [ ] In edit mode, allow overriding proficiency values for single skills manually. 
+- [ ] For creatures, remove the proficiency modifier display. Instead, each proficiency defaults to numerical values - values of 0 are hidden. 
 
 ## Initiative
 
 - [x] Popup when a concentrating character takes damage, to roll the concentration save
 - [x] Setting to replace the concentration popup with a flashy hint, or turn it off
 - [x] Set default concentration setting to Hint
+- [ ] Let downed characters display death saves in the initiative view
+- [ ] If a character is dead, replace the concentration popup/hint with a hint to end con(hint) or a popup asking to end con(popup). 
+
 
 ## Dice Roller
 
@@ -33,10 +38,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Game Systems
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
-
-## App & Look
-
-- [x] Update the favicon to match the logo in the web app (the d20 mark, now also used for the PWA icons)
 
 ## Suggested
 
