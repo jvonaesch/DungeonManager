@@ -2,15 +2,15 @@
 
 A *Dungeons & Dragons* companion app for the table: stat sheets, initiative tracking and dice rolls, stored as plain JSON in a campaign folder on your own device. Built with React, released as a website and as an installable PWA.
 
-> **Status:** early development. The app shell runs with placeholder content; see the [roadmap](todo.md).
+> **Status:** early development. Campaign folders, tiles and tabs, stat sheets and the dice roller work; the initiative tracker is next. See the [roadmap](todo.md).
 
-## Features (planned)
+## Features
 
 - **Campaign folders**: like an Obsidian vault, each campaign is a folder of JSON files you own.
-- **Stat Sheets** for characters and creatures, with an edit mode and a play-time view mode.
-- **Initiative tracker** for HP, status effects, concentration and turn order.
-- **Clickable rolls** with a dice popup.
+- **Stat Sheets** for characters and creatures, with an edit mode, a play-time view mode and portraits.
+- **Clickable rolls** with a dice popup: typed notation, mixed dice, advantage/disadvantage, keep highest/lowest, roll history.
 - **Tiles and tabs** to arrange several sheets side by side.
+- **Initiative tracker** for HP, status effects, concentration and turn order *(planned)*.
 - Calm slate **dark** and **light** modes that respect contrast and motion preferences.
 
 ## Quick start

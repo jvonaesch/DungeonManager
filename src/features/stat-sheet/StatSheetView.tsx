@@ -1,0 +1,937 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { Icon } from '../../icons/Icon';
+import type { AbilityKey, Attack, Feature, Spell, StatSheet } from '../../types/statSheet';
+import { d20 } from '../dice/dice';
+import { parseNotation } from '../dice/notation';
+import {
+  ABILITY_NAMES,
+  ABILITY_ORDER,
+  formatModifier,
+  initiativeBonus,
+  modifierOf,
+  passivePerception,
+  savingThrowBonus,
+  skillBonus,
+  SKILLS,
+  spellAttackBonus,
+  spellSaveDc,
+} from './abilities';
+import {
+  AddButton,
+  NumberField,
+  RemoveButton,
+  Rollable,
+  RollableNotation,
+  TagList,
+  TextArea,
+  TextField,
+} from './fields';
+import { savePortrait, usePortraitUrl } from './portrait';
+import type { SheetMode } from '../settings/settingsStore';
+import '../../styles/stat-sheet.css';
+
+/**
+ * Stat Sheet view: portrait and ability scores on top, the rest of the sheet below.
+ * Edit mode unlocks everything; view mode only the live play values. See docs/ui/Stat Sheet View.md
+ */
+export interface StatSheetViewProps {
+  path: string;
+  sheet: StatSheet;
+  mode: SheetMode;
+  /** False for read-only campaigns: nothing can be changed. */
+  writable: boolean;
+  onChange: (next: StatSheet) => void;
+}
+
+const SPELL_LEVEL_NAMES = [
+  'Cantrips',
+  '1st level',
+  '2nd level',
+  '3rd level',
+  '4th level',
+  '5th level',
+  '6th level',
+  '7th level',
+  '8th level',
+  '9th level',
+];
+
+export function StatSheetView({ path, sheet, mode, writable, onChange }: StatSheetViewProps) {
+  const edit = writable && mode === 'edit';
+  /** Live play values (HP, XP, status effects, concentration, spell slots) stay editable in view mode. */
+  const live = writable;
+  const set = (patch: Partial<StatSheet>) => onChange({ ...sheet, ...patch });
+  const who = sheet.name || 'Unnamed';
+
+  const setAttack = (i: number, patch: Partial<Attack>) =>
+    set({ attacks: sheet.attacks.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
+  const setFeature = (i: number, patch: Partial<Feature>) =>
+    set({ features: sheet.features.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
+
+  return (
+    <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>
+      <header className="sheet__top">
+        <Portrait path={path} sheet={sheet} editable={edit} onChange={(portrait) => set({ portrait })} />
+        <div className="sheet__identity">
+          {edit ? (
+            <TextField
+              label="Name"
+              value={sheet.name}
+              onChange={(name) => set({ name })}
+              editable
+              className="sheet__name-input"
+            />
+          ) : (
+            <h2 className="sheet__name">{who}</h2>
+          )}
+          <Identity sheet={sheet} edit={edit} set={set} />
+        </div>
+        <ul className="sheet__abilities" aria-label="Ability scores">
+          {ABILITY_ORDER.map((key) => {
+            const mod = modifierOf(sheet, key);
+            return (
+              <li key={key} className="ability">
+                <span className="ability__name" title={ABILITY_NAMES[key]}>
+                  {key.toUpperCase()}
+                </span>
+                <Rollable
+                  dice={d20(mod)}
+                  label={`${who} · ${ABILITY_NAMES[key]} check`}
+                  name={`${ABILITY_NAMES[key]} check`}
+                  className="ability__mod"
+                >
+                  {formatModifier(mod)}
+                </Rollable>
+                <NumberField
+                  label={`${ABILITY_NAMES[key]} score`}
+                  value={sheet.abilities[key]}
+                  min={1}
+                  max={30}
+                  editable={edit}
+                  className="ability__score"
+                  onChange={(v) => set({ abilities: { ...sheet.abilities, [key]: v } })}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </header>
+
+      <section className="sheet__vitals" aria-label="Combat">
+        <Stat label="Armor Class">
+          <NumberField
+            label="Armor Class"
+            value={sheet.armorClass}
+            min={0}
+            max={99}
+            editable={edit}
+            onChange={(armorClass) => set({ armorClass })}
+          />
+        </Stat>
+        <Stat label="Initiative">
+          <Rollable
+            dice={d20(initiativeBonus(sheet))}
+            label={`${who} · Initiative`}
+            name="Initiative"
+            className="roll--big"
+          >
+            {formatModifier(initiativeBonus(sheet))}
+          </Rollable>
+          {edit && (
+            <span className="stat__extra">
+              <span className="text-muted">Bonus</span>
+              <NumberField
+                label="Initiative bonus"
+                value={sheet.initiativeBonus ?? 0}
+                min={-20}
+                max={20}
+                editable
+                onChange={(initiativeBonus) => set({ initiativeBonus })}
+              />
+            </span>
+          )}
+        </Stat>
+        <Stat label="Speed">
+          <NumberField
+            label="Speed"
+            value={sheet.speed}
+            min={0}
+            max={999}
+            editable={edit}
+            onChange={(speed) => set({ speed })}
+          />
+          <span className="text-muted"> ft</span>
+        </Stat>
+        <Stat label="Proficiency">
+          {edit ? (
+            <NumberField
+              label="Proficiency bonus"
+              value={sheet.proficiencyBonus}
+              min={0}
+              max={20}
+              editable
+              onChange={(proficiencyBonus) => set({ proficiencyBonus })}
+            />
+          ) : (
+            <span className="num-value">{formatModifier(sheet.proficiencyBonus)}</span>
+          )}
+        </Stat>
+        <Stat label="Hit Points" wide>
+          <span className="hp">
+            <NumberField
+              label="Current hit points"
+              value={sheet.hitPoints.current}
+              min={-999}
+              max={9999}
+              editable={live}
+              className="hp__current"
+              onChange={(current) => set({ hitPoints: { ...sheet.hitPoints, current } })}
+            />
+            <span className="text-muted">/</span>
+            <NumberField
+              label="Maximum hit points"
+              value={sheet.hitPoints.max}
+              min={0}
+              editable={edit}
+              onChange={(max) => set({ hitPoints: { ...sheet.hitPoints, max } })}
+            />
+            <span className="hp__temp">
+              <span className="text-muted">Temp</span>
+              <NumberField
+                label="Temporary hit points"
+                value={sheet.hitPoints.temp}
+                min={0}
+                editable={live}
+                onChange={(temp) => set({ hitPoints: { ...sheet.hitPoints, temp } })}
+              />
+            </span>
+          </span>
+        </Stat>
+        <Stat label="Hit Dice">
+          {edit ? (
+            <TextField
+              label="Hit dice"
+              value={sheet.hitDice ?? ''}
+              placeholder="e.g. 3d10"
+              invalid={!!sheet.hitDice && !parseNotation(sheet.hitDice).ok}
+              onChange={(hitDice) => set({ hitDice: hitDice || undefined })}
+              editable
+              className="sheet__short-input"
+            />
+          ) : (
+            <RollableNotation notation={sheet.hitDice ?? ''} label={`${who} · Hit dice`} name="Hit dice" />
+          )}
+        </Stat>
+        <Stat label="XP">
+          <NumberField
+            label="Experience points"
+            value={sheet.xp}
+            min={0}
+            max={9999999}
+            editable={live}
+            onChange={(xp) => set({ xp })}
+          />
+        </Stat>
+        <Stat label="Passive Perception">
+          <span className="num-value">{passivePerception(sheet)}</span>
+        </Stat>
+      </section>
+
+      <section className="sheet__status" aria-label="Conditions">
+        <div className="sheet__status-item">
+          <h3>Concentration</h3>
+          {live ? (
+            <span className="concentration">
+              <input
+                className="text-input"
+                aria-label="Concentrating on"
+                placeholder="Not concentrating"
+                value={sheet.concentration ?? ''}
+                onChange={(e) => set({ concentration: e.target.value || null })}
+              />
+              {sheet.concentration && (
+                <button type="button" className="text-button" onClick={() => set({ concentration: null })}>
+                  End
+                </button>
+              )}
+            </span>
+          ) : (
+            <span className={sheet.concentration ? '' : 'text-muted'}>
+              {sheet.concentration ?? 'Not concentrating'}
+            </span>
+          )}
+        </div>
+        <div className="sheet__status-item">
+          <h3>Status effects</h3>
+          <TagList
+            label="Status effects"
+            items={sheet.statusEffects}
+            editable={live}
+            placeholder="Add a status effect…"
+            empty="None"
+            onChange={(statusEffects) => set({ statusEffects })}
+          />
+        </div>
+      </section>
+
+      <div className="sheet__body">
+        <div className="sheet__column">
+          <Card title="Saving Throws">
+            <ul className="checks">
+              {ABILITY_ORDER.map((key) => {
+                const proficient = sheet.savingThrowProficiencies.includes(key);
+                const bonus = savingThrowBonus(sheet, key);
+                return (
+                  <li key={key} className="check">
+                    <ProficiencyMark
+                      level={proficient ? 1 : 0}
+                      editable={edit}
+                      label={`${ABILITY_NAMES[key]} saving throw proficiency`}
+                      onChange={(level) =>
+                        set({
+                          savingThrowProficiencies: level
+                            ? ABILITY_ORDER.filter((k) => k === key || sheet.savingThrowProficiencies.includes(k))
+                            : sheet.savingThrowProficiencies.filter((k) => k !== key),
+                        })
+                      }
+                    />
+                    <span className="check__name">{ABILITY_NAMES[key]}</span>
+                    <Rollable
+                      dice={d20(bonus)}
+                      label={`${who} · ${ABILITY_NAMES[key]} save`}
+                      name={`${ABILITY_NAMES[key]} save`}
+                    >
+                      {formatModifier(bonus)}
+                    </Rollable>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+          <Card title="Skills">
+            <ul className="checks">
+              {SKILLS.map((skill) => {
+                const bonus = skillBonus(sheet, skill);
+                return (
+                  <li key={skill.id} className="check">
+                    <ProficiencyMark
+                      level={sheet.skills[skill.id] ?? 0}
+                      editable={edit}
+                      expertise
+                      label={`${skill.name} proficiency`}
+                      onChange={(level) => {
+                        const skills = { ...sheet.skills };
+                        if (level) skills[skill.id] = level;
+                        else delete skills[skill.id];
+                        set({ skills });
+                      }}
+                    />
+                    <span className="check__name">
+                      {skill.name} <span className="text-muted">({skill.ability.toUpperCase()})</span>
+                    </span>
+                    <Rollable dice={d20(bonus)} label={`${who} · ${skill.name}`} name={skill.name}>
+                      {formatModifier(bonus)}
+                    </Rollable>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        </div>
+
+        <div className="sheet__column">
+          <Card title="Attacks">
+            {sheet.attacks.length === 0 && !edit && <p className="text-muted sheet__empty">No attacks</p>}
+            {sheet.attacks.length > 0 && (
+              <ul className="attacks">
+                {sheet.attacks.map((attack, i) =>
+                  edit ? (
+                    <li key={i} className="attack attack--edit">
+                      <TextField
+                        label="Attack name"
+                        value={attack.name}
+                        editable
+                        onChange={(name) => setAttack(i, { name })}
+                      />
+                      <span className="attack__field">
+                        <span className="text-muted">To hit</span>
+                        <NumberField
+                          label={`${attack.name} to hit`}
+                          value={attack.toHit}
+                          min={-20}
+                          max={30}
+                          editable
+                          onChange={(toHit) => setAttack(i, { toHit })}
+                        />
+                      </span>
+                      <TextField
+                        label={`${attack.name} damage`}
+                        placeholder="Damage, e.g. 1d8+3"
+                        value={attack.damage}
+                        invalid={!parseNotation(attack.damage).ok}
+                        editable
+                        onChange={(damage) => setAttack(i, { damage })}
+                      />
+                      <TextField
+                        label={`${attack.name} damage type`}
+                        placeholder="Type"
+                        value={attack.damageType ?? ''}
+                        editable
+                        onChange={(damageType) => setAttack(i, { damageType: damageType || undefined })}
+                      />
+                      <TextField
+                        label={`${attack.name} notes`}
+                        placeholder="Notes"
+                        value={attack.notes ?? ''}
+                        editable
+                        onChange={(notes) => setAttack(i, { notes: notes || undefined })}
+                        className="attack__notes"
+                      />
+                      <RemoveButton
+                        label={`Remove ${attack.name || 'attack'}`}
+                        onClick={() => set({ attacks: sheet.attacks.filter((_, j) => j !== i) })}
+                      />
+                    </li>
+                  ) : (
+                    <li key={i} className="attack">
+                      <span className="attack__name">{attack.name}</span>
+                      <Rollable
+                        dice={d20(attack.toHit)}
+                        label={`${who} · ${attack.name} attack`}
+                        name={`${attack.name} attack`}
+                      >
+                        {formatModifier(attack.toHit)}
+                      </Rollable>
+                      <span className="attack__damage">
+                        <RollableNotation
+                          notation={attack.damage}
+                          label={`${who} · ${attack.name} damage`}
+                          name={`${attack.name} damage`}
+                        />
+                        {attack.damageType && <span className="text-muted"> {attack.damageType}</span>}
+                      </span>
+                      {attack.notes && <span className="attack__notes text-muted">{attack.notes}</span>}
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
+            {edit && (
+              <AddButton
+                onClick={() => set({ attacks: [...sheet.attacks, { name: 'New attack', toHit: 0, damage: '1d6' }] })}
+              >
+                Add attack
+              </AddButton>
+            )}
+          </Card>
+
+          <SpellcastingCard sheet={sheet} edit={edit} live={live} set={set} who={who} />
+        </div>
+
+        <div className="sheet__column">
+          <Card title="Proficiencies & Languages">
+            <TagList
+              label="Proficiencies"
+              items={sheet.proficiencies}
+              editable={edit}
+              placeholder="Add armor, weapon, tool or language…"
+              empty="None"
+              onChange={(proficiencies) => set({ proficiencies })}
+            />
+          </Card>
+          <Card title="Features & Traits">
+            {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
+            <ul className="features">
+              {sheet.features.map((feature, i) => (
+                <li key={i} className="feature">
+                  {edit ? (
+                    <>
+                      <div className="feature__head">
+                        <TextField
+                          label="Feature name"
+                          value={feature.name}
+                          editable
+                          onChange={(name) => setFeature(i, { name })}
+                        />
+                        <TextField
+                          label="Feature source"
+                          placeholder="Source"
+                          value={feature.source ?? ''}
+                          editable
+                          onChange={(source) => setFeature(i, { source: source || undefined })}
+                          className="sheet__short-input"
+                        />
+                        <RemoveButton
+                          label={`Remove ${feature.name || 'feature'}`}
+                          onClick={() => set({ features: sheet.features.filter((_, j) => j !== i) })}
+                        />
+                      </div>
+                      <TextArea
+                        label={`${feature.name} description`}
+                        placeholder="Description"
+                        value={feature.description}
+                        editable
+                        onChange={(description) => setFeature(i, { description })}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <p className="feature__head">
+                        <strong>{feature.name}</strong>
+                        {feature.source && <span className="text-muted"> · {feature.source}</span>}
+                      </p>
+                      <TextArea
+                        label="Description"
+                        value={feature.description}
+                        editable={false}
+                        onChange={() => undefined}
+                      />
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {edit && (
+              <AddButton
+                onClick={() => set({ features: [...sheet.features, { name: 'New feature', description: '' }] })}
+              >
+                Add feature
+              </AddButton>
+            )}
+          </Card>
+          {(edit || sheet.notes) && (
+            <Card title="Notes">
+              <TextArea
+                label="Notes"
+                value={sheet.notes ?? ''}
+                editable={edit}
+                onChange={(notes) => set({ notes: notes || undefined })}
+              />
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Identity({ sheet, edit, set }: { sheet: StatSheet; edit: boolean; set: (patch: Partial<StatSheet>) => void }) {
+  const classes = sheet.classes ?? [];
+  if (!edit) {
+    const parts = [
+      sheet.race,
+      classes.map((c) => `${c.name} ${c.level}`).join(' / '),
+      sheet.kind === 'creature' && sheet.challengeRating ? `CR ${sheet.challengeRating}` : '',
+    ].filter(Boolean);
+    return (
+      <p className="sheet__subtitle text-muted">
+        {parts.join(' · ') || (sheet.kind === 'creature' ? 'Creature' : 'Character')}
+      </p>
+    );
+  }
+  return (
+    <div className="sheet__identity-edit">
+      <label className="sheet__inline">
+        <span className="text-muted">Kind</span>
+        <select
+          className="text-input"
+          value={sheet.kind}
+          onChange={(e) => set({ kind: e.target.value as StatSheet['kind'] })}
+        >
+          <option value="character">Character</option>
+          <option value="creature">Creature</option>
+        </select>
+      </label>
+      <TextField
+        label="Race"
+        placeholder="Race or type"
+        value={sheet.race ?? ''}
+        editable
+        onChange={(race) => set({ race: race || undefined })}
+        className="sheet__short-input"
+      />
+      {sheet.kind === 'creature' ? (
+        <TextField
+          label="Challenge rating"
+          placeholder="CR, e.g. 1/4"
+          value={sheet.challengeRating ?? ''}
+          editable
+          onChange={(challengeRating) => set({ challengeRating: challengeRating || undefined })}
+          className="sheet__short-input"
+        />
+      ) : (
+        <span className="sheet__classes">
+          {classes.map((c, i) => (
+            <span key={i} className="sheet__class">
+              <TextField
+                label="Class"
+                value={c.name}
+                editable
+                onChange={(name) => set({ classes: classes.map((x, j) => (j === i ? { ...x, name } : x)) })}
+                className="sheet__short-input"
+              />
+              <NumberField
+                label={`${c.name} level`}
+                value={c.level}
+                min={1}
+                max={20}
+                editable
+                onChange={(level) => set({ classes: classes.map((x, j) => (j === i ? { ...x, level } : x)) })}
+              />
+              <RemoveButton
+                label={`Remove ${c.name || 'class'}`}
+                onClick={() => set({ classes: classes.filter((_, j) => j !== i) })}
+              />
+            </span>
+          ))}
+          <AddButton onClick={() => set({ classes: [...classes, { name: 'Class', level: 1 }] })}>Class</AddButton>
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Portrait({
+  path,
+  sheet,
+  editable,
+  onChange,
+}: {
+  path: string;
+  sheet: StatSheet;
+  editable: boolean;
+  onChange: (portrait: string | undefined) => void;
+}) {
+  const url = usePortraitUrl(sheet.portrait);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const initial = (sheet.name.trim()[0] ?? '?').toUpperCase();
+  const showImage = url && failed !== url;
+
+  const picture = showImage ? (
+    <img src={url} alt={`Portrait of ${sheet.name}`} onError={() => setFailed(url)} />
+  ) : (
+    <span className="portrait__initial" aria-hidden="true">
+      {initial}
+    </span>
+  );
+
+  if (!editable) return <div className="portrait">{picture}</div>;
+
+  return (
+    <div className="portrait-edit">
+      <button
+        type="button"
+        className="portrait portrait--button"
+        title="Choose a portrait image"
+        onClick={() => input.current?.click()}
+      >
+        {picture}
+        <span className="portrait__overlay">
+          <Icon name="image" size={20} label="Choose portrait" />
+        </span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="Portrait image"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            setError(null);
+            onChange(await savePortrait(path, file));
+          } catch (err) {
+            setError((err as Error).message);
+          }
+        }}
+      />
+      {sheet.portrait && (
+        <button type="button" className="text-button portrait__remove" onClick={() => onChange(undefined)}>
+          Remove
+        </button>
+      )}
+      {error && (
+        <p className="sheet__error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Proficiency marker: empty, proficient (filled) or expertise (double ring). Cycles on click in edit mode. */
+function ProficiencyMark({
+  level,
+  editable,
+  expertise = false,
+  label,
+  onChange,
+}: {
+  level: 0 | 1 | 2;
+  editable: boolean;
+  expertise?: boolean;
+  label: string;
+  onChange: (level: 0 | 1 | 2) => void;
+}) {
+  const text = level === 2 ? 'expertise' : level === 1 ? 'proficient' : 'not proficient';
+  const mark = <span className={`prof prof--${level}`} aria-hidden="true" />;
+  if (!editable)
+    return (
+      <span className="prof-wrap" title={text}>
+        {mark}
+        <span className="dice-roller__sr">{text}</span>
+      </span>
+    );
+  const next = ((level + 1) % (expertise ? 3 : 2)) as 0 | 1 | 2;
+  return (
+    <button
+      type="button"
+      className="prof-wrap prof-wrap--button"
+      aria-label={`${label}: ${text}`}
+      title={`${text} (click to change)`}
+      onClick={() => onChange(next)}
+    >
+      {mark}
+    </button>
+  );
+}
+
+function SpellcastingCard({
+  sheet,
+  edit,
+  live,
+  set,
+  who,
+}: {
+  sheet: StatSheet;
+  edit: boolean;
+  live: boolean;
+  set: (patch: Partial<StatSheet>) => void;
+  who: string;
+}) {
+  const sc = sheet.spellcasting;
+  if (!sc) {
+    if (!edit) return null;
+    return (
+      <Card title="Spellcasting">
+        <AddButton onClick={() => set({ spellcasting: { ability: 'int', slots: [], spells: [] } })}>
+          Add spellcasting
+        </AddButton>
+      </Card>
+    );
+  }
+  const update = (patch: Partial<typeof sc>) => set({ spellcasting: { ...sc, ...patch } });
+  const setSpell = (i: number, patch: Partial<Spell>) =>
+    update({ spells: sc.spells.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+  const attack = spellAttackBonus(sheet, sc.ability);
+  const levels = [...new Set(sc.spells.map((s) => s.level))].sort((a, b) => a - b);
+  const slots = [...sc.slots].sort((a, b) => a.level - b.level);
+
+  return (
+    <Card title="Spellcasting">
+      <div className="spell-stats">
+        <span className="stat__inline">
+          <span className="text-muted">Ability</span>
+          {edit ? (
+            <select
+              className="text-input"
+              aria-label="Spellcasting ability"
+              value={sc.ability}
+              onChange={(e) => update({ ability: e.target.value as AbilityKey })}
+            >
+              {ABILITY_ORDER.map((k) => (
+                <option key={k} value={k}>
+                  {ABILITY_NAMES[k]}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <strong>{ABILITY_NAMES[sc.ability]}</strong>
+          )}
+        </span>
+        <span className="stat__inline">
+          <span className="text-muted">Save DC</span>
+          <strong>{spellSaveDc(sheet, sc.ability)}</strong>
+        </span>
+        <span className="stat__inline">
+          <span className="text-muted">Attack</span>
+          <Rollable dice={d20(attack)} label={`${who} · Spell attack`} name="Spell attack">
+            {formatModifier(attack)}
+          </Rollable>
+        </span>
+        {edit && <RemoveButton label="Remove spellcasting" onClick={() => set({ spellcasting: undefined })} />}
+      </div>
+
+      {(slots.length > 0 || edit) && (
+        <div className="slots">
+          <h4 className="sheet__subhead">Spell slots</h4>
+          <ul className="slots__list">
+            {slots.map((slot) => {
+              const setSlot = (patch: Partial<typeof slot>) =>
+                update({ slots: sc.slots.map((s) => (s.level === slot.level ? { ...s, ...patch } : s)) });
+              return (
+                <li key={slot.level} className="slot">
+                  <span className="slot__level">Level {slot.level}</span>
+                  <span
+                    className="slot__pips"
+                    role="group"
+                    aria-label={`Level ${slot.level} slots: ${slot.max - slot.used} of ${slot.max} left`}
+                  >
+                    {Array.from({ length: slot.max }, (_, i) => {
+                      const used = i < slot.used;
+                      return live ? (
+                        <button
+                          key={i}
+                          type="button"
+                          className={`pip${used ? ' pip--used' : ''}`}
+                          aria-label={used ? `Restore a level ${slot.level} slot` : `Use a level ${slot.level} slot`}
+                          aria-pressed={used}
+                          onClick={() => setSlot({ used: used ? i : i + 1 })}
+                        />
+                      ) : (
+                        <span key={i} className={`pip${used ? ' pip--used' : ''}`} />
+                      );
+                    })}
+                  </span>
+                  {edit && (
+                    <>
+                      <NumberField
+                        label={`Level ${slot.level} slots`}
+                        value={slot.max}
+                        min={0}
+                        max={9}
+                        editable
+                        onChange={(max) => setSlot({ max, used: Math.min(slot.used, max) })}
+                      />
+                      <RemoveButton
+                        label={`Remove level ${slot.level} slots`}
+                        onClick={() => update({ slots: sc.slots.filter((s) => s.level !== slot.level) })}
+                      />
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {edit && slots.length < 9 && (
+            <AddButton
+              onClick={() => {
+                const level = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((l) => !sc.slots.some((s) => s.level === l))!;
+                update({ slots: [...sc.slots, { level, max: 2, used: 0 }] });
+              }}
+            >
+              Add slot level
+            </AddButton>
+          )}
+        </div>
+      )}
+
+      <div className="spells">
+        {edit ? (
+          <ul className="spells__list">
+            {sc.spells.map((spell, i) => (
+              <li key={i} className="spell spell--edit">
+                <div className="spell__head">
+                  <TextField
+                    label="Spell name"
+                    value={spell.name}
+                    editable
+                    onChange={(name) => setSpell(i, { name })}
+                  />
+                  <span className="attack__field">
+                    <span className="text-muted">Level</span>
+                    <NumberField
+                      label={`${spell.name} level`}
+                      value={spell.level}
+                      min={0}
+                      max={9}
+                      editable
+                      onChange={(level) => setSpell(i, { level })}
+                    />
+                  </span>
+                  <TextField
+                    label={`${spell.name} damage`}
+                    placeholder="Roll, e.g. 8d6"
+                    value={spell.damage ?? ''}
+                    invalid={!!spell.damage && !parseNotation(spell.damage).ok}
+                    editable
+                    onChange={(damage) => setSpell(i, { damage: damage || undefined })}
+                    className="sheet__short-input"
+                  />
+                  <RemoveButton
+                    label={`Remove ${spell.name || 'spell'}`}
+                    onClick={() => update({ spells: sc.spells.filter((_, j) => j !== i) })}
+                  />
+                </div>
+                <TextArea
+                  label={`${spell.name} description`}
+                  placeholder="Description"
+                  value={spell.description ?? ''}
+                  editable
+                  onChange={(description) => setSpell(i, { description: description || undefined })}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          levels.map((level) => (
+            <div key={level} className="spells__level">
+              <h4 className="sheet__subhead">{SPELL_LEVEL_NAMES[level]}</h4>
+              <ul className="spells__list">
+                {sc.spells
+                  .filter((s) => s.level === level)
+                  .map((spell, i) => (
+                    <li key={i} className="spell">
+                      <details>
+                        <summary>
+                          <Icon name="chevron-right" size={12} className="icon spell__chevron" />
+                          <span className="spell__name">{spell.name}</span>
+                        </summary>
+                        {spell.description ? (
+                          <p className="sheet__prose">{spell.description}</p>
+                        ) : (
+                          <p className="text-muted">No description</p>
+                        )}
+                      </details>
+                      {spell.damage && (
+                        <RollableNotation notation={spell.damage} label={`${who} · ${spell.name}`} name={spell.name} />
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))
+        )}
+        {!edit && sc.spells.length === 0 && <p className="text-muted sheet__empty">No spells</p>}
+        {edit && (
+          <AddButton onClick={() => update({ spells: [...sc.spells, { name: 'New spell', level: 1 }] })}>
+            Add spell
+          </AddButton>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="card" aria-label={title}>
+      <h3 className="card__title">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Stat({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className={`stat${wide ? ' stat--wide' : ''}`}>
+      <span className="stat__label">{label}</span>
+      <span className="stat__value">{children}</span>
+    </div>
+  );
+}

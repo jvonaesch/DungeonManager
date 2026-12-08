@@ -19,11 +19,13 @@ my-campaign/
 │   └── goblin.json               → Stat Sheet
 ├── encounters/
 │   └── goblin-ambush.json        → Initiative
+├── portraits/
+│   └── aria-windrunner.png       portrait images (hidden in the sidebar by default)
 └── .dungeon-manager/
     └── workspace.json            app state: the tile and tab layout
 ```
 
-Entries starting with a dot are hidden from the sidebar. A full example lives in `examples/example-campaign/`.
+Entries starting with a dot are hidden from the sidebar. Image files, and folders that only hold images (like `portraits/`), are hidden too unless *Show images in the file tree* is on in [[Settings]]. Portraits uploaded in the [[Stat Sheet View#Portrait]] are stored in `portraits/`. A full example lives in `examples/example-campaign/`.
 
 ## Opening a campaign
 
@@ -41,11 +43,11 @@ The campaign name in the sidebar header opens a menu with *Reload from disk*, *R
 
 ### Browsers without folder access
 
-Firefox and Safari cannot write to folders. There, *Open campaign folder* uses `browser-fs-access` to read the folder once and opens a **read-only snapshot** (`kind: 'snapshot'`). The sidebar says so, and create/rename/delete are disabled.
+Firefox and Safari cannot write to folders. There, *Open campaign folder* uses `browser-fs-access` to read the folder once (JSON files and images) and opens a **read-only snapshot** (`kind: 'snapshot'`). The sidebar says so, and create/rename/delete are disabled.
 
 ## Storage backends
 
-All file access goes through the `CampaignFs` interface (`fs/types.ts`), so the rest of the app doesn't care where files live:
+All file access goes through the `CampaignFs` interface (`fs/types.ts`), so the rest of the app doesn't care where files live. Text files use `readText()` / `writeText()`; binary files such as portraits use `readBlob()` / `writeBlob()`.
 
 | Backend | File | Used for |
 | --- | --- | --- |

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHUFFLE_MS, useRoller } from './rollerStore';
+import { dice } from './dice';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 
 beforeEach(() => {
   vi.useFakeTimers();
   useSettings.setState(defaultSettings);
+  useRoller.setState({ history: [], dice: dice(1, 20), active: 0 });
 });
 
 afterEach(() => {
@@ -14,7 +16,7 @@ afterEach(() => {
 
 describe('dice roller shuffle', () => {
   it('shuffles for about half a second after opening, then stops on the result', () => {
-    useRoller.getState().openRoller({ count: 2, sides: 6, modifier: 1 });
+    useRoller.getState().openRoller(dice(2, 6, 1));
     const { result } = useRoller.getState();
     expect(useRoller.getState().shuffling).toBe(true);
 
@@ -25,7 +27,7 @@ describe('dice roller shuffle', () => {
     expect(useRoller.getState().shuffling).toBe(false);
     // The result was decided up front and does not change during the shuffle.
     expect(useRoller.getState().result).toBe(result);
-    expect(result!.rolls).toHaveLength(2);
+    expect(result!.groups[0].rolls).toHaveLength(2);
   });
 
   it('does not shuffle when motion is reduced', () => {
@@ -45,33 +47,97 @@ describe('dice roller shuffle', () => {
     useRoller.getState().stop();
     expect(useRoller.getState().shuffling).toBe(false);
   });
+
+  it('keeps rolling until stopped when that setting is on', () => {
+    useSettings.setState({ keepRolling: true });
+    useRoller.getState().openRoller();
+    vi.advanceTimersByTime(SHUFFLE_MS * 20);
+    expect(useRoller.getState().shuffling).toBe(true);
+    expect(useRoller.getState().history).toHaveLength(0);
+    useRoller.getState().stop();
+    expect(useRoller.getState().shuffling).toBe(false);
+    expect(useRoller.getState().history).toHaveLength(1);
+  });
+
+  it('never keeps rolling when motion is reduced', () => {
+    useSettings.setState({ keepRolling: true, motion: 'reduced' });
+    useRoller.getState().openRoller();
+    expect(useRoller.getState().shuffling).toBe(false);
+  });
 });
 
 describe('changing the dice', () => {
   beforeEach(() => useSettings.setState({ diceAnimation: false }));
 
   it('updates only the total when the modifier changes', () => {
-    useRoller.getState().openRoller({ count: 1, sides: 20, modifier: 0 });
+    useRoller.getState().openRoller(dice(1, 20));
     const before = useRoller.getState().result!;
-    useRoller.getState().setDice({ modifier: 3 });
+    useRoller.getState().setModifier(3);
     const after = useRoller.getState().result!;
-    expect(after.rolls).toEqual(before.rolls);
+    expect(after.groups).toEqual(before.groups);
     expect(after.total).toBe(before.total + 3);
+    expect(useRoller.getState().history[0].total).toBe(after.total);
   });
 
   it('rolls again when the die type changes', () => {
-    useRoller.getState().openRoller({ count: 1, sides: 20, modifier: 0 });
+    useRoller.getState().openRoller(dice(1, 20));
     const rollId = useRoller.getState().rollId;
-    useRoller.getState().setDice({ sides: 6 });
+    useRoller.getState().setGroup(0, { sides: 6 });
     expect(useRoller.getState().rollId).toBe(rollId + 1);
-    expect(useRoller.getState().result!.sides).toBe(6);
+    expect(useRoller.getState().result!.dice.groups[0].sides).toBe(6);
   });
 
   it('keeps the dice count between 1 and 20', () => {
-    useRoller.getState().openRoller({ count: 1, sides: 6, modifier: 0 });
-    useRoller.getState().setDice({ count: 0 });
-    expect(useRoller.getState().dice.count).toBe(1);
-    useRoller.getState().setDice({ count: 50 });
-    expect(useRoller.getState().dice.count).toBe(20);
+    useRoller.getState().openRoller(dice(1, 6));
+    useRoller.getState().setGroup(0, { count: 0 });
+    expect(useRoller.getState().dice.groups[0].count).toBe(1);
+    useRoller.getState().setGroup(0, { count: 50 });
+    expect(useRoller.getState().dice.groups[0].count).toBe(20);
+  });
+
+  it('adds and removes dice groups for mixed rolls', () => {
+    useRoller.getState().openRoller(dice(1, 8));
+    useRoller.getState().addGroup();
+    expect(useRoller.getState().dice.groups).toHaveLength(2);
+    expect(useRoller.getState().active).toBe(1);
+    expect(useRoller.getState().result!.groups).toHaveLength(2);
+    useRoller.getState().removeGroup(0);
+    expect(useRoller.getState().dice.groups).toEqual([{ count: 1, sides: 6 }]);
+    expect(useRoller.getState().active).toBe(0);
+  });
+
+  it('keeps the keep count below the dice count', () => {
+    useRoller.getState().openRoller(dice(4, 6));
+    useRoller.getState().setGroup(0, { keep: { mode: 'highest', count: 9 } });
+    expect(useRoller.getState().dice.groups[0].keep).toEqual({ mode: 'highest', count: 3 });
+    useRoller.getState().setGroup(0, { count: 1 });
+    expect(useRoller.getState().dice.groups[0].keep).toBeUndefined();
+  });
+
+  it('rolls typed notation and reports mistakes', () => {
+    useRoller.getState().openRoller();
+    expect(useRoller.getState().rollNotation('1d8 + 2d6 + 1')).toBeNull();
+    expect(useRoller.getState().dice.groups).toHaveLength(2);
+    expect(useRoller.getState().rollNotation('2d7')).toContain('d7');
+  });
+});
+
+describe('roll history', () => {
+  beforeEach(() => useSettings.setState({ diceAnimation: false }));
+
+  it('records each revealed roll, newest first, with its caption', () => {
+    useRoller.getState().openRoller(dice(1, 20, 2), 'Aria · Stealth');
+    useRoller.getState().reroll();
+    const { history, result } = useRoller.getState();
+    expect(history).toHaveLength(2);
+    expect(history[0].total).toBe(result!.total);
+    expect(history[0].label).toBe('Aria · Stealth');
+    expect(history[0].notation).toBe('1d20 + 2');
+  });
+
+  it('is not recorded when turned off', () => {
+    useSettings.setState({ rollHistory: false });
+    useRoller.getState().openRoller();
+    expect(useRoller.getState().history).toHaveLength(0);
   });
 });

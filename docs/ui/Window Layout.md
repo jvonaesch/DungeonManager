@@ -29,6 +29,7 @@ Back to [[index]] · Code: `src/App.tsx`, `src/app/layout/`, `src/app/uiStore.ts
 `Sidebar.tsx` + `features/campaign/FileTree.tsx`.
 
 - Shows the [[Campaign Vault|campaign]] file tree with expandable directories; file names without extension. Open folders show a rotated chevron and an indent guide.
+- Image files (portraits) and folders that only contain images are hidden unless *Show images in the file tree* is on in [[Settings]] (`hideImages()` in `features/campaign/treeFilter.ts`). Opening an image shows a preview.
 - With no campaign open it shows the [[Campaign Vault#Opening a campaign|campaign picker]].
 - The **campaign name** in the header opens a menu: reload from disk, reset example campaign, close campaign.
 - Header buttons add a **folder** or a **file** (menu: Stat Sheet or Initiative) to the current folder.

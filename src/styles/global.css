@@ -57,7 +57,9 @@ p {
 }
 
 button,
-input {
+input,
+textarea,
+select {
   font: inherit;
   color: inherit;
 }
@@ -618,6 +620,29 @@ input {
   outline: none;
 }
 
+/* Shared text field (dice notation, stat sheet edit mode). */
+.text-input {
+  min-width: 0;
+  padding: 3px 8px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 4px;
+  background: var(--color-bg);
+  transition: border-color var(--duration) var(--ease);
+}
+
+.text-input:hover {
+  border-color: var(--color-mana-1);
+}
+
+.text-input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--color-mana-1);
+}
+
+.text-input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
 .file-tree__empty {
   padding: 12px 10px;
   font-size: 0.88rem;
@@ -874,8 +899,44 @@ input {
 .tile-actions {
   display: flex;
   align-items: center;
+  gap: 6px;
   height: 100%;
   padding: 0 4px;
+}
+
+/* Edit/View toggle of stat sheets: docs/ui/Stat Sheet View.md#Modes */
+.mode-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.mode-toggle__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition:
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
+}
+
+.mode-toggle__option:hover {
+  color: var(--color-text-strong);
+}
+
+.mode-toggle__option[aria-checked='true'] {
+  background: var(--color-mana-soft);
+  color: var(--color-mana-1);
+  font-weight: 600;
 }
 
 .watermark {
@@ -990,4 +1051,24 @@ input {
 
 .doc__source:focus-visible {
   outline-offset: -1px;
+}
+
+.doc__scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -20px -20px;
+  padding: 0 20px 20px;
+  overflow-y: auto;
+}
+
+.doc--image {
+  align-items: center;
+  justify-content: center;
+}
+
+.doc--image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius);
 }

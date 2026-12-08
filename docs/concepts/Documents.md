@@ -29,11 +29,13 @@ Documents listen to the campaign's path events: moved files keep their state und
 
 ## Document panel
 
-`DocumentPanel.tsx` is the tab content for every file. Until the dedicated views exist ([[Stat Sheet View]] in Phase 4, [[Initiative View]] in Phase 6) it shows:
+`DocumentPanel.tsx` is the tab content for every file. It always shows the detected type, the save status and the outside-change banner, and below that:
 
-- the detected type and the save status,
-- validation problems,
-- the JSON source in an editor that autosaves.
+| File | Content |
+| --- | --- |
+| Valid Stat Sheet | The [[Stat Sheet View]]. Its edits serialize the whole sheet (`serializeDataFile()`) and go through `setText()`, so they autosave like any edit. *Show JSON source* in the tile menu switches the tab to the source editor. |
+| Image (`.png`, `.jpg`, …) | A preview of the image (read with `readBlob()`, see [[Campaign Vault#Storage backends]]). |
+| Anything else | Validation problems and the JSON source in an editor that autosaves. Initiative files stay here until the [[Initiative View]] arrives (Phase 6); stat sheets with schema problems too, until they are fixed. |
 
 ## Related
 - [[Data Files]]

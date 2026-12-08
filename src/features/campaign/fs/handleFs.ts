@@ -53,10 +53,26 @@ export class HandleFs implements CampaignFs {
     }
   }
 
+  async readBlob(path: string): Promise<Blob> {
+    try {
+      return await (await this.file(path)).getFile();
+    } catch (e) {
+      throw new CampaignFsError(`Could not read ${path}: ${(e as Error).message}`);
+    }
+  }
+
   async writeText(path: string, text: string): Promise<number> {
+    return this.write(path, text);
+  }
+
+  async writeBlob(path: string, data: Blob): Promise<number> {
+    return this.write(path, data);
+  }
+
+  private async write(path: string, data: string | Blob): Promise<number> {
     const handle = await this.file(path, true);
     const writable = await handle.createWritable();
-    await writable.write(text);
+    await writable.write(data);
     await writable.close();
     return (await handle.getFile()).lastModified;
   }

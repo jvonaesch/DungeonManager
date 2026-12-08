@@ -22,6 +22,19 @@
     { "name": "Longbow", "toHit": 5, "damage": "1d8+3", "damageType": "piercing" },
     { "name": "Shortsword", "toHit": 5, "damage": "1d6+3", "damageType": "piercing" }
   ],
+  "spellcasting": {
+    "ability": "wis",
+    "slots": [{ "level": 1, "max": 3, "used": 0 }],
+    "spells": [
+      {
+        "name": "Hunter's Mark",
+        "level": 1,
+        "description": "Bonus action, concentration. Extra 1d6 damage to the marked target.",
+        "damage": "1d6"
+      },
+      { "name": "Cure Wounds", "level": 1, "description": "Touch: a creature regains hit points.", "damage": "1d8+2" }
+    ]
+  },
   "statusEffects": [],
   "concentration": null
 }

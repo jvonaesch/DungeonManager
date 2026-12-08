@@ -2,15 +2,47 @@ import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { Icon } from '../../icons/Icon';
 import { openMenu } from '../../app/menu/menuStore';
 import { useWorkspace, type DocumentParams } from './workspaceStore';
+import { useDocuments } from '../documents/documentStore';
+import { useCampaign } from '../campaign/campaignStore';
+import { useSheetMode, useSheetUi, useShowSource } from '../stat-sheet/sheetUi';
 
-/** Tile controls in the top-right corner of every tile. See docs/ui/Canvas and Tiles.md#Tile menu */
+/**
+ * Tile controls in the top-right corner of every tile: the Edit/View toggle for stat sheets and the tile menu.
+ * See docs/ui/Canvas and Tiles.md#Tile menu
+ */
 export function TileMenu({ group, activePanel, panels, containerApi }: IDockviewHeaderActionsProps) {
   const path = (activePanel?.params as Partial<DocumentParams> | undefined)?.path;
+  const panelId = activePanel?.id;
+  const isSheet = useDocuments((s) => {
+    const parsed = path ? s.docs[path]?.parsed : undefined;
+    return parsed?.status === 'valid' && parsed.type === 'statSheet';
+  });
+  const writable = useCampaign((s) => !!s.fs?.writable);
+  const mode = useSheetMode(panelId);
+  const showSource = useShowSource(panelId);
   const split = (direction: 'right' | 'below') =>
     path && useWorkspace.getState().openFile(path, { direction, referenceGroup: group.id });
 
   return (
     <div className="tile-actions">
+      {isSheet && !showSource && writable && panelId && (
+        <div className="mode-toggle" role="radiogroup" aria-label="Sheet mode">
+          {(['view', 'edit'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              className="mode-toggle__option"
+              title={m === 'edit' ? 'Edit mode: change everything' : 'View mode: only live values (HP, XP, conditions)'}
+              onClick={() => useSheetUi.getState().setMode(panelId, m)}
+            >
+              <Icon name={m === 'edit' ? 'pencil' : 'eye'} size={14} />
+              {m === 'edit' ? 'Edit' : 'View'}
+            </button>
+          ))}
+        </div>
+      )}
       <button
         type="button"
         className="icon-button icon-button--small"
@@ -21,6 +53,16 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
             [
               { label: 'Split right', icon: 'split-right', disabled: !path, onSelect: () => split('right') },
               { label: 'Split down', icon: 'split-down', disabled: !path, onSelect: () => split('below') },
+              ...(isSheet && panelId
+                ? [
+                    'separator' as const,
+                    {
+                      label: showSource ? 'Show sheet' : 'Show JSON source',
+                      icon: showSource ? ('user' as const) : ('braces' as const),
+                      onSelect: () => useSheetUi.getState().toggleSource(panelId),
+                    },
+                  ]
+                : []),
               'separator',
               {
                 label: 'Close other tabs',

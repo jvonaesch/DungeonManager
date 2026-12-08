@@ -32,13 +32,18 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `sidebar-collapse`, `sidebar-expand` | Toolbar sidebar toggle ([[Window Layout#Toolbar]]) |
 | `settings` | Toolbar settings button |
 | `folder-plus`, `file-plus` | Sidebar "new folder" / "new file" |
-| `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open) |
+| `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open), collapsible spells and roll history |
 | `sun`, `moon`, `monitor` | Theme choice in [[Settings]] |
 | `close` | Closing dialogs, tabs, notices |
-| `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]) |
+| `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]), *Add* buttons, the dice roller's *Advanced* toggle |
+| `chevron-up` | Up arrow of number fields in the [[Stat Sheet View]] (with `chevron-down`) |
+| `stop` | **Stop** button of the [[Dice Roller]] when *Keep rolling* is on |
+| `eye` | *View* side of the stat sheet Edit/View toggle (the *Edit* side uses `pencil`) |
+| `image` | Choosing a portrait in the [[Stat Sheet View#Portrait]] |
+| `braces` | *Show JSON source* in the tile menu |
 | `d20` | App mark on the welcome tile, toolbar **Roll dice** button and the [[Dice Roller]]'s roll button |
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]) |
-| `pencil`, `trash` | Rename / delete in menus |
+| `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets |
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `user`, `hourglass`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, other |

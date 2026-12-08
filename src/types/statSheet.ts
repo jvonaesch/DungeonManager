@@ -32,6 +32,35 @@ export const featureSchema = z.looseObject({
 });
 export type Feature = z.infer<typeof featureSchema>;
 
+export const abilityKeySchema = abilitiesSchema.keyof();
+export type AbilityKey = z.infer<typeof abilityKeySchema>;
+
+export const spellSchema = z.looseObject({
+  name: z.string(),
+  /** 0 = cantrip, 1–9 = spell level. */
+  level: z.number().int().min(0).max(9),
+  description: z.string().optional(),
+  /** Dice notation for damage or healing, e.g. "8d6". Clickable in the view. */
+  damage: z.string().optional(),
+  prepared: z.boolean().optional(),
+});
+export type Spell = z.infer<typeof spellSchema>;
+
+export const spellSlotSchema = z.object({
+  level: z.number().int().min(1).max(9),
+  max: z.number().int().min(0),
+  used: z.number().int().min(0),
+});
+export type SpellSlot = z.infer<typeof spellSlotSchema>;
+
+export const spellcastingSchema = z.looseObject({
+  /** Spellcasting ability; save DC and attack bonus are derived from it. */
+  ability: abilityKeySchema,
+  slots: z.array(spellSlotSchema),
+  spells: z.array(spellSchema),
+});
+export type Spellcasting = z.infer<typeof spellcastingSchema>;
+
 export const statSheetSchema = z.looseObject({
   type: z.literal('statSheet'),
   version: z.literal(1),
@@ -49,13 +78,16 @@ export const statSheetSchema = z.looseObject({
   hitPoints: hitPointsSchema,
   hitDice: z.string().optional(),
   proficiencyBonus: z.number(),
+  /** Extra initiative bonus on top of the Dexterity modifier (e.g. from Alert). */
+  initiativeBonus: z.number().optional(),
   abilities: abilitiesSchema,
-  savingThrowProficiencies: z.array(abilitiesSchema.keyof()),
+  savingThrowProficiencies: z.array(abilityKeySchema),
   /** Skill name -> proficiency level (1 = proficient, 2 = expertise). */
   skills: z.record(z.string(), z.union([z.literal(1), z.literal(2)])),
   proficiencies: z.array(z.string()),
   features: z.array(featureSchema),
   attacks: z.array(attackSchema),
+  spellcasting: spellcastingSchema.optional(),
   statusEffects: z.array(z.string()),
   concentration: z.string().nullable(),
   notes: z.string().optional(),
