@@ -41,14 +41,14 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | | Edit mode | View mode |
 | --- | --- | --- |
 | Encounter name | Editable | Locked |
-| Add from the card, remove, reorder participants; *Reset* | Yes | No |
-| Add by dragging a stat sheet in from the sidebar | Yes | **Yes** |
+| Add participants (plus button or dragging a sheet in), remove participants | Yes | **Yes** |
+| Reorder participants; *Reset* | Yes | No |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
 | Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
 | Current and temporary HP, damage/heal, concentration, status effects and their durations, death saves | Yes | **Yes** |
 | Concentration saves ([[#Concentration saves]]) and death save rolls ([[#Death saves]]) | Yes | **Yes** |
 
-Like on the sheet, everything needed during play stays usable in view mode. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
+Like on the sheet, everything needed during play stays usable in view mode, including adding and removing participants (each row has a remove ×); edit mode is mainly for renaming, linking and unlinking sheets, ad-hoc values and the order. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
 
 ## Rolling initiative
 
@@ -104,7 +104,7 @@ When a **character** drops to 0 HP, a *Death saves* row appears below its main l
 
 ## Adding participants
 
-In edit mode the **Add participants** card at the bottom offers:
+A **plus button** (*Add participants*) at the bottom, in edit and view mode, unfolds the **Add participants** card (a height and fade transition using `var(--duration)`, so it is instant with reduced motion); the button turns into × to fold it again, and the card folds back by itself once something was added. The card offers:
 
 - **From stat sheet**: a list of all valid stat sheets in the campaign (`sheetFiles.ts` reads every `.json` file once per modification time). Characters are added once and synced; for creatures a **Count** field adds several numbered copies ("Goblin 1", "Goblin 2", continuing after existing ones) that each track their own HP.
 - **Ad hoc**: just a name, for minor enemies without a sheet. They start with 10 HP, AC and Dex can be set in edit mode.

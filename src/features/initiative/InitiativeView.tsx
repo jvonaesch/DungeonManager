@@ -400,11 +400,7 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
 
       {participants.length === 0 ? (
         <p className="text-muted initiative__empty">
-          {edit
-            ? 'No participants yet. Add characters and creatures below.'
-            : writable
-              ? 'No participants yet. Switch to Edit mode to add some.'
-              : 'No participants.'}
+          {writable ? 'No participants yet. Add characters and creatures below.' : 'No participants.'}
         </p>
       ) : (
         <ol className="initiative__list" aria-label="Turn order">
@@ -446,7 +442,7 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
         </ol>
       )}
 
-      {edit && <AddParticipants initiative={initiative} onChange={onChange} />}
+      {live && <AddParticipants initiative={initiative} onChange={onChange} />}
     </div>
   );
 }
@@ -681,6 +677,11 @@ function ParticipantRow({
             <RemoveButton label={`Remove ${p.name}`} onClick={onRemove} />
           </div>
         )}
+        {live && !edit && (
+          <div className="combatant__edit">
+            <RemoveButton label={`Remove ${p.name}`} onClick={onRemove} />
+          </div>
+        )}
       </div>
 
       {(live || values.concentration || values.statusEffects.length > 0 || showDeathSaves) && (
@@ -883,8 +884,49 @@ function HitPointsBlock({
   );
 }
 
+/**
+ * A plus button at the bottom that unfolds into the "Add participants" card (edit and view mode);
+ * the card folds back after something was added.
+ */
 function AddParticipants({ initiative, onChange }: { initiative: Initiative; onChange: (next: Initiative) => void }) {
-  const files = useStatSheetFiles(true);
+  const [open, setOpen] = useState(false);
+  const add = (next: Initiative) => {
+    onChange(next);
+    setOpen(false);
+  };
+  return (
+    <div className={`initiative__adder${open ? ' initiative__adder--open' : ''}`}>
+      <button
+        type="button"
+        className="secondary-button initiative__add-toggle"
+        aria-expanded={open}
+        aria-label={open ? 'Close add participants' : 'Add participants'}
+        title={open ? 'Close' : 'Add participants'}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name={open ? 'close' : 'plus'} size={16} />
+        {!open && 'Add participants'}
+      </button>
+      <div className="initiative__add-fold" aria-hidden={!open} inert={!open}>
+        <div className="initiative__add-inner">
+          <AddParticipantsCard initiative={initiative} onAdd={add} enabled={open} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddParticipantsCard({
+  initiative,
+  onAdd,
+  enabled,
+}: {
+  initiative: Initiative;
+  onAdd: (next: Initiative) => void;
+  enabled: boolean;
+}) {
+  const onChange = onAdd;
+  const files = useStatSheetFiles(enabled);
   const [selected, setSelected] = useState('');
   const [count, setCount] = useState(1);
   const [name, setName] = useState('');

@@ -15,8 +15,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Initiative
 
-- [ ] Everything should be removable from the view in view mode, too
-- [ ] Add a plus button at the bottom in view mode, which extends into the "add participants" field from edit mode if pressed, and shrinks back when something was added. Edit mode should primarily be here to link/unlink sheets and rename things. 
+- [x] Everything should be removable from the view in view mode, too
+- [x] Add a plus button at the bottom in view mode, which extends into the "add participants" field from edit mode if pressed, and shrinks back when something was added. Edit mode should primarily be here to link/unlink sheets and rename things. 
 
 
 ## Dice Roller

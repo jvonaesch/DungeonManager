@@ -489,3 +489,41 @@ button.combatant__turn:hover {
   color: var(--color-danger);
   font-size: 0.85rem;
 }
+
+/* ---- Plus button that unfolds the "Add participants" card (see Initiative View.md#Adding participants) ---- */
+.initiative__adder {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.initiative__adder--open {
+  justify-items: stretch;
+}
+
+.initiative__add-toggle {
+  justify-self: center;
+}
+
+.initiative__adder--open .initiative__add-toggle {
+  justify-self: end;
+}
+
+.initiative__add-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration) var(--ease),
+    opacity var(--duration) var(--ease);
+}
+
+.initiative__adder--open .initiative__add-fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.initiative__add-inner {
+  min-height: 0;
+  overflow: hidden;
+}

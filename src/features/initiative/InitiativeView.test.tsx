@@ -139,20 +139,35 @@ describe('InitiativeView', () => {
     expect(latest.currentTurn).toBe(1);
   });
 
-  it('only allows the line-up to change in edit mode', async () => {
+  it('adds and removes participants in view mode; reordering stays in edit mode', async () => {
     await renderView('view');
-    expect(screen.queryByRole('button', { name: 'Remove Wolf' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move Wolf up' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Wolf' }));
+    expect(latest.participants.some((p) => p.name === 'Wolf')).toBe(false);
+
+    // The plus button unfolds the card, which folds back after adding.
+    expect(screen.queryByRole('region', { name: 'Add participants' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Add participants' });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.change(screen.getByLabelText('Name of an ad-hoc participant'), { target: { value: 'Bandit' } });
+    fireEvent.keyDown(screen.getByLabelText('Name of an ad-hoc participant'), { key: 'Enter' });
+    expect(latest.participants.at(-1)).toMatchObject({ name: 'Bandit' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('region', { name: 'Add participants' })).not.toBeInTheDocument();
   });
 
   it('adds ad-hoc participants and copies of creatures in edit mode', async () => {
     await renderView('edit');
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
+    open();
     fireEvent.change(screen.getByLabelText('Name of an ad-hoc participant'), { target: { value: 'Wolf' } });
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[1],
     );
     expect(latest.participants.at(-1)).toMatchObject({ name: 'Wolf 2', initiative: null });
 
+    open();
     const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
     await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(3));
     fireEvent.change(select, { target: { value: 'creatures/goblin.json' } });
