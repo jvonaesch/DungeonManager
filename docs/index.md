@@ -51,7 +51,7 @@ flowchart LR
 - [[Tooling]]: linting, formatting, tests, CI
 - [[Project Structure]]: what goes where in the repository
 - [[PWA and Release]]: icons, offline use, updates, install button, deployment
-- [[Desktop App]]: the portable Electron app for Windows, Linux and macOS, building and releasing it
+- [[Desktop App]]: the portable Electron app for Windows, Linux and macOS, installing and updating it, building and releasing it
 
 ### Concepts
 - [[Campaign Vault]]: campaign folders on disk

@@ -33,6 +33,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Portable desktop app with a bundled browser (Electron) for Windows, Linux and macOS, built as .zip / .tar.gz
 - [x] Campaign folders (open, write, reopen from Recent) work in the desktop app
 - [x] GitHub workflow that builds all platforms and attaches them to a release on version tags
+- [x] Install script in every package: installs into the apps folder as `DungeonManager` with shortcuts and an uninstall script, and updates an existing install
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
 
@@ -65,4 +66,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: remember window size, position and maximised state between starts
 - [ ] Desktop: check for a new version on GitHub releases and offer the download
 - [ ] Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
-- [ ] Desktop: optional installer (Start menu entry, file association for campaign folders) next to the portable zip
+- [ ] Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)
