@@ -175,22 +175,21 @@ describe('InitiativeView', () => {
     });
     fireEvent.click(within(aria()).getByRole('button', { name: 'Damage' }));
 
-    // jsdom has no showModal(), so the dialog counts as hidden there.
-    const dialog = screen.getByRole('dialog', { hidden: true });
-    expect(within(dialog).getByRole('heading', { hidden: true })).toHaveTextContent('Concentration save');
-    expect(dialog).toHaveTextContent("took 22 damage while concentrating on Hunter's Mark");
-    expect(dialog).toHaveTextContent('DC 11');
-
-    vi.spyOn(Math, 'random').mockReturnValue(0); // d20 = 1, Con +2: fails
-    fireEvent.click(within(dialog).getByRole('button', { name: /Roll save \+2/, hidden: true }));
-    vi.mocked(Math.random).mockRestore();
-    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument();
+    // The dice roller opens right away and rolls the save.
     expect(useRoller.getState()).toMatchObject({
+      open: true,
       label: 'Aria Windrunner · Concentration save',
       resultTarget: 'Concentration save, DC 11',
     });
+    const total = useRoller.getState().result!.total;
+    const passed = total >= 11;
 
     const check = within(aria()).getByRole('status', { name: 'Aria Windrunner concentration save' });
+    expect(check).toHaveTextContent(`Save ${passed ? 'passed' : 'failed'} (${total} vs DC 11)`);
+    // A reroll in the popup updates the result: force a failure (d20 = 1, Con +2).
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    act(() => useRoller.getState().reroll());
+    vi.mocked(Math.random).mockRestore();
     expect(check).toHaveTextContent('Save failed (3 vs DC 11)');
     fireEvent.click(within(check).getByRole('button', { name: 'End concentration' }));
     expect(ariaSheet().data.concentration).toBeNull();
@@ -208,7 +207,7 @@ describe('InitiativeView', () => {
     };
     fireEvent.change(within(row('Wolf')).getByLabelText('Wolf concentrating on'), { target: { value: 'Bless' } });
     damageWolf('3');
-    expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument();
+    expect(useRoller.getState().open).toBe(false);
     const hint = within(row('Wolf')).getByRole('status', { name: 'Wolf concentration save' });
     expect(hint).toHaveClass('concentration-check--flashy');
     expect(hint).toHaveTextContent('Took 3 damage: concentration save DC 10');
