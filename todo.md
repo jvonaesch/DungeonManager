@@ -6,14 +6,15 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Death saves, inspiration, equipment and currency
 - [x] Make the proficiency tile only show for creatures that have a specified proficiency value
-- [x] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings
+- [x] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings (by default, creatures hide un-set proficiencies, characters don't)
 - [x] Click a portrait thumbnail to enlarge it
 - [x] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
+- [x] Only on creation, stat sheets will always open in edit mode
 
 ## Initiative
 
-- [ ] Popup when a concentrating character takes damage, to roll the concentration save
-- [ ] Setting to replace the concentration popup with a flashy hint, or turn it off
+- [x] Popup when a concentrating character takes damage, to roll the concentration save
+- [x] Setting to replace the concentration popup with a flashy hint, or turn it off
 
 ## Dice Roller
 
@@ -44,6 +45,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: optionally skip participants who are down when advancing turns
 - [ ] Initiative: count down status effect durations (e.g. "Bless, 10 rounds") with each round
 - [ ] Initiative: keyboard shortcuts for Next/Previous turn
+- [ ] Initiative: concentration save popup also for damage dealt on the Stat Sheet view
+- [ ] Initiative: advantage on concentration saves (e.g. War Caster) as a per-sheet flag
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
 - [ ] Stat Sheet: show which encounters a sheet is part of
 - [ ] Stat Sheet: weight and carrying capacity for equipment

@@ -6,6 +6,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type MotionPreference = 'system' | 'reduced' | 'full';
 export type ContrastPreference = 'system' | 'more' | 'normal';
 export type SheetMode = 'edit' | 'view';
+/** What happens when a concentrating participant takes damage in the Initiative view. */
+export type ConcentrationPrompt = 'popup' | 'hint' | 'off';
 
 export interface Settings {
   theme: ThemePreference;
@@ -13,14 +15,17 @@ export interface Settings {
   contrast: ContrastPreference;
   /** Mode a Stat Sheet opens in. */
   defaultSheetMode: SheetMode;
-  /** List saving throws and skills without proficiency in view mode (sheets can override it). */
-  showUnsetProficiencies: boolean;
+  /** List saving throws and skills without proficiency in view mode, per sheet kind (sheets can override it). */
+  showUnsetForCharacters: boolean;
+  showUnsetForCreatures: boolean;
   /** Animate dice in the roll popup (always off when motion is reduced). */
   diceAnimation: boolean;
   /** Keep the dice shuffling until Enter or Stop is pressed instead of stopping after ~0.5 s. */
   keepRolling: boolean;
   /** Keep a list of recent rolls in the dice popup. */
   rollHistory: boolean;
+  /** Concentration save after damage: a popup, a flashy hint on the participant, or nothing. */
+  concentrationPrompt: ConcentrationPrompt;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
   showImages: boolean;
 }
@@ -30,10 +35,12 @@ export const defaultSettings: Settings = {
   motion: 'system',
   contrast: 'system',
   defaultSheetMode: 'view',
-  showUnsetProficiencies: true,
+  showUnsetForCharacters: true,
+  showUnsetForCreatures: false,
   diceAnimation: true,
   keepRolling: false,
   rollHistory: true,
+  concentrationPrompt: 'popup',
   showImages: false,
 };
 

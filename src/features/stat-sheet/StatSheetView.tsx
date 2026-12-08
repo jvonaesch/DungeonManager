@@ -77,11 +77,8 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const set = (patch: Partial<StatSheet>) => onChange({ ...sheet, ...patch });
   const who = sheet.name || 'Unnamed';
   const character = sheet.kind === 'character';
-  const showUnset =
-    showsUnsetProficiencies(
-      sheet,
-      useSettings((s) => s.showUnsetProficiencies),
-    ) || edit;
+  const showUnsetDefault = useSettings((s) => (character ? s.showUnsetForCharacters : s.showUnsetForCreatures));
+  const showUnset = showsUnsetProficiencies(sheet, showUnsetDefault) || edit;
   const setHitPoints = (hitPoints: StatSheet['hitPoints']) => set(withHitPoints(sheet, hitPoints));
 
   const setAttack = (i: number, patch: Partial<Attack>) =>

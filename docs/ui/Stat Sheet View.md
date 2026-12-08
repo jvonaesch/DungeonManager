@@ -34,7 +34,7 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 
 ## Modes
 
-The **Edit/View toggle** sits in the tile's top-right corner next to the tile menu ([[Canvas and Tiles#Tile menu]]). New tabs start in the mode chosen in [[Settings]] (*Sheets and initiative open in*, default *View mode*). The mode is per tab (`sheetUi.ts`, keyed by the dockview panel id) and not saved.
+The **Edit/View toggle** sits in the tile's top-right corner next to the tile menu ([[Canvas and Tiles#Tile menu]]). New tabs start in the mode chosen in [[Settings]] (*Sheets and initiative open in*, default *View mode*), except a stat sheet that was just created from the sidebar: it always opens in edit mode (`openFile(path, { mode: 'edit' })` in `workspaceStore.ts`). The mode is per tab (`sheetUi.ts`, keyed by the dockview panel id) and not saved.
 
 | | Edit mode | View mode |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ The tile menu also offers **Show JSON source** / **Show sheet** to switch a tab 
 
 ## Un-set proficiencies
 
-Saving throws and skills without proficiency can be hidden in view mode, which keeps creature sheets short. Edit mode always lists all of them (so they can be set) and offers *Un-set proficiencies in view mode* above the saving throws: **Show**, **Hide**, or **Default from Settings** (stored as `showUnsetProficiencies`, absent for the default). The default is *Show un-set proficiencies* in [[Settings]]. When everything is hidden, the card says "None proficient".
+Saving throws and skills without proficiency can be hidden in view mode, which keeps creature sheets short. Edit mode always lists all of them (so they can be set) and offers *Un-set proficiencies in view mode* above the saving throws: **Show**, **Hide**, or **Default from Settings** (stored as `showUnsetProficiencies`, absent for the default). The default comes from [[Settings]], separately for characters (shown) and creatures (hidden). When everything is hidden, the card says "None proficient".
 
 ## Death saves and inspiration
 

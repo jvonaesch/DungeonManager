@@ -158,7 +158,9 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
             edit.kind === 'folder'
               ? await c.createFolder(edit.parent, name)
               : await c.createFile(edit.parent, name, edit.kind);
-          if (path && edit.kind !== 'folder') useWorkspace.getState().openFile(path);
+          if (path && edit.kind !== 'folder')
+            // New stat sheets start in edit mode, whatever the default mode in Settings is.
+            useWorkspace.getState().openFile(path, edit.kind === 'statSheet' ? { mode: 'edit' } : undefined);
           return !!path;
         }}
       />

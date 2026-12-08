@@ -4,6 +4,8 @@ import { useCampaign, findNode } from '../campaign/campaignStore';
 import { onPathEvent } from '../campaign/events';
 import { displayName, isInside, rebasePath } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
+import { useSheetUi } from '../stat-sheet/sheetUi';
+import type { SheetMode } from '../settings/settingsStore';
 
 /**
  * Tiles and tabs (dockview). Opens files as tabs and saves the layout per campaign.
@@ -20,7 +22,10 @@ interface WorkspaceState {
   api: DockviewApi | null;
   setApi: (api: DockviewApi | null) => void;
   /** Opens a file in the active tile, or focuses its tab if it is already open there. */
-  openFile: (path: string, options?: { direction?: 'right' | 'below'; referenceGroup?: string }) => void;
+  openFile: (
+    path: string,
+    options?: { direction?: 'right' | 'below'; referenceGroup?: string; mode?: SheetMode },
+  ) => void;
   /** Restores the saved layout of the current campaign (or clears the canvas). */
   restoreLayout: () => Promise<void>;
   saveLayout: () => Promise<void>;
@@ -70,8 +75,11 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       const anywhere = existing ?? documentPanels(api).find((p) => panelPath(p) === path);
       if (anywhere) return anywhere.api.setActive();
     }
+    const id = `doc-${Date.now().toString(36)}-${nextId++}`;
+    // A mode for the new tab, e.g. edit mode for a stat sheet that was just created.
+    if (options.mode) useSheetUi.getState().setMode(id, options.mode);
     api.addPanel<DocumentParams>({
-      id: `doc-${Date.now().toString(36)}-${nextId++}`,
+      id,
       component: 'document',
       title: displayName(path),
       params: { path },

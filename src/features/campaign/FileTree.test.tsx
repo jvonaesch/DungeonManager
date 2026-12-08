@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { FileTree } from './FileTree';
 import { useCampaign } from './campaignStore';
 import { useTreeUi } from './treeUi';
 import { MemoryFs } from './fs/memoryFs';
+import { useWorkspace } from '../workspace/workspaceStore';
 
 beforeEach(async () => {
   await useCampaign
@@ -37,5 +38,16 @@ describe('FileTree', () => {
     fireEvent.change(input, { target: { value: 'session log' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(await screen.findByText('session log')).toBeInTheDocument();
+  });
+
+  it('opens a new stat sheet in edit mode', async () => {
+    const openFile = vi.fn();
+    useWorkspace.setState({ openFile });
+    useTreeUi.setState({ edit: { mode: 'create', parent: '', kind: 'statSheet' } });
+    render(<FileTree />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'Bram' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await vi.waitFor(() => expect(openFile).toHaveBeenCalledWith('Bram.json', { mode: 'edit' }));
   });
 });

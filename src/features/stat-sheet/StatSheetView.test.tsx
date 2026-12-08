@@ -152,6 +152,8 @@ describe('StatSheetView', () => {
     expect(screen.queryByText('Proficiency')).not.toBeInTheDocument();
     expect(screen.queryByText('Death saves')).not.toBeInTheDocument();
     expect(screen.queryByText('Inspiration')).not.toBeInTheDocument();
+    // Creatures hide un-set skills by default (Settings).
+    expect(within(screen.getByRole('region', { name: 'Skills' })).getAllByRole('listitem')).toHaveLength(3);
     // Still derived from the CR for the rolls: Dex +3, proficiency +2.
     expect(screen.getByRole('button', { name: 'Roll Stealth: 1d20 + 5' })).toBeInTheDocument();
   });
@@ -172,7 +174,7 @@ describe('StatSheetView', () => {
   });
 
   it('falls back to the setting and offers the choice in edit mode', () => {
-    useSettings.setState({ showUnsetProficiencies: false });
+    useSettings.setState({ showUnsetForCharacters: false });
     const { unmount } = render(
       <StatSheetView path="a.json" sheet={aria} mode="view" writable onChange={() => undefined} />,
     );

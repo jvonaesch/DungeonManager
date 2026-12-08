@@ -91,10 +91,15 @@ export function SettingsDialog() {
           ]}
         />
         <Toggle
-          label="Show un-set proficiencies"
+          label="Show un-set proficiencies on characters"
+          checked={settings.showUnsetForCharacters}
+          onChange={(showUnsetForCharacters) => settings.update({ showUnsetForCharacters })}
+        />
+        <Toggle
+          label="Show un-set proficiencies on creatures"
           hint="Lists saving throws and skills without proficiency on stat sheets. Each sheet can override this in edit mode."
-          checked={settings.showUnsetProficiencies}
-          onChange={(showUnsetProficiencies) => settings.update({ showUnsetProficiencies })}
+          checked={settings.showUnsetForCreatures}
+          onChange={(showUnsetForCreatures) => settings.update({ showUnsetForCreatures })}
         />
         <Toggle
           label="Animate dice rolls"
@@ -112,6 +117,17 @@ export function SettingsDialog() {
           hint="Lists recent rolls in the dice popup."
           checked={settings.rollHistory}
           onChange={(rollHistory) => settings.update({ rollHistory })}
+        />
+        <Segmented<Settings['concentrationPrompt']>
+          label="Concentration saves"
+          hint="When a concentrating participant takes damage in the Initiative view."
+          value={settings.concentrationPrompt}
+          onChange={(concentrationPrompt) => settings.update({ concentrationPrompt })}
+          choices={[
+            { value: 'popup', label: 'Popup' },
+            { value: 'hint', label: 'Hint' },
+            { value: 'off', label: 'Off' },
+          ]}
         />
       </section>
 

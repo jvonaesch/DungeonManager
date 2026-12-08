@@ -14,11 +14,13 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Appearance | Theme | System / Light / Dark | System | `data-theme`, see [[Visual Style#Theme tokens]] |
 | Appearance | Contrast | System / Normal / High | System | `data-contrast`, see [[Visual Style#Accessibility]] |
 | Appearance | Motion | System / Full / Reduced | System | `data-motion`, see [[Visual Style#Accessibility]] |
-| Play | Sheets and initiative open in | View mode / Edit mode | View mode | Mode of new [[Stat Sheet View]] and [[Initiative View]] tabs, see [[Stat Sheet View#Modes]] and [[Initiative View#Modes]] |
-| Play | Show un-set proficiencies | on / off | on | Lists saving throws and skills without proficiency in view mode; each sheet can override it, see [[Stat Sheet View#Un-set proficiencies]] |
+| Play | Sheets and initiative open in | View mode / Edit mode | View mode | Mode of new [[Stat Sheet View]] and [[Initiative View]] tabs (newly created stat sheets always open in edit mode), see [[Stat Sheet View#Modes]] and [[Initiative View#Modes]] |
+| Play | Show un-set proficiencies on characters | on / off | on | Lists saving throws and skills without proficiency in view mode; each sheet can override it, see [[Stat Sheet View#Un-set proficiencies]] |
+| Play | Show un-set proficiencies on creatures | on / off | off | The same for creature sheets |
 | Play | Animate dice rolls | on / off | on | Shuffles the numbers for ~0.5 s in the [[Dice Roller]]; always off when motion is reduced |
 | Play | Keep rolling until stopped | on / off | off | The dice keep shuffling until `Enter` or **Stop** is pressed ([[Dice Roller#Behaviour]]); needs dice animation and full motion |
 | Play | Roll history | on / off | on | Lists recent rolls in the dice popup ([[Dice Roller#Roll history]]) |
+| Play | Concentration saves | Popup / Hint / Off | Popup | What happens when a concentrating participant takes damage, see [[Initiative View#Concentration saves]] |
 | Files | Show images in the file tree | on / off | off | Shows portraits and other images in the [[Window Layout#Sidebar|sidebar]] |
 | App | Install app | button | | Only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]] |
 

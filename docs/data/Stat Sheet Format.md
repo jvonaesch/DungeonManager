@@ -36,7 +36,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `inspiration` | boolean? | Heroic inspiration. Editable in view mode. |
 | `equipment` | `{ name, quantity?, notes? }[]`? | Items. `quantity` is editable in view mode. |
 | `currency` | `{ cp, sp, ep, gp, pp }`? | Coins. Editable in view mode. |
-| `showUnsetProficiencies` | boolean? | Show saving throws and skills without proficiency in view mode. Absent: the default from [[Settings]]. |
+| `showUnsetProficiencies` | boolean? | Show saving throws and skills without proficiency in view mode. Absent: the default from [[Settings]] for the sheet's kind (characters show, creatures hide). |
 | `notes` | string? | Free text. |
 
 All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].

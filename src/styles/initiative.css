@@ -340,6 +340,70 @@ button.combatant__turn:hover {
   font-size: 0.92rem;
 }
 
+/* ---- Concentration save after damage (see Initiative View.md#Concentration saves) ---- */
+.concentration-check {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 4px 6px 4px 10px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  transition:
+    border-color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
+}
+
+.concentration-check > span {
+  flex: 1 1 auto;
+}
+
+.concentration-check--pending {
+  border-color: var(--color-mana-1);
+  background: var(--color-mana-soft);
+}
+
+.concentration-check--passed {
+  color: var(--color-text-muted);
+}
+
+.concentration-check--failed {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* "Hint" setting: a glowing, pulsing frame instead of the popup. Off with reduced motion (theme.css). */
+.concentration-check--flashy {
+  border-color: var(--color-mana-2);
+  box-shadow: 0 0 0 3px var(--color-mana-soft);
+  animation: concentration-pulse calc(var(--duration) * 8) var(--ease) 6 alternate;
+}
+
+@keyframes concentration-pulse {
+  from {
+    box-shadow: 0 0 0 0 var(--color-mana-soft);
+    border-color: var(--color-mana-1);
+  }
+
+  to {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-mana-2) 35%, transparent);
+    border-color: var(--color-mana-2);
+  }
+}
+
+.concentration-dialog h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+}
+
+.concentration-dialog .mana-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* ---- Adding participants (edit mode) ---- */
 .initiative__add-row {
   display: flex;

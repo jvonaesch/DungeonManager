@@ -16,6 +16,7 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 │              ⛓ Synced with sheet          ▬▬▬▬▬▬▬▬▬▬▭             │
 │                                           [Amount] −Damage +Heal  │
 │   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
+│   ⚠ Took 22 damage: concentration save DC 11  [+2]  ×             │  after damage
 ├──────────────────────────────────────────────────────────────────┤
 │ ○ 12 +2 [G] Goblin 1   …                                          │
 └──────────────────────────────────────────────────────────────────┘
@@ -28,7 +29,7 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - **Encounter bar**: name and a summary (participant count, how many still lack initiative), the **round** in a box like an ability score, **Previous** and **Next turn** (the main, mana-coloured button), and below them *Roll initiative* (only while someone has none), *Sort* (disabled when already sorted) and, in edit mode, *Reset*.
 - **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and a filled turn dot; clicking another participant's dot makes it their turn.
 - Each card's main line: turn dot, **initiative** (large number, blank until rolled) with the clickable roll bonus, the portrait or initial letter (from the linked sheet), the name with its link state, **AC**, and **hit points** (current / max, temp, a small HP bar, and an amount field with *Damage* and *Heal*).
-- Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet.
+- Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
 - Participants at 0 HP are dimmed, struck through and marked *Down*.
 - On tiles narrower than 640 px (container query) the HP block and conditions take full rows.
 
@@ -43,6 +44,7 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
 | Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
 | Current and temporary HP, damage/heal, concentration, status effects | Yes | **Yes** |
+| Concentration saves ([[#Concentration saves]]) | Yes | **Yes** |
 
 Like on the sheet, everything needed during play stays usable in view mode. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
 
@@ -52,6 +54,20 @@ Like on the sheet, everything needed during play stays usable in view mode. In a
 - **Roll initiative** in the encounter bar rolls for everyone without a value at once and sorts.
 - The bonus comes from the linked sheet (Dexterity modifier + initiative bonus, see [[Stat Sheet Format#Derived values]]), otherwise from `dexModifier`.
 - Values can always be typed, for players who roll their own dice.
+
+## Concentration saves
+
+When a participant who is **concentrating** loses hit points in this view (damage button or a lower current/temp HP typed in), they have to make a Constitution save (`concentration.ts`):
+
+- **DC** = 10 or half the damage taken (rounded down), whichever is higher, up to 30. Temporary HP lost counts as damage.
+- **Bonus**: the Constitution saving throw of the linked sheet (modifier plus proficiency, see [[Stat Sheet Format#Derived values]]); ad-hoc participants roll +0.
+- What happens is set in [[Settings]] (*Concentration saves*):
+  - **Popup** (default): a small dialog names the damage and the DC. *Roll save* opens the [[Dice Roller]] with `1d20 + bonus` (the popup notes *Concentration save, DC …*); *Later* or `Esc` closes it.
+  - **Hint**: no dialog; the participant's conditions area shows the same check with a glowing, pulsing frame (a static glow when motion is reduced).
+  - **Off**: no check.
+- In both Popup and Hint mode the check stays on the participant's row until dismissed: *Took 22 damage: concentration save DC 11* with the clickable bonus, then **Save passed** or **Save failed** with the total (rerolls in the dice popup update it). A failed save offers **End concentration**.
+- A new hit replaces the pending check (every hit needs its own save); ending concentration removes it. Checks belong to the open tab and are not saved in the file.
+- Damage dealt on the [[Stat Sheet View]] itself does not trigger a check.
 
 ## Adding participants
 
@@ -76,7 +92,8 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | --- | --- |
 | `InitiativeView.tsx` | The view: encounter bar, participant rows, HP block, add card |
 | `turnOrder.ts` | Pure helpers for turns, rounds, line-up and HP ([[Initiative Format#Turn order]]) |
-| `linkedSheets.ts` | Loading linked sheets, reading and writing live values, roll bonus |
+| `concentration.ts` | Concentration save DC and when a hit causes a check ([[#Concentration saves]]) |
+| `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |
 
 Controls (`NumberField`, `TagList`, `Rollable`, …) are shared with the stat sheet, see [[Stat Sheet View#Controls]].

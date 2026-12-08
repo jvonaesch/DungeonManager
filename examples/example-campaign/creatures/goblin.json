@@ -20,7 +20,6 @@
     { "name": "Scimitar", "toHit": 4, "damage": "1d6+2", "damageType": "slashing" },
     { "name": "Shortbow", "toHit": 4, "damage": "1d6+2", "damageType": "piercing" }
   ],
-  "showUnsetProficiencies": false,
   "statusEffects": [],
   "concentration": null
 }
