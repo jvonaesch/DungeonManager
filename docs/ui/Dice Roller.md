@@ -8,11 +8,11 @@ Back to [[index]] · Code: `src/features/dice/` · Styles: `src/styles/dice-roll
 A popup that rolls dice and shows the result. It opens from the **Roll dice** button (d20 icon) in the [[Window Layout#Toolbar|toolbar]] and from every roll value in the [[Stat Sheet View#Rolling|Stat Sheet View]], which fills in the roll and a caption, and from the roll bonuses in the [[Initiative View#Rolling initiative|Initiative View]], which also takes the total back.
 
 ```text
-┌──────────────┐ ┌─────────────────────────────────┐
-│ COMMON ROLLS✎│ │ 1d8 + 2d6 + 3                 × │  notation
-│ [Advantage ] │ │ Aria Windrunner · Longbow       │  caption (+ "Advantage" etc.)
-│ [Disadvant.] │ ├─────────────────────────────────┤
-└──────────────┘ │       [ 5 ]  +  [ 2 ] [ 6 ]     │  one pictogram per die, per group
+[COMMON ROLLS✎]  ┌─────────────────────────────────┐
+[Advantage    ]  │ 1d8 + 2d6 + 3                 × │  notation
+[Disadvantage ]  │ Aria Windrunner · Longbow       │  caption (+ "Advantage" etc.)
+                 ├─────────────────────────────────┤
+                 │       [ 5 ]  +  [ 2 ] [ 6 ]     │  one pictogram per die, per group
                  │           +3  =  16             │  modifier and total
                  │        (☆ Natural 20!)          │  only on a natural 20
                  ├─────────────────────────────────┤
@@ -29,7 +29,7 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
                  └─────────────────────────────────┘
 ```
 
-The `<dialog>` itself is invisible and holds two frames side by side: the small **common rolls** frame on the left and the roller frame on the right. In windows narrower than 700 px the common rolls frame moves below the roller and lists its buttons in a row.
+The `<dialog>` itself is invisible and spans the window width as a three-column grid: the roller frame stays centred in the middle column, and the **common rolls** float in the left column right next to it, without a frame of their own (only the title and the roll buttons have a surface, so they read on the backdrop). Clicks on the empty backdrop still close the popup. In windows narrower than 900 px there is no room beside the roller, so the common rolls move below it and list their buttons in a row.
 
 ## Behaviour
 
@@ -80,14 +80,14 @@ Besides the standard dice, the die type picker ends with a **circle** button for
 
 ## Common rolls
 
-A small frame to the left of the roller lists one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`adv`) and *Disadvantage* (`dis`); more show up once they are added in the editor.
+The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`adv`) and *Disadvantage* (`dis`); more show up once they are added in the editor.
 
 - A **d20 roll without modifier** (`adv`, `dis`, `d20`, `2d20kh1`) changes the selected dice group and keeps the modifier, the caption and the caller: from a Stealth roll of `1d20 + 5`, *Advantage* rolls `2d20kh1 + 5` and its total still goes back to the caller (e.g. the [[Initiative View]]).
 - **Anything else** (`8d6`, `1d8 + 3`, `4d6kh3`) is a roll of its own: it replaces the whole roll, is captioned with its name and no longer reports to the caller.
 
 ### Editing
 
-The pencil button turns the frame into the editor (it widens; the roller stays usable next to it): a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes.
+The pencil button turns the list into the editor, a framed form in the same place (the roller stays usable next to it): a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes.
 
 The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see [[Campaign Vault]]) and reloaded whenever another campaign is opened. Read-only snapshots keep it in `localStorage` (`dm-common-rolls:<folder name>`); without an open campaign it is kept in this browser (`dm-common-rolls`). Entries in the file that cannot be rolled are skipped; a missing or broken file means the defaults.
 
