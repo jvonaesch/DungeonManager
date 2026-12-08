@@ -32,6 +32,12 @@ describe('settings', () => {
     const saved = JSON.parse(localStorage.getItem('dm-settings')!);
     expect(saved.state).toMatchObject({ theme: 'dark', diceAnimation: false });
   });
+
+  it('moves the old concentration default to the new one', async () => {
+    localStorage.setItem('dm-settings', JSON.stringify({ state: { concentrationPrompt: 'popup' }, version: 1 }));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().concentrationPrompt).toBe('hint');
+  });
 });
 
 describe('sidebar', () => {

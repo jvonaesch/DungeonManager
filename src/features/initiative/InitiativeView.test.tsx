@@ -164,7 +164,8 @@ describe('InitiativeView', () => {
     expect(latest.participants.some((p) => p.name === 'Wolf 2')).toBe(false);
   });
 
-  it('asks for a concentration save when a concentrating participant takes damage', async () => {
+  it('rolls the concentration save right away with the popup setting', async () => {
+    useSettings.setState({ concentrationPrompt: 'popup' });
     await renderView();
     const aria = () => row('Aria Windrunner');
     fireEvent.change(within(aria()).getByLabelText('Aria Windrunner concentrating on'), {
@@ -197,7 +198,7 @@ describe('InitiativeView', () => {
   });
 
   it('shows a hint instead of the popup, or nothing, depending on the setting', async () => {
-    useSettings.setState({ concentrationPrompt: 'hint' });
+    expect(defaultSettings.concentrationPrompt).toBe('hint');
     await renderView();
     const damageWolf = (amount: string) => {
       fireEvent.change(within(row('Wolf')).getByLabelText('Damage or healing for Wolf'), {

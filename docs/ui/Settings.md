@@ -20,7 +20,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Play | Animate dice rolls | on / off | on | Shuffles the numbers for ~0.5 s in the [[Dice Roller]]; always off when motion is reduced |
 | Play | Keep rolling until stopped | on / off | off | The dice keep shuffling until `Enter` or **Stop** is pressed ([[Dice Roller#Behaviour]]); needs dice animation and full motion |
 | Play | Roll history | on / off | on | Lists recent rolls in the dice popup ([[Dice Roller#Roll history]]) |
-| Play | Concentration saves | Popup / Hint / Off | Popup | What happens when a concentrating participant takes damage, see [[Initiative View#Concentration saves]] |
+| Play | Concentration saves | Popup / Hint / Off | Hint | What happens when a concentrating participant takes damage, see [[Initiative View#Concentration saves]] |
 | Files | Show images in the file tree | on / off | off | Shows portraits and other images in the [[Window Layout#Sidebar|sidebar]] |
 | App | Install app | button | | Only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]] |
 
@@ -28,7 +28,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 
 ## State and persistence
 
-- `settingsStore.ts`: a zustand store with the `persist` middleware, saved in `localStorage` under `dm-settings` (versioned for future migrations).
+- `settingsStore.ts`: a zustand store with the `persist` middleware, saved in `localStorage` under `dm-settings` (versioned; version 2 moves a saved *Concentration saves: Popup* from version 1, the old default, to the new default *Hint*).
 - `preferences.ts`: `resolvePreferences()` combines settings with the OS preferences (`prefers-color-scheme`, `prefers-contrast`, `prefers-reduced-motion`, watched live). `useApplyPreferences()` writes the result to `<html>`; `useResolvedPreferences()` gives components the effective values.
 - Settings are per browser/device, not per campaign. Campaign-specific settings may come later and would live in the [[Campaign Vault]].
 
