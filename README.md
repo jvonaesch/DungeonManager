@@ -1,4 +1,10 @@
+
+
 # Dungeon Manager
+
+{: .info}
+> ## AI disclaimer
+> Large parts of this project were built with AI! 
 
 A *Dungeons & Dragons* companion app for the table: stat sheets, initiative tracking and dice rolls, stored as plain JSON in a campaign folder on your own device. Built with React, released as a website and as an installable PWA.
 
