@@ -129,7 +129,10 @@ describe('dice roller additions', () => {
   it('rolls a custom die size, drawn as a circle', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Custom die, d3', hidden: true }));
+    // The custom die lives in the advanced options, not next to the standard dice.
+    expect(screen.queryByRole('switch', { name: /Custom die/, hidden: true })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
+    fireEvent.click(screen.getByRole('switch', { name: /Custom die/, hidden: true }));
     expect(screen.getByRole('heading', { name: '1d3', hidden: true })).toBeInTheDocument();
     const sides = screen.getByRole('spinbutton', { name: 'Sides', hidden: true });
     fireEvent.change(sides, { target: { value: '7' } });

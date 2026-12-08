@@ -17,11 +17,11 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
                  │        (☆ Natural 20!)          │  only on a natural 20
                  ├─────────────────────────────────┤
                  │ [1d8 ×] [2d6 ×]       + Add dice│  dice groups
-                 │ d4 d6 d8 d10 d12 d20 d100 (d3)  │  die type; the circle is any size
-                 │ Sides [ 3 ]                     │  only for a custom size
+                 │ d4 d6 d8 d10 d12 d20 d100       │  standard die type
                  │ Dice − 2 +       Modifier − +3 +│
                  │ − Advanced                      │
                  │ ┌ Roll [1d8 + 2d6 + 3        ]┐ │  typed notation, Enter rolls
+                 │ │ (d3) Custom die  Sides [ 3 ]│ │  any die size
                  │ └ Sum All Highest Lowest      ┘ │  keep highest / lowest
                  ├─────────────────────────────────┤
                  │ Enter to roll again [Roll again]│
@@ -71,14 +71,15 @@ A roll is a list of **dice groups** plus one modifier. The chips under the resul
 The **Advanced** toggle (plus icon) reveals:
 
 - **Roll**: the raw text field for typed [[#Notation]]. It is tucked away here so the popup stays calm for click-only use; the buttons cover everyday rolls.
+- **Custom die**: a switch for [[#Any die size|dice of any size]].
 - **Sum: All / Highest / Lowest**: sum only the *k* highest or lowest dice of the selected group. Choosing Highest or Lowest with one die switches to two dice.
 - **Keep** stepper: *k*, from 1 to one less than the number of dice.
 
-Dropped dice are shown faded and announced as "dropped". The caption names the rule ("Advantage", "Keep highest 3"). The panel opens by itself when the selected group already has a rule. Once opened or closed with the toggle it stays that way for later rolls until the app is reloaded. Advantage and disadvantage are in the [[#Common rolls]] panel.
+Dropped dice are shown faded and announced as "dropped". The caption names the rule ("Advantage", "Keep highest 3"). The panel opens by itself when the selected group already has a rule or a custom die size. Once opened or closed with the toggle it stays that way for later rolls until the app is reloaded. Advantage and disadvantage are in the [[#Common rolls]] panel.
 
 ## Any die size
 
-Besides the standard dice, the die type picker ends with a **circle** button for any other size. It switches the selected group to the last custom size used (d3 at first) and shows a **Sides** field (2 to 1000); `Enter` or leaving the field rolls with the new size. Typed notation such as `2d7` or `1d30` works too. Dice without a shape of their own are drawn as a circle.
+The die type picker only holds the standard dice. Any other size is an advanced configuration: the **Custom die** switch (with a circle) in the advanced options switches the selected group to the last custom size used (d3 at first) and shows a **Sides** field (2 to 1000); `Enter` or leaving the field rolls with the new size. Switching it off goes back to a d20. Typed notation such as `2d7` or `1d30` works too. Dice without a shape of their own are drawn as a circle.
 
 ## Common rolls
 
@@ -112,7 +113,7 @@ With *Roll history* turned on in [[Settings]] (off by default), every revealed r
 
 ## Pictograms
 
-`DieFace.tsx` draws each die as a flat outline in the style of the [[Icons|icon set]], with the value in the middle: triangle (d4), square (d6), diamond (d8), kite (d10, d100), pentagon (d12), hexagon (d20) and a circle for every other size. Without a value it shows the die name, which the die type picker uses.
+`DieFace.tsx` draws each die as a flat outline in the style of the [[Icons|icon set]], with the value in the middle: triangle (d4), square (d6), diamond (d8), kite (d10, d100), pentagon (d12), hexagon (d20) and a circle for every other size. Without a value it shows the die name, which the die type picker and the *Custom die* switch use.
 
 ## Dice model
 
