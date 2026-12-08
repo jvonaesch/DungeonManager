@@ -31,6 +31,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `features` | `{ name, description, source? }[]` | Features and traits. |
 | `attacks` | `{ name, toHit, damage, damageType?, notes? }[]` | `toHit` is the attack bonus; `damage` uses dice notation, see [[Dice Roller#Notation]]. |
 | `spellcasting` | object? | See [[#Spellcasting]]. Absent for non-casters. |
+| `resources` | `{ name, max, used, recharge? }[]`? | Custom resources such as ki points, see [[#Resources]]. |
 | `statusEffects` | string[] | Editable in view mode. |
 | `concentration` | string \| null | Spell being concentrated on. Editable in view mode. |
 | `deathSaves` | `{ successes, failures }`? | 0–3 each. Editable in view mode; reset when the character is healed above 0 HP. |
@@ -40,15 +41,24 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `showUnsetProficiencies` | boolean? | Show saving throws and skills without proficiency in view mode. Absent: the default from [[Settings]] for the sheet's kind (characters show, creatures hide). |
 | `notes` | string? | Free text. |
 
-All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`, `skillOverrides`) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].
+All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`, `skillOverrides`, `resources`) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].
 
 ### Spellcasting
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `ability` | ability key | Spellcasting ability, e.g. `"wis"`. |
-| `slots` | `{ level, max, used }[]` | One entry per spell level 1–9. `used` is editable in view mode. |
+| `slots` | `{ level, max, used }[]` | At most one entry per spell level 1–9; any levels may be present (e.g. only level 4). `used` is editable in view mode. |
 | `spells` | `{ name, level, description?, damage?, prepared? }[]` | `level` 0 = cantrip. `damage` is dice notation (damage or healing), clickable. |
+
+### Resources
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `name` | string | E.g. `"Ki points"`. |
+| `max` | integer ≥ 0 | Up to 30 in the editor. |
+| `used` | integer ≥ 0 | Used so far, at most `max`. Editable in view mode. |
+| `recharge` | `"short"` \| `"long"`? | Comes back after a short or a long rest. Absent: no automatic recharge. Shown as a label; resting does not reset it automatically yet. |
 
 ### Skills
 

@@ -45,11 +45,12 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | Status effects, concentration | Editable | **Editable** |
 | Death saves, inspiration, coins, item quantities | Editable | **Editable** |
 | Item names and notes, add/remove items | Editable | Locked |
-| Used spell slots | Click the pips | **Click the pips** |
+| Used spell slots and resources | Click the pips | **Click the pips** |
+| Slot levels, resource names, maximums and recharge | Editable | Locked |
 
 In edit mode, features can be saved to and added from the [[Feature Library]] (bookmark button on each feature, *Add from library* below the list).
 
-Spell slots, death saves, inspiration, coins and item quantities are live play values like HP, so they stay usable in view mode. In a read-only campaign ([[Campaign Vault#Browsers without folder access]]) nothing is editable and the toggle is hidden.
+Spell slots, resources, death saves, inspiration, coins and item quantities are live play values like HP, so they stay usable in view mode. In a read-only campaign ([[Campaign Vault#Browsers without folder access]]) nothing is editable and the toggle is hidden.
 
 The tile menu also offers **Show JSON source** / **Show sheet** to switch a tab to the raw file. Files with schema problems always open as source, with the problems listed, until they are fixed.
 
@@ -63,11 +64,17 @@ Saving throws and skills without proficiency can be hidden in view mode, which k
 
 ## Manual proficiency values
 
-Each skill row in edit mode (characters and creatures alike) has a small number field after the name: a value there replaces what the proficiency bonus adds for that skill only (e.g. +1 for half proficiency from Jack of All Trades, or a magic item bonus), so the skill shows ability modifier + that value. The field is empty while the skill uses the automatic value; the × button next to a set value clears it. Stored in `skillOverrides` ([[Stat Sheet Format#Fields]]). The proficiency marker keeps working and gets a dashed outline while a manual value is set.
+Each skill row in edit mode (characters and creatures alike) has a small number field after the name: a value there replaces what the proficiency bonus adds for that skill only (e.g. +1 for half proficiency from Jack of All Trades, or a magic item bonus), so the skill shows ability modifier + that value. The field is empty while the skill uses the automatic value; the × button to the left of a set value clears it. Its space is kept free when there is no manual value, so setting or clearing one never shifts the row. Stored in `skillOverrides` ([[Stat Sheet Format#Fields]]). The proficiency marker keeps working and gets a dashed outline while a manual value is set.
 
 ## Death saves and inspiration
 
 Death saves are three success and three failure pips (mana and danger coloured, filled when marked). Clicking a pip sets the count up to it; clicking the last marked pip removes it; *Reset* clears both rows. Three successes show **Stable**, three failures **Dead**. When current HP goes from 0 or less to above 0, the death saves are reset. Inspiration is a star button (`aria-pressed`), filled when inspired so the state does not rely on colour.
+
+## Spell slots and resources
+
+Spell slots are one row per spell level: the level, one pip per slot (filled = used; click to use, click the last used pip to restore) and in edit mode the number of slots. In edit mode the level is a drop-down offering the levels no other row has yet, so a character can have, say, only level 4 slots (*Add slot level* adds the lowest free level). Pips take the free width of their row and wrap into more rows when they don't fit.
+
+The **Resources** card (below Spellcasting, shown in edit mode or when the sheet has resources) tracks custom limited resources such as ki points, rages or channel divinity the same way: name, pips with a "left / max" count, and when they recharge (short rest, long rest or not automatically). Edit mode sets the name, maximum (0–30) and recharge, and adds or removes resources; using and restoring pips works in view mode. Stored in `resources` ([[Stat Sheet Format#Resources]]).
 
 ## Equipment
 

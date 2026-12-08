@@ -7,6 +7,7 @@ import {
   type Currency,
   type EquipmentItem,
   type Feature,
+  type Resource,
   type Spell,
   type StatSheet,
 } from '../../types/statSheet';
@@ -36,6 +37,7 @@ import {
   AddButton,
   DeathSavesTrack,
   NumberField,
+  Pips,
   RemoveButton,
   Rollable,
   RollableNotation,
@@ -49,6 +51,10 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary } from '../library/libraryPicker';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import '../../styles/stat-sheet.css';
+
+const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** Most uses a custom resource can have (e.g. 20 ki points at level 20, sorcery points). */
+const MAX_RESOURCE = 30;
 
 /**
  * Stat Sheet view: portrait and ability scores on top, the rest of the sheet below.
@@ -435,16 +441,9 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                     </span>
                     {edit && (
                       <span className="check__manual">
-                        <NumberField
-                          label={`${skill.name} manual proficiency value`}
-                          value={skillProficiency(sheet, skill.id)}
-                          blank={manual === undefined}
-                          min={-20}
-                          max={30}
-                          editable
-                          onChange={(value) => set(withSkillOverride(sheet, skill.id, value))}
-                        />
-                        {manual !== undefined && (
+                        {/* The reset button sits left of the field, and its space is kept free when there is
+                            no manual value, so the row never shifts. */}
+                        {manual !== undefined ? (
                           <button
                             type="button"
                             className="icon-button check__reset"
@@ -454,7 +453,18 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           >
                             <Icon name="close" size={12} />
                           </button>
+                        ) : (
+                          <span className="check__reset" aria-hidden="true" />
                         )}
+                        <NumberField
+                          label={`${skill.name} manual proficiency value`}
+                          value={skillProficiency(sheet, skill.id)}
+                          blank={manual === undefined}
+                          min={-20}
+                          max={30}
+                          editable
+                          onChange={(value) => set(withSkillOverride(sheet, skill.id, value))}
+                        />
                       </span>
                     )}
                     <Rollable dice={d20(bonus)} label={`${who} · ${skill.name}`} name={skill.name}>
@@ -554,6 +564,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           </Card>
 
           <SpellcastingCard sheet={sheet} edit={edit} live={live} set={set} who={who} />
+          {(edit || !!sheet.resources?.length) && <ResourcesCard sheet={sheet} edit={edit} live={live} set={set} />}
         </div>
 
         <div className="sheet__column">
@@ -1065,6 +1076,93 @@ function ProficiencyMark({
   );
 }
 
+const RECHARGE_LABELS = { short: 'Short rest', long: 'Long rest' } as const;
+
+/** Custom resources such as ki points: name, pips like spell slots, and when they recharge. */
+function ResourcesCard({
+  sheet,
+  edit,
+  live,
+  set,
+}: {
+  sheet: StatSheet;
+  edit: boolean;
+  live: boolean;
+  set: (patch: Partial<StatSheet>) => void;
+}) {
+  const resources = sheet.resources ?? [];
+  const setResource = (i: number, patch: Partial<Resource>) =>
+    set({ resources: resources.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+
+  return (
+    <Card title="Resources">
+      {resources.length === 0 && <p className="text-muted sheet__empty">No resources</p>}
+      <ul className="slots__list resources">
+        {resources.map((resource, i) => (
+          <li key={i} className={edit ? 'resource resource--edit' : 'resource'}>
+            {edit ? (
+              <div className="resource__head">
+                <TextField
+                  label="Resource name"
+                  placeholder="e.g. Ki points"
+                  value={resource.name}
+                  editable
+                  onChange={(name) => setResource(i, { name })}
+                />
+                <NumberField
+                  label={`${resource.name || 'Resource'} maximum`}
+                  value={resource.max}
+                  min={0}
+                  max={MAX_RESOURCE}
+                  editable
+                  onChange={(max) => setResource(i, { max, used: Math.min(resource.used, max) })}
+                />
+                <select
+                  className="text-input"
+                  aria-label={`${resource.name || 'Resource'} recharge`}
+                  value={resource.recharge ?? ''}
+                  onChange={(e) => setResource(i, { recharge: (e.target.value || undefined) as Resource['recharge'] })}
+                >
+                  <option value="">No recharge</option>
+                  <option value="short">Short rest</option>
+                  <option value="long">Long rest</option>
+                </select>
+                <RemoveButton
+                  label={`Remove ${resource.name || 'resource'}`}
+                  onClick={() => set({ resources: resources.filter((_, j) => j !== i) })}
+                />
+              </div>
+            ) : (
+              <span className="resource__name">
+                {resource.name}
+                {resource.recharge && <span className="text-muted"> · {RECHARGE_LABELS[resource.recharge]}</span>}
+              </span>
+            )}
+            <span className="resource__track">
+              <Pips
+                max={resource.max}
+                used={resource.used}
+                editable={live}
+                name={`one of ${resource.name || 'the resource'}`}
+                label={`${resource.name}: ${resource.max - resource.used} of ${resource.max} left`}
+                onChange={(used) => setResource(i, { used })}
+              />
+              <span className="text-muted resource__count">
+                {resource.max - resource.used}/{resource.max}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {edit && (
+        <AddButton onClick={() => set({ resources: [...resources, { name: '', max: 2, used: 0 }] })}>
+          Add resource
+        </AddButton>
+      )}
+    </Card>
+  );
+}
+
 function SpellcastingCard({
   sheet,
   edit,
@@ -1140,28 +1238,30 @@ function SpellcastingCard({
                 update({ slots: sc.slots.map((s) => (s.level === slot.level ? { ...s, ...patch } : s)) });
               return (
                 <li key={slot.level} className="slot">
-                  <span className="slot__level">Level {slot.level}</span>
-                  <span
-                    className="slot__pips"
-                    role="group"
-                    aria-label={`Level ${slot.level} slots: ${slot.max - slot.used} of ${slot.max} left`}
-                  >
-                    {Array.from({ length: slot.max }, (_, i) => {
-                      const used = i < slot.used;
-                      return live ? (
-                        <button
-                          key={i}
-                          type="button"
-                          className={`pip${used ? ' pip--used' : ''}`}
-                          aria-label={used ? `Restore a level ${slot.level} slot` : `Use a level ${slot.level} slot`}
-                          aria-pressed={used}
-                          onClick={() => setSlot({ used: used ? i : i + 1 })}
-                        />
-                      ) : (
-                        <span key={i} className={`pip${used ? ' pip--used' : ''}`} />
-                      );
-                    })}
-                  </span>
+                  {edit ? (
+                    <select
+                      className="text-input slot__level"
+                      aria-label={`Level of the level ${slot.level} slots`}
+                      value={slot.level}
+                      onChange={(e) => setSlot({ level: Number(e.target.value) })}
+                    >
+                      {SLOT_LEVELS.filter((l) => l === slot.level || !sc.slots.some((s) => s.level === l)).map((l) => (
+                        <option key={l} value={l}>
+                          Level {l}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="slot__level">Level {slot.level}</span>
+                  )}
+                  <Pips
+                    max={slot.max}
+                    used={slot.used}
+                    editable={live}
+                    name={`a level ${slot.level} slot`}
+                    label={`Level ${slot.level} slots: ${slot.max - slot.used} of ${slot.max} left`}
+                    onChange={(used) => setSlot({ used })}
+                  />
                   {edit && (
                     <>
                       <NumberField
@@ -1185,7 +1285,7 @@ function SpellcastingCard({
           {edit && slots.length < 9 && (
             <AddButton
               onClick={() => {
-                const level = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((l) => !sc.slots.some((s) => s.level === l))!;
+                const level = SLOT_LEVELS.find((l) => !sc.slots.some((s) => s.level === l))!;
                 update({ slots: [...sc.slots, { level, max: 2, used: 0 }] });
               }}
             >

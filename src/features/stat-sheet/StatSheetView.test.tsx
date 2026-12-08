@@ -245,3 +245,40 @@ describe('StatSheetView', () => {
     expect(onChange.mock.lastCall![0].skillOverrides).toEqual({ athletics: 3 });
   });
 });
+
+describe('spell slots and resources', () => {
+  it('changes the level of a slot row in edit mode, offering only free levels', () => {
+    const onChange = renderSheet('edit');
+    const select = screen.getByRole('combobox', { name: 'Level of the level 1 slots' });
+    // Aria has level 1 slots only, so every level is free.
+    expect(within(select).getAllByRole('option')).toHaveLength(9);
+    fireEvent.change(select, { target: { value: '4' } });
+    expect(onChange.mock.lastCall![0].spellcasting.slots).toEqual([expect.objectContaining({ level: 4 })]);
+  });
+
+  it('tracks custom resources with pips in view mode', () => {
+    const monk: StatSheet = { ...aria, resources: [{ name: 'Ki points', max: 3, used: 1, recharge: 'short' }] };
+    const onChange = renderSheet('view', monk);
+    expect(screen.getByText('Ki points')).toBeInTheDocument();
+    expect(screen.getByText('· Short rest')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Ki points: 2 of 3 left' })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Use one of Ki points' })[0]);
+    expect(onChange.mock.lastCall![0].resources[0].used).toBe(2);
+  });
+
+  it('adds and edits resources in edit mode', () => {
+    const onChange = renderSheet('edit');
+    fireEvent.click(screen.getByRole('button', { name: 'Add resource' }));
+    expect(onChange.mock.lastCall![0].resources).toEqual([{ name: '', max: 2, used: 0 }]);
+  });
+
+  it('keeps the manual value field in place: the reset button sits to its left', () => {
+    renderSheet('edit', { ...aria, skillOverrides: { arcana: 1 } });
+    const field = screen.getByLabelText('Arcana manual proficiency value');
+    const manual = field.closest('.check__manual')!;
+    expect(manual.firstElementChild).toHaveAccessibleName('Use the automatic Arcana value');
+    // Skills without a manual value keep an empty placeholder in the same spot.
+    const other = screen.getByLabelText('History manual proficiency value').closest('.check__manual')!;
+    expect(other.firstElementChild).toHaveClass('check__reset');
+  });
+});

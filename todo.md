@@ -13,10 +13,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In edit mode, allow overriding proficiency values for single skills manually. 
 - [x] Creatures: hide the proficiency bonus in view mode; saves and skills work as for characters (none, proficient, expertise, manual value)
 - [x] Creatures: don't show hit dice and xp
-- [ ] Make slot levels editable, so that eg. a character might have only level 4 spell slots. 
-- [ ] If the spell slots become wider than their UI element, display them in multiple rows for now. 
-- [ ] Add another field for custom resources (such as ki points) which work similar to spell slots. 
-- [ ] When entering custom values, a remove button appears to the right of the proficiency, awkwardly moving the ui element. Move that x to the left. 
+- [x] Make slot levels editable, so that eg. a character might have only level 4 spell slots. 
+- [x] If the spell slots become wider than their UI element, display them in multiple rows for now. 
+- [x] Add another field for custom resources (such as ki points) which work similar to spell slots. 
+- [x] When entering custom values, a remove button appears to the right of the proficiency, awkwardly moving the ui element. Move that x to the left. 
 
 ## Initiative
 
@@ -104,3 +104,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Editing: show the undo history of a file as a list (what changed, when) to jump back several steps
 - [ ] Library: the same library for attacks, spells and equipment
 - [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)
+- [ ] Stat Sheet: short rest / long rest buttons that restore resources and spell slots by their recharge

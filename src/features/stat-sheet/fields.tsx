@@ -344,3 +344,45 @@ export function DeathSavesTrack({
     </span>
   );
 }
+
+/**
+ * A row of pips for a limited resource (spell slots, ki points…): filled pips are used. Clicking a pip uses
+ * everything up to it, clicking the last used one gives it back. Wraps into several rows when it is too wide.
+ */
+export function Pips({
+  max,
+  used,
+  editable,
+  name,
+  label,
+  onChange,
+}: {
+  max: number;
+  used: number;
+  editable: boolean;
+  /** What one pip is, for the button labels: "a level 1 slot" → "Use a level 1 slot" / "Restore a level 1 slot". */
+  name: string;
+  /** Accessible label of the whole group. */
+  label: string;
+  onChange: (used: number) => void;
+}) {
+  return (
+    <span className="pips" role="group" aria-label={label}>
+      {Array.from({ length: max }, (_, i) => {
+        const isUsed = i < used;
+        return editable ? (
+          <button
+            key={i}
+            type="button"
+            className={`pip${isUsed ? ' pip--used' : ''}`}
+            aria-label={isUsed ? `Restore ${name}` : `Use ${name}`}
+            aria-pressed={isUsed}
+            onClick={() => onChange(isUsed ? i : i + 1)}
+          />
+        ) : (
+          <span key={i} className={`pip${isUsed ? ' pip--used' : ''}`} />
+        );
+      })}
+    </span>
+  );
+}

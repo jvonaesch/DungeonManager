@@ -61,6 +61,16 @@ export const spellcastingSchema = z.looseObject({
 });
 export type Spellcasting = z.infer<typeof spellcastingSchema>;
 
+/** A limited resource such as ki points or rages, tracked with pips like spell slots. */
+export const resourceSchema = z.looseObject({
+  name: z.string(),
+  max: z.number().int().min(0),
+  used: z.number().int().min(0),
+  /** When it comes back: after a short or a long rest. Absent: no automatic recharge. */
+  recharge: z.enum(['short', 'long']).optional(),
+});
+export type Resource = z.infer<typeof resourceSchema>;
+
 export const deathSavesSchema = z.object({
   successes: z.number().int().min(0).max(3),
   failures: z.number().int().min(0).max(3),
@@ -114,6 +124,8 @@ export const statSheetSchema = z.looseObject({
   features: z.array(featureSchema),
   attacks: z.array(attackSchema),
   spellcasting: spellcastingSchema.optional(),
+  /** Custom resources (ki points, rages, channel divinity…). */
+  resources: z.array(resourceSchema).optional(),
   statusEffects: z.array(z.string()),
   concentration: z.string().nullable(),
   deathSaves: deathSavesSchema.optional(),

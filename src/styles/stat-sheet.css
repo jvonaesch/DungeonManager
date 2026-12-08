@@ -636,10 +636,18 @@
   font-size: 0.9rem;
 }
 
-.slot__pips {
+/* Pips take the free width of their row and wrap into more rows instead of pushing the controls away. */
+.pips {
   display: inline-flex;
+  flex: 1 1 0;
   flex-wrap: wrap;
   gap: 4px;
+  min-width: 60px;
+}
+
+select.slot__level {
+  min-width: 0;
+  padding-block: 2px;
 }
 
 .pip {
@@ -903,4 +911,37 @@ button.pip {
   top: 14px;
   right: 14px;
   background: var(--color-surface);
+}
+
+/* ---- Custom resources (ki points…) ---- */
+.resource {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resource__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.resource__head .text-input:first-child {
+  flex: 1 1 120px;
+}
+
+.resource__name {
+  font-size: 0.9rem;
+}
+
+.resource__track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource__count {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
