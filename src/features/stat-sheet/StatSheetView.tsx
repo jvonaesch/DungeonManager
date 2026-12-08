@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import {
   COIN_KEYS,
@@ -44,6 +44,7 @@ import {
   TextField,
 } from './fields';
 import { deleteUnusedPortrait, savePortrait, usePortraitUrl } from './portrait';
+import { PortraitLightbox } from './PortraitLightbox';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary } from '../library/libraryPicker';
@@ -843,46 +844,6 @@ function Portrait({
         </p>
       )}
     </div>
-  );
-}
-
-/** The portrait at full size in a modal dialog. Escape, the close button or a click outside closes it. */
-function PortraitLightbox({
-  url,
-  alt,
-  open,
-  onClose,
-}: {
-  url: string;
-  alt: string;
-  open: boolean;
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal?.();
-    if (!open && dialog.open) dialog.close?.();
-  }, [open]);
-
-  return (
-    <dialog
-      ref={ref}
-      className="dialog portrait-lightbox"
-      aria-label={alt}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      {open && (
-        <>
-          <img src={url} alt={alt} className="portrait-lightbox__image" />
-          <button type="button" className="icon-button portrait-lightbox__close" title="Close" onClick={onClose}>
-            <Icon name="close" label="Close portrait" />
-          </button>
-        </>
-      )}
-    </dialog>
   );
 }
 
