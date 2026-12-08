@@ -1,20 +1,33 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
-import type { AbilityKey, Attack, Feature, Spell, StatSheet } from '../../types/statSheet';
+import {
+  COIN_KEYS,
+  type AbilityKey,
+  type Attack,
+  type Currency,
+  type EquipmentItem,
+  type Feature,
+  type Spell,
+  type StatSheet,
+} from '../../types/statSheet';
 import { d20 } from '../dice/dice';
 import { parseNotation } from '../dice/notation';
 import {
   ABILITY_NAMES,
   ABILITY_ORDER,
+  derivedProficiencyBonus,
   formatModifier,
   initiativeBonus,
   modifierOf,
   passivePerception,
+  proficiencyOf,
   savingThrowBonus,
+  showsUnsetProficiencies,
   skillBonus,
   SKILLS,
   spellAttackBonus,
   spellSaveDc,
+  withHitPoints,
 } from './abilities';
 import {
   AddButton,
@@ -26,8 +39,9 @@ import {
   TextArea,
   TextField,
 } from './fields';
-import { savePortrait, usePortraitUrl } from './portrait';
-import type { SheetMode } from '../settings/settingsStore';
+import { deleteUnusedPortrait, savePortrait, usePortraitUrl } from './portrait';
+import { useSettings, type SheetMode } from '../settings/settingsStore';
+import { confirm } from '../../app/dialogs/confirmStore';
 import '../../styles/stat-sheet.css';
 
 /**
@@ -62,6 +76,13 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const live = writable;
   const set = (patch: Partial<StatSheet>) => onChange({ ...sheet, ...patch });
   const who = sheet.name || 'Unnamed';
+  const character = sheet.kind === 'character';
+  const showUnset =
+    showsUnsetProficiencies(
+      sheet,
+      useSettings((s) => s.showUnsetProficiencies),
+    ) || edit;
+  const setHitPoints = (hitPoints: StatSheet['hitPoints']) => set(withHitPoints(sheet, hitPoints));
 
   const setAttack = (i: number, patch: Partial<Attack>) =>
     set({ attacks: sheet.attacks.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
@@ -162,20 +183,43 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           />
           <span className="text-muted"> ft</span>
         </Stat>
-        <Stat label="Proficiency">
-          {edit ? (
-            <NumberField
-              label="Proficiency bonus"
-              value={sheet.proficiencyBonus}
-              min={0}
-              max={20}
-              editable
-              onChange={(proficiencyBonus) => set({ proficiencyBonus })}
-            />
-          ) : (
-            <span className="num-value">{formatModifier(sheet.proficiencyBonus)}</span>
-          )}
-        </Stat>
+        {(edit || character || sheet.proficiencyBonus !== undefined) && (
+          <Stat label="Proficiency">
+            {edit ? (
+              <>
+                <NumberField
+                  label="Proficiency bonus"
+                  value={proficiencyOf(sheet)}
+                  blank={sheet.proficiencyBonus === undefined}
+                  min={0}
+                  max={20}
+                  editable
+                  onChange={(proficiencyBonus) => set({ proficiencyBonus })}
+                />
+                {sheet.proficiencyBonus === undefined ? (
+                  <span className="stat__extra text-muted" title="Derived from level or challenge rating">
+                    Auto {formatModifier(proficiencyOf(sheet))}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="text-button stat__extra"
+                    title={
+                      derivedProficiencyBonus(sheet) === null
+                        ? 'Clear the value'
+                        : `Use ${formatModifier(derivedProficiencyBonus(sheet)!)} from ${character ? 'level' : 'challenge rating'}`
+                    }
+                    onClick={() => set({ proficiencyBonus: undefined })}
+                  >
+                    Auto
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="num-value">{formatModifier(proficiencyOf(sheet))}</span>
+            )}
+          </Stat>
+        )}
         <Stat label="Hit Points" wide>
           <span className="hp">
             <NumberField
@@ -185,7 +229,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               max={9999}
               editable={live}
               className="hp__current"
-              onChange={(current) => set({ hitPoints: { ...sheet.hitPoints, current } })}
+              onChange={(current) => setHitPoints({ ...sheet.hitPoints, current })}
             />
             <span className="text-muted">/</span>
             <NumberField
@@ -193,7 +237,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               value={sheet.hitPoints.max}
               min={0}
               editable={edit}
-              onChange={(max) => set({ hitPoints: { ...sheet.hitPoints, max } })}
+              onChange={(max) => setHitPoints({ ...sheet.hitPoints, max })}
             />
             <span className="hp__temp">
               <span className="text-muted">Temp</span>
@@ -202,7 +246,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                 value={sheet.hitPoints.temp}
                 min={0}
                 editable={live}
-                onChange={(temp) => set({ hitPoints: { ...sheet.hitPoints, temp } })}
+                onChange={(temp) => setHitPoints({ ...sheet.hitPoints, temp })}
               />
             </span>
           </span>
@@ -272,13 +316,54 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             onChange={(statusEffects) => set({ statusEffects })}
           />
         </div>
+        {(character || sheet.deathSaves) && (
+          <div className="sheet__status-item">
+            <h3>Death saves</h3>
+            <DeathSavesTrack
+              saves={sheet.deathSaves ?? { successes: 0, failures: 0 }}
+              editable={live}
+              onChange={(deathSaves) => set({ deathSaves })}
+            />
+          </div>
+        )}
+        {(character || sheet.inspiration) && (
+          <div className="sheet__status-item">
+            <h3>Inspiration</h3>
+            <Inspiration value={!!sheet.inspiration} editable={live} onChange={(inspiration) => set({ inspiration })} />
+          </div>
+        )}
       </section>
 
       <div className="sheet__body">
         <div className="sheet__column">
+          {edit && (
+            <label className="sheet__inline sheet__unset">
+              <span className="text-muted">Un-set proficiencies in view mode</span>
+              <select
+                className="text-input"
+                value={
+                  sheet.showUnsetProficiencies === undefined
+                    ? 'default'
+                    : sheet.showUnsetProficiencies
+                      ? 'show'
+                      : 'hide'
+                }
+                onChange={(e) =>
+                  set({ showUnsetProficiencies: e.target.value === 'default' ? undefined : e.target.value === 'show' })
+                }
+              >
+                <option value="show">Show</option>
+                <option value="hide">Hide</option>
+                <option value="default">Default from Settings</option>
+              </select>
+            </label>
+          )}
           <Card title="Saving Throws">
+            {!showUnset && sheet.savingThrowProficiencies.length === 0 && (
+              <p className="text-muted sheet__empty">None proficient</p>
+            )}
             <ul className="checks">
-              {ABILITY_ORDER.map((key) => {
+              {ABILITY_ORDER.filter((key) => showUnset || sheet.savingThrowProficiencies.includes(key)).map((key) => {
                 const proficient = sheet.savingThrowProficiencies.includes(key);
                 const bonus = savingThrowBonus(sheet, key);
                 return (
@@ -309,8 +394,11 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             </ul>
           </Card>
           <Card title="Skills">
+            {!showUnset && !SKILLS.some((skill) => sheet.skills[skill.id]) && (
+              <p className="text-muted sheet__empty">None proficient</p>
+            )}
             <ul className="checks">
-              {SKILLS.map((skill) => {
+              {SKILLS.filter((skill) => showUnset || sheet.skills[skill.id]).map((skill) => {
                 const bonus = skillBonus(sheet, skill);
                 return (
                   <li key={skill.id} className="check">
@@ -439,6 +527,9 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               onChange={(proficiencies) => set({ proficiencies })}
             />
           </Card>
+          {(edit || character || sheet.equipment?.length || sheet.currency) && (
+            <EquipmentCard sheet={sheet} edit={edit} live={live} set={set} />
+          )}
           <Card title="Features & Traits">
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
             <ul className="features">
@@ -605,19 +696,55 @@ function Portrait({
   const url = usePortraitUrl(sheet.portrait);
   const [failed, setFailed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [enlarged, setEnlarged] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const initial = (sheet.name.trim()[0] ?? '?').toUpperCase();
   const showImage = url && failed !== url;
+  const alt = `Portrait of ${sheet.name}`;
 
   const picture = showImage ? (
-    <img src={url} alt={`Portrait of ${sheet.name}`} onError={() => setFailed(url)} />
+    <img src={url} alt={alt} onError={() => setFailed(url)} />
   ) : (
     <span className="portrait__initial" aria-hidden="true">
       {initial}
     </span>
   );
 
-  if (!editable) return <div className="portrait">{picture}</div>;
+  if (!editable) {
+    if (!showImage) return <div className="portrait">{picture}</div>;
+    return (
+      <>
+        <button
+          type="button"
+          className="portrait portrait--button"
+          title="Enlarge portrait"
+          aria-label={`Enlarge portrait of ${sheet.name}`}
+          onClick={() => setEnlarged(true)}
+        >
+          {picture}
+        </button>
+        <PortraitLightbox url={url} alt={alt} open={enlarged} onClose={() => setEnlarged(false)} />
+      </>
+    );
+  }
+
+  const remove = async () => {
+    const old = sheet.portrait;
+    if (!old) return;
+    const deletes = old.startsWith('portraits/');
+    if (
+      deletes &&
+      !(await confirm({
+        title: 'Remove portrait?',
+        message: `The image ${old} is deleted from the campaign folder, unless another sheet uses it.`,
+        confirmLabel: 'Remove',
+        danger: true,
+      }))
+    )
+      return;
+    onChange(undefined);
+    if (deletes) await deleteUnusedPortrait(old, path);
+  };
 
   return (
     <div className="portrait-edit">
@@ -642,16 +769,20 @@ function Portrait({
           const file = e.target.files?.[0];
           e.target.value = '';
           if (!file) return;
+          const old = sheet.portrait;
           try {
             setError(null);
-            onChange(await savePortrait(path, file));
+            const next = await savePortrait(path, file);
+            onChange(next);
+            // The replaced image is no longer needed.
+            if (old && old !== next) await deleteUnusedPortrait(old, path);
           } catch (err) {
             setError((err as Error).message);
           }
         }}
       />
       {sheet.portrait && (
-        <button type="button" className="text-button portrait__remove" onClick={() => onChange(undefined)}>
+        <button type="button" className="text-button portrait__remove" onClick={() => void remove()}>
           Remove
         </button>
       )}
@@ -661,6 +792,238 @@ function Portrait({
         </p>
       )}
     </div>
+  );
+}
+
+/** The portrait at full size in a modal dialog. Escape, the close button or a click outside closes it. */
+function PortraitLightbox({
+  url,
+  alt,
+  open,
+  onClose,
+}: {
+  url: string;
+  alt: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal?.();
+    if (!open && dialog.open) dialog.close?.();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialog portrait-lightbox"
+      aria-label={alt}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      {open && (
+        <>
+          <img src={url} alt={alt} className="portrait-lightbox__image" />
+          <button type="button" className="icon-button portrait-lightbox__close" title="Close" onClick={onClose}>
+            <Icon name="close" label="Close portrait" />
+          </button>
+        </>
+      )}
+    </dialog>
+  );
+}
+
+/** Heroic inspiration: a star that is filled when the character has it. */
+function Inspiration({
+  value,
+  editable,
+  onChange,
+}: {
+  value: boolean;
+  editable: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const star = <Icon name="star" size={22} />;
+  if (!editable)
+    return (
+      <span className={`inspiration${value ? ' inspiration--on' : ''}`} title={value ? 'Inspired' : 'No inspiration'}>
+        {star}
+        <span className="dice-roller__sr">{value ? 'Inspired' : 'No inspiration'}</span>
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      className={`inspiration inspiration--button${value ? ' inspiration--on' : ''}`}
+      aria-label="Inspiration"
+      aria-pressed={value}
+      title={value ? 'Inspired (click to use)' : 'No inspiration (click to gain)'}
+      onClick={() => onChange(!value)}
+    >
+      {star}
+    </button>
+  );
+}
+
+/** Three success and three failure pips. Clicking a pip sets the count up to it, clicking the last one clears it. */
+function DeathSavesTrack({
+  saves,
+  editable,
+  onChange,
+}: {
+  saves: NonNullable<StatSheet['deathSaves']>;
+  editable: boolean;
+  onChange: (saves: NonNullable<StatSheet['deathSaves']>) => void;
+}) {
+  const row = (key: 'successes' | 'failures', name: string) => {
+    const count = saves[key];
+    return (
+      <span
+        className={`death-saves__row death-saves__row--${key}`}
+        role="group"
+        aria-label={`Death save ${key}: ${count} of 3`}
+      >
+        <span className="text-muted death-saves__label">{name}</span>
+        {[0, 1, 2].map((i) => {
+          const marked = i < count;
+          return editable ? (
+            <button
+              key={i}
+              type="button"
+              className={`pip pip--${key}${marked ? ' pip--marked' : ''}`}
+              aria-label={`${name} ${i + 1}`}
+              aria-pressed={marked}
+              onClick={() => onChange({ ...saves, [key]: marked && i === count - 1 ? i : i + 1 })}
+            />
+          ) : (
+            <span key={i} className={`pip pip--${key}${marked ? ' pip--marked' : ''}`} />
+          );
+        })}
+      </span>
+    );
+  };
+  const status = saves.successes >= 3 ? 'Stable' : saves.failures >= 3 ? 'Dead' : null;
+  return (
+    <span className="death-saves">
+      {row('successes', 'Successes')}
+      {row('failures', 'Failures')}
+      {status && (
+        <strong className={`death-saves__status death-saves__status--${status.toLowerCase()}`}>{status}</strong>
+      )}
+      {editable && (saves.successes > 0 || saves.failures > 0) && (
+        <button type="button" className="text-button" onClick={() => onChange({ successes: 0, failures: 0 })}>
+          Reset
+        </button>
+      )}
+    </span>
+  );
+}
+
+const COIN_NAMES: Record<keyof Currency, string> = {
+  cp: 'Copper',
+  sp: 'Silver',
+  ep: 'Electrum',
+  gp: 'Gold',
+  pp: 'Platinum',
+};
+
+/** Coins (live values) and the item list (edited in edit mode; quantities stay live). */
+function EquipmentCard({
+  sheet,
+  edit,
+  live,
+  set,
+}: {
+  sheet: StatSheet;
+  edit: boolean;
+  live: boolean;
+  set: (patch: Partial<StatSheet>) => void;
+}) {
+  const items = sheet.equipment ?? [];
+  const currency: Currency = sheet.currency ?? { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
+  const setItem = (i: number, patch: Partial<EquipmentItem>) =>
+    set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
+
+  return (
+    <Card title="Equipment">
+      <ul className="coins" aria-label="Currency">
+        {COIN_KEYS.map((key) => (
+          <li key={key} className="coin">
+            <span className="coin__name text-muted" title={COIN_NAMES[key]}>
+              {key.toUpperCase()}
+            </span>
+            <NumberField
+              label={`${COIN_NAMES[key]} pieces`}
+              value={currency[key]}
+              min={0}
+              max={9999999}
+              editable={live}
+              onChange={(value) => set({ currency: { ...currency, [key]: value } })}
+            />
+          </li>
+        ))}
+      </ul>
+      {items.length === 0 && !edit && <p className="text-muted sheet__empty">No items</p>}
+      {items.length > 0 && (
+        <ul className="items">
+          {items.map((item, i) =>
+            edit ? (
+              <li key={i} className="item item--edit">
+                <TextField label="Item name" value={item.name} editable onChange={(name) => setItem(i, { name })} />
+                <span className="attack__field">
+                  <span className="text-muted">Qty</span>
+                  <NumberField
+                    label={`${item.name} quantity`}
+                    value={item.quantity ?? 1}
+                    min={0}
+                    max={99999}
+                    editable
+                    onChange={(quantity) => setItem(i, { quantity })}
+                  />
+                </span>
+                <TextField
+                  label={`${item.name} notes`}
+                  placeholder="Notes"
+                  value={item.notes ?? ''}
+                  editable
+                  onChange={(notes) => setItem(i, { notes: notes || undefined })}
+                  className="item__notes"
+                />
+                <RemoveButton
+                  label={`Remove ${item.name || 'item'}`}
+                  onClick={() => set({ equipment: items.filter((_, j) => j !== i) })}
+                />
+              </li>
+            ) : (
+              <li key={i} className="item">
+                <span className="item__name">{item.name}</span>
+                {item.quantity !== undefined && (
+                  <span className="item__qty">
+                    <span className="text-muted">×</span>
+                    <NumberField
+                      label={`${item.name} quantity`}
+                      value={item.quantity}
+                      min={0}
+                      max={99999}
+                      editable={live}
+                      onChange={(quantity) => setItem(i, { quantity })}
+                    />
+                  </span>
+                )}
+                {item.notes && <span className="item__notes text-muted">{item.notes}</span>}
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+      {edit && (
+        <AddButton onClick={() => set({ equipment: [...items, { name: 'New item', quantity: 1 }] })}>
+          Add item
+        </AddButton>
+      )}
+    </Card>
   );
 }
 

@@ -702,3 +702,179 @@ button.pip {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Inspiration and death saves ---- */
+.inspiration {
+  display: inline-grid;
+  justify-self: start;
+  align-self: flex-start;
+  place-items: center;
+  padding: 2px;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text-muted);
+  transition:
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
+}
+
+.inspiration--button {
+  cursor: pointer;
+}
+
+.inspiration--button:hover {
+  background: var(--color-hover);
+}
+
+.inspiration--on {
+  color: var(--color-mana-1);
+}
+
+/* Icons are stroke-only; the active star is also filled so the state is not told by colour alone. */
+.inspiration--on svg {
+  fill: currentColor;
+}
+
+.death-saves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.death-saves__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.death-saves__label {
+  margin-right: 2px;
+  font-size: 0.9rem;
+}
+
+.death-saves .pip {
+  border-radius: 50%;
+  background: none;
+}
+
+.death-saves .pip--successes {
+  border-color: var(--color-mana-1);
+}
+
+.death-saves .pip--failures {
+  border-color: var(--color-danger);
+}
+
+.death-saves .pip--successes.pip--marked {
+  background: var(--color-mana-1);
+}
+
+.death-saves .pip--failures.pip--marked {
+  background: var(--color-danger);
+}
+
+.death-saves__status--stable {
+  color: var(--color-mana-1);
+}
+
+.death-saves__status--dead {
+  color: var(--color-danger);
+}
+
+/* ---- Un-set proficiencies choice (edit mode) ---- */
+.sheet__unset {
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+/* ---- Equipment ---- */
+.coins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.coin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.coin__name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.item__name {
+  color: var(--color-text-strong);
+}
+
+.item__qty {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.item__notes {
+  grid-column: 1 / -1;
+  font-size: 0.88rem;
+}
+
+.item--edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.item--edit .text-input {
+  flex: 1 1 110px;
+}
+
+/* ---- Enlarged portrait ---- */
+.portrait-lightbox {
+  position: relative;
+  width: auto;
+  max-width: min(90vw, 900px);
+  padding: 8px;
+}
+
+.portrait-lightbox__image {
+  display: block;
+  max-width: 100%;
+  max-height: 82vh;
+  border-radius: var(--radius);
+  object-fit: contain;
+}
+
+.portrait-lightbox__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: var(--color-surface);
+}

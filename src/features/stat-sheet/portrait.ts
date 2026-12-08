@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCampaign, findNode } from '../campaign/campaignStore';
-import { displayName, isImagePath, joinPath } from '../campaign/fs/paths';
+import { displayName, isImagePath, isInside, joinPath } from '../campaign/fs/paths';
+import type { TreeNode } from '../campaign/fs/types';
 
 /**
  * Portrait images: stored inside the campaign folder under `portraits/`, referenced by a
@@ -48,6 +49,31 @@ export async function savePortrait(sheetPath: string, file: File): Promise<strin
   await fs.writeBlob(path, file);
   await useCampaign.getState().refresh();
   return path;
+}
+
+function jsonFiles(nodes: TreeNode[]): string[] {
+  return nodes.flatMap((n) =>
+    n.kind === 'directory' ? jsonFiles(n.children) : n.name.toLowerCase().endsWith('.json') ? [n.path] : [],
+  );
+}
+
+/**
+ * Deletes a portrait image that is no longer used: only images inside `portraits/` (the ones the app saved),
+ * and only when no other sheet in the campaign still references it. Returns true when the file was deleted.
+ */
+export async function deleteUnusedPortrait(imagePath: string, sheetPath: string): Promise<boolean> {
+  const { fs, tree } = useCampaign.getState();
+  if (!fs?.writable || !isInside(imagePath, PORTRAIT_FOLDER) || !(await fs.exists(imagePath))) return false;
+  for (const file of jsonFiles(tree)) {
+    if (file === sheetPath) continue;
+    try {
+      const data: unknown = JSON.parse((await fs.readText(file)).text);
+      if (data && typeof data === 'object' && (data as { portrait?: unknown }).portrait === imagePath) return false;
+    } catch {
+      // Unreadable or invalid files cannot reference the image.
+    }
+  }
+  return useCampaign.getState().remove(imagePath);
 }
 
 /** Object URL of a portrait in the campaign folder, or null while loading / when it cannot be read. */

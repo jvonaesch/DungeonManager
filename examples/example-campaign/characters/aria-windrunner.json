@@ -35,6 +35,14 @@
       { "name": "Cure Wounds", "level": 1, "description": "Touch: a creature regains hit points.", "damage": "1d8+2" }
     ]
   },
+  "equipment": [
+    { "name": "Arrows", "quantity": 20 },
+    { "name": "Explorer's pack", "quantity": 1, "notes": "Bedroll, mess kit, rations (10 days), rope" },
+    { "name": "Scale mail", "quantity": 1 }
+  ],
+  "currency": { "cp": 0, "sp": 12, "ep": 0, "gp": 35, "pp": 0 },
+  "inspiration": false,
+  "deathSaves": { "successes": 0, "failures": 0 },
   "statusEffects": [],
   "concentration": null
 }

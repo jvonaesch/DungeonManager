@@ -4,11 +4,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Stat Sheet
 
-- [ ] Death saves, inspiration, equipment and currency
-- [ ] Make the proficiency tile only show for creatures that have a specified proficiency value
-- [ ] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings
-- [ ] Click a portrait thumbnail to enlarge it
-- [ ] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
+- [x] Death saves, inspiration, equipment and currency
+- [x] Make the proficiency tile only show for creatures that have a specified proficiency value
+- [x] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings
+- [x] Click a portrait thumbnail to enlarge it
+- [x] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
 
 ## Initiative
 
@@ -46,4 +46,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: keyboard shortcuts for Next/Previous turn
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
 - [ ] Stat Sheet: show which encounters a sheet is part of
+- [ ] Stat Sheet: weight and carrying capacity for equipment
+- [ ] Stat Sheet: roll death saves from the sheet and mark the result automatically (a natural 20 regains 1 HP)
 - [ ] Lazy-load views to shrink the main bundle (dockview and zod make up most of it)

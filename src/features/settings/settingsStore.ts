@@ -13,6 +13,8 @@ export interface Settings {
   contrast: ContrastPreference;
   /** Mode a Stat Sheet opens in. */
   defaultSheetMode: SheetMode;
+  /** List saving throws and skills without proficiency in view mode (sheets can override it). */
+  showUnsetProficiencies: boolean;
   /** Animate dice in the roll popup (always off when motion is reduced). */
   diceAnimation: boolean;
   /** Keep the dice shuffling until Enter or Stop is pressed instead of stopping after ~0.5 s. */
@@ -28,6 +30,7 @@ export const defaultSettings: Settings = {
   motion: 'system',
   contrast: 'system',
   defaultSheetMode: 'view',
+  showUnsetProficiencies: true,
   diceAnimation: true,
   keepRolling: false,
   rollHistory: true,

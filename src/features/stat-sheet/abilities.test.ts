@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   abilityModifier,
+  derivedProficiencyBonus,
   formatModifier,
   initiativeBonus,
+  parseChallengeRating,
   passivePerception,
+  proficiencyOf,
   savingThrowBonus,
   skillBonus,
   SKILLS,
   spellAttackBonus,
   spellSaveDc,
+  withHitPoints,
 } from './abilities';
 import { newStatSheet } from '../../types/statSheet';
 
@@ -65,5 +69,66 @@ describe('derived bonuses', () => {
   it('lists all 18 skills', () => {
     expect(SKILLS).toHaveLength(18);
     expect(new Set(SKILLS.map((s) => s.id)).size).toBe(18);
+  });
+});
+
+describe('proficiency bonus', () => {
+  it('reads challenge ratings, including fractions', () => {
+    expect(parseChallengeRating('1/4')).toBe(0.25);
+    expect(parseChallengeRating(' 12 ')).toBe(12);
+    expect(parseChallengeRating('high')).toBeNull();
+    expect(parseChallengeRating(undefined)).toBeNull();
+  });
+
+  it.each([
+    ['1/8', 2],
+    ['4', 2],
+    ['5', 3],
+    ['17', 6],
+    ['30', 9],
+  ])('CR %s gives +%i', (cr, bonus) => {
+    expect(derivedProficiencyBonus({ kind: 'creature', challengeRating: cr })).toBe(bonus);
+  });
+
+  it('derives it from the total character level', () => {
+    expect(derivedProficiencyBonus({ kind: 'character', classes: [{ name: 'Ranger', level: 3 }] })).toBe(2);
+    expect(
+      derivedProficiencyBonus({
+        kind: 'character',
+        classes: [
+          { name: 'Fighter', level: 5 },
+          { name: 'Rogue', level: 4 },
+        ],
+      }),
+    ).toBe(4);
+    expect(derivedProficiencyBonus({ kind: 'character' })).toBeNull();
+  });
+
+  it('prefers the value from the file and falls back to +2', () => {
+    const base = newStatSheet('X');
+    expect(proficiencyOf({ ...base, kind: 'creature', challengeRating: '9', proficiencyBonus: 7 })).toBe(7);
+    expect(proficiencyOf({ ...base, kind: 'creature', challengeRating: '9', proficiencyBonus: undefined })).toBe(4);
+    expect(proficiencyOf({ ...base, kind: 'creature', proficiencyBonus: undefined })).toBe(2);
+  });
+});
+
+describe('withHitPoints', () => {
+  const down = {
+    ...newStatSheet('Aria'),
+    hitPoints: { current: 0, max: 20, temp: 0 },
+    deathSaves: { successes: 2, failures: 1 },
+  };
+
+  it('resets death saves when healed above 0', () => {
+    expect(withHitPoints(down, { current: 5, max: 20, temp: 0 })).toEqual({
+      hitPoints: { current: 5, max: 20, temp: 0 },
+      deathSaves: { successes: 0, failures: 0 },
+    });
+  });
+
+  it('keeps death saves otherwise', () => {
+    expect(withHitPoints(down, { current: 0, max: 20, temp: 3 })).toEqual({
+      hitPoints: { current: 0, max: 20, temp: 3 },
+    });
   });
 });

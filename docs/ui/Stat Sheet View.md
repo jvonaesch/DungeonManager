@@ -15,9 +15,11 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 ├──────────────────────────────────────────────────────────────┤
 │ AC │ Initiative │ Speed │ Prof. │ Hit Points │ Hit Dice │ XP │  vitals
 │ Concentration [          ]   Status effects [Poisoned ×] [+] │
+│ Death saves ○○○ ○○○          Inspiration ☆                   │
 ├───────────────────┬───────────────────┬──────────────────────┤
 │ Saving Throws     │ Attacks           │ Proficiencies        │  body
-│ Skills            │ Spellcasting      │ Features & Traits    │
+│ Skills            │ Spellcasting      │ Equipment            │
+│                   │                   │ Features & Traits    │
 │                   │                   │ Notes                │
 └───────────────────┴───────────────────┴──────────────────────┘
 ```
@@ -25,9 +27,9 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 ## Layout
 
 - **Top bar**: portrait (or the name's initial letter), name and a subtitle (race · classes, or CR for creatures), then the six ability scores: modifier large, score small.
-- **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception.
-- **Conditions**: concentration (text with an *End* button) and status effects (chips).
-- **Body**: three columns that wrap on narrow tiles (CSS grid, `auto-fit`): saving throws and skills; attacks and spellcasting; proficiencies, features and notes. On tiles narrower than 640 px the abilities wrap into two rows (container query).
+- **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception. The Proficiency tile is shown for characters, and for creatures only when the file sets `proficiencyBonus` (see [[#Proficiency bonus]]).
+- **Conditions**: concentration (text with an *End* button), status effects (chips), and for characters death saves and inspiration (see [[#Death saves and inspiration]]).
+- **Body**: three columns that wrap on narrow tiles (CSS grid, `auto-fit`): saving throws and skills; attacks and spellcasting; proficiencies, equipment, features and notes. Equipment is shown for characters, and for creatures once they have items or coins. On tiles narrower than 640 px the abilities wrap into two rows (container query).
 - Proficiency markers: an empty ring (none), a filled dot (proficient), a dot with an outer ring (expertise).
 
 ## Modes
@@ -41,11 +43,29 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | Saving throw and skill proficiency | Click the marker to cycle | Locked |
 | Current and temporary HP, XP | Editable | **Editable** |
 | Status effects, concentration | Editable | **Editable** |
+| Death saves, inspiration, coins, item quantities | Editable | **Editable** |
+| Item names and notes, add/remove items | Editable | Locked |
 | Used spell slots | Click the pips | **Click the pips** |
 
-Spell slots are a live play value like HP, so they stay usable in view mode. In a read-only campaign ([[Campaign Vault#Browsers without folder access]]) nothing is editable and the toggle is hidden.
+Spell slots, death saves, inspiration, coins and item quantities are live play values like HP, so they stay usable in view mode. In a read-only campaign ([[Campaign Vault#Browsers without folder access]]) nothing is editable and the toggle is hidden.
 
 The tile menu also offers **Show JSON source** / **Show sheet** to switch a tab to the raw file. Files with schema problems always open as source, with the problems listed, until they are fixed.
+
+## Proficiency bonus
+
+`proficiencyBonus` is optional. Without it the sheet uses the bonus derived from the character level or the creature's challenge rating ([[Stat Sheet Format#Derived values]]) for saves, skills and spells. In edit mode the field is empty with an *Auto +2* hint while unset; typing a value stores it, and the *Auto* button clears it again. In view mode creatures without a stored value hide the tile; characters always show it.
+
+## Un-set proficiencies
+
+Saving throws and skills without proficiency can be hidden in view mode, which keeps creature sheets short. Edit mode always lists all of them (so they can be set) and offers *Un-set proficiencies in view mode* above the saving throws: **Show**, **Hide**, or **Default from Settings** (stored as `showUnsetProficiencies`, absent for the default). The default is *Show un-set proficiencies* in [[Settings]]. When everything is hidden, the card says "None proficient".
+
+## Death saves and inspiration
+
+Death saves are three success and three failure pips (mana and danger coloured, filled when marked). Clicking a pip sets the count up to it; clicking the last marked pip removes it; *Reset* clears both rows. Three successes show **Stable**, three failures **Dead**. When current HP goes from 0 or less to above 0, the death saves are reset. Inspiration is a star button (`aria-pressed`), filled when inspired so the state does not rely on colour.
+
+## Equipment
+
+The Equipment card lists the coins (CP, SP, EP, GP, PP) as number fields and the items with name, quantity and notes. Coins and quantities stay editable in view mode; names, notes and adding or removing items need edit mode.
 
 ## Rolling
 
@@ -62,7 +82,7 @@ Advantage and disadvantage are chosen in the popup ([[Dice Roller#Advanced: keep
 
 ## Portrait
 
-In edit mode the portrait is a button: it opens a file picker for an image (PNG, JPEG, WebP, GIF, AVIF or SVG, at most 5 MB). The image is copied into the campaign folder as `portraits/<sheet name>.<ext>` (a number is added if that name is taken) and its path is stored in `portrait`. *Remove* clears the reference; the image file stays in the folder. Image files, and folders that only contain images, are hidden in the sidebar unless *Show images in the file tree* is on in [[Settings]] (see [[Window Layout#Sidebar]]). If the image cannot be read, the initial letter is shown.
+In view mode a portrait image is a button that opens it enlarged in a modal dialog (closes with `Esc`, the × button or a click outside). In edit mode the portrait is a button: it opens a file picker for an image (PNG, JPEG, WebP, GIF, AVIF or SVG, at most 5 MB). The image is copied into the campaign folder as `portraits/<sheet name>.<ext>` (a number is added if that name is taken) and its path is stored in `portrait`. *Remove* asks for confirmation, clears the reference and deletes the image file; choosing a new image deletes the replaced one. Only images inside `portraits/` are deleted, and only when no other JSON file in the campaign references the same image (`deleteUnusedPortrait()` in `portrait.ts`). Image files, and folders that only contain images, are hidden in the sidebar unless *Show images in the file tree* is on in [[Settings]] (see [[Window Layout#Sidebar]]). If the image cannot be read, the initial letter is shown.
 
 ## Controls
 
@@ -81,9 +101,9 @@ In edit mode the portrait is a button: it opens a file picker for an image (PNG,
 | --- | --- |
 | `StatSheetView.tsx` | The view and its sections |
 | `fields.tsx` | Controls, see above |
-| `abilities.ts` | Ability names, `SKILLS`, derived bonuses (see [[Stat Sheet Format#Derived values]]) |
+| `abilities.ts` | Ability names, `SKILLS`, derived bonuses including the proficiency fallback (see [[Stat Sheet Format#Derived values]]), death-save reset on healing |
 | `sheetUi.ts` | Per-tab mode and source toggle |
-| `portrait.ts` | Saving portraits and `usePortraitUrl()` |
+| `portrait.ts` | Saving and deleting portraits, `usePortraitUrl()` |
 
 ## Related
 - [[Stat Sheet Format]]

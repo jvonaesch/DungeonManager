@@ -61,6 +61,29 @@ export const spellcastingSchema = z.looseObject({
 });
 export type Spellcasting = z.infer<typeof spellcastingSchema>;
 
+export const deathSavesSchema = z.object({
+  successes: z.number().int().min(0).max(3),
+  failures: z.number().int().min(0).max(3),
+});
+export type DeathSaves = z.infer<typeof deathSavesSchema>;
+
+export const equipmentItemSchema = z.looseObject({
+  name: z.string(),
+  quantity: z.number().int().min(0).optional(),
+  notes: z.string().optional(),
+});
+export type EquipmentItem = z.infer<typeof equipmentItemSchema>;
+
+export const COIN_KEYS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const;
+export const currencySchema = z.object({
+  cp: z.number().int().min(0),
+  sp: z.number().int().min(0),
+  ep: z.number().int().min(0),
+  gp: z.number().int().min(0),
+  pp: z.number().int().min(0),
+});
+export type Currency = z.infer<typeof currencySchema>;
+
 export const statSheetSchema = z.looseObject({
   type: z.literal('statSheet'),
   version: z.literal(1),
@@ -77,7 +100,8 @@ export const statSheetSchema = z.looseObject({
   speed: z.number(),
   hitPoints: hitPointsSchema,
   hitDice: z.string().optional(),
-  proficiencyBonus: z.number(),
+  /** Optional: without it the bonus is derived from character level or challenge rating. */
+  proficiencyBonus: z.number().optional(),
   /** Extra initiative bonus on top of the Dexterity modifier (e.g. from Alert). */
   initiativeBonus: z.number().optional(),
   abilities: abilitiesSchema,
@@ -90,6 +114,12 @@ export const statSheetSchema = z.looseObject({
   spellcasting: spellcastingSchema.optional(),
   statusEffects: z.array(z.string()),
   concentration: z.string().nullable(),
+  deathSaves: deathSavesSchema.optional(),
+  inspiration: z.boolean().optional(),
+  equipment: z.array(equipmentItemSchema).optional(),
+  currency: currencySchema.optional(),
+  /** Show saving throws and skills without proficiency in view mode. Absent: the default from Settings. */
+  showUnsetProficiencies: z.boolean().optional(),
   notes: z.string().optional(),
 });
 export type StatSheet = z.infer<typeof statSheetSchema>;

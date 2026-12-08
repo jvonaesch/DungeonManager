@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { portraitPathFor, savePortrait } from './portrait';
+import { deleteUnusedPortrait, portraitPathFor, savePortrait } from './portrait';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 
 let fs: MemoryFs;
 
 beforeEach(async () => {
-  fs = new MemoryFs('Test', { 'characters/aria.json': '{}', 'portraits/aria.png': new Blob(['old']) });
+  fs = new MemoryFs('Test', {
+    'characters/aria.json': '{"portrait":"portraits/aria.png"}',
+    'characters/twin.json': '{"portrait":"portraits/shared.png"}',
+    'portraits/aria.png': new Blob(['old']),
+    'portraits/shared.png': new Blob(['shared']),
+    'art/map.png': new Blob(['map']),
+  });
   await useCampaign.getState().openFs(fs, 'folder');
 });
 
@@ -33,5 +39,17 @@ describe('portraits', () => {
     await expect(
       savePortrait('characters/aria.json', new File(['x'], 'notes.txt', { type: 'text/plain' })),
     ).rejects.toThrow('image');
+  });
+
+  it('deletes a removed portrait image that no other sheet uses', async () => {
+    expect(await deleteUnusedPortrait('portraits/aria.png', 'characters/aria.json')).toBe(true);
+    expect(await fs.exists('portraits/aria.png')).toBe(false);
+  });
+
+  it('keeps images that another sheet references or that lie outside the portraits folder', async () => {
+    expect(await deleteUnusedPortrait('portraits/shared.png', 'characters/aria.json')).toBe(false);
+    expect(await fs.exists('portraits/shared.png')).toBe(true);
+    expect(await deleteUnusedPortrait('art/map.png', 'characters/aria.json')).toBe(false);
+    expect(await fs.exists('art/map.png')).toBe(true);
   });
 });

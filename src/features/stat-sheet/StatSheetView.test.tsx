@@ -110,4 +110,77 @@ describe('StatSheetView', () => {
     expect(onChange.mock.lastCall![0].spellcasting.slots[0].used).toBe(2);
     expect(screen.getByRole('button', { name: 'Roll Cure Wounds: 1d8 + 2' })).toBeInTheDocument();
   });
+
+  it('tracks inspiration, death saves, coins and item quantities in view mode', () => {
+    const down: StatSheet = {
+      ...aria,
+      hitPoints: { current: 0, max: 28, temp: 0 },
+      deathSaves: { successes: 1, failures: 0 },
+    };
+    const onChange = renderSheet('view', down);
+    fireEvent.click(screen.getByRole('button', { name: 'Inspiration' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ inspiration: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Failures 2' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ deathSaves: { successes: 1, failures: 2 } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Successes 1' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ deathSaves: { successes: 0, failures: 0 } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Gold pieces' }));
+    expect(onChange.mock.lastCall![0].currency).toEqual({ cp: 0, sp: 12, ep: 0, gp: 36, pp: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease Arrows quantity' }));
+    expect(onChange.mock.lastCall![0].equipment[0]).toEqual({ name: 'Arrows', quantity: 19 });
+    // Healing above 0 resets the death saves.
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Current hit points' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        hitPoints: { current: 1, max: 28, temp: 0 },
+        deathSaves: { successes: 0, failures: 0 },
+      }),
+    );
+  });
+
+  it('hides the proficiency tile for creatures without a proficiency bonus', () => {
+    const goblin: StatSheet = {
+      ...aria,
+      kind: 'creature',
+      classes: undefined,
+      challengeRating: '1/4',
+      proficiencyBonus: undefined,
+      deathSaves: undefined,
+      inspiration: undefined,
+    };
+    renderSheet('view', goblin);
+    expect(screen.queryByText('Proficiency')).not.toBeInTheDocument();
+    expect(screen.queryByText('Death saves')).not.toBeInTheDocument();
+    expect(screen.queryByText('Inspiration')).not.toBeInTheDocument();
+    // Still derived from the CR for the rolls: Dex +3, proficiency +2.
+    expect(screen.getByRole('button', { name: 'Roll Stealth: 1d20 + 5' })).toBeInTheDocument();
+  });
+
+  it('shows the proficiency tile for creatures with a proficiency bonus, and can clear it in edit mode', () => {
+    const ogre: StatSheet = { ...aria, kind: 'creature', challengeRating: '2', proficiencyBonus: 3 };
+    const onChange = renderSheet('edit', ogre);
+    expect(screen.getByLabelText('Proficiency bonus')).toHaveValue('3');
+    fireEvent.click(screen.getByRole('button', { name: 'Auto' }));
+    expect(onChange.mock.lastCall![0].proficiencyBonus).toBeUndefined();
+  });
+
+  it('hides un-set saving throws and skills by sheet choice or by the setting', () => {
+    renderSheet('view', { ...aria, showUnsetProficiencies: false });
+    const saves = within(screen.getByRole('region', { name: 'Saving Throws' }));
+    expect(saves.getAllByRole('listitem')).toHaveLength(2);
+    expect(within(screen.getByRole('region', { name: 'Skills' })).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('falls back to the setting and offers the choice in edit mode', () => {
+    useSettings.setState({ showUnsetProficiencies: false });
+    const { unmount } = render(
+      <StatSheetView path="a.json" sheet={aria} mode="view" writable onChange={() => undefined} />,
+    );
+    expect(within(screen.getByRole('region', { name: 'Skills' })).getAllByRole('listitem')).toHaveLength(3);
+    unmount();
+    const onChange = renderSheet('edit');
+    expect(within(screen.getByRole('region', { name: 'Skills' })).getAllByRole('listitem')).toHaveLength(18);
+    fireEvent.change(screen.getByLabelText('Un-set proficiencies in view mode'), { target: { value: 'show' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ showUnsetProficiencies: true }));
+  });
 });

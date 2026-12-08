@@ -9,7 +9,6 @@
   "speed": 30,
   "hitPoints": { "current": 7, "max": 7, "temp": 0 },
   "hitDice": "2d6",
-  "proficiencyBonus": 2,
   "abilities": { "str": 8, "dex": 14, "con": 10, "int": 10, "wis": 8, "cha": 8 },
   "savingThrowProficiencies": [],
   "skills": { "stealth": 2 },
@@ -21,6 +20,7 @@
     { "name": "Scimitar", "toHit": 4, "damage": "1d6+2", "damageType": "slashing" },
     { "name": "Shortbow", "toHit": 4, "damage": "1d6+2", "damageType": "piercing" }
   ],
+  "showUnsetProficiencies": false,
   "statusEffects": [],
   "concentration": null
 }

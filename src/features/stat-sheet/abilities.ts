@@ -49,7 +49,37 @@ export const SKILLS: SkillInfo[] = [
   { id: 'survival', name: 'Survival', ability: 'wis' },
 ];
 
-type Sheet = Pick<StatSheet, 'abilities' | 'proficiencyBonus'>;
+type Sheet = Pick<StatSheet, 'abilities' | 'proficiencyBonus'> &
+  Partial<Pick<StatSheet, 'kind' | 'classes' | 'challengeRating'>>;
+
+/** Challenge rating as a number ("1/4" -> 0.25), or null when it cannot be read. */
+export function parseChallengeRating(cr: string | undefined): number | null {
+  const text = cr?.trim();
+  if (!text) return null;
+  const fraction = /^(\d+)\s*\/\s*(\d+)$/.exec(text);
+  if (fraction) return Number(fraction[2]) > 0 ? Number(fraction[1]) / Number(fraction[2]) : null;
+  return /^\d+(\.\d+)?$/.test(text) ? Number(text) : null;
+}
+
+/**
+ * Proficiency bonus by the 5e tables: +2 at character level 1–4 or CR 0–4, +1 every 4 levels or CR.
+ * Null when there is nothing to derive it from (a creature without a readable CR, a character without classes).
+ */
+export function derivedProficiencyBonus(
+  sheet: Partial<Pick<StatSheet, 'kind' | 'classes' | 'challengeRating'>>,
+): number | null {
+  if (sheet.kind === 'creature') {
+    const cr = parseChallengeRating(sheet.challengeRating);
+    return cr === null ? null : 2 + Math.floor((Math.max(cr, 1) - 1) / 4);
+  }
+  const level = (sheet.classes ?? []).reduce((sum, c) => sum + c.level, 0);
+  return level > 0 ? 2 + Math.floor((Math.min(level, 20) - 1) / 4) : null;
+}
+
+/** The sheet's proficiency bonus, else the derived one, else +2. */
+export function proficiencyOf(sheet: Sheet): number {
+  return sheet.proficiencyBonus ?? derivedProficiencyBonus(sheet) ?? 2;
+}
 
 export function modifierOf(sheet: Sheet, ability: AbilityKey): number {
   return abilityModifier(sheet.abilities[ability]);
@@ -60,12 +90,12 @@ export function savingThrowBonus(
   ability: AbilityKey,
 ): number {
   const proficient = sheet.savingThrowProficiencies.includes(ability);
-  return modifierOf(sheet, ability) + (proficient ? sheet.proficiencyBonus : 0);
+  return modifierOf(sheet, ability) + (proficient ? proficiencyOf(sheet) : 0);
 }
 
 /** Ability modifier plus proficiency (1×) or expertise (2×). */
 export function skillBonus(sheet: Sheet & Pick<StatSheet, 'skills'>, skill: SkillInfo): number {
-  return modifierOf(sheet, skill.ability) + (sheet.skills[skill.id] ?? 0) * sheet.proficiencyBonus;
+  return modifierOf(sheet, skill.ability) + (sheet.skills[skill.id] ?? 0) * proficiencyOf(sheet);
 }
 
 export function initiativeBonus(sheet: Sheet & Pick<StatSheet, 'initiativeBonus'>): number {
@@ -83,9 +113,23 @@ export function passivePerception(sheet: Sheet & Pick<StatSheet, 'skills'>): num
 }
 
 export function spellSaveDc(sheet: Sheet, ability: AbilityKey): number {
-  return 8 + sheet.proficiencyBonus + modifierOf(sheet, ability);
+  return 8 + proficiencyOf(sheet) + modifierOf(sheet, ability);
 }
 
 export function spellAttackBonus(sheet: Sheet, ability: AbilityKey): number {
-  return sheet.proficiencyBonus + modifierOf(sheet, ability);
+  return proficiencyOf(sheet) + modifierOf(sheet, ability);
+}
+
+/** Saving throws and skills without proficiency are listed in view mode unless hidden (per sheet, else Settings). */
+export function showsUnsetProficiencies(sheet: Pick<StatSheet, 'showUnsetProficiencies'>, fallback: boolean): boolean {
+  return sheet.showUnsetProficiencies ?? fallback;
+}
+
+/** Death saves reset when a character is healed above 0 hit points. */
+export function withHitPoints(sheet: StatSheet, hitPoints: StatSheet['hitPoints']): Partial<StatSheet> {
+  const healed = sheet.hitPoints.current <= 0 && hitPoints.current > 0;
+  const saves = sheet.deathSaves;
+  return healed && saves && (saves.successes || saves.failures)
+    ? { hitPoints, deathSaves: { successes: 0, failures: 0 } }
+    : { hitPoints };
 }

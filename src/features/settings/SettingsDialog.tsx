@@ -91,6 +91,12 @@ export function SettingsDialog() {
           ]}
         />
         <Toggle
+          label="Show un-set proficiencies"
+          hint="Lists saving throws and skills without proficiency on stat sheets. Each sheet can override this in edit mode."
+          checked={settings.showUnsetProficiencies}
+          onChange={(showUnsetProficiencies) => settings.update({ showUnsetProficiencies })}
+        />
+        <Toggle
           label="Animate dice rolls"
           checked={settings.diceAnimation}
           onChange={(diceAnimation) => settings.update({ diceAnimation })}

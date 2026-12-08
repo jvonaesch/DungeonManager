@@ -37,12 +37,12 @@ There is one data file type per kind of content:
 
 ### 2.1 Stat Sheet View
 
-- **Top bar**: optional character portrait (falls back to the character's initial letter; portraits are not shown in the file tree by default). Ability scores to its right.
-- **Body**: saving throws, skills, proficiencies, features, attacks and spellcasting, arranged roughly like the official D&D character sheet.
+- **Top bar**: optional character portrait (falls back to the character's initial letter; portraits are not shown in the file tree by default; clicking it enlarges it; removing it deletes the image file). Ability scores to its right.
+- **Body**: saving throws, skills, proficiencies, equipment and currency, features, attacks and spellcasting, arranged roughly like the official D&D character sheet. Characters also track death saves and inspiration. Saving throws and skills without proficiency can be hidden per sheet, with a default in the settings. The proficiency bonus is optional (derived from level or CR); creatures only show it when it is set.
 - **Rolling**: every element that shows a roll value or roll bonus is clickable and opens a **dice popup** showing pictograms of the dice, the rolled values, and the sum plus modifier. When the popup opens, the numbers shuffle for about half a second before stopping on the result; an option in the settings keeps them rolling until Enter or Stop is pressed. The popup also accepts typed dice notation, mixed dice, advantage/disadvantage and "sum of the k highest/lowest dice", and can keep a roll history.
 - **Top-right controls**: a tile-controls dropdown menu and a toggle between two modes:
   - **Edit mode**: ability scores and numeric bonuses can be changed with up/down arrows or typed in. All text is editable.
-  - **View mode**: only live play values remain editable (HP, XP, status effects, concentration, used spell slots). Descriptions, initiative, ability scores etc. are locked.
+  - **View mode**: only live play values remain editable (HP, XP, status effects, concentration, used spell slots, death saves, inspiration, coins, item quantities). Descriptions, initiative, ability scores etc. are locked.
 
 ### 2.2 Initiative View
 
