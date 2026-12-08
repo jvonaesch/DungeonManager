@@ -252,31 +252,36 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             </span>
           </span>
         </Stat>
-        <Stat label="Hit Dice">
-          {edit ? (
-            <TextField
-              label="Hit dice"
-              value={sheet.hitDice ?? ''}
-              placeholder="e.g. 3d10"
-              invalid={!!sheet.hitDice && !parseNotation(sheet.hitDice).ok}
-              onChange={(hitDice) => set({ hitDice: hitDice || undefined })}
-              editable
-              className="sheet__short-input"
-            />
-          ) : (
-            <RollableNotation notation={sheet.hitDice ?? ''} label={`${who} · Hit dice`} name="Hit dice" />
-          )}
-        </Stat>
-        <Stat label="XP">
-          <NumberField
-            label="Experience points"
-            value={sheet.xp}
-            min={0}
-            max={9999999}
-            editable={live}
-            onChange={(xp) => set({ xp })}
-          />
-        </Stat>
+        {/* Creatures have no hit dice or XP of their own to track (the CR stands for both). */}
+        {character && (
+          <>
+            <Stat label="Hit Dice">
+              {edit ? (
+                <TextField
+                  label="Hit dice"
+                  value={sheet.hitDice ?? ''}
+                  placeholder="e.g. 3d10"
+                  invalid={!!sheet.hitDice && !parseNotation(sheet.hitDice).ok}
+                  onChange={(hitDice) => set({ hitDice: hitDice || undefined })}
+                  editable
+                  className="sheet__short-input"
+                />
+              ) : (
+                <RollableNotation notation={sheet.hitDice ?? ''} label={`${who} · Hit dice`} name="Hit dice" />
+              )}
+            </Stat>
+            <Stat label="XP">
+              <NumberField
+                label="Experience points"
+                value={sheet.xp}
+                min={0}
+                max={9999999}
+                editable={live}
+                onChange={(xp) => set({ xp })}
+              />
+            </Stat>
+          </>
+        )}
         <Stat label="Passive Perception">
           <span className="num-value">{passivePerception(sheet)}</span>
         </Stat>

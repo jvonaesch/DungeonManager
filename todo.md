@@ -12,7 +12,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Only on creation, stat sheets will always open in edit mode
 - [x] In edit mode, allow overriding proficiency values for single skills manually. 
 - [x] Creatures: hide the proficiency bonus in view mode; saves and skills work as for characters (none, proficient, expertise, manual value)
-- [ ] Creatures: don't show hit dice and xp
+- [x] Creatures: don't show hit dice and xp
 
 ## Initiative
 
