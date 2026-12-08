@@ -46,7 +46,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Drag tabs between tiles
 - [x] Tile controls dropdown menu
 - [x] Persist the canvas layout per campaign
-
+- [ ] 
 ## Phase 4: Stat Sheet
 
 - [x] Finalise the Stat Sheet JSON schema (see [Stat Sheet Format](docs/data/Stat%20Sheet%20Format.md))
@@ -83,15 +83,17 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Install prompt
 - [ ] Deploy the website (e.g. GitHub Pages / Netlify / Vercel)
 
-
-## Dice Roller
-
-- [x] Add advanced option (with a plus icon) with the possibility to choose sum of the `k` (select) highest/lowest dice instead (plus Advantage/Disadvantage shortcuts and `kh`/`kl` notation)
-
 ## Later
 
 - [ ] Stat Sheet: death saves, inspiration, equipment and currency
 - [ ] Stat Sheet: delete a portrait image from the folder when it is removed (today only the reference is cleared)
 - [ ] Dice: keep the roll history across reloads (currently in memory only)
+- [ ] Support for a per-campaign and a global feature library which allows to re-use features. Global features on use are copied to the campaign-local library
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
+- [ ] split the advantage/disadvantage buttons into a small panel on the side with 'common rolls'
+- [ ] add an edit option to the common rolls panel for the user to customize per campaign
+- [ ] add the ability to click on a thumbnail to enlarge it
+- [ ] make the proficiency tile only show for creatures that have a specified proficiency value. 
+- [ ] add a button in the edit menu to hide or show un-set proficiencies. Last option is a fallback to default, which is specified in the settings. 
+- [ ] update favicon to match the logo in the web app
