@@ -6,9 +6,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [ ] Death saves, inspiration, equipment and currency
 - [ ] Make the proficiency tile only show for creatures that have a specified proficiency value
-- [ ] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings
+- [ ] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings (by default, creatures hide un-set proficiencies, characters don't)
 - [ ] Click a portrait thumbnail to enlarge it
 - [ ] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
+- [ ] Only on creation, stat sheets will always open in edit mode
 
 ## Initiative
 
