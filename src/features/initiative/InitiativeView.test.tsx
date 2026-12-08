@@ -405,8 +405,8 @@ describe('InitiativeView', () => {
     expect(latest.participants.at(-1)?.effectEnds).toBeUndefined();
   });
 
-  it('adds stat sheets dragged from the sidebar in edit mode', async () => {
-    await renderView('edit');
+  it('adds stat sheets dragged from the sidebar, in view mode too', async () => {
+    await renderView('view');
     const view = screen.getByRole('list', { name: 'Turn order' }).parentElement!;
     const dataTransfer = { types: [DRAG_TYPE], getData: () => 'creatures/goblin.json', dropEffect: 'none' };
     fireEvent.dragOver(view, { dataTransfer });

@@ -36,7 +36,7 @@ The update / offline notice of the PWA appears in the bottom-right corner of the
 - The **campaign name** in the header opens a menu: reload from disk, reset example campaign, close campaign.
 - Header buttons add a **folder** or a **file** (menu: Stat Sheet or Initiative) to the current folder.
 - Click a folder to expand it, click a file to open it in a tab. Keyboard: arrows expand/collapse, Enter opens, F2 renames, Delete deletes.
-- Right-click opens a context menu (open, open to the right, new…, rename, delete). Drag items onto folders to move them.
+- Right-click opens a context menu (open, open to the right, new…, rename, delete). Drag items onto folders to move them; drag a stat sheet onto an [[Initiative View]] to add it (see [[Initiative View#Adding participants]]).
 - New and renamed items get an inline name field (Enter confirms, Escape cancels).
 - Notices explain read-only snapshots and the example campaign; errors appear in a box that hides itself after 8 s.
 - Whether the sidebar is open is saved between sessions.
