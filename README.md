@@ -2,7 +2,6 @@
 
 # Dungeon Manager
 
-{: .info}
 > ## AI disclaimer
 > Large parts of this project were built with AI! 
 
