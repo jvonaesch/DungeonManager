@@ -103,7 +103,7 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
       Object.assign((total: number) => setSaveResult(p.id, total), { target: `Concentration save, DC ${check.dc}` }),
     );
 
-  /** Ends concentration once the dead-character popup is confirmed (later, so it reads the latest values). */
+  /** Ends concentration once the downed-participant popup is confirmed (later, so it reads the latest values). */
   const endConcentration = (id: string) => {
     const p = latest.current.participants.find((x) => x.id === id);
     if (!p) return;
@@ -112,10 +112,10 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     onChange(updateParticipant(latest.current, id, { concentration: null }));
     setCheck(id, null);
   };
-  /** Setting "Popup" for a dead character who is still concentrating: asks to end it. */
-  const askToEndConcentration = (p: Participant, concentration: string) =>
+  /** Setting "Popup" for a downed or dead participant who is still concentrating: asks to end it. */
+  const askToEndConcentration = (p: Participant, concentration: string, dead: boolean) =>
     void confirm({
-      title: `${p.name} is dead`,
+      title: `${p.name} is ${dead ? 'dead' : 'down'}`,
       message: `${p.name} is still concentrating on ${concentration}. End concentration?`,
       confirmLabel: 'End concentration',
     }).then((ok) => ok && endConcentration(p.id));
@@ -130,18 +130,20 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
       if (reset) values.deathSaves = reset;
     }
     const concentration = values.concentration !== undefined ? values.concentration : before.concentration;
-    if (values.deathSaves && !isDead(values.deathSaves) && checks[p.id]?.kind === 'dead') setCheck(p.id, null);
+    // Back on their feet (healed, or death saves corrected): the end-concentration reminder goes away.
+    const deadAfter = isDead(values.deathSaves ?? before.deathSaves);
+    if (checks[p.id]?.kind === 'down' && !deadAfter && !isDown(values.hp ?? before.hp)) setCheck(p.id, null);
     if (values.concentration === null) setCheck(p.id, null);
     else if (prompt !== 'off') {
       let check: ConcentrationCheck | null = values.hp
         ? checkAfterDamage(concentration, before.hp, values.hp, isDead(before.deathSaves))
         : null;
-      if (concentration && justDied(before.deathSaves, values.deathSaves)) check = { kind: 'dead' };
+      if (concentration && justDied(before.deathSaves, values.deathSaves)) check = { kind: 'down', dead: true };
       if (check) {
         setCheck(p.id, check);
         if (prompt === 'popup') {
           if (check.kind === 'save') rollSave(p, check);
-          else if (concentration) askToEndConcentration(p, concentration);
+          else if (concentration) askToEndConcentration(p, concentration, check.dead);
         }
       }
     }
@@ -783,20 +785,20 @@ function ConcentrationHint({
       <Icon
         name="close"
         size={12}
-        label={`Dismiss ${name} concentration ${check.kind === 'dead' ? 'reminder' : 'save'}`}
+        label={`Dismiss ${name} concentration ${check.kind === 'down' ? 'reminder' : 'save'}`}
       />
     </button>
   );
-  if (check.kind === 'dead')
+  if (check.kind === 'down')
     return (
       <span
-        className={`concentration-check concentration-check--pending concentration-check--dead${flashy ? ' concentration-check--flashy' : ''}`}
+        className={`concentration-check concentration-check--pending concentration-check--down${flashy ? ' concentration-check--flashy' : ''}`}
         role="status"
         aria-label={`${name} concentration reminder`}
       >
         <Icon name="alert" size={14} />
         <span>
-          {name} is dead but still concentrating on {concentration}
+          {name} is {check.dead ? 'dead' : 'down'} but still concentrating on {concentration}
         </span>
         <button type="button" className="text-button" onClick={onEnd}>
           End concentration
