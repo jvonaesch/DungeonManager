@@ -1,0 +1,29 @@
+{
+  "type": "initiative",
+  "version": 1,
+  "name": "Goblin Ambush",
+  "round": 1,
+  "currentTurn": 0,
+  "participants": [
+    {
+      "id": "aria",
+      "name": "Aria Windrunner",
+      "statSheet": "characters/aria-windrunner.json",
+      "initiative": 18,
+      "dexModifier": 3,
+      "hp": { "current": 24, "max": 28, "temp": 0 },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "goblin-1",
+      "name": "Goblin 1",
+      "statSheet": "creatures/goblin.json",
+      "initiative": 12,
+      "dexModifier": 2,
+      "hp": { "current": 7, "max": 7, "temp": 0 },
+      "statusEffects": ["prone"],
+      "concentration": null
+    }
+  ]
+}

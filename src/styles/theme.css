@@ -1,0 +1,33 @@
+/*
+ * Design tokens. See docs/ui/Visual Style.md
+ * Dark: slate. Light: D&D book parchment. Accents: mana (cyan → violet).
+ */
+:root,
+[data-theme='dark'] {
+  --color-bg: #151a23;
+  --color-surface: #1e2430;
+  --color-surface-raised: #283041;
+  --color-border: #364156;
+  --color-text: #e2e8f0;
+  --color-text-muted: #94a3b8;
+  --color-mana-1: #38bdf8;
+  --color-mana-2: #a78bfa;
+  --color-danger: #f87171;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: Georgia, 'Times New Roman', serif;
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --color-bg: #efe4cc;
+  --color-surface: #f7efdc;
+  --color-surface-raised: #fffaf0;
+  --color-border: #c9b48a;
+  --color-text: #2b2118;
+  --color-text-muted: #6b5a45;
+  --color-mana-1: #0e7490;
+  --color-mana-2: #6d28d9;
+  --color-danger: #9b1c1c;
+  color-scheme: light;
+}

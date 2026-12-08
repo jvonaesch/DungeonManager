@@ -1,0 +1,179 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+}
+
+/* ---- Layout: docs/ui/Window Layout.md ---- */
+.app {
+  display: flex;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 44px;
+  padding: 6px 4px;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.toolbar__spacer {
+  flex: 1;
+}
+
+.sidebar {
+  width: 260px;
+  overflow: auto;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.sidebar__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebar__title {
+  flex: 1;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.canvas {
+  flex: 1;
+  display: flex;
+  padding: 8px;
+  min-width: 0;
+}
+
+.tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.tile__tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tile__tab {
+  padding: 6px 12px;
+  color: var(--color-text-muted);
+}
+
+.tile__tab--active {
+  color: var(--color-text);
+  border-bottom: 2px solid var(--color-mana-1);
+}
+
+.tile__body {
+  padding: 24px;
+}
+
+/* ---- File tree ---- */
+.file-tree {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.file-tree--nested {
+  padding-left: 14px;
+}
+
+.file-tree__item {
+  font-size: 0.9rem;
+}
+
+.file-tree__file {
+  padding: 3px 8px 3px 26px;
+}
+
+.file-tree__folder {
+  all: unset;
+  display: block;
+  width: 100%;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.file-tree__folder:hover,
+.file-tree__file:hover {
+  background: var(--color-surface-raised);
+}
+
+.file-tree__chevron {
+  display: inline-block;
+  width: 18px;
+  color: var(--color-text-muted);
+}
+
+/* ---- Buttons: docs/ui/Visual Style.md#Buttons ---- */
+.icon-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.icon-button--small {
+  width: auto;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 0.8rem;
+}
+
+.icon-button:hover {
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+}
+
+.mana-button {
+  padding: 8px 18px;
+  border: 1px solid var(--color-mana-1);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--color-mana-1), var(--color-mana-2));
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mana-button:hover {
+  filter: brightness(1.1);
+}

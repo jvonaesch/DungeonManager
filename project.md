@@ -1,0 +1,66 @@
+# Dungeon Manager: Project Specification
+
+> The source of truth for *what* we are building. The roadmap lives in [todo.md](todo.md), the technical documentation in [docs/index.md](docs/index.md).
+
+A *Dungeons & Dragons* companion web app built with **React**, released both as a **website** and as an installable **PWA**.
+
+---
+
+## 1. Campaign File Structure
+
+Similar to an Obsidian vault, all data of a campaign lives in **one folder** on the user's device. Sub-folders are free-form and contain JSON data files.
+
+There is one data file type per kind of content:
+
+| File type | Purpose |
+| --- | --- |
+| **Stat Sheet** | Information about a player character or creature. Follows the basic layout of a D&D character sheet. |
+| **Initiative** | All participants of a turn-based scenario, tracking their current HP, status effects, concentration and initiative values. |
+
+## 2. Window Structure
+
+```
+┌──┬──────────────┬──────────────────────────────────────┐
+│T │ Sidebar      │ Canvas                               │
+│o │ [+dir][+file]│ ┌─────────────┬────────────────────┐ │
+│o │ ▸ characters │ │ Tile: tabs  │ Tile: tabs         │ │
+│l │ ▾ encounters │ │             │                    │ │
+│b │   goblins    │ │             │                    │ │
+│a │              │ └─────────────┴────────────────────┘ │
+│r │              │                                      │
+└──┴──────────────┴──────────────────────────────────────┘
+```
+
+- **Toolbar** (far left): button to expand/collapse the sidebar, below it a settings button.
+- **Sidebar**: by default shows the campaign's file tree (without file extensions) with expandable directories. Buttons at the top add a folder or file to the current folder.
+- **Canvas** (right of the sidebar): like VS Code or Obsidian, users can split the canvas into several **tiles**; each tile holds **tabs**. Each data file type has a default tab view.
+
+### 2.1 Stat Sheet View
+
+- **Top bar**: optional character portrait (falls back to the character's initial letter; portraits are not shown in the file tree by default). Ability scores to its right.
+- **Body**: proficiencies, features and attacks, arranged roughly like the official D&D character sheet.
+- **Rolling**: every element that shows a roll value or roll bonus is clickable and opens a **dice popup** showing pictograms of the dice, the rolled values, and the sum plus modifier.
+- **Top-right controls**: a tile-controls dropdown menu and a toggle between two modes:
+  - **Edit mode**: ability scores and numeric bonuses can be changed with up/down arrows or typed in. All text is editable.
+  - **View mode**: only live play values remain editable (HP, XP, status effects, concentration). Descriptions, initiative, ability scores etc. are locked.
+
+### 2.2 Initiative View
+
+Lists all participants in turn order and lets the user track current HP, status effects, concentration and initiative values. *(Detailed layout still to be specified.)*
+
+## 3. Visual Style
+
+- Inspired by Hytale's website.
+- Magical, mana-inspired, but still **flat** buttons.
+- **Dark mode**: slate-coloured.
+- **Light mode**: inspired by the D&D books (parchment).
+
+## 4. Documentation
+
+- `docs/` holds structured Markdown documentation of all components and how they interact.
+- The docs are read in **Obsidian**: link files and headings with wikilinks where it makes sense.
+- **Always update the docs** whenever a change is made or detected.
+
+## 5. Later Plans
+
+- Custom ability scores per campaign or even per creature (e.g. *Sanity*, *Might*) to support other game systems.

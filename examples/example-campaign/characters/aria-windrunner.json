@@ -1,0 +1,27 @@
+{
+  "type": "statSheet",
+  "version": 1,
+  "kind": "character",
+  "name": "Aria Windrunner",
+  "race": "Half-Elf",
+  "classes": [{ "name": "Ranger", "level": 3 }],
+  "xp": 900,
+  "armorClass": 15,
+  "speed": 30,
+  "hitPoints": { "current": 24, "max": 28, "temp": 0 },
+  "hitDice": "3d10",
+  "proficiencyBonus": 2,
+  "abilities": { "str": 12, "dex": 17, "con": 14, "int": 10, "wis": 15, "cha": 11 },
+  "savingThrowProficiencies": ["str", "dex"],
+  "skills": { "perception": 1, "stealth": 1, "survival": 2 },
+  "proficiencies": ["Light armor", "Medium armor", "Shields", "Simple weapons", "Martial weapons"],
+  "features": [
+    { "name": "Favored Enemy", "description": "Advantage on Survival checks to track goblinoids.", "source": "Ranger 1" }
+  ],
+  "attacks": [
+    { "name": "Longbow", "toHit": 5, "damage": "1d8+3", "damageType": "piercing" },
+    { "name": "Shortsword", "toHit": 5, "damage": "1d6+3", "damageType": "piercing" }
+  ],
+  "statusEffects": [],
+  "concentration": null
+}

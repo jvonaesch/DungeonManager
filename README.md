@@ -1,0 +1,38 @@
+# Dungeon Manager
+
+A *Dungeons & Dragons* companion app for the table: stat sheets, initiative tracking and dice rolls, stored as plain JSON in a campaign folder on your own device. Built with React, released as a website and as an installable PWA.
+
+> **Status:** early development. The app shell runs with placeholder content; see the [roadmap](todo.md).
+
+## Features (planned)
+
+- **Campaign folders**: like an Obsidian vault, each campaign is a folder of JSON files you own.
+- **Stat Sheets** for characters and creatures, with an edit mode and a play-time view mode.
+- **Initiative tracker** for HP, status effects, concentration and turn order.
+- **Clickable rolls** with a dice popup.
+- **Tiles and tabs** to arrange several sheets side by side.
+- Slate **dark mode** and parchment **light mode**.
+
+## Quick start
+
+Requires Node.js 22.12 or newer.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build in dist/
+```
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/` | React + TypeScript source (`app/` shell, `features/` per domain, `types/` data schemas) |
+| `docs/` | Documentation, an Obsidian vault. Start at [docs/index.md](docs/index.md). |
+| `examples/` | A sample campaign folder |
+| `project.md` | Product specification |
+| `todo.md` | Roadmap |
+
+## Documentation
+
+Open `docs/` as a vault in [Obsidian](https://obsidian.md), or read it on GitHub starting from [docs/index.md](docs/index.md). The docs are updated together with every change.

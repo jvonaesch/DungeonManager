@@ -1,0 +1,18 @@
+node_modules/
+dist/
+dev-dist/
+*.local
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+npm-debug.log*
+
+# Obsidian workspace state (keep shared settings, ignore per-user layout)
+docs/.obsidian/workspace*.json
+docs/.obsidian/cache
