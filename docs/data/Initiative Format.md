@@ -3,9 +3,9 @@ tags: [data]
 ---
 # Initiative Format
 
-Back to [[index]] · Part of [[Data Files]] · Code: `src/types/initiative.ts` · Shown in [[Initiative View]]
+Back to [[index]] · Part of [[Data Files]] · Code: `src/types/initiative.ts`, `src/features/initiative/turnOrder.ts` · Shown in [[Initiative View]]
 
-An Initiative file tracks **all participants of a turn-based scenario** (usually a combat). `type` is `"initiative"`.
+An Initiative file tracks **all participants of a turn-based scenario** (usually a combat). `type` is `"initiative"`, `version` is `1`.
 
 ## Fields
 
@@ -14,29 +14,52 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 | `name` | string | E.g. "Goblin Ambush". |
 | `round` | number | Current round, starting at 1. |
 | `currentTurn` | number | Index into `participants` of the active participant. |
-| `participants` | Participant[] | See below. |
+| `participants` | Participant[] | **Stored in turn order**, see below. |
 
 ### Participant
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `id` | string | Unique within the file. |
-| `name` | string | |
-| `statSheet` | string? | Path to a [[Stat Sheet Format\|Stat Sheet]]; when set, HP etc. can sync with it. |
-| `initiative` | number \| null | `null` until rolled. |
-| `dexModifier` | number? | Tie-breaker. |
+| `id` | string | Unique within the file, derived from the name (`goblin-2`). |
+| `name` | string | Unique within the file; creature copies are numbered ("Goblin 1", "Goblin 2"). |
+| `statSheet` | string? | Path to a [[Stat Sheet Format\|Stat Sheet]], relative to the campaign root. |
+| `sync` | boolean? | With a `statSheet`: HP, status effects and concentration live on the sheet (see [[#Linked stat sheets]]). Default `false`. |
+| `initiative` | number \| null | `null` until rolled or entered. |
+| `dexModifier` | number? | Tie-breaker; also the roll bonus when there is no linked sheet. |
+| `armorClass` | number? | Only used without a linked sheet (linked ones show the sheet's AC). |
 | `hp` | `{ current, max, temp }` | |
 | `statusEffects` | string[] | |
 | `concentration` | string \| null | |
 
+`sync` and `armorClass` were added in Phase 6 as optional fields, so files written before stay valid at version 1.
+
 ## Turn order
 
-Sorted by `initiative` descending, ties broken by `dexModifier` (`sortByInitiative()` in `src/features/initiative/turnOrder.ts`).
+Participants are kept **in turn order** in the file, so `currentTurn` always points at the same row the view highlights. `sortByInitiative()` orders them by `initiative` descending, ties by `dexModifier`, participants without initiative last; it is stable, so manual reordering of ties survives. The view sorts after *Roll initiative* and on *Sort*; typing a value does not re-sort (rows would jump while typing).
+
+| Helper (`turnOrder.ts`) | Does |
+| --- | --- |
+| `nextTurn` / `previousTurn` | Moves the turn; after the last participant `round` goes up, before the first it goes back (never below round 1). |
+| `sortTurnOrder` | Sorts and keeps the active participant active. |
+| `addParticipants`, `removeParticipant`, `moveParticipant` | Change the line-up; the turn stays with the same participant (removing the active one passes the turn on). |
+| `resetEncounter` | Round 1, first turn, all initiative values cleared. |
+| `participantsFromSheet`, `adHocParticipant`, `creatureNames` | Create participants, see [[Initiative View#Adding participants]]. |
+| `applyDamage`, `applyHealing` | Damage takes temporary HP first and stops at 0; healing stops at max. |
+
+## Linked stat sheets
+
+Answer to the former open question *"should HP be stored here, on the linked stat sheet, or both?"*: **both, with the sheet as the source of truth when `sync` is on.**
+
+- `sync: true` (default for **characters**): the view reads HP, status effects and concentration from the sheet and writes changes to the sheet *and* to the copy in this file. The copy is a fallback if the sheet is missing; changes made on the sheet itself show up in the view right away but only reach the copy with the next change made in the view.
+- `sync: false` (default for **creatures**): the sheet is a template. Each copy tracks its own HP and conditions here; the sheet only provides the name, AC, portrait and initiative bonus.
+
+Links are not updated when the sheet is renamed or moved; the view then shows *Sheet not found* and falls back to the copy.
 
 ## Example
 
-See `examples/example-campaign/encounters/goblin-ambush.json`.
+See `examples/example-campaign/encounters/goblin-ambush.json`: Aria (synced character), two goblin copies of one creature sheet and an ad-hoc wolf.
 
-## Open questions
-
-- Should HP be stored here, on the linked stat sheet, or both? Current draft stores it here and plans to sync.
+## Related
+- [[Initiative View]]
+- [[Stat Sheet Format]]
+- [[Data Files]]

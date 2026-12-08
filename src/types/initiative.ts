@@ -6,8 +6,16 @@ export const participantSchema = z.looseObject({
   name: z.string(),
   /** Optional link to a Stat Sheet, path relative to the campaign root. */
   statSheet: z.string().optional(),
+  /**
+   * When true (and `statSheet` is set), HP, status effects and concentration are read from and written to
+   * the linked stat sheet; the values below are a copy kept as a fallback. Default false.
+   */
+  sync: z.boolean().optional(),
   initiative: z.number().nullable(),
+  /** Tie-breaker, and the roll bonus of participants without a linked stat sheet. */
   dexModifier: z.number().optional(),
+  /** Armor class of participants without a linked stat sheet (linked ones show the sheet's AC). */
+  armorClass: z.number().optional(),
   hp: z.object({ current: z.number(), max: z.number(), temp: z.number() }),
   statusEffects: z.array(z.string()),
   concentration: z.string().nullable(),
@@ -19,7 +27,7 @@ export const initiativeSchema = z.looseObject({
   version: z.literal(1),
   name: z.string(),
   round: z.number().int().min(1),
-  /** Index into `participants` of whose turn it is. */
+  /** Index into `participants` of whose turn it is. Participants are stored in turn order. */
   currentTurn: z.number().int().min(0),
   participants: z.array(participantSchema),
 });

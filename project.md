@@ -46,7 +46,12 @@ There is one data file type per kind of content:
 
 ### 2.2 Initiative View
 
-Lists all participants in turn order and lets the user track current HP, status effects, concentration and initiative values. *(Detailed layout still to be specified.)*
+Lists all participants in turn order and lets the user track current HP, status effects, concentration and initiative values. The layout mirrors the Stat Sheet view:
+
+- **Encounter bar** (top): encounter name, the current **round**, *Previous* / *Next turn* buttons, *Roll initiative* for everyone without a value, and *Sort*.
+- **Turn order**: one card per participant, the active one highlighted. Each card shows the initiative value (with a clickable roll bonus that opens the dice popup and enters the result), the portrait or initial letter, the name (opens the linked stat sheet), AC, hit points with a damage/heal field, and below that concentration and status effects. Participants at 0 HP are marked *Down*.
+- **Participants** come from Stat Sheets or are added ad hoc by name. Characters stay **synced** with their stat sheet (HP, status effects, concentration are read from and written to the sheet); creatures use their sheet as a template, so several numbered copies (Goblin 1, Goblin 2) each track their own HP.
+- **Top-right controls**: the same tile menu and Edit/View toggle as stat sheets. *Edit mode* changes the line-up (add, remove, reorder, rename, max HP); *view mode* keeps only the live play values editable (turn, round, initiative, HP, conditions).
 
 ## 3. Visual Style
 

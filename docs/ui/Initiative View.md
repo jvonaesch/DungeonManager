@@ -1,19 +1,88 @@
 ---
 tags: [ui]
-status: planned
 ---
 # Initiative View
 
-Back to [[index]] · Shows an [[Initiative Format|Initiative]] file · Code: `src/features/initiative/`
+Back to [[index]] · Shows an [[Initiative Format|Initiative]] file · Code: `src/features/initiative/` · Styles: `src/styles/initiative.css` (on top of `stat-sheet.css`)
 
-Lists all participants in turn order and tracks current HP, status effects, concentration and initiative values.
+The default tab view for valid initiative files. Like the [[Stat Sheet View]] it replaces the JSON source in the [[Documents#Document panel|document panel]], and every change goes through the usual autosave ([[Documents]]).
 
-The detailed layout is **not specified yet** (see `project.md` and the roadmap). Draft ideas:
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│ Goblin Ambush                     ROUND   [⏮ Previous] [Next ⏭] │  encounter bar
+│ 4 participants · 1 without init.    2       ⬡ Roll initiative ⇣ Sort│
+├──────────────────────────────────────────────────────────────────┤
+│ ● 18 +3 [A] Aria Windrunner        ⛉ 15  ♡ 24 / 28  Temp 0       │  active row
+│              ⛓ Synced with sheet          ▬▬▬▬▬▬▬▬▬▬▭             │
+│                                           [Amount] −Damage +Heal  │
+│   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
+├──────────────────────────────────────────────────────────────────┤
+│ ○ 12 +2 [G] Goblin 1   …                                          │
+└──────────────────────────────────────────────────────────────────┘
+```
 
-- One row per participant, the active one highlighted; buttons for next/previous turn and a round counter.
-- Inline HP adjust (damage/heal), status effect chips, concentration marker.
-- Participants linked to a [[Stat Sheet Format|Stat Sheet]] open it in a new tab on click.
+## Layout
 
-## Helpers already in place
+The layout follows the stat sheet so both feel like one app: a header bar with the name and the most important numbers, then cards.
 
-`turnOrder.ts`: `sortByInitiative()`.
+- **Encounter bar**: name and a summary (participant count, how many still lack initiative), the **round** in a box like an ability score, **Previous** and **Next turn** (the main, mana-coloured button), and below them *Roll initiative* (only while someone has none), *Sort* (disabled when already sorted) and, in edit mode, *Reset*.
+- **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and a filled turn dot; clicking another participant's dot makes it their turn.
+- Each card's main line: turn dot, **initiative** (large number, blank until rolled) with the clickable roll bonus, the portrait or initial letter (from the linked sheet), the name with its link state, **AC**, and **hit points** (current / max, temp, a small HP bar, and an amount field with *Damage* and *Heal*).
+- Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet.
+- Participants at 0 HP are dimmed, struck through and marked *Down*.
+- On tiles narrower than 640 px (container query) the HP block and conditions take full rows.
+
+## Modes
+
+The same **Edit/View toggle** as for stat sheets sits in the tile's top-right corner ([[Canvas and Tiles#Tile menu]]); new tabs start in the mode from [[Settings]] (*Sheets and initiative open in*). The mode is per tab and not saved.
+
+| | Edit mode | View mode |
+| --- | --- | --- |
+| Encounter name | Editable | Locked |
+| Add, remove, reorder participants; *Reset* | Yes | No |
+| Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
+| Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
+| Current and temporary HP, damage/heal, concentration, status effects | Yes | **Yes** |
+
+Like on the sheet, everything needed during play stays usable in view mode. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
+
+## Rolling initiative
+
+- The **roll bonus** next to a participant's initiative opens the [[Dice Roller]] with `1d20 + bonus`; the popup notes *Entered as initiative* and its total (also after rerolling or switching to advantage in the popup) becomes the participant's initiative.
+- **Roll initiative** in the encounter bar rolls for everyone without a value at once and sorts.
+- The bonus comes from the linked sheet (Dexterity modifier + initiative bonus, see [[Stat Sheet Format#Derived values]]), otherwise from `dexModifier`.
+- Values can always be typed, for players who roll their own dice.
+
+## Adding participants
+
+In edit mode the **Add participants** card at the bottom offers:
+
+- **From stat sheet**: a list of all valid stat sheets in the campaign (`sheetFiles.ts` reads every `.json` file once per modification time). Characters are added once and synced; for creatures a **Count** field adds several numbered copies ("Goblin 1", "Goblin 2", continuing after existing ones) that each track their own HP.
+- **Ad hoc**: just a name, for minor enemies without a sheet. They start with 10 HP, AC and Dex can be set in edit mode.
+
+## Linked stat sheets
+
+`linkedSheets.ts` loads every linked sheet as a document through the [[Documents]] store, the same one stat sheet tabs use. So:
+
+- An open [[Stat Sheet View]] tab of the same character updates live while you deal damage in the initiative tab, and the other way round.
+- Synced changes are autosaved to the sheet file; outside changes to it are picked up like for any open file.
+- Sheets are unloaded again when the initiative tab closes and no tab shows them.
+
+See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking a linked name in view mode opens the sheet (focuses its tab, or opens it to the right of the initiative tile).
+
+## Code
+
+| File | Contents |
+| --- | --- |
+| `InitiativeView.tsx` | The view: encounter bar, participant rows, HP block, add card |
+| `turnOrder.ts` | Pure helpers for turns, rounds, line-up and HP ([[Initiative Format#Turn order]]) |
+| `linkedSheets.ts` | Loading linked sheets, reading and writing live values, roll bonus |
+| `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |
+
+Controls (`NumberField`, `TagList`, `Rollable`, …) are shared with the stat sheet, see [[Stat Sheet View#Controls]].
+
+## Related
+- [[Initiative Format]]
+- [[Stat Sheet View]]
+- [[Dice Roller]]
+- [[Documents]]

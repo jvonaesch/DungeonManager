@@ -6,9 +6,10 @@
   "currentTurn": 0,
   "participants": [
     {
-      "id": "aria",
+      "id": "aria-windrunner",
       "name": "Aria Windrunner",
       "statSheet": "characters/aria-windrunner.json",
+      "sync": true,
       "initiative": 18,
       "dexModifier": 3,
       "hp": { "current": 24, "max": 28, "temp": 0 },
@@ -19,10 +20,32 @@
       "id": "goblin-1",
       "name": "Goblin 1",
       "statSheet": "creatures/goblin.json",
+      "sync": false,
       "initiative": 12,
       "dexModifier": 2,
       "hp": { "current": 7, "max": 7, "temp": 0 },
-      "statusEffects": ["prone"],
+      "statusEffects": ["Prone"],
+      "concentration": null
+    },
+    {
+      "id": "goblin-2",
+      "name": "Goblin 2",
+      "statSheet": "creatures/goblin.json",
+      "sync": false,
+      "initiative": 9,
+      "dexModifier": 2,
+      "hp": { "current": 4, "max": 7, "temp": 0 },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "wolf",
+      "name": "Wolf",
+      "initiative": null,
+      "dexModifier": 2,
+      "armorClass": 13,
+      "hp": { "current": 11, "max": 11, "temp": 0 },
+      "statusEffects": [],
       "concentration": null
     }
   ]

@@ -20,9 +20,12 @@ export function NumberField({
   min = -999,
   max = 9999,
   className,
+  blank = false,
 }: {
   label: string;
   value: number;
+  /** Shows an empty field (and "—" when locked) instead of the value, e.g. initiative not rolled yet. */
+  blank?: boolean;
   onChange: (value: number) => void;
   editable: boolean;
   min?: number;
@@ -31,7 +34,7 @@ export function NumberField({
 }) {
   // While typing, keep the raw text so "-" or an empty field are possible on the way to a number.
   const [draft, setDraft] = useState<string | null>(null);
-  if (!editable) return <span className={`num-value ${className ?? ''}`}>{value}</span>;
+  if (!editable) return <span className={`num-value ${className ?? ''}`}>{blank ? '—' : value}</span>;
 
   const commit = (next: number) => onChange(clamp(Math.round(next), min, max));
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -48,7 +51,8 @@ export function NumberField({
         type="text"
         inputMode="numeric"
         aria-label={label}
-        value={draft ?? String(value)}
+        value={draft ?? (blank ? '' : String(value))}
+        placeholder={blank ? '—' : undefined}
         size={Math.max(2, String(value).length)}
         onChange={(e) => {
           const text = e.target.value.replace('−', '-');
@@ -147,6 +151,8 @@ export function Rollable({
   name,
   children,
   className,
+  onRolled,
+  target,
 }: {
   dice: DiceRoll;
   /** Caption in the dice popup, e.g. "Aria · Stealth". */
@@ -155,6 +161,10 @@ export function Rollable({
   name: string;
   children: ReactNode;
   className?: string;
+  /** Receives the total of the roll (and of rerolls in the popup), e.g. to enter it as initiative. */
+  onRolled?: (total: number) => void;
+  /** Shown in the popup when `onRolled` is set, e.g. "Entered as initiative". */
+  target?: string;
 }) {
   const notation = formatNotation(dice);
   return (
@@ -163,7 +173,11 @@ export function Rollable({
       className={`roll ${className ?? ''}`}
       title={`Roll ${notation}`}
       aria-label={`Roll ${name}: ${notation}`}
-      onClick={() => useRoller.getState().openRoller(dice, label)}
+      onClick={() =>
+        useRoller
+          .getState()
+          .openRoller(dice, label, onRolled && Object.assign((total: number) => onRolled(total), { target }))
+      }
     >
       {children}
     </button>

@@ -32,7 +32,7 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 
 ## Modes
 
-The **Edit/View toggle** sits in the tile's top-right corner next to the tile menu ([[Canvas and Tiles#Tile menu]]). New tabs start in the mode chosen in [[Settings]] (*Stat sheets open in*, default *View mode*). The mode is per tab (`sheetUi.ts`, keyed by the dockview panel id) and not saved.
+The **Edit/View toggle** sits in the tile's top-right corner next to the tile menu ([[Canvas and Tiles#Tile menu]]). New tabs start in the mode chosen in [[Settings]] (*Sheets and initiative open in*, default *View mode*). The mode is per tab (`sheetUi.ts`, keyed by the dockview panel id) and not saved.
 
 | | Edit mode | View mode |
 | --- | --- | --- |
@@ -70,9 +70,9 @@ In edit mode the portrait is a button: it opens a file picker for an image (PNG,
 
 | Component | Purpose |
 | --- | --- |
-| `NumberField` | Number with up/down arrow buttons; typing and the ↑/↓ keys (Shift: ±5) work too. Plain text when locked. |
+| `NumberField` | Number with up/down arrow buttons; typing and the ↑/↓ keys (Shift: ±5) work too. Plain text when locked. `blank` shows an empty field ("—" when locked), e.g. for initiative not rolled yet. |
 | `TextField`, `TextArea` | Inputs in edit mode, plain text otherwise. |
-| `Rollable`, `RollableNotation` | Buttons that open the [[Dice Roller]]. |
+| `Rollable`, `RollableNotation` | Buttons that open the [[Dice Roller]]. `onRolled` (with a `target` note) receives the total, used by the [[Initiative View#Rolling initiative]]. |
 | `TagList` | Chips with × and an input that adds on Enter (status effects, proficiencies). |
 
 ## Code

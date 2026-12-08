@@ -13,7 +13,7 @@ import '../../styles/dice-roller.css';
  */
 export function DiceRoller() {
   const state = useRoller();
-  const { open, dice, active, label, result, faces, shuffling, rollId, history } = state;
+  const { open, dice, active, label, result, faces, shuffling, rollId, history, resultTarget } = state;
   const { close, reroll, stop, setGroup, addGroup, removeGroup, selectGroup, setModifier } = state;
   const keepRolling = useSettings((s) => s.keepRolling);
   const showHistory = useSettings((s) => s.rollHistory);
@@ -77,6 +77,7 @@ export function DiceRoller() {
         <div>
           <h2 id="dice-roller-title">{notation}</h2>
           {caption && <p className="dice-roller__label">{caption}</p>}
+          {resultTarget && <p className="dice-roller__target">{resultTarget}</p>}
         </div>
         <button type="button" className="icon-button" onClick={close} title="Close">
           <Icon name="close" label="Close dice roller" />

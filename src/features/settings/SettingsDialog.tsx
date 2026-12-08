@@ -78,7 +78,7 @@ export function SettingsDialog() {
       <section className="settings__section">
         <h3>Play</h3>
         <Segmented<Settings['defaultSheetMode']>
-          label="Stat sheets open in"
+          label="Sheets and initiative open in"
           value={settings.defaultSheetMode}
           onChange={(defaultSheetMode) => settings.update({ defaultSheetMode })}
           choices={[
