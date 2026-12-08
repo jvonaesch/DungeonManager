@@ -3,18 +3,38 @@ import type { IDockviewPanelProps } from 'dockview-react';
 import { Icon } from '../../icons/Icon';
 import { useDocuments } from './documentStore';
 import { useCampaign } from '../campaign/campaignStore';
-import { dataFileLabels } from '../../types/dataFile';
+import { dataFileLabels, serializeDataFile } from '../../types/dataFile';
+import type { StatSheet } from '../../types/statSheet';
 import type { DocumentParams } from '../workspace/workspaceStore';
+import { isImagePath } from '../campaign/fs/paths';
+import { StatSheetView } from '../stat-sheet/StatSheetView';
+import { useSheetMode, useShowSource } from '../stat-sheet/sheetUi';
+import { usePortraitUrl } from '../stat-sheet/portrait';
 
 /**
- * Tab content for a campaign file. Until the dedicated views exist (Stat Sheet: Phase 4, Initiative: Phase 6)
- * it shows the file type, validation result and an editable JSON source that autosaves.
- * See docs/concepts/Documents.md
+ * Tab content for a campaign file: the Stat Sheet view for valid stat sheets, an image preview for
+ * images, and otherwise the file type, validation result and an editable JSON source that autosaves.
+ * See docs/concepts/Documents.md#Document panel
  */
-export function DocumentPanel({ params }: IDockviewPanelProps<DocumentParams>) {
+export function DocumentPanel(props: IDockviewPanelProps<DocumentParams>) {
+  return isImagePath(props.params.path) ? <ImagePanel path={props.params.path} /> : <FilePanel {...props} />;
+}
+
+function ImagePanel({ path }: { path: string }) {
+  const url = usePortraitUrl(path);
+  return (
+    <div className="doc doc--image">
+      {url ? <img src={url} alt={path} /> : <p className="text-muted">Loading image…</p>}
+    </div>
+  );
+}
+
+function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
   const { path } = params;
   const doc = useDocuments((s) => s.docs[path]);
   const writable = useCampaign((s) => !!s.fs?.writable);
+  const mode = useSheetMode(api.id);
+  const showSource = useShowSource(api.id);
   const { load, setText, save } = useDocuments.getState();
 
   useEffect(() => {
@@ -62,6 +82,39 @@ export function DocumentPanel({ params }: IDockviewPanelProps<DocumentParams>) {
         </div>
       )}
 
+      {parsed.status === 'valid' && parsed.type === 'statSheet' && !showSource ? (
+        <div className="doc__scroll">
+          <StatSheetView
+            path={path}
+            sheet={parsed.data as StatSheet}
+            mode={mode}
+            writable={writable}
+            onChange={(next) => setText(path, serializeDataFile(next))}
+          />
+        </div>
+      ) : (
+        <SourceEditor path={path} type={type} writable={writable} showSource={showSource} />
+      )}
+    </div>
+  );
+}
+
+function SourceEditor({
+  path,
+  type,
+  writable,
+  showSource,
+}: {
+  path: string;
+  type: string | null;
+  writable: boolean;
+  showSource: boolean;
+}) {
+  const doc = useDocuments((s) => s.docs[path]);
+  const { setText, save } = useDocuments.getState();
+  const parsed = doc.parsed;
+  return (
+    <>
       {parsed.status !== 'valid' && parsed.errors.length > 0 && (
         <ul className="doc__errors" aria-label="Problems">
           {parsed.errors.slice(0, 8).map((e) => (
@@ -72,7 +125,9 @@ export function DocumentPanel({ params }: IDockviewPanelProps<DocumentParams>) {
 
       <p className="doc__hint text-muted">
         {type === 'statSheet'
-          ? 'The Stat Sheet view arrives in Phase 4. Until then you can edit the file source here; changes save automatically.'
+          ? showSource && parsed.status === 'valid'
+            ? 'JSON source of this stat sheet; changes save automatically. Switch back with "Show sheet" in the tile menu.'
+            : 'Fix the problems above to open the Stat Sheet view. Changes save automatically.'
           : type === 'initiative'
             ? 'The Initiative view arrives in Phase 6. Until then you can edit the file source here; changes save automatically.'
             : 'Changes save automatically.'}
@@ -86,6 +141,6 @@ export function DocumentPanel({ params }: IDockviewPanelProps<DocumentParams>) {
         onChange={(e) => setText(path, e.target.value)}
         onBlur={() => void save(path)}
       />
-    </div>
+    </>
   );
 }

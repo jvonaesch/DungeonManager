@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { StatSheetView } from './StatSheetView';
+import { parseDataFile } from '../../types/dataFile';
+import { exampleFiles } from '../campaign/example';
+import type { StatSheet } from '../../types/statSheet';
+import { useRoller } from '../dice/rollerStore';
+import { defaultSettings, useSettings } from '../settings/settingsStore';
+
+const aria = (() => {
+  const parsed = parseDataFile(exampleFiles['characters/aria-windrunner.json']);
+  if (parsed.status !== 'valid') throw new Error('example is invalid');
+  return parsed.data as StatSheet;
+})();
+
+function renderSheet(mode: 'edit' | 'view', sheet: StatSheet = aria, writable = true) {
+  const onChange = vi.fn();
+  render(
+    <StatSheetView
+      path="characters/aria-windrunner.json"
+      sheet={sheet}
+      mode={mode}
+      writable={writable}
+      onChange={onChange}
+    />,
+  );
+  return onChange;
+}
+
+beforeEach(() => useSettings.setState({ ...defaultSettings, diceAnimation: false }));
+afterEach(() => act(() => useRoller.getState().close()));
+
+describe('StatSheetView', () => {
+  it('shows the initial letter when there is no portrait, and the ability modifiers', () => {
+    renderSheet('view');
+    expect(screen.getByRole('heading', { name: 'Aria Windrunner' })).toBeInTheDocument();
+    expect(screen.getByText('A')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Roll Dexterity check: 1d20 + 3' })).toHaveTextContent('+3');
+  });
+
+  it('opens the dice popup with the roll and a caption when a value is clicked', () => {
+    renderSheet('view');
+    // Dex 17 (+3) + proficiency 2 = +5
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Stealth: 1d20 + 5' }));
+    const roller = useRoller.getState();
+    expect(roller.open).toBe(true);
+    expect(roller.dice).toEqual({ groups: [{ count: 1, sides: 20 }], modifier: 5 });
+    expect(roller.label).toBe('Aria Windrunner · Stealth');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Longbow damage: 1d8 + 3' }));
+    expect(useRoller.getState().dice).toEqual({ groups: [{ count: 1, sides: 8 }], modifier: 3 });
+  });
+
+  it('locks everything but live values in view mode', () => {
+    const onChange = renderSheet('view');
+    expect(screen.queryByLabelText('Strength score')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Maximum hit points')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease Current hit points' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hitPoints: { current: 23, max: 28, temp: 0 } }),
+    );
+    fireEvent.change(screen.getByLabelText('Concentrating on'), { target: { value: 'Hunter’s Mark' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ concentration: 'Hunter’s Mark' }));
+    const input = screen.getByLabelText('Add to status effects');
+    fireEvent.change(input, { target: { value: 'Poisoned' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ statusEffects: ['Poisoned'] }));
+  });
+
+  it('changes scores with the arrows or by typing in edit mode', () => {
+    const onChange = renderSheet('edit');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Strength score' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ abilities: { ...aria.abilities, str: 13 } }));
+    fireEvent.change(screen.getByLabelText('Wisdom score'), { target: { value: '18' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ abilities: { ...aria.abilities, wis: 18 } }));
+    fireEvent.keyDown(screen.getByLabelText('Armor Class'), { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ armorClass: 16 }));
+  });
+
+  it('cycles skill proficiency and edits text in edit mode', () => {
+    const onChange = renderSheet('edit');
+    fireEvent.click(screen.getByRole('button', { name: 'Stealth proficiency: proficient' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ skills: { perception: 1, stealth: 2, survival: 2 } }),
+    );
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Aria' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Aria' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add attack' }));
+    expect(onChange.mock.lastCall![0].attacks).toHaveLength(3);
+  });
+
+  it('allows no changes at all in a read-only campaign', () => {
+    renderSheet('edit', aria, false);
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+  });
+
+  it('tracks spell slots in view mode', () => {
+    const caster: StatSheet = {
+      ...aria,
+      spellcasting: {
+        ability: 'wis',
+        slots: [{ level: 1, max: 3, used: 1 }],
+        spells: [{ name: 'Cure Wounds', level: 1, damage: '1d8+2' }],
+      },
+    };
+    const onChange = renderSheet('view', caster);
+    const card = within(screen.getByRole('region', { name: 'Spellcasting' }));
+    expect(card.getByText('Save DC').nextSibling).toHaveTextContent('12'); // 8 + 2 + 2
+    fireEvent.click(screen.getAllByRole('button', { name: 'Use a level 1 slot' })[0]);
+    expect(onChange.mock.lastCall![0].spellcasting.slots[0].used).toBe(2);
+    expect(screen.getByRole('button', { name: 'Roll Cure Wounds: 1d8 + 2' })).toBeInTheDocument();
+  });
+});

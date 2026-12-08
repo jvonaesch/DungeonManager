@@ -1,0 +1,267 @@
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Icon } from '../../icons/Icon';
+import { useRoller } from '../dice/rollerStore';
+import { formatNotation, parseNotation } from '../dice/notation';
+import type { DiceRoll } from '../dice/dice';
+
+/** Small form controls used by the Stat Sheet view. See docs/ui/Stat Sheet View.md#Controls */
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/**
+ * A number that can be typed or changed with the up/down arrows (buttons or arrow keys).
+ * Shows plain text when not editable.
+ */
+export function NumberField({
+  label,
+  value,
+  onChange,
+  editable,
+  min = -999,
+  max = 9999,
+  className,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  editable: boolean;
+  min?: number;
+  max?: number;
+  className?: string;
+}) {
+  // While typing, keep the raw text so "-" or an empty field are possible on the way to a number.
+  const [draft, setDraft] = useState<string | null>(null);
+  if (!editable) return <span className={`num-value ${className ?? ''}`}>{value}</span>;
+
+  const commit = (next: number) => onChange(clamp(Math.round(next), min, max));
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    setDraft(null);
+    commit(value + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 5 : 1));
+  };
+
+  return (
+    <span className={`num-field ${className ?? ''}`}>
+      <input
+        className="num-field__input"
+        type="text"
+        inputMode="numeric"
+        aria-label={label}
+        value={draft ?? String(value)}
+        size={Math.max(2, String(value).length)}
+        onChange={(e) => {
+          const text = e.target.value.replace('−', '-');
+          setDraft(text);
+          if (/^-?\d+$/.test(text.trim())) commit(Number(text));
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={onKeyDown}
+      />
+      <span className="num-field__arrows">
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`Increase ${label}`}
+          disabled={value >= max}
+          onClick={() => commit(value + 1)}
+        >
+          <Icon name="chevron-up" size={12} />
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`Decrease ${label}`}
+          disabled={value <= min}
+          onClick={() => commit(value - 1)}
+        >
+          <Icon name="chevron-down" size={12} />
+        </button>
+      </span>
+    </span>
+  );
+}
+
+/** Single-line text: an input in edit mode, plain text otherwise. */
+export function TextField({
+  label,
+  value,
+  onChange,
+  editable,
+  placeholder,
+  className,
+  invalid,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  editable: boolean;
+  placeholder?: string;
+  className?: string;
+  invalid?: boolean;
+}) {
+  if (!editable) return value ? <span className={className}>{value}</span> : null;
+  return (
+    <input
+      className={`text-input ${className ?? ''}`}
+      aria-label={label}
+      aria-invalid={invalid || undefined}
+      value={value}
+      placeholder={placeholder ?? label}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+/** Multi-line text: a textarea in edit mode, paragraphs otherwise. */
+export function TextArea({
+  label,
+  value,
+  onChange,
+  editable,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  editable: boolean;
+  placeholder?: string;
+}) {
+  if (!editable) return value ? <p className="sheet__prose">{value}</p> : null;
+  return (
+    <textarea
+      className="text-input sheet__textarea"
+      aria-label={label}
+      value={value}
+      placeholder={placeholder ?? label}
+      rows={Math.min(8, Math.max(2, value.split('\n').length))}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+/** A value that opens the dice popup with its roll when clicked. */
+export function Rollable({
+  dice,
+  label,
+  name,
+  children,
+  className,
+}: {
+  dice: DiceRoll;
+  /** Caption in the dice popup, e.g. "Aria · Stealth". */
+  label: string;
+  /** Accessible name of what is rolled, e.g. "Stealth". */
+  name: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const notation = formatNotation(dice);
+  return (
+    <button
+      type="button"
+      className={`roll ${className ?? ''}`}
+      title={`Roll ${notation}`}
+      aria-label={`Roll ${name}: ${notation}`}
+      onClick={() => useRoller.getState().openRoller(dice, label)}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Dice notation from the file (e.g. damage "1d8+3"): clickable when it can be read, plain text otherwise. */
+export function RollableNotation({ notation, label, name }: { notation: string; label: string; name: string }) {
+  const parsed = parseNotation(notation);
+  if (!parsed.ok) return <span className="text-muted">{notation || '—'}</span>;
+  return (
+    <Rollable dice={parsed.dice} label={label} name={name}>
+      {notation}
+    </Rollable>
+  );
+}
+
+/** List of short strings shown as chips (status effects, proficiencies). */
+export function TagList({
+  label,
+  items,
+  onChange,
+  editable,
+  placeholder,
+  empty,
+}: {
+  label: string;
+  items: string[];
+  onChange: (items: string[]) => void;
+  editable: boolean;
+  placeholder: string;
+  empty?: string;
+}) {
+  const [text, setText] = useState('');
+  const add = () => {
+    const value = text.trim();
+    if (value && !items.includes(value)) onChange([...items, value]);
+    setText('');
+  };
+
+  return (
+    <div className="tags">
+      {items.length > 0 ? (
+        <ul className="tags__list" aria-label={label}>
+          {items.map((item) => (
+            <li key={item} className="tag">
+              <span>{item}</span>
+              {editable && (
+                <button
+                  type="button"
+                  className="tag__remove"
+                  title={`Remove ${item}`}
+                  onClick={() => onChange(items.filter((i) => i !== item))}
+                >
+                  <Icon name="close" size={12} label={`Remove ${item}`} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !editable && empty && <p className="text-muted sheet__empty">{empty}</p>
+      )}
+      {editable && (
+        <input
+          className="text-input tags__input"
+          aria-label={`Add to ${label.toLowerCase()}`}
+          placeholder={placeholder}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add();
+            }
+          }}
+          onBlur={add}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Small icon button for removing a row in edit mode. */
+export function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="icon-button icon-button--small sheet__remove" title={label} onClick={onClick}>
+      <Icon name="trash" size={14} label={label} />
+    </button>
+  );
+}
+
+/** "+ Add …" button at the end of an editable list. */
+export function AddButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" className="text-button sheet__add" onClick={onClick}>
+      <Icon name="plus" size={14} />
+      {children}
+    </button>
+  );
+}

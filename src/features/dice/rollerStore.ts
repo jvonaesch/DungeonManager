@@ -1,46 +1,71 @@
 import { create } from 'zustand';
-import { roll, type DiceResult, type DiceRoll } from './dice';
+import { dice as simpleDice, roll, sumKept, type DiceGroup, type DiceResult, type DiceRoll } from './dice';
+import { formatNotation, MAX_DICE, MAX_GROUPS, MAX_MODIFIER, parseNotation } from './notation';
 import { resolvePreferences } from '../settings/preferences';
 import { useSettings } from '../settings/settingsStore';
 
 /**
  * State of the dice roller popup, including the short "shuffle" before the
- * result is revealed. See docs/ui/Dice Roller.md#Shuffle
+ * result is revealed and the roll history. See docs/ui/Dice Roller.md#Shuffle
  */
 
 /** How long the numbers shuffle before they stop on the result. */
 export const SHUFFLE_MS = 500;
 /** How often the shuffling numbers change. */
 export const SHUFFLE_TICK_MS = 50;
+/** How many rolls the history keeps. */
+export const HISTORY_SIZE = 20;
 
-export const MAX_DICE = 20;
-export const MAX_MODIFIER = 99;
+export { MAX_DICE, MAX_GROUPS, MAX_MODIFIER };
 
-const defaultDice: DiceRoll = { count: 1, sides: 20, modifier: 0 };
+const defaultDice: DiceRoll = simpleDice(1, 20);
+
+export interface HistoryEntry {
+  /** The `rollId` of the roll. */
+  id: number;
+  notation: string;
+  label?: string;
+  total: number;
+  /** Kept dice values, e.g. "4, 6". */
+  detail: string;
+  time: number;
+}
 
 interface RollerState {
   open: boolean;
   /** What to roll. */
   dice: DiceRoll;
+  /** The dice group the die type and count controls change. */
+  active: number;
   /** Optional caption, e.g. "Goblin · Stealth". */
   label?: string;
   /** The final result. It is decided as soon as a roll starts; the shuffle is only for show. */
   result: DiceResult | null;
-  /** Random faces shown while shuffling. */
-  faces: number[];
+  /** Random faces shown while shuffling, one array per group. */
+  faces: number[][];
   shuffling: boolean;
   /** Increases with every roll so components can restart their animations. */
   rollId: number;
+  /** Most recent first. Only filled while the history setting is on. */
+  history: HistoryEntry[];
 
   /** Opens the popup and rolls immediately. */
   openRoller: (dice?: DiceRoll, label?: string) => void;
   close: () => void;
   /** Rolls the current dice again. */
   reroll: () => void;
-  /** Ends the shuffle early and reveals the result. */
+  /** Ends the shuffle and reveals the result. */
   stop: () => void;
-  /** Changes the dice. A new die type or count rolls again; a new modifier only updates the total. */
-  setDice: (patch: Partial<DiceRoll>) => void;
+  /** Changes one dice group and rolls again. */
+  setGroup: (index: number, patch: Partial<DiceGroup>) => void;
+  addGroup: () => void;
+  removeGroup: (index: number) => void;
+  selectGroup: (index: number) => void;
+  /** Changes the modifier; only the total is updated. */
+  setModifier: (modifier: number) => void;
+  /** Rolls typed notation. Returns an error message if it cannot be read. */
+  rollNotation: (text: string) => string | null;
+  clearHistory: () => void;
 }
 
 let tick: ReturnType<typeof setInterval> | undefined;
@@ -52,19 +77,21 @@ function clearTimers() {
   tick = end = undefined;
 }
 
-function randomFaces({ count, sides }: DiceRoll): number[] {
-  return Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
+function randomFaces({ groups }: DiceRoll): number[][] {
+  return groups.map((g) => Array.from({ length: g.count }, () => Math.floor(Math.random() * g.sides) + 1));
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** The animation runs only when it is enabled in Settings and motion is not reduced. */
 export function shuffleEnabled(): boolean {
   const settings = useSettings.getState();
   if (!settings.diceAnimation) return false;
-  const prefersReducedMotion =
-    typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const { motion } = resolvePreferences(settings, {
     prefersLight: false,
-    prefersReducedMotion,
+    prefersReducedMotion: prefersReducedMotion(),
     prefersMoreContrast: false,
   });
   return motion === 'full';
@@ -72,58 +99,120 @@ export function shuffleEnabled(): boolean {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+function normaliseGroup(group: DiceGroup): DiceGroup {
+  const count = clamp(group.count, 1, MAX_DICE);
+  const next: DiceGroup = { count, sides: group.sides };
+  if (group.keep && count > 1) next.keep = { mode: group.keep.mode, count: clamp(group.keep.count, 1, count - 1) };
+  return next;
+}
+
+function historyEntry(id: number, result: DiceResult, label?: string): HistoryEntry {
+  const kept = result.groups.flatMap((g) => g.rolls.filter((_, i) => g.kept[i]));
+  return {
+    id,
+    notation: formatNotation(result.dice),
+    label,
+    total: result.total,
+    detail: kept.join(', '),
+    time: Date.now(),
+  };
+}
+
 export const useRoller = create<RollerState>()((set, get) => {
+  /** Adds the revealed roll to the history. */
+  function record() {
+    const { result, rollId, label, history } = get();
+    if (!result || !useSettings.getState().rollHistory || history[0]?.id === rollId) return;
+    set({ history: [historyEntry(rollId, result, label), ...history].slice(0, HISTORY_SIZE) });
+  }
+
   function start(dice: DiceRoll) {
     clearTimers();
     const result = roll(dice);
     const animate = shuffleEnabled();
-    set((s) => ({ dice, result, faces: randomFaces(dice), shuffling: animate, rollId: s.rollId + 1 }));
-    if (!animate) return;
+    set((s) => ({
+      dice,
+      active: clamp(s.active, 0, dice.groups.length - 1),
+      result,
+      faces: randomFaces(dice),
+      shuffling: animate,
+      rollId: s.rollId + 1,
+    }));
+    if (!animate) return record();
     tick = setInterval(() => set({ faces: randomFaces(dice) }), SHUFFLE_TICK_MS);
-    end = setTimeout(() => get().stop(), SHUFFLE_MS);
+    // With "keep rolling" on, only Enter or the Stop button ends the shuffle.
+    if (!useSettings.getState().keepRolling) end = setTimeout(() => get().stop(), SHUFFLE_MS);
   }
 
   return {
     open: false,
     dice: defaultDice,
+    active: 0,
     result: null,
     faces: [],
     shuffling: false,
     rollId: 0,
+    history: [],
 
     openRoller: (dice, label) => {
-      set({ open: true, label });
+      set({ open: true, label, ...(dice ? { active: dice.groups.length - 1 } : {}) });
       start(dice ?? get().dice);
     },
     close: () => {
+      const wasShuffling = get().shuffling;
       clearTimers();
       set({ open: false, shuffling: false });
+      if (wasShuffling) record();
     },
     reroll: () => start(get().dice),
     stop: () => {
       clearTimers();
+      if (!get().shuffling) return;
       set({ shuffling: false });
+      record();
     },
-    setDice: (patch) => {
-      const current = get().dice;
-      const dice: DiceRoll = {
-        count: clamp(patch.count ?? current.count, 1, MAX_DICE),
-        sides: patch.sides ?? current.sides,
-        modifier: clamp(patch.modifier ?? current.modifier, -MAX_MODIFIER, MAX_MODIFIER),
-      };
-      if (dice.count !== current.count || dice.sides !== current.sides) {
-        start(dice);
-        return;
-      }
-      const result = get().result;
+    setGroup: (index, patch) => {
+      const { dice } = get();
+      if (!dice.groups[index]) return;
+      const groups = dice.groups.map((g, i) => (i === index ? normaliseGroup({ ...g, ...patch }) : g));
+      set({ active: index });
+      start({ ...dice, groups });
+    },
+    addGroup: () => {
+      const { dice } = get();
+      if (dice.groups.length >= MAX_GROUPS) return;
+      set({ active: dice.groups.length });
+      start({ ...dice, groups: [...dice.groups, { count: 1, sides: 6 }] });
+    },
+    removeGroup: (index) => {
+      const { dice, active } = get();
+      if (dice.groups.length <= 1) return;
+      set({ active: active >= index ? Math.max(0, active - 1) : active });
+      start({ ...dice, groups: dice.groups.filter((_, i) => i !== index) });
+    },
+    selectGroup: (index) => set({ active: clamp(index, 0, get().dice.groups.length - 1) }),
+    setModifier: (value) => {
+      const { dice, result, history, rollId } = get();
+      const modifier = clamp(value, -MAX_MODIFIER, MAX_MODIFIER);
+      const nextDice = { ...dice, modifier };
+      const nextResult = result && { ...result, dice: nextDice, total: sumKept(result.groups, modifier) };
       set({
-        dice,
-        result: result && {
-          ...result,
-          modifier: dice.modifier,
-          total: result.total - result.modifier + dice.modifier,
-        },
+        dice: nextDice,
+        result: nextResult,
+        // Keep the history in step when the modifier of the latest roll changes.
+        history:
+          nextResult && history[0]?.id === rollId
+            ? [{ ...history[0], notation: formatNotation(nextDice), total: nextResult.total }, ...history.slice(1)]
+            : history,
       });
     },
+    rollNotation: (text) => {
+      const parsed = parseNotation(text);
+      if (!parsed.ok) return parsed.error;
+      set({ label: undefined, active: parsed.dice.groups.length - 1 });
+      start(parsed.dice);
+      return null;
+    },
+    clearHistory: () => set({ history: [] }),
   };
 });

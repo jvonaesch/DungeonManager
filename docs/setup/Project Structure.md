@@ -39,7 +39,7 @@ DungeonManager/
 │   ├── icons/              Own SVG icon set and <Icon> component
 │   ├── types/              zod schemas and types of the JSON data files
 │   ├── test/               Test setup (jest-dom matchers)
-│   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css (dice popup)
+│   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css, stat-sheet.css
 ├── examples/
 │   └── example-campaign/   Sample campaign folder with JSON data files
 └── docs/                   This Obsidian vault
@@ -69,7 +69,7 @@ DungeonManager/
 | `src/app/uiStore.ts` | [[Window Layout#UI state]] |
 | `src/icons` | [[Icons]] |
 | `src/types` | [[Data Files]] |
-| `src/styles` | [[Visual Style]]; `dice-roller.css`: [[Dice Roller]] |
+| `src/styles` | [[Visual Style]]; `dice-roller.css`: [[Dice Roller]]; `stat-sheet.css`: [[Stat Sheet View]] |
 
 ## Related
 - [[Tooling]]

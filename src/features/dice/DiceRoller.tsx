@@ -1,8 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Icon } from '../../icons/Icon';
+import { useSettings } from '../settings/settingsStore';
+import { effectiveKeep, keptDice, sumKept, type DiceGroup } from './dice';
 import { DieFace } from './DieFace';
-import { DIE_SIDES, formatModifier, formatNotation } from './notation';
-import { MAX_DICE, MAX_MODIFIER, useRoller } from './rollerStore';
+import { DIE_SIDES, describeKeep, formatGroup, formatModifier, formatNotation } from './notation';
+import { MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
 import '../../styles/dice-roller.css';
 
 /**
@@ -10,9 +12,15 @@ import '../../styles/dice-roller.css';
  * shows each die, the modifier and the total. See docs/ui/Dice Roller.md
  */
 export function DiceRoller() {
-  const { open, dice, label, result, faces, shuffling, rollId, close, reroll, stop, setDice } = useRoller();
+  const state = useRoller();
+  const { open, dice, active, label, result, faces, shuffling, rollId, history } = state;
+  const { close, reroll, stop, setGroup, addGroup, removeGroup, selectGroup, setModifier } = state;
+  const keepRolling = useSettings((s) => s.keepRolling);
+  const showHistory = useSettings((s) => s.rollHistory);
   const ref = useRef<HTMLDialogElement>(null);
   const rollButton = useRef<HTMLButtonElement>(null);
+  // null: open automatically when the active group keeps only some dice.
+  const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -24,15 +32,36 @@ export function DiceRoller() {
     if (!open && dialog.open) dialog.close?.();
   }, [open]);
 
-  const values = shuffling ? faces : (result?.rolls ?? []);
-  const total = shuffling ? faces.reduce((sum, v) => sum + v, 0) + dice.modifier : result?.total;
+  const group: DiceGroup = dice.groups[active] ?? dice.groups[0];
+  const keep = effectiveKeep(group);
+  const showAdvanced = advancedOpen ?? !!keep;
+  const waitingForStop = shuffling && keepRolling;
+  const notation = formatNotation(dice);
+  const caption = [label, ...dice.groups.map(describeKeep)].filter(Boolean).join(' · ');
+
+  // While shuffling, the running total follows the same keep rules as the real result.
+  const shownTotal = shuffling
+    ? sumKept(
+        dice.groups.map((g, i) => {
+          const rolls = faces[i] ?? [];
+          return { rolls, kept: keptDice(rolls, effectiveKeep(g)) };
+        }),
+        dice.modifier,
+      )
+    : result?.total;
 
   function onKeyDown(e: KeyboardEvent) {
-    // Enter rolls again from anywhere in the popup, except on controls that handle Enter themselves.
+    // Enter rolls again (or stops a shuffle) from anywhere in the popup, except on controls that handle Enter themselves.
     if (e.key !== 'Enter' || e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement) return;
     e.preventDefault();
     if (shuffling) stop();
     else reroll();
+  }
+
+  function setKeepMode(mode: 'all' | 'highest' | 'lowest') {
+    if (mode === 'all') return setGroup(active, { keep: undefined });
+    const count = Math.max(2, group.count);
+    setGroup(active, { count, keep: { mode, count: keep?.count ?? count - 1 } });
   }
 
   return (
@@ -46,8 +75,8 @@ export function DiceRoller() {
     >
       <header className="dice-roller__header">
         <div>
-          <h2 id="dice-roller-title">{formatNotation(dice)}</h2>
-          {label && <p className="dice-roller__label">{label}</p>}
+          <h2 id="dice-roller-title">{notation}</h2>
+          {caption && <p className="dice-roller__label">{caption}</p>}
         </div>
         <button type="button" className="icon-button" onClick={close} title="Close">
           <Icon name="close" label="Close dice roller" />
@@ -56,14 +85,32 @@ export function DiceRoller() {
 
       <section className="dice-roller__result" aria-busy={shuffling}>
         <ul className="dice-roller__dice" aria-label="Rolled dice">
-          {values.map((value, i) => (
-            <li key={`${rollId}-${i}`} className={shuffling ? 'die die--shuffling' : 'die die--landed'}>
-              <DieFace sides={dice.sides} value={value} />
-              <span className="dice-roller__sr">
-                d{dice.sides}: {value}
-              </span>
-            </li>
-          ))}
+          {dice.groups.map((g, gi) => {
+            const values = shuffling ? (faces[gi] ?? []) : (result?.groups[gi]?.rolls ?? []);
+            const kept = result?.groups[gi]?.kept ?? [];
+            return (
+              <Fragment key={`${rollId}-${gi}`}>
+                {gi > 0 && (
+                  <li className="dice-roller__plus" aria-hidden="true">
+                    +
+                  </li>
+                )}
+                {values.map((value, i) => {
+                  const dropped = !shuffling && kept[i] === false;
+                  const cls = shuffling ? 'die die--shuffling' : `die die--landed${dropped ? ' die--dropped' : ''}`;
+                  return (
+                    <li key={i} className={cls}>
+                      <DieFace sides={g.sides} value={value} />
+                      <span className="dice-roller__sr">
+                        d{g.sides}: {value}
+                        {dropped ? ' (dropped)' : ''}
+                      </span>
+                    </li>
+                  );
+                })}
+              </Fragment>
+            );
+          })}
         </ul>
         <p className="dice-roller__sum">
           {dice.modifier !== 0 && (
@@ -80,22 +127,61 @@ export function DiceRoller() {
             aria-label="Total"
           >
             {/* The shuffling numbers are hidden from screen readers so only the result is announced. */}
-            {shuffling ? <span aria-hidden="true">{total}</span> : total}
+            {shuffling ? <span aria-hidden="true">{shownTotal}</span> : shownTotal}
           </output>
         </p>
       </section>
 
       <section className="dice-roller__controls" aria-label="Dice">
+        <NotationField key={notation} notation={notation} />
+
+        <div className="dice-roller__groups">
+          <div className="dice-roller__group-list" role="radiogroup" aria-label="Dice groups">
+            {dice.groups.map((g, i) => (
+              <span key={i} className="dice-roller__group">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={i === active}
+                  className="dice-roller__group-select"
+                  onClick={() => selectGroup(i)}
+                >
+                  {formatGroup(g)}
+                </button>
+                {dice.groups.length > 1 && (
+                  <button
+                    type="button"
+                    className="dice-roller__group-remove"
+                    onClick={() => removeGroup(i)}
+                    title={`Remove ${formatGroup(g)}`}
+                  >
+                    <Icon name="close" size={12} label={`Remove ${formatGroup(g)}`} />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="text-button dice-roller__add"
+            onClick={addGroup}
+            disabled={dice.groups.length >= MAX_GROUPS}
+          >
+            <Icon name="plus" size={14} />
+            Add dice
+          </button>
+        </div>
+
         <div className="dice-roller__types" role="radiogroup" aria-label="Die type">
           {DIE_SIDES.map((sides) => (
             <button
               key={sides}
               type="button"
               role="radio"
-              aria-checked={dice.sides === sides}
+              aria-checked={group.sides === sides}
               aria-label={`d${sides}`}
               className="dice-roller__type"
-              onClick={() => setDice({ sides })}
+              onClick={() => setGroup(active, { sides })}
             >
               <DieFace sides={sides} size={36} />
             </button>
@@ -104,33 +190,154 @@ export function DiceRoller() {
         <div className="dice-roller__steppers">
           <Stepper
             label="Dice"
-            value={String(dice.count)}
-            onDown={() => setDice({ count: dice.count - 1 })}
-            onUp={() => setDice({ count: dice.count + 1 })}
-            downDisabled={dice.count <= 1}
-            upDisabled={dice.count >= MAX_DICE}
+            value={String(group.count)}
+            onDown={() => setGroup(active, { count: group.count - 1 })}
+            onUp={() => setGroup(active, { count: group.count + 1 })}
+            downDisabled={group.count <= 1}
+            upDisabled={group.count >= MAX_DICE}
           />
           <Stepper
             label="Modifier"
             value={formatModifier(dice.modifier)}
-            onDown={() => setDice({ modifier: dice.modifier - 1 })}
-            onUp={() => setDice({ modifier: dice.modifier + 1 })}
+            onDown={() => setModifier(dice.modifier - 1)}
+            onUp={() => setModifier(dice.modifier + 1)}
             downDisabled={dice.modifier <= -MAX_MODIFIER}
             upDisabled={dice.modifier >= MAX_MODIFIER}
           />
         </div>
+
+        <button
+          type="button"
+          className="text-button dice-roller__advanced-toggle"
+          aria-expanded={showAdvanced}
+          aria-controls="dice-roller-advanced"
+          onClick={() => setAdvancedOpen(!showAdvanced)}
+        >
+          <Icon name={showAdvanced ? 'minus' : 'plus'} size={14} />
+          Advanced
+        </button>
+        {showAdvanced && (
+          <div id="dice-roller-advanced" className="dice-roller__advanced">
+            <div className="dice-roller__keep">
+              <span className="stepper__label" id="dice-roller-keep-label">
+                Sum
+              </span>
+              <div className="dice-roller__chips" role="radiogroup" aria-labelledby="dice-roller-keep-label">
+                {(['all', 'highest', 'lowest'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={(keep?.mode ?? 'all') === mode}
+                    className="dice-roller__chip"
+                    onClick={() => setKeepMode(mode)}
+                  >
+                    {mode === 'all' ? 'All' : mode === 'highest' ? 'Highest' : 'Lowest'}
+                  </button>
+                ))}
+              </div>
+              {keep && (
+                <Stepper
+                  label="Keep"
+                  value={String(keep.count)}
+                  onDown={() => setGroup(active, { keep: { ...keep, count: keep.count - 1 } })}
+                  onUp={() => setGroup(active, { keep: { ...keep, count: keep.count + 1 } })}
+                  downDisabled={keep.count <= 1}
+                  upDisabled={keep.count >= group.count - 1}
+                />
+              )}
+            </div>
+            <div className="dice-roller__chips">
+              <button
+                type="button"
+                className="dice-roller__chip"
+                onClick={() => setGroup(active, { count: 2, sides: 20, keep: { mode: 'highest', count: 1 } })}
+              >
+                Advantage
+              </button>
+              <button
+                type="button"
+                className="dice-roller__chip"
+                onClick={() => setGroup(active, { count: 2, sides: 20, keep: { mode: 'lowest', count: 1 } })}
+              >
+                Disadvantage
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <footer className="dice-roller__footer">
         <span className="dice-roller__hint text-muted">
-          <kbd>Enter</kbd> to roll again
+          <kbd>Enter</kbd> {waitingForStop ? 'to stop' : 'to roll again'}
         </span>
-        <button ref={rollButton} type="button" className="mana-button" onClick={reroll}>
-          <Icon name="d20" size={16} />
-          Roll again
+        <button ref={rollButton} type="button" className="mana-button" onClick={waitingForStop ? stop : reroll}>
+          <Icon name={waitingForStop ? 'stop' : 'd20'} size={16} />
+          {waitingForStop ? 'Stop' : 'Roll again'}
         </button>
       </footer>
+
+      {showHistory && history.length > 0 && (
+        <details className="dice-roller__history">
+          <summary>
+            <Icon name="chevron-right" size={14} className="icon dice-roller__history-chevron" />
+            Recent rolls
+            <span className="text-muted">({history.length})</span>
+          </summary>
+          <ol aria-label="Recent rolls">
+            {history.map((entry) => (
+              <li key={entry.id}>
+                <span className="dice-roller__history-what">
+                  {entry.label && <span>{entry.label}</span>}
+                  <span className="text-muted">{entry.notation}</span>
+                </span>
+                <span className="dice-roller__history-detail text-muted">{entry.detail}</span>
+                <span className="dice-roller__history-total">{entry.total}</span>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="text-button" onClick={state.clearHistory}>
+            Clear history
+          </button>
+        </details>
+      )}
     </dialog>
+  );
+}
+
+/** Text field for typed notation such as `2d6+3`; Enter rolls it. */
+function NotationField({ notation }: { notation: string }) {
+  const rollNotation = useRoller((s) => s.rollNotation);
+  const [error, setError] = useState<string | null>(null);
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const value = new FormData(e.currentTarget).get('notation');
+    setError(rollNotation(String(value ?? '')));
+  }
+
+  return (
+    <form className="dice-roller__notation" onSubmit={onSubmit}>
+      <label className="stepper__label" htmlFor="dice-roller-notation">
+        Roll
+      </label>
+      <input
+        id="dice-roller-notation"
+        name="notation"
+        className="text-input"
+        defaultValue={notation}
+        autoComplete="off"
+        spellCheck={false}
+        aria-invalid={!!error}
+        aria-describedby={error ? 'dice-roller-notation-error' : undefined}
+        placeholder="e.g. 2d6+3, 1d8+2d6, 4d6kh3, adv+5"
+      />
+      {error && (
+        <p id="dice-roller-notation-error" className="dice-roller__error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

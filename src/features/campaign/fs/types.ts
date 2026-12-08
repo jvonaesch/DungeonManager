@@ -32,8 +32,12 @@ export interface CampaignFs {
   /** Whole tree, folders first, sorted by name. Hidden entries (starting with `.`) are skipped. */
   readTree(): Promise<TreeNode[]>;
   readText(path: string): Promise<FileContent>;
+  /** Reads a file as binary data (images such as portraits). */
+  readBlob(path: string): Promise<Blob>;
   /** Creates missing parent folders. Returns the new modification time. */
   writeText(path: string, text: string): Promise<number>;
+  /** Writes binary data, creating missing parent folders. Returns the new modification time. */
+  writeBlob(path: string, data: Blob): Promise<number>;
   createDirectory(path: string): Promise<void>;
   exists(path: string): Promise<boolean>;
   /** Deletes a file or a folder with everything inside. */

@@ -33,6 +33,14 @@ export function rebasePath(path: string, from: string, to: string): string {
   return path === from ? to : to + path.slice(from.length);
 }
 
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'svg'];
+
+/** True for image files (portraits etc.), judged by the extension. */
+export function isImagePath(path: string): boolean {
+  const ext = basename(path).split('.').pop()?.toLowerCase();
+  return !!ext && basename(path).includes('.') && IMAGE_EXTENSIONS.includes(ext);
+}
+
 /** Characters Windows, macOS and Linux all reject in file names. */
 const INVALID = /[<>:"/\\|?*]/;
 

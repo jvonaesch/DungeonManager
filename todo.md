@@ -49,23 +49,23 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Phase 4: Stat Sheet
 
-- [ ] Finalise the Stat Sheet JSON schema (see [Stat Sheet Format](docs/data/Stat%20Sheet%20Format.md))
-- [ ] Top bar: portrait or initial-letter fallback, ability scores with modifiers
-- [ ] Body: saving throws, skills, proficiencies, features, attacks, spells
-- [ ] Edit mode: up/down arrows and numeric input for scores and bonuses, editable text
-- [ ] View mode: only HP, XP, status effects and concentration editable
-- [ ] Edit/View toggle in the tile's top-right corner
-- [ ] Portrait upload stored inside the campaign folder
+- [x] Finalise the Stat Sheet JSON schema (see [Stat Sheet Format](docs/data/Stat%20Sheet%20Format.md))
+- [x] Top bar: portrait or initial-letter fallback, ability scores with modifiers
+- [x] Body: saving throws, skills, proficiencies, features, attacks, spells
+- [x] Edit mode: up/down arrows and numeric input for scores and bonuses, editable text
+- [x] View mode: only HP, XP, status effects and concentration editable
+- [x] Edit/View toggle in the tile's top-right corner
+- [x] Portrait upload stored inside the campaign folder
 
 ## Phase 5: Dice Roller
 
-- [ ] Dice notation parser (e.g. `2d6+3`, advantage/disadvantage)
+- [x] Dice notation parser (e.g. `2d6+3`, advantage/disadvantage)
 - [x] Dice popup with die pictograms, individual results, sum + modifier (opened from the toolbar for now)
 - [x] Shuffle the numbers for ~0.5 s when the popup opens (skipped with reduced motion or dice animation off)
-- [ ] Setting: keep rolling until Enter / Stop is pressed instead of stopping after ~0.5 s
-- [ ] Make every roll value / bonus on the Stat Sheet clickable
-- [ ] Mixed dice in one roll (e.g. `1d8 + 2d6`)
-- [ ] Optional roll history
+- [x] Setting: keep rolling until Enter / Stop is pressed instead of stopping after ~0.5 s
+- [x] Make every roll value / bonus on the Stat Sheet clickable
+- [x] Mixed dice in one roll (e.g. `1d8 + 2d6`)
+- [x] Optional roll history
 
 ## Phase 6: Initiative
 
@@ -86,8 +86,12 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Dice Roller
 
-- [ ] Add advanced option (with a plus icon) with the possibility to choose sum of the `k` (select) highest/lowest dice instead. 
+- [x] Add advanced option (with a plus icon) with the possibility to choose sum of the `k` (select) highest/lowest dice instead (plus Advantage/Disadvantage shortcuts and `kh`/`kl` notation)
 
 ## Later
+
+- [ ] Stat Sheet: death saves, inspiration, equipment and currency
+- [ ] Stat Sheet: delete a portrait image from the folder when it is removed (today only the reference is cleared)
+- [ ] Dice: keep the roll history across reloads (currently in memory only)
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems

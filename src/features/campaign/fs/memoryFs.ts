@@ -5,22 +5,30 @@ import { CampaignFsError, isHidden, sortTree, type CampaignFs, type FileContent,
  * In-memory campaign. Used for tests and as a read-only snapshot in browsers that cannot write to folders.
  * See docs/concepts/Campaign Vault.md#Storage backends
  */
+interface MemoryFile extends FileContent {
+  /** Binary content (images); `text` is empty then. */
+  blob?: Blob;
+}
+
 export class MemoryFs implements CampaignFs {
-  private files = new Map<string, FileContent>();
+  private files = new Map<string, MemoryFile>();
   private dirs = new Set<string>();
   private clock = 1;
 
   constructor(
     readonly name: string,
-    initial: Record<string, string> = {},
+    initial: Record<string, string | Blob> = {},
     readonly writable = true,
   ) {
-    for (const [path, text] of Object.entries(initial)) this.put(joinPath(path), text);
+    for (const [path, content] of Object.entries(initial)) this.put(joinPath(path), content);
   }
 
-  private put(path: string, text: string): number {
+  private put(path: string, content: string | Blob): number {
     const lastModified = this.clock++;
-    this.files.set(path, { text, lastModified });
+    this.files.set(
+      path,
+      typeof content === 'string' ? { text: content, lastModified } : { text: '', blob: content, lastModified },
+    );
     for (let d = dirname(path); d; d = dirname(d)) this.dirs.add(d);
     return lastModified;
   }
@@ -46,12 +54,23 @@ export class MemoryFs implements CampaignFs {
   async readText(path: string): Promise<FileContent> {
     const file = this.files.get(path);
     if (!file) throw new CampaignFsError(`File not found: ${path}`);
-    return { ...file };
+    return { text: file.text, lastModified: file.lastModified };
+  }
+
+  async readBlob(path: string): Promise<Blob> {
+    const file = this.files.get(path);
+    if (!file) throw new CampaignFsError(`File not found: ${path}`);
+    return file.blob ?? new Blob([file.text]);
   }
 
   async writeText(path: string, text: string): Promise<number> {
     this.assertWritable();
     return this.put(path, text);
+  }
+
+  async writeBlob(path: string, data: Blob): Promise<number> {
+    this.assertWritable();
+    return this.put(path, data);
   }
 
   async createDirectory(path: string): Promise<void> {

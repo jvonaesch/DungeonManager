@@ -15,6 +15,12 @@ export interface Settings {
   defaultSheetMode: SheetMode;
   /** Animate dice in the roll popup (always off when motion is reduced). */
   diceAnimation: boolean;
+  /** Keep the dice shuffling until Enter or Stop is pressed instead of stopping after ~0.5 s. */
+  keepRolling: boolean;
+  /** Keep a list of recent rolls in the dice popup. */
+  rollHistory: boolean;
+  /** Show image files (e.g. portraits) in the sidebar file tree. */
+  showImages: boolean;
 }
 
 export const defaultSettings: Settings = {
@@ -23,6 +29,9 @@ export const defaultSettings: Settings = {
   contrast: 'system',
   defaultSheetMode: 'view',
   diceAnimation: true,
+  keepRolling: false,
+  rollHistory: true,
+  showImages: false,
 };
 
 interface SettingsState extends Settings {

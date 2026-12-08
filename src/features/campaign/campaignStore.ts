@@ -3,7 +3,7 @@ import { directoryOpen, supported as fsAccessSupported } from 'browser-fs-access
 import type { CampaignFs, TreeNode } from './fs/types';
 import { HandleFs } from './fs/handleFs';
 import { MemoryFs } from './fs/memoryFs';
-import { basename, dirname, isInside, joinPath, rebasePath, validateName } from './fs/paths';
+import { basename, dirname, isImagePath, isInside, joinPath, rebasePath, validateName } from './fs/paths';
 import { emitPathEvent } from './events';
 import { ensurePermission, forgetRecent, listRecent, rememberRecent, type RecentCampaign } from './recent';
 import { exampleFolder } from './example';
@@ -100,13 +100,15 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         } else {
           // Firefox / Safari: no folder write access. Load a read-only snapshot of the folder.
           const files = await directoryOpen({ recursive: true });
-          const contents: Record<string, string> = {};
+          const contents: Record<string, string | Blob> = {};
           let root = 'Campaign';
           for (const file of files) {
             const rel = (file as File & { webkitRelativePath: string }).webkitRelativePath || file.name;
             const [top, ...rest] = rel.split('/');
             root = top;
-            if (rest.length && rel.endsWith('.json')) contents[rest.join('/')] = await file.text();
+            if (!rest.length) continue;
+            if (rel.endsWith('.json')) contents[rest.join('/')] = await file.text();
+            else if (isImagePath(rel)) contents[rest.join('/')] = file;
           }
           await get().openFs(new MemoryFs(root, contents, false), 'snapshot');
         }

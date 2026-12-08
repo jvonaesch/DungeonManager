@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { openMenu } from '../../app/menu/menuStore';
 import { useCampaign } from './campaignStore';
@@ -8,10 +8,14 @@ import { displayName, isInside } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { dataFileLabels } from '../../types/dataFile';
+import { useSettings } from '../settings/settingsStore';
+import { hideImages } from './treeFilter';
 
 /** Campaign file tree. See docs/ui/Window Layout.md#Sidebar */
 export function FileTree() {
-  const tree = useCampaign((s) => s.tree);
+  const fullTree = useCampaign((s) => s.tree);
+  const showImages = useSettings((s) => s.showImages);
+  const tree = useMemo(() => (showImages ? fullTree : hideImages(fullTree)), [fullTree, showImages]);
   const edit = useTreeUi((s) => s.edit);
   const move = useCampaign((s) => s.move);
   const [rootDrop, setRootDrop] = useState(false);

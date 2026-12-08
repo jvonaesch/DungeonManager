@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { formatModifier, formatNotation } from './notation';
+import { dice } from './dice';
+import { describeKeep, formatModifier, formatNotation, parseNotation } from './notation';
 
 describe('formatNotation', () => {
   it('leaves out a zero modifier', () => {
-    expect(formatNotation({ count: 1, sides: 20, modifier: 0 })).toBe('1d20');
+    expect(formatNotation(dice(1, 20))).toBe('1d20');
   });
 
   it('shows the sign of the modifier', () => {
-    expect(formatNotation({ count: 2, sides: 6, modifier: 3 })).toBe('2d6 + 3');
-    expect(formatNotation({ count: 1, sides: 8, modifier: -1 })).toBe('1d8 − 1');
+    expect(formatNotation(dice(2, 6, 3))).toBe('2d6 + 3');
+    expect(formatNotation(dice(1, 8, -1))).toBe('1d8 − 1');
+  });
+
+  it('joins mixed dice and shows keep rules', () => {
+    expect(
+      formatNotation({
+        groups: [
+          { count: 1, sides: 8 },
+          { count: 4, sides: 6, keep: { mode: 'highest', count: 3 } },
+        ],
+        modifier: 2,
+      }),
+    ).toBe('1d8 + 4d6kh3 + 2');
   });
 });
 
@@ -17,5 +30,59 @@ describe('formatModifier', () => {
     expect(formatModifier(2)).toBe('+2');
     expect(formatModifier(0)).toBe('+0');
     expect(formatModifier(-4)).toBe('−4');
+  });
+});
+
+describe('parseNotation', () => {
+  const parse = (text: string) => {
+    const result = parseNotation(text);
+    if (!result.ok) throw new Error(result.error);
+    return result.dice;
+  };
+
+  it('reads simple rolls', () => {
+    expect(parse('2d6+3')).toEqual(dice(2, 6, 3));
+    expect(parse('d20')).toEqual(dice(1, 20));
+    expect(parse(' 1D8 - 1 ')).toEqual(dice(1, 8, -1));
+    expect(parse('d%')).toEqual(dice(1, 100));
+    expect(parse('1d20 + 2 + 3')).toEqual(dice(1, 20, 5));
+  });
+
+  it('reads mixed dice', () => {
+    expect(parse('1d8 + 2d6 + 1')).toEqual({
+      groups: [
+        { count: 1, sides: 8 },
+        { count: 2, sides: 6 },
+      ],
+      modifier: 1,
+    });
+  });
+
+  it('reads keep and drop rules', () => {
+    expect(parse('4d6kh3').groups[0].keep).toEqual({ mode: 'highest', count: 3 });
+    expect(parse('4d6dl1').groups[0].keep).toEqual({ mode: 'highest', count: 3 });
+    expect(parse('3d20kl1').groups[0].keep).toEqual({ mode: 'lowest', count: 1 });
+    expect(parse('2d20k').groups[0].keep).toEqual({ mode: 'highest', count: 1 });
+    // Keeping every die is the same as no rule.
+    expect(parse('2d6kh2').groups[0].keep).toBeUndefined();
+  });
+
+  it('reads advantage and disadvantage', () => {
+    const adv = { count: 2, sides: 20, keep: { mode: 'highest', count: 1 } };
+    expect(parse('adv+5')).toEqual({ groups: [adv], modifier: 5 });
+    expect(parse('d20 adv + 5')).toEqual({ groups: [adv], modifier: 5 });
+    expect(parse('1d20 disadvantage').groups[0].keep).toEqual({ mode: 'lowest', count: 1 });
+    expect(describeKeep(parse('adv').groups[0])).toBe('Advantage');
+    expect(describeKeep(parse('4d6kh3').groups[0])).toBe('Keep highest 3');
+  });
+
+  it('explains what is wrong', () => {
+    expect(parseNotation('').ok).toBe(false);
+    expect(parseNotation('2d7')).toMatchObject({ ok: false, error: expect.stringContaining('d7') });
+    expect(parseNotation('5')).toMatchObject({ ok: false, error: expect.stringContaining('at least one die') });
+    expect(parseNotation('1d20 - 1d4')).toMatchObject({ ok: false });
+    expect(parseNotation('30d6')).toMatchObject({ ok: false, error: expect.stringContaining('20') });
+    expect(parseNotation('2d6kh0')).toMatchObject({ ok: false });
+    expect(parseNotation('fireball')).toMatchObject({ ok: false });
   });
 });

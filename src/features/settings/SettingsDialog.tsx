@@ -86,15 +86,33 @@ export function SettingsDialog() {
             { value: 'edit', label: 'Edit mode' },
           ]}
         />
-        <label className="setting setting--toggle">
-          <span className="setting__label">Animate dice rolls</span>
-          <input
-            type="checkbox"
-            className="switch"
-            checked={settings.diceAnimation}
-            onChange={(e) => settings.update({ diceAnimation: e.target.checked })}
-          />
-        </label>
+        <Toggle
+          label="Animate dice rolls"
+          checked={settings.diceAnimation}
+          onChange={(diceAnimation) => settings.update({ diceAnimation })}
+        />
+        <Toggle
+          label="Keep rolling until stopped"
+          hint="Dice shuffle until you press Enter or Stop. Needs dice animation and full motion."
+          checked={settings.keepRolling}
+          onChange={(keepRolling) => settings.update({ keepRolling })}
+        />
+        <Toggle
+          label="Roll history"
+          hint="Lists recent rolls in the dice popup."
+          checked={settings.rollHistory}
+          onChange={(rollHistory) => settings.update({ rollHistory })}
+        />
+      </section>
+
+      <section className="settings__section">
+        <h3>Files</h3>
+        <Toggle
+          label="Show images in the file tree"
+          hint="Portraits and other images are hidden in the sidebar by default."
+          checked={settings.showImages}
+          onChange={(showImages) => settings.update({ showImages })}
+        />
       </section>
 
       <footer className="settings__footer">
@@ -103,6 +121,28 @@ export function SettingsDialog() {
         </button>
       </footer>
     </dialog>
+  );
+}
+
+function Toggle({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="setting">
+      <label className="setting--toggle">
+        <span className="setting__label">{label}</span>
+        <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      </label>
+      {hint && <p className="setting__hint">{hint}</p>}
+    </div>
   );
 }
 
