@@ -129,3 +129,4 @@ Windows and macOS packages are built by the workflow; the first run on those sys
 - [[Getting Started]]
 - [[Campaign Vault]]
 - [[Settings]]
+- [[Mobile Rollout]]
