@@ -85,24 +85,87 @@ export function modifierOf(sheet: Sheet, ability: AbilityKey): number {
   return abilityModifier(sheet.abilities[ability]);
 }
 
-export function savingThrowBonus(
-  sheet: Sheet & Pick<StatSheet, 'savingThrowProficiencies'>,
-  ability: AbilityKey,
-): number {
-  const proficient = sheet.savingThrowProficiencies.includes(ability);
-  return modifierOf(sheet, ability) + (proficient ? proficiencyOf(sheet) : 0);
+type SaveSheet = Sheet & Pick<StatSheet, 'savingThrowProficiencies'> & Partial<Pick<StatSheet, 'savingThrowOverrides'>>;
+type SkillSheet = Sheet & Pick<StatSheet, 'skills'> & Partial<Pick<StatSheet, 'skillOverrides'>>;
+
+/** What a saving throw adds to the ability modifier: the manual value, else the proficiency bonus if proficient. */
+export function savingThrowProficiency(sheet: SaveSheet, ability: AbilityKey): number {
+  const manual = sheet.savingThrowOverrides?.[ability];
+  if (manual !== undefined) return manual;
+  return sheet.savingThrowProficiencies.includes(ability) ? proficiencyOf(sheet) : 0;
 }
 
-/** Ability modifier plus proficiency (1×) or expertise (2×). */
-export function skillBonus(sheet: Sheet & Pick<StatSheet, 'skills'>, skill: SkillInfo): number {
-  return modifierOf(sheet, skill.ability) + (sheet.skills[skill.id] ?? 0) * proficiencyOf(sheet);
+export function savingThrowBonus(sheet: SaveSheet, ability: AbilityKey): number {
+  return modifierOf(sheet, ability) + savingThrowProficiency(sheet, ability);
+}
+
+/** What a skill adds to the ability modifier: the manual value, else proficiency (1×) or expertise (2×). */
+export function skillProficiency(sheet: SkillSheet, skillId: string): number {
+  return sheet.skillOverrides?.[skillId] ?? (sheet.skills[skillId] ?? 0) * proficiencyOf(sheet);
+}
+
+export function skillBonus(sheet: SkillSheet, skill: SkillInfo): number {
+  return modifierOf(sheet, skill.ability) + skillProficiency(sheet, skill.id);
+}
+
+/**
+ * Whether a saving throw counts as set (listed when un-set proficiencies are hidden).
+ * Creatures use plain numbers, so any non-zero value; characters the proficiency mark or a manual value.
+ */
+export function isSavingThrowSet(sheet: SaveSheet, ability: AbilityKey): boolean {
+  if (sheet.kind === 'creature') return savingThrowProficiency(sheet, ability) !== 0;
+  return sheet.savingThrowProficiencies.includes(ability) || sheet.savingThrowOverrides?.[ability] !== undefined;
+}
+
+/** Whether a skill counts as set, see `isSavingThrowSet`. */
+export function isSkillSet(sheet: SkillSheet, skillId: string): boolean {
+  if (sheet.kind === 'creature') return skillProficiency(sheet, skillId) !== 0;
+  return sheet.skills[skillId] !== undefined || sheet.skillOverrides?.[skillId] !== undefined;
+}
+
+/** Without a key the record is left out, so files stay tidy. */
+function withEntry(
+  record: Partial<Record<string, number>> | undefined,
+  key: string,
+  value: number | undefined,
+): Record<string, number> | undefined {
+  const next = { ...record } as Record<string, number>;
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  return Object.keys(next).length ? next : undefined;
+}
+
+/** Sets or clears (undefined) a character's manual skill value; the proficiency mark stays as it is. */
+export function withSkillOverride(sheet: StatSheet, skillId: string, value: number | undefined): Partial<StatSheet> {
+  return { skillOverrides: withEntry(sheet.skillOverrides, skillId, value) };
+}
+
+/**
+ * Creatures: sets a skill's value. 0 clears it (not proficient, hidden), anything else marks it proficient
+ * and stores the number, so the sheet keeps working with the plain proficiency fields too.
+ */
+export function withCreatureSkill(sheet: StatSheet, skillId: string, value: number): Partial<StatSheet> {
+  const skills = { ...sheet.skills };
+  if (value === 0) delete skills[skillId];
+  else skills[skillId] ??= 1;
+  return { skills, skillOverrides: withEntry(sheet.skillOverrides, skillId, value === 0 ? undefined : value) };
+}
+
+/** Creatures: sets a saving throw's value, see `withCreatureSkill`. */
+export function withCreatureSavingThrow(sheet: StatSheet, ability: AbilityKey, value: number): Partial<StatSheet> {
+  const others = sheet.savingThrowProficiencies.filter((k) => k !== ability);
+  return {
+    savingThrowProficiencies: value === 0 ? others : ABILITY_ORDER.filter((k) => k === ability || others.includes(k)),
+    savingThrowOverrides: withEntry(sheet.savingThrowOverrides, ability, value === 0 ? undefined : value) as
+      StatSheet['savingThrowOverrides'] | undefined,
+  };
 }
 
 export function initiativeBonus(sheet: Sheet & Pick<StatSheet, 'initiativeBonus'>): number {
   return modifierOf(sheet, 'dex') + (sheet.initiativeBonus ?? 0);
 }
 
-export function passivePerception(sheet: Sheet & Pick<StatSheet, 'skills'>): number {
+export function passivePerception(sheet: SkillSheet): number {
   return (
     10 +
     skillBonus(

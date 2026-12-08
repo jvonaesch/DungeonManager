@@ -10,8 +10,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Click a portrait thumbnail to enlarge it
 - [x] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
 - [x] Only on creation, stat sheets will always open in edit mode
-- [ ] In edit mode, allow overriding proficiency values for single skills manually. 
-- [ ] For creatures, remove the proficiency modifier display. Instead, each proficiency defaults to numerical values - values of 0 are hidden. 
+- [x] In edit mode, allow overriding proficiency values for single skills manually. 
+- [x] For creatures, remove the proficiency modifier display. Instead, each proficiency defaults to numerical values - values of 0 are hidden. 
 
 ## Initiative
 
@@ -56,6 +56,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: creatures at 0 HP count as dead for the concentration reminder
 - [ ] Stat Sheet: show which encounters a sheet is part of
 - [ ] Stat Sheet: weight and carrying capacity for equipment
+- [ ] Stat Sheet: manual values for single saving throws on characters (like the skill override)
 - [ ] Stat Sheet: roll death saves from the sheet and mark the result automatically (a natural 20 regains 1 HP)
 - [ ] Lazy-load views to shrink the main bundle (dockview and zod make up most of it)
 - [ ] Dice Roller: natural 1 effect (a quieter "fumble" counterpart to the natural 20)

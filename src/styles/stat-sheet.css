@@ -480,6 +480,32 @@
   font-size: 0.95rem;
 }
 
+.sheet__hint {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+}
+
+.check__value .num-field__input,
+.check__manual .num-field__input {
+  width: 3ch;
+  text-align: center;
+}
+
+.check__value--zero .num-field__input {
+  color: var(--color-text-muted);
+}
+
+.check__manual {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.check__reset {
+  width: 20px;
+  height: 20px;
+}
+
 .prof-wrap {
   display: inline-grid;
   place-items: center;
@@ -520,6 +546,11 @@
   box-shadow:
     0 0 0 2px var(--color-surface),
     0 0 0 4px var(--color-mana-2);
+}
+
+.prof--manual {
+  outline: 2px dashed var(--color-mana-2);
+  outline-offset: 2px;
 }
 
 /* ---- Attacks ---- */

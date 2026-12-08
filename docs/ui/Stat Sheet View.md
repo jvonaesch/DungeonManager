@@ -27,10 +27,10 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 ## Layout
 
 - **Top bar**: portrait (or the name's initial letter), name and a subtitle (race · classes, or CR for creatures), then the six ability scores: modifier large, score small.
-- **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception. The Proficiency tile is shown for characters, and for creatures only when the file sets `proficiencyBonus` (see [[#Proficiency bonus]]).
+- **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception. The Proficiency tile is shown for characters; creatures only show it in edit mode (see [[#Proficiency bonus]]).
 - **Conditions**: concentration (text with an *End* button), status effects (chips), and for characters death saves and inspiration (see [[#Death saves and inspiration]]).
 - **Body**: three columns that wrap on narrow tiles (CSS grid, `auto-fit`): saving throws and skills; attacks and spellcasting; proficiencies, equipment, features and notes. Equipment is shown for characters, and for creatures once they have items or coins. On tiles narrower than 640 px the abilities wrap into two rows (container query).
-- Proficiency markers: an empty ring (none), a filled dot (proficient), a dot with an outer ring (expertise).
+- Proficiency markers (characters): an empty ring (none), a filled dot (proficient), a dot with an outer ring (expertise), with a dashed outline when the skill has a manual value (see [[#Manual proficiency values]]). Creatures have no markers, see [[#Creature saves and skills]].
 
 ## Modes
 
@@ -40,7 +40,7 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | --- | --- | --- |
 | Ability scores, AC, speed, proficiency, initiative bonus, max HP | Up/down arrows or typed number | Locked |
 | Text (name, race, classes, features, attacks, spells, notes, proficiencies) | Editable, add/remove rows | Locked |
-| Saving throw and skill proficiency | Click the marker to cycle | Locked |
+| Saving throw and skill proficiency | Click the marker to cycle (characters), manual skill values, numbers (creatures) | Locked |
 | Current and temporary HP, XP | Editable | **Editable** |
 | Status effects, concentration | Editable | **Editable** |
 | Death saves, inspiration, coins, item quantities | Editable | **Editable** |
@@ -53,11 +53,19 @@ The tile menu also offers **Show JSON source** / **Show sheet** to switch a tab 
 
 ## Proficiency bonus
 
-`proficiencyBonus` is optional. Without it the sheet uses the bonus derived from the character level or the creature's challenge rating ([[Stat Sheet Format#Derived values]]) for saves, skills and spells. In edit mode the field is empty with an *Auto +2* hint while unset; typing a value stores it, and the *Auto* button clears it again. In view mode creatures without a stored value hide the tile; characters always show it.
+`proficiencyBonus` is optional. Without it the sheet uses the bonus derived from the character level or the creature's challenge rating ([[Stat Sheet Format#Derived values]]) for saves, skills and spells. In edit mode the field is empty with an *Auto +2* hint while unset; typing a value stores it, and the *Auto* button clears it again. In view mode creatures never show the tile (their saves and skills are plain numbers, see [[#Creature saves and skills]]); it stays in edit mode because spellcasting and old creature files still use it. Characters always show it.
 
 ## Un-set proficiencies
 
 Saving throws and skills without proficiency can be hidden in view mode, which keeps creature sheets short. Edit mode always lists all of them (so they can be set) and offers *Un-set proficiencies in view mode* above the saving throws: **Show**, **Hide**, or **Default from Settings** (stored as `showUnsetProficiencies`, absent for the default). The default comes from [[Settings]], separately for characters (shown) and creatures (hidden). When everything is hidden, the card says "None proficient".
+
+## Manual proficiency values
+
+On characters, each skill row in edit mode has a small number field after the name: a value there replaces what the proficiency bonus adds for that skill only (e.g. +1 for half proficiency from Jack of All Trades, or a magic item bonus), so the skill shows ability modifier + that value. The field is empty while the skill uses the automatic value; the × button next to a set value clears it. Stored in `skillOverrides` ([[Stat Sheet Format#Fields]]). The proficiency marker keeps working and gets a dashed outline while a manual value is set.
+
+## Creature saves and skills
+
+Creatures don't show proficiency markers or the proficiency bonus. In edit mode every saving throw and skill has a number field instead: the value added to the ability modifier, as in a printed stat block (Goblin: Stealth 4 with Dex +2 gives +6). It defaults to what the file already implies (proficiency bonus × proficiency level, else 0). A value of 0 means not proficient: such rows are hidden in view mode like other [[#Un-set proficiencies]] (creatures hide them by default). Values are stored in `skillOverrides` and `savingThrowOverrides`, and the plain `skills` / `savingThrowProficiencies` entries are kept in sync (set for non-zero, removed at 0).
 
 ## Death saves and inspiration
 
@@ -102,7 +110,7 @@ In view mode a portrait image is a button that opens it enlarged in a modal dial
 | --- | --- |
 | `StatSheetView.tsx` | The view and its sections |
 | `fields.tsx` | Controls, see above |
-| `abilities.ts` | Ability names, `SKILLS`, derived bonuses including the proficiency fallback (see [[Stat Sheet Format#Derived values]]), death-save reset on healing |
+| `abilities.ts` | Ability names, `SKILLS`, derived bonuses including the proficiency fallback and manual values (see [[Stat Sheet Format#Derived values]]), creature save/skill updates, death-save reset on healing |
 | `sheetUi.ts` | Per-tab mode and source toggle |
 | `portrait.ts` | Saving and deleting portraits, `usePortraitUrl()` |
 

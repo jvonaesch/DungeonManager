@@ -158,8 +158,13 @@ describe('StatSheetView', () => {
     expect(screen.getByRole('button', { name: 'Roll Stealth: 1d20 + 5' })).toBeInTheDocument();
   });
 
-  it('shows the proficiency tile for creatures with a proficiency bonus, and can clear it in edit mode', () => {
+  it('shows the proficiency tile for creatures only in edit mode, where it can be cleared', () => {
     const ogre: StatSheet = { ...aria, kind: 'creature', challengeRating: '2', proficiencyBonus: 3 };
+    const { unmount } = render(
+      <StatSheetView path="a.json" sheet={ogre} mode="view" writable onChange={() => undefined} />,
+    );
+    expect(screen.queryByText('Proficiency')).not.toBeInTheDocument();
+    unmount();
     const onChange = renderSheet('edit', ogre);
     expect(screen.getByLabelText('Proficiency bonus')).toHaveValue('3');
     fireEvent.click(screen.getByRole('button', { name: 'Auto' }));
@@ -184,5 +189,59 @@ describe('StatSheetView', () => {
     expect(within(screen.getByRole('region', { name: 'Skills' })).getAllByRole('listitem')).toHaveLength(18);
     fireEvent.change(screen.getByLabelText('Un-set proficiencies in view mode'), { target: { value: 'show' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ showUnsetProficiencies: true }));
+  });
+
+  it('lets a character override the proficiency value of one skill', () => {
+    const onChange = renderSheet('edit');
+    const field = screen.getByLabelText('Acrobatics manual proficiency value');
+    expect(field).toHaveValue('');
+    fireEvent.change(field, { target: { value: '1' } });
+    expect(onChange.mock.lastCall![0].skillOverrides).toEqual({ acrobatics: 1 });
+  });
+
+  it('shows and resets a manual skill value', () => {
+    const sheet: StatSheet = { ...aria, skillOverrides: { stealth: 1 } };
+    const { unmount } = render(
+      <StatSheetView path="a.json" sheet={sheet} mode="view" writable onChange={() => undefined} />,
+    );
+    // Dex +3, manual +1 instead of expertise.
+    expect(screen.getByRole('button', { name: 'Roll Stealth: 1d20 + 4' })).toBeInTheDocument();
+    unmount();
+    const onChange = renderSheet('edit', sheet);
+    fireEvent.click(screen.getByRole('button', { name: 'Use the automatic Stealth value' }));
+    expect(onChange.mock.lastCall![0].skillOverrides).toBeUndefined();
+  });
+
+  it('uses plain numbers for creature saving throws and skills, hiding those at 0', () => {
+    const goblin: StatSheet = {
+      ...aria,
+      kind: 'creature',
+      classes: undefined,
+      challengeRating: '1/4',
+      proficiencyBonus: undefined,
+      savingThrowProficiencies: [],
+      skills: { stealth: 2 },
+      showUnsetProficiencies: undefined,
+    };
+    const { unmount } = render(
+      <StatSheetView path="a.json" sheet={goblin} mode="view" writable onChange={() => undefined} />,
+    );
+    const skills = within(screen.getByRole('region', { name: 'Skills' }));
+    expect(skills.getAllByRole('listitem')).toHaveLength(1);
+    expect(skills.queryByText('expertise')).not.toBeInTheDocument();
+    expect(screen.getByText('None proficient')).toBeInTheDocument(); // saving throws
+    unmount();
+
+    const onChange = renderSheet('edit', goblin);
+    expect(screen.getByLabelText('Stealth value')).toHaveValue('4');
+    expect(screen.queryByRole('button', { name: /Stealth proficiency/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Perception value'), { target: { value: '3' } });
+    expect(onChange.mock.lastCall![0]).toEqual(
+      expect.objectContaining({ skills: { stealth: 2, perception: 1 }, skillOverrides: { perception: 3 } }),
+    );
+    fireEvent.change(screen.getByLabelText('Dexterity saving throw value'), { target: { value: '4' } });
+    expect(onChange.mock.lastCall![0]).toEqual(
+      expect.objectContaining({ savingThrowProficiencies: ['dex'], savingThrowOverrides: { dex: 4 } }),
+    );
   });
 });
