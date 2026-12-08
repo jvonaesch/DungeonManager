@@ -99,10 +99,10 @@ describe('dice roller additions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit common rolls', hidden: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Add roll', hidden: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Name of roll 5', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name of roll 3', hidden: true }), {
       target: { value: 'Fireball' },
     });
-    const notation = screen.getByRole('textbox', { name: 'Notation of roll 5', hidden: true });
+    const notation = screen.getByRole('textbox', { name: 'Notation of roll 3', hidden: true });
     fireEvent.change(notation, { target: { value: '8x6' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true }));
     expect(notation).toHaveAttribute('aria-invalid', 'true');

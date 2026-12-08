@@ -1,15 +1,33 @@
 /* ---- Dice roller popup: docs/ui/Dice Roller.md ---- */
 /* Shares the dialog look of .settings (see docs/ui/Visual Style.md). */
+/* The dialog itself is invisible; it holds two frames side by side (common rolls, roller). */
 .dice-roller {
-  width: min(640px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  max-width: 100vw;
+  max-height: 100dvh;
   overflow-y: auto;
-  padding: 0;
+  padding: 16px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+}
+
+.dice-roller[open] {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dice-roller__frame,
+.common-rolls {
   border: var(--stroke) solid var(--color-border-strong);
   border-radius: 10px;
   background: var(--color-surface);
-  color: var(--color-text);
   box-shadow: var(--shadow-dialog);
+}
+
+.dice-roller__frame {
+  flex: none;
+  width: min(460px, calc(100vw - 32px));
 }
 
 .dice-roller::backdrop {
@@ -423,32 +441,13 @@ kbd {
   text-align: right;
 }
 
-/* ---- Body: dice and controls beside the common rolls panel ---- */
-.dice-roller__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px;
-}
-
-.dice-roller__main {
-  min-width: 0;
-  border-right: var(--stroke) solid var(--color-border);
-}
-
-/* While the list is edited, the editor takes the whole width. */
-.dice-roller__body:has(.common-rolls--editing) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.dice-roller__body:has(.common-rolls--editing) .dice-roller__main {
-  display: none;
-}
-
 /* ---- Common rolls ---- */
 .common-rolls {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: 8px;
-  min-width: 0;
+  width: 190px;
   padding: 12px 12px 14px;
 }
 
@@ -515,6 +514,7 @@ kbd {
 }
 
 .common-rolls--editing {
+  width: min(400px, calc(100vw - 32px));
   padding: 16px 20px;
 }
 
@@ -661,18 +661,17 @@ kbd {
   color: var(--color-crit);
 }
 
-/* ---- Narrow windows: the common rolls go below the controls ---- */
-@media (width < 600px) {
-  .dice-roller__body {
-    grid-template-columns: minmax(0, 1fr);
+/* ---- Narrow windows: the common rolls frame goes below the roller ---- */
+@media (width < 700px) {
+  .dice-roller[open] {
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
 
-  .dice-roller__main {
-    border-right: 0;
-  }
-
-  .common-rolls {
-    border-bottom: var(--stroke) solid var(--color-border);
+  .dice-roller__frame,
+  .common-rolls,
+  .common-rolls--editing {
+    width: min(460px, calc(100vw - 32px));
   }
 
   .common-rolls__list {

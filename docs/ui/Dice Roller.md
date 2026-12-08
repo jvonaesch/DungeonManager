@@ -8,28 +8,28 @@ Back to [[index]] · Code: `src/features/dice/` · Styles: `src/styles/dice-roll
 A popup that rolls dice and shows the result. It opens from the **Roll dice** button (d20 icon) in the [[Window Layout#Toolbar|toolbar]] and from every roll value in the [[Stat Sheet View#Rolling|Stat Sheet View]], which fills in the roll and a caption, and from the roll bonuses in the [[Initiative View#Rolling initiative|Initiative View]], which also takes the total back.
 
 ```text
-┌─────────────────────────────────┬──────────────┐
-│ 1d8 + 2d6 + 3                   │            × │  notation
-│ Aria Windrunner · Longbow       │              │  caption (+ "Advantage" etc.)
-├─────────────────────────────────┼──────────────┤
-│       [ 5 ]  +  [ 2 ] [ 6 ]     │ COMMON ROLLS✎│  one pictogram per die, per group
-│           +3  =  16             │ [Advantage ] │  modifier and total
-│        (☆ Natural 20!)          │ [Disadvant.] │  only on a natural 20
-├─────────────────────────────────┤ [Ability sc.]│
-│ Roll [1d8 + 2d6 + 3          ]  │ [Percentile] │  typed notation, Enter rolls
-│ [1d8 ×] [2d6 ×]       + Add dice│              │  dice groups
-│ d4 d6 d8 d10 d12 d20 d100 (d3)  │              │  die type; the circle is any size
-│ Sides [ 3 ]                     │              │  only for a custom size
-│ Dice − 2 +       Modifier − +3 +│              │
-│ + Advanced                      │              │  keep highest / lowest
-├─────────────────────────────────┴──────────────┤
-│ Enter to roll again                [Roll again]│
-├────────────────────────────────────────────────┤
-│ › Recent rolls (4)                             │  optional history
-└────────────────────────────────────────────────┘
+┌──────────────┐ ┌─────────────────────────────────┐
+│ COMMON ROLLS✎│ │ 1d8 + 2d6 + 3                 × │  notation
+│ [Advantage ] │ │ Aria Windrunner · Longbow       │  caption (+ "Advantage" etc.)
+│ [Disadvant.] │ ├─────────────────────────────────┤
+└──────────────┘ │       [ 5 ]  +  [ 2 ] [ 6 ]     │  one pictogram per die, per group
+                 │           +3  =  16             │  modifier and total
+                 │        (☆ Natural 20!)          │  only on a natural 20
+                 ├─────────────────────────────────┤
+                 │ Roll [1d8 + 2d6 + 3          ]  │  typed notation, Enter rolls
+                 │ [1d8 ×] [2d6 ×]       + Add dice│  dice groups
+                 │ d4 d6 d8 d10 d12 d20 d100 (d3)  │  die type; the circle is any size
+                 │ Sides [ 3 ]                     │  only for a custom size
+                 │ Dice − 2 +       Modifier − +3 +│
+                 │ + Advanced                      │  keep highest / lowest
+                 ├─────────────────────────────────┤
+                 │ Enter to roll again [Roll again]│
+                 ├─────────────────────────────────┤
+                 │ › Recent rolls (4)              │  optional history
+                 └─────────────────────────────────┘
 ```
 
-In windows narrower than 600 px the common rolls move below the controls as a row of buttons.
+The `<dialog>` itself is invisible and holds two frames side by side: the small **common rolls** frame on the left and the roller frame on the right. In windows narrower than 700 px the common rolls frame moves below the roller and lists its buttons in a row.
 
 ## Behaviour
 
@@ -80,14 +80,14 @@ Besides the standard dice, the die type picker ends with a **circle** button for
 
 ## Common rolls
 
-A small side panel next to the dice and controls lists one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). The defaults are *Advantage* (`adv`), *Disadvantage* (`dis`), *Ability score* (`4d6kh3`) and *Percentile* (`d100`).
+A small frame to the left of the roller lists one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`adv`) and *Disadvantage* (`dis`); more show up once they are added in the editor.
 
 - A **d20 roll without modifier** (`adv`, `dis`, `d20`, `2d20kh1`) changes the selected dice group and keeps the modifier, the caption and the caller: from a Stealth roll of `1d20 + 5`, *Advantage* rolls `2d20kh1 + 5` and its total still goes back to the caller (e.g. the [[Initiative View]]).
 - **Anything else** (`8d6`, `1d8 + 3`, `4d6kh3`) is a roll of its own: it replaces the whole roll, is captioned with its name and no longer reports to the caller.
 
 ### Editing
 
-The pencil button opens the editor in place of the dice controls: a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes.
+The pencil button turns the frame into the editor (it widens; the roller stays usable next to it): a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes.
 
 The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see [[Campaign Vault]]) and reloaded whenever another campaign is opened. Read-only snapshots keep it in `localStorage` (`dm-common-rolls:<folder name>`); without an open campaign it is kept in this browser (`dm-common-rolls`). Entries in the file that cannot be rolled are skipped; a missing or broken file means the defaults.
 

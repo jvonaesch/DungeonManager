@@ -22,8 +22,6 @@ export const MAX_LABEL_LENGTH = 40;
 export const DEFAULT_COMMON_ROLLS: readonly CommonRoll[] = [
   { label: 'Advantage', notation: 'adv' },
   { label: 'Disadvantage', notation: 'dis' },
-  { label: 'Ability score', notation: '4d6kh3' },
-  { label: 'Percentile', notation: 'd100' },
 ];
 
 const fileSchema = z.object({
