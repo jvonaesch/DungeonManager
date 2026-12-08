@@ -29,7 +29,8 @@ export function DiceRoller() {
   const showHistory = useSettings((s) => s.rollHistory);
   const ref = useRef<HTMLDialogElement>(null);
   const rollButton = useRef<HTMLButtonElement>(null);
-  // null: open automatically when the active group keeps only some dice.
+  // null: open automatically when the active group keeps only some dice. Once toggled, the choice
+  // sticks until reload, so someone who types rolls keeps the Roll field in reach.
   const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
   // The size the custom die button switches to; follows the last custom size used.
   const [customSides, setCustomSides] = useState(3);
@@ -169,8 +170,6 @@ export function DiceRoller() {
         </section>
 
         <section className="dice-roller__controls" aria-label="Dice">
-          <NotationField key={notation} notation={notation} />
-
           <div className="dice-roller__groups">
             <div className="dice-roller__group-list" role="radiogroup" aria-label="Dice groups">
               {dice.groups.map((g, i) => (
@@ -272,6 +271,7 @@ export function DiceRoller() {
           </button>
           {showAdvanced && (
             <div id="dice-roller-advanced" className="dice-roller__advanced">
+              <NotationField key={notation} notation={notation} />
               <div className="dice-roller__keep">
                 <span className="stepper__label" id="dice-roller-keep-label">
                   Sum

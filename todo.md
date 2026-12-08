@@ -27,7 +27,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Natural 20 special effect
 - [x] Support for any dice size, displaying a circle as the icon
 - [x] Make the default setting for rolling history off
-- [ ] Move the raw text input prompt into the advanced options
+- [x] Move the raw text input prompt into the advanced options
 
 ## Browser Support
 - [ ] Create a summary of why some browsers cannot edit vaults, make error message more precise than 'use Bing/Chrome'

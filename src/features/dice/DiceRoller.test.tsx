@@ -65,6 +65,9 @@ describe('dice roller popup', () => {
     useSettings.setState({ diceAnimation: false });
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    // The typed notation field lives in the advanced options.
+    expect(screen.queryByRole('textbox', { name: 'Roll', hidden: true })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
     const input = screen.getByRole('textbox', { name: 'Roll', hidden: true });
     fireEvent.change(input, { target: { value: '1d8 + 2d6 + 1' } });
     fireEvent.submit(input);

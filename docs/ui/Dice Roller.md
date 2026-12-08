@@ -16,12 +16,13 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
                  │           +3  =  16             │  modifier and total
                  │        (☆ Natural 20!)          │  only on a natural 20
                  ├─────────────────────────────────┤
-                 │ Roll [1d8 + 2d6 + 3          ]  │  typed notation, Enter rolls
                  │ [1d8 ×] [2d6 ×]       + Add dice│  dice groups
                  │ d4 d6 d8 d10 d12 d20 d100 (d3)  │  die type; the circle is any size
                  │ Sides [ 3 ]                     │  only for a custom size
                  │ Dice − 2 +       Modifier − +3 +│
-                 │ + Advanced                      │  keep highest / lowest
+                 │ − Advanced                      │
+                 │ ┌ Roll [1d8 + 2d6 + 3        ]┐ │  typed notation, Enter rolls
+                 │ └ Sum All Highest Lowest      ┘ │  keep highest / lowest
                  ├─────────────────────────────────┤
                  │ Enter to roll again [Roll again]│
                  ├─────────────────────────────────┤
@@ -47,7 +48,7 @@ The `<dialog>` itself is invisible and spans the window width as a three-column 
 
 ## Notation
 
-`parseNotation()` in `notation.ts` reads typed rolls (the **Roll** field; Enter rolls it, mistakes are explained below the field). Case and spaces don't matter.
+`parseNotation()` in `notation.ts` reads typed rolls (the **Roll** field at the top of the [[#Advanced: typed rolls, keep highest or lowest|advanced options]]; Enter rolls it, mistakes are explained below the field). The field shows the current roll, so it can be edited instead of retyped. Case and spaces don't matter.
 
 | Input | Meaning |
 | --- | --- |
@@ -63,16 +64,17 @@ Limits: dice with 2 to 1000 sides (`MIN_SIDES`, `MAX_SIDES`); 1–20 dice per gr
 
 ## Mixed dice
 
-A roll is a list of **dice groups** plus one modifier. The chips under the Roll field show the groups; click one to select it, × removes it, **Add dice** adds a `1d6` group. The die type picker, the *Dice* stepper and the advanced options act on the selected group. Groups are separated by a `+` in the result.
+A roll is a list of **dice groups** plus one modifier. The chips under the result show the groups; click one to select it, × removes it, **Add dice** adds a `1d6` group. The die type picker, the *Dice* stepper and the advanced options act on the selected group. Groups are separated by a `+` in the result.
 
-## Advanced: keep highest or lowest
+## Advanced: typed rolls, keep highest or lowest
 
 The **Advanced** toggle (plus icon) reveals:
 
+- **Roll**: the raw text field for typed [[#Notation]]. It is tucked away here so the popup stays calm for click-only use; the buttons cover everyday rolls.
 - **Sum: All / Highest / Lowest**: sum only the *k* highest or lowest dice of the selected group. Choosing Highest or Lowest with one die switches to two dice.
 - **Keep** stepper: *k*, from 1 to one less than the number of dice.
 
-Dropped dice are shown faded and announced as "dropped". The caption names the rule ("Advantage", "Keep highest 3"). The panel opens by itself when the selected group already has a rule. Advantage and disadvantage are in the [[#Common rolls]] panel.
+Dropped dice are shown faded and announced as "dropped". The caption names the rule ("Advantage", "Keep highest 3"). The panel opens by itself when the selected group already has a rule. Once opened or closed with the toggle it stays that way for later rolls until the app is reloaded. Advantage and disadvantage are in the [[#Common rolls]] panel.
 
 ## Any die size
 
