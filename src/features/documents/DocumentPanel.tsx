@@ -12,6 +12,7 @@ import { isImagePath } from '../campaign/fs/paths';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { useSheetMode, useShowSource } from '../stat-sheet/sheetUi';
 import { usePortraitUrl } from '../stat-sheet/portrait';
+import { useSettings } from '../settings/settingsStore';
 
 /**
  * Tab content for a campaign file: the Stat Sheet view for valid stat sheets, an image preview for
@@ -35,6 +36,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
   const { path } = params;
   const doc = useDocuments((s) => s.docs[path]);
   const writable = useCampaign((s) => !!s.fs?.writable);
+  const autosave = useSettings((s) => s.autosave);
   const mode = useSheetMode(api.id);
   const showSource = useShowSource(api.id);
   const { load, setText, save } = useDocuments.getState();
@@ -54,7 +56,9 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
       : doc.dirty
         ? parsed.status === 'invalid' && parsed.type === null
           ? 'Not saved: fix the JSON first'
-          : 'Unsaved changes'
+          : autosave
+            ? 'Unsaved changes'
+            : 'Unsaved changes · Ctrl+S to save'
         : writable
           ? 'Saved'
           : 'Read-only';
@@ -105,7 +109,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
           />
         </div>
       ) : (
-        <SourceEditor path={path} type={type} writable={writable} showSource={showSource} />
+        <SourceEditor path={path} type={type} writable={writable} showSource={showSource} autosave={autosave} />
       )}
     </div>
   );
@@ -116,12 +120,15 @@ function SourceEditor({
   type,
   writable,
   showSource,
+  autosave,
 }: {
   path: string;
   type: string | null;
   writable: boolean;
   showSource: boolean;
+  autosave: boolean;
 }) {
+  const saveNote = autosave ? 'Changes save automatically.' : 'Press Ctrl+S to save changes.';
   const doc = useDocuments((s) => s.docs[path]);
   const { setText, save } = useDocuments.getState();
   const parsed = doc.parsed;
@@ -138,13 +145,13 @@ function SourceEditor({
       <p className="doc__hint text-muted">
         {type === 'statSheet'
           ? showSource && parsed.status === 'valid'
-            ? 'JSON source of this stat sheet; changes save automatically. Switch back with "Show sheet" in the tile menu.'
-            : 'Fix the problems above to open the Stat Sheet view. Changes save automatically.'
+            ? `JSON source of this stat sheet. ${saveNote} Switch back with "Show sheet" in the tile menu.`
+            : `Fix the problems above to open the Stat Sheet view. ${saveNote}`
           : type === 'initiative'
             ? showSource && parsed.status === 'valid'
-              ? 'JSON source of this initiative file; changes save automatically. Switch back with "Show initiative" in the tile menu.'
-              : 'Fix the problems above to open the Initiative view. Changes save automatically.'
-            : 'Changes save automatically.'}
+              ? `JSON source of this initiative file. ${saveNote} Switch back with "Show initiative" in the tile menu.`
+              : `Fix the problems above to open the Initiative view. ${saveNote}`
+            : saveNote}
       </p>
       <textarea
         className="doc__source"
@@ -153,7 +160,7 @@ function SourceEditor({
         readOnly={!writable}
         aria-label={`Source of ${path}`}
         onChange={(e) => setText(path, e.target.value)}
-        onBlur={() => void save(path)}
+        onBlur={() => autosave && void save(path)}
       />
     </>
   );

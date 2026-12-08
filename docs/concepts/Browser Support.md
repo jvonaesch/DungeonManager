@@ -1,0 +1,47 @@
+---
+tags: [concept]
+---
+# Browser Support
+
+Back to [[index]] · Code: `src/features/campaign/browserSupport.ts`, `browserCopies.ts`, `zip.ts`
+
+Dungeon Manager keeps each campaign as a folder of JSON files on the user's device (see [[Campaign Vault]]). Reading and **writing** that folder in place needs the browser's [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker) (`showDirectoryPicker()`), which not every browser offers. This page explains why, and what the app does instead.
+
+## Who can edit folders, and why not the others
+
+| Browser | Edit a folder in place | Why | What the app does |
+| --- | --- | --- | --- |
+| Chrome, Edge, Opera, Vivaldi (desktop) | yes | Chromium ships the File System Access API. | Opens the folder read/write. |
+| [[Desktop App]] (Windows, Linux, macOS) | yes | Bundles Chromium. | Opens the folder read/write. |
+| Brave | only with a flag | Brave turns the API off for privacy. It can be switched on at `brave://flags/#file-system-access-api`. | Says how to turn it on; meanwhile a [[#Browser copies|browser copy]]. |
+| Firefox | no | Mozilla has declined to implement the API: letting websites write to local folders is a security and privacy risk in its view. | [[#Browser copies|Browser copy]]. |
+| Safari (macOS) | no | Apple only implements the *private* part (the origin private file system, OPFS), not access to folders the user picks. | Browser copy (Safari 26 and later), else a read-only snapshot. |
+| Every browser on iPhone and iPad | no | All iOS browsers must use Safari's engine, so Chrome or Firefox there have the same limits as Safari. | As Safari. |
+| Chrome on Android | no | The folder picker is not available on Android. | Browser copy. |
+| Any page served over plain `http` (not localhost) | no | Browsers only offer file APIs in a secure context. | Says so; read-only snapshot. |
+
+`folderLimitReason()` turns this into the sentence shown to the user (in the campaign picker, the sidebar notice and the error box), instead of a generic "use Chrome or Edge". `folderSupport()` decides how a picked folder opens: `folder`, `browser-copy` or `snapshot`. Both take a `BrowserEnv` (user agent, secure context, feature checks), so they are unit-tested without a real browser.
+
+## Browser copies
+
+Most browsers that cannot write to folders can still write to the **origin private file system (OPFS)**, a private storage area per website. When the folder picker is missing but OPFS files are writable (`createWritable()`), *Open campaign folder*:
+
+1. lets the user pick the folder with `<input webkitdirectory>` (via `browser-fs-access`), which every browser supports for reading;
+2. copies its JSON files and images into OPFS under `Campaigns/<folder name>` (a number is added when that name is taken);
+3. opens the copy as a normal, fully editable campaign (`kind: 'browser'`, a `HandleFs` on the OPFS folder). Its tile layout is saved inside the copy, like for real folders.
+
+The campaign picker lists the copies under **In this browser**, with a delete button (asks first). The sidebar notes that the campaign is stored in this browser only. Clearing the browser's site data deletes the copies, so they are a working copy, not a backup.
+
+Browsers without writable OPFS (older Safari, plain `http`) still open a **read-only snapshot** (`MemoryFs`), as before.
+
+## Export as .zip
+
+*Export as .zip* in the campaign menu (all campaigns, not only browser copies) downloads the whole campaign folder as `<name>.zip`, the hidden `.dungeon-manager/` app files included. This is how changes made in a browser copy get back onto the device. Where the browser has a save dialog (`showSaveFilePicker`) it is used, otherwise a normal download.
+
+`zip.ts` is a small ZIP writer without compression ("stored" entries, UTF-8 names, CRC-32), so no new dependency is needed; campaign files are small JSON files and already-compressed images.
+
+## Related
+- [[Campaign Vault]]
+- [[Documents]]
+- [[Desktop App]]
+- [[PWA and Release]]

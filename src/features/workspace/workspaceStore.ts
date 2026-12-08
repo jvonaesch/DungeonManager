@@ -96,7 +96,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       const { fs, kind, tree } = useCampaign.getState();
       if (!fs) return;
       let json: string | null = null;
-      if (kind === 'folder')
+      if (kind === 'folder' || kind === 'browser')
         json = await fs.readText(LAYOUT_FILE).then(
           (r) => r.text,
           () => null,
@@ -123,7 +123,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     if (!api || !fs || !key) return;
     const json = JSON.stringify({ version: LAYOUT_VERSION, layout: api.toJSON() }, null, 2);
     try {
-      if (kind === 'folder' && fs.writable) await fs.writeText(LAYOUT_FILE, json + '\n');
+      if ((kind === 'folder' || kind === 'browser') && fs.writable) await fs.writeText(LAYOUT_FILE, json + '\n');
       else localStorage.setItem(key, json);
     } catch {
       localStorage.setItem(key, json);

@@ -3,9 +3,11 @@ import { useCampaign, findNode } from '../campaign/campaignStore';
 import { onPathEvent } from '../campaign/events';
 import { isInside, rebasePath } from '../campaign/fs/paths';
 import { parseDataFile, type ParsedFile } from '../../types/dataFile';
+import { useSettings } from '../settings/settingsStore';
 
 /**
- * Contents of open files: loading, validation, debounced autosave and reloading after outside edits.
+ * Contents of open files: loading, validation, debounced autosave (or saving on Ctrl+S only, see the
+ * `autosave` setting) and reloading after outside edits.
  * See docs/concepts/Documents.md
  */
 export interface Doc {
@@ -25,6 +27,10 @@ interface DocumentState {
   load: (path: string, force?: boolean) => Promise<void>;
   setText: (path: string, text: string) => void;
   save: (path: string) => Promise<void>;
+  /**
+   * Forgets a file that is no longer shown. Saves it first with autosave on; without autosave, a file with
+   * unsaved edits is kept until it is saved with Ctrl+S, so nothing is lost.
+   */
   unload: (path: string) => Promise<void>;
   /** Reloads open files that changed on disk. Called after the tree was re-read. */
   syncWithDisk: () => Promise<void>;
@@ -80,6 +86,7 @@ export const useDocuments = create<DocumentState>()((set, get) => {
     setText: (path, text) => {
       patch(path, { text, parsed: parseDataFile(text), dirty: true });
       clearTimeout(timers.get(path));
+      if (!useSettings.getState().autosave) return;
       timers.set(
         path,
         setTimeout(() => void get().save(path), SAVE_DELAY_MS),
@@ -108,7 +115,8 @@ export const useDocuments = create<DocumentState>()((set, get) => {
     },
 
     unload: async (path) => {
-      await get().save(path);
+      if (useSettings.getState().autosave) await get().save(path);
+      else if (get().docs[path]?.dirty) return;
       set((s) => {
         const docs = { ...s.docs };
         delete docs[path];
@@ -156,8 +164,13 @@ onPathEvent((event) => {
   });
 });
 
-/** Save everything before the page is closed or hidden. */
+/** Saves every file with unsaved edits (Ctrl+S; with autosave also before the page is closed or hidden). */
 export function flushAll(): Promise<void[]> {
   const { docs, save } = useDocuments.getState();
   return Promise.all(Object.keys(docs).map((p) => save(p)));
+}
+
+/** True while any file has edits that are not on disk yet. */
+export function hasUnsaved(): boolean {
+  return Object.values(useDocuments.getState().docs).some((d) => d.dirty);
 }
