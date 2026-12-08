@@ -112,6 +112,17 @@ describe('dice roller additions', () => {
     expect(screen.getByRole('heading', { name: '8d6', hidden: true })).toBeInTheDocument();
   });
 
+  it('always opens with the common rolls editor closed', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit common rolls', hidden: true }));
+    expect(screen.getByRole('button', { name: 'Save', hidden: true })).toBeInTheDocument();
+    act(() => useRoller.getState().close());
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    expect(screen.queryByRole('button', { name: 'Save', hidden: true })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit common rolls', hidden: true })).toBeInTheDocument();
+  });
+
   it('rolls a custom die size, drawn as a circle', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));

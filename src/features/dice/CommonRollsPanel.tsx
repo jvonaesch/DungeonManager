@@ -92,9 +92,8 @@ function CommonRollsEditor({
         <h3 id="common-rolls-title">Edit common rolls</h3>
       </header>
       <p className="common-rolls__hint text-muted">
-        {hasCampaign ? 'Saved with this campaign.' : 'Saved in this browser until a campaign is open.'} A d20 roll
-        without modifier, like <code>adv</code> or <code>dis</code>, changes the selected dice and keeps the bonus;
-        anything else, like <code>8d6</code> or <code>1d8+3</code>, is rolled on its own.
+        {hasCampaign ? 'Saved with this campaign.' : 'Saved in this browser until a campaign is open.'} Each roll is
+        dice notation, e.g. <code>2d20kh1</code> or <code>8d6</code>.
       </p>
       <ol className="common-rolls__edit-list">
         {draft.map((r, i) => {

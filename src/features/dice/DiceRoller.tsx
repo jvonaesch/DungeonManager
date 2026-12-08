@@ -91,7 +91,8 @@ export function DiceRoller() {
       onKeyDown={onKeyDown}
     >
       {/* Two frames side by side: the common rolls on the left, the roller itself on the right. */}
-      <CommonRollsPanel />
+      {/* Mounted only while open, so the popup always opens with the common rolls editor closed. */}
+      {open && <CommonRollsPanel />}
       <div className="dice-roller__frame">
         <header className="dice-roller__header">
           <div>

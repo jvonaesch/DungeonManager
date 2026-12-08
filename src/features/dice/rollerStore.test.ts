@@ -150,25 +150,18 @@ describe('roll history', () => {
 describe('common rolls', () => {
   beforeEach(() => useSettings.setState({ diceAnimation: false }));
 
-  it('replaces only the selected group with a single-group roll and keeps the caller', () => {
-    const onResult = vi.fn();
-    useRoller.getState().openRoller(dice(1, 20, 5), 'Aria · Stealth', onResult);
-    expect(useRoller.getState().rollCommon('adv', 'Advantage')).toBeNull();
-    const state = useRoller.getState();
-    expect(state.dice).toEqual({ groups: [{ count: 2, sides: 20, keep: { mode: 'highest', count: 1 } }], modifier: 5 });
-    expect(state.label).toBe('Aria · Stealth');
-    expect(onResult).toHaveBeenLastCalledWith(state.result!.total);
-  });
-
-  it('replaces the whole roll otherwise, captioned with its name', () => {
+  it('rolls the notation as a roll of its own, captioned with its name', () => {
     const onResult = vi.fn();
     useRoller.getState().openRoller(dice(1, 20, 5), 'Aria · Stealth', onResult);
     onResult.mockClear();
-    useRoller.getState().rollCommon('8d6', 'Fireball');
-    expect(useRoller.getState().dice).toEqual(dice(8, 6));
+    expect(useRoller.getState().rollCommon('2d20kh1', 'Advantage')).toBeNull();
+    expect(useRoller.getState().dice).toEqual({
+      groups: [{ count: 2, sides: 20, keep: { mode: 'highest', count: 1 } }],
+      modifier: 0,
+    });
+    expect(useRoller.getState().label).toBe('Advantage');
     useRoller.getState().rollCommon('1d8 + 3', 'Longsword');
     expect(useRoller.getState().dice).toEqual(dice(1, 8, 3));
-    expect(useRoller.getState().label).toBe('Longsword');
     expect(onResult).not.toHaveBeenCalled();
     expect(useRoller.getState().rollCommon('nonsense', 'Bad')).not.toBeNull();
   });

@@ -10,7 +10,7 @@ import { parseNotation } from './notation';
  */
 export interface CommonRoll {
   label: string;
-  /** Dice notation, see notation.ts (e.g. `adv`, `4d6kh3`, `8d6`). */
+  /** Dice notation, see notation.ts (e.g. `2d20kh1`, `8d6`). */
   notation: string;
 }
 
@@ -20,8 +20,8 @@ export const MAX_COMMON_ROLLS = 12;
 export const MAX_LABEL_LENGTH = 40;
 
 export const DEFAULT_COMMON_ROLLS: readonly CommonRoll[] = [
-  { label: 'Advantage', notation: 'adv' },
-  { label: 'Disadvantage', notation: 'dis' },
+  { label: 'Advantage', notation: '2d20kh1' },
+  { label: 'Disadvantage', notation: '2d20kl1' },
 ];
 
 const fileSchema = z.object({

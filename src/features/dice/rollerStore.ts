@@ -81,11 +81,7 @@ interface RollerState {
   setModifier: (modifier: number) => void;
   /** Rolls typed notation. Returns an error message if it cannot be read. */
   rollNotation: (text: string) => string | null;
-  /**
-   * Rolls an entry of the common rolls panel. A single d20 group without modifier (e.g. `adv`, `dis`, `d20`)
-   * replaces the selected group and keeps the rest, the caption and the caller; anything else replaces the
-   * whole roll. Returns an error message if the notation cannot be read.
-   */
+  /** Rolls an entry of the common rolls panel: its notation, captioned with its name. Returns an error if unreadable. */
   rollCommon: (notation: string, label: string) => string | null;
   clearHistory: () => void;
 }
@@ -259,16 +255,8 @@ export const useRoller = create<RollerState>()(
         rollCommon: (notation, label) => {
           const parsed = parseNotation(notation);
           if (!parsed.ok) return parsed.error;
-          const { groups, modifier } = parsed.dice;
-          const { dice, active } = get();
-          // d20 rolls such as advantage change the current check (keeping its bonus); others are rolls of their own.
-          if (groups.length === 1 && groups[0].sides === 20 && modifier === 0 && dice.groups[active]) {
-            set({ active });
-            start({ ...dice, groups: dice.groups.map((g, i) => (i === active ? normaliseGroup(groups[0]) : g)) });
-            return null;
-          }
           resultCallback = undefined;
-          set({ label, resultTarget: undefined, active: groups.length - 1 });
+          set({ label, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
           start(parsed.dice);
           return null;
         },

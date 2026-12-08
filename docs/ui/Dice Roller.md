@@ -80,14 +80,13 @@ Besides the standard dice, the die type picker ends with a **circle** button for
 
 ## Common rolls
 
-The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`adv`) and *Disadvantage* (`dis`); more show up once they are added in the editor.
+The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`2d20kh1`) and *Disadvantage* (`2d20kl1`); more show up once they are added in the editor.
 
-- A **d20 roll without modifier** (`adv`, `dis`, `d20`, `2d20kh1`) changes the selected dice group and keeps the modifier, the caption and the caller: from a Stealth roll of `1d20 + 5`, *Advantage* rolls `2d20kh1 + 5` and its total still goes back to the caller (e.g. the [[Initiative View]]).
-- **Anything else** (`8d6`, `1d8 + 3`, `4d6kh3`) is a roll of its own: it replaces the whole roll, is captioned with its name and no longer reports to the caller.
+Each entry is plain dice notation and is rolled exactly like typed notation: it replaces the current roll, is captioned with its name and no longer reports to a caller (e.g. the [[Initiative View]]). There are no special cases.
 
 ### Editing
 
-The pencil button turns the list into the editor, a framed form in the same place (the roller stays usable next to it): a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes.
+The pencil button turns the list into the editor, a framed form in the same place (the roller stays usable next to it): a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes. Closing the popup also discards an unsaved edit: the popup always opens with the editor closed.
 
 The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see [[Campaign Vault]]) and reloaded whenever another campaign is opened. Read-only snapshots keep it in `localStorage` (`dm-common-rolls:<folder name>`); without an open campaign it is kept in this browser (`dm-common-rolls`). Entries in the file that cannot be rolled are skipped; a missing or broken file means the defaults.
 
@@ -95,7 +94,7 @@ The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see 
 {
   "version": 1,
   "rolls": [
-    { "label": "Advantage", "notation": "adv" },
+    { "label": "Advantage", "notation": "2d20kh1" },
     { "label": "Fireball", "notation": "8d6" }
   ]
 }
