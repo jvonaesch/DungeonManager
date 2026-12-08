@@ -863,6 +863,11 @@ select {
   opacity: 1;
 }
 
+.canvas__dock .dv-split-view-container .dv-view-container .dv-view {
+  /* fix scrollbar issue where docs had two scrollbars */ 
+  overflow: hidden;
+}
+
 .dm-tab__close:hover {
   background: var(--color-hover);
   color: var(--color-text-strong);
