@@ -60,6 +60,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Check the first start of the macOS package on real machines
 - [ ] Store which campaign vault is currently open
 
+## Library
+
+- [ ] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
+
 ## Canvas
 
 - [x] Tiles no longer scroll away their tab bar (hidden screen-reader labels escaped the panel's clipping)
