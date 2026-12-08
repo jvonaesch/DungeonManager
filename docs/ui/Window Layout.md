@@ -21,7 +21,7 @@ Back to [[index]] · Code: `src/App.tsx`, `src/app/layout/`, `src/app/uiStore.ts
 
 `Toolbar.tsx`, the narrow bar on the far left.
 
-- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]].
+- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]], and the **Feature library** button (`book`), which opens the [[Feature Library#Editing the libraries|library editor]].
 - **Bottom**: an **Install app** button (`download` icon) while the browser offers installing ([[PWA and Release#Install]]), then the **settings** button, which opens the [[Settings]] dialog.
 
 The update / offline notice of the PWA appears in the bottom-right corner of the window ([[PWA and Release#Updates]]).
@@ -57,6 +57,7 @@ All operations are described in [[Campaign Vault#File operations]].
 `src/app/uiStore.ts` is a zustand store for window state: `sidebarOpen` (saved in `localStorage` under `dm-ui`) and `settingsOpen` (not saved). User preferences live in the separate settings store, see [[Settings#State and persistence]].
 
 ## Related
+- [[Feature Library]]
 - [[Visual Style]]
 - [[Settings]]
 - [[Mobile Rollout]]

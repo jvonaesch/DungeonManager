@@ -101,6 +101,8 @@ interface FeatureLibraryState {
   /** Saves a feature to a library, replacing one with the same name. */
   save: (scope: LibraryScope, feature: Feature) => Promise<boolean>;
   remove: (scope: LibraryScope, name: string) => Promise<boolean>;
+  /** Replaces the entry named `oldName` (renames allowed). Fails if the new name is taken by another entry. */
+  update: (scope: LibraryScope, oldName: string, feature: Feature) => Promise<boolean>;
   /**
    * Returns a copy of a library feature to put on a sheet. A global feature is copied into the campaign
    * library first (unless the campaign already has one with that name).
@@ -162,6 +164,24 @@ export const useFeatureLibrary = create<FeatureLibraryState>()(
             return true;
           }
           return writeCampaign(removeFeature(get().campaign, name));
+        },
+
+        update: async (scope, oldName, feature) => {
+          const list = scope === 'global' ? get().global : get().campaign;
+          if (!feature.name.trim()) {
+            set({ error: 'Give the feature a name.' });
+            return false;
+          }
+          if (key(feature.name) !== key(oldName) && hasFeature(list, feature.name)) {
+            set({ error: `The library already has a feature called “${feature.name.trim()}”.` });
+            return false;
+          }
+          const next = upsertFeature(removeFeature(list, oldName), feature);
+          if (scope === 'global') {
+            set({ global: next, error: null });
+            return true;
+          }
+          return writeCampaign(next);
         },
 
         use: async (scope, feature) => {
