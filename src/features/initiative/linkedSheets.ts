@@ -85,6 +85,11 @@ export function liveValues(p: Participant, sheets: Record<string, LinkedSheet>):
     : { hp: p.hp, statusEffects: p.statusEffects, concentration: p.concentration, deathSaves: p.deathSaves };
 }
 
+/** Characters track death saves at 0 HP (creatures and ad-hoc participants just drop), and anyone who has some. */
+export function hasDeathSaves(p: Participant, sheets: Record<string, LinkedSheet>): boolean {
+  return linkedSheetOf(p, sheets)?.kind === 'character' || !!liveValues(p, sheets).deathSaves;
+}
+
 /** Writes live values to a synced participant's stat sheet (autosaved like any edit). */
 export function writeLiveValues(path: string, sheet: StatSheet, values: Partial<LiveValues>): void {
   const next: StatSheet = { ...sheet };

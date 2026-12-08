@@ -97,7 +97,7 @@ In view mode a portrait image is a button that opens it enlarged in a modal dial
 | `NumberField` | Number with up/down arrow buttons; typing and the ↑/↓ keys (Shift: ±5) work too. Plain text when locked. `blank` shows an empty field ("—" when locked), e.g. for initiative not rolled yet. |
 | `TextField`, `TextArea` | Inputs in edit mode, plain text otherwise. |
 | `Rollable`, `RollableNotation` | Buttons that open the [[Dice Roller]]. `onRolled` (with a `target` note) receives the total, used by the [[Initiative View#Rolling initiative]]. |
-| `TagList` | Chips with × and an input that adds on Enter (status effects, proficiencies). |
+| `TagList` | Chips with × and an input that adds on Enter (status effects, proficiencies). `renderExtra` and `itemClassName` let the [[Initiative View#Status effect durations]] add a rounds field to each chip. |
 | `DeathSavesTrack` | The death save pips ([[#Death saves and inspiration]]); also used for downed characters in the [[Initiative View#Death saves]]. |
 
 ## Code

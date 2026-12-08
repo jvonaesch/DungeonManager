@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { Initiative, Participant } from '../../types/initiative';
 import type { StatSheet } from '../../types/statSheet';
@@ -12,9 +12,23 @@ import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { displayName } from '../campaign/fs/paths';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
 import { checkAfterDamage, savePassed, type ConcentrationCheck, type SaveCheck } from './concentration';
-import { deathSavesAfterHpChange, isDead, justDied, NO_DEATH_SAVES } from './deathSaves';
+import {
+  deathSaveOutcome,
+  deathSavesAfterDamage,
+  deathSavesAfterHpChange,
+  deathSavesAfterRoll,
+  isDead,
+  isStable,
+  justDied,
+  NO_DEATH_SAVES,
+} from './deathSaves';
+import type { DeathSaves } from '../../types/statSheet';
+import { DRAG_TYPE } from '../campaign/actions';
+import { useCampaign } from '../campaign/campaignStore';
+import { parseDataFile } from '../../types/dataFile';
 import {
   concentrationBonus,
+  hasDeathSaves,
   isSynced,
   linkedSheetOf,
   liveValues,
@@ -30,14 +44,17 @@ import {
   addParticipants,
   applyDamage,
   applyHealing,
+  effectRoundsLeft,
   isDown,
   isSorted,
   moveParticipant,
   nextTurn,
   participantsFromSheet,
   previousTurn,
+  pruneEffectEnds,
   removeParticipant,
   resetEncounter,
+  setEffectRounds,
   sortTurnOrder,
   updateParticipant,
 } from './turnOrder';
@@ -58,6 +75,8 @@ export interface InitiativeViewProps {
   groupId?: string;
 }
 
+const DEATH_SAVE_TARGET = 'Death save: 10 or higher succeeds';
+
 function openSheet(path: string, groupId?: string) {
   const { api, openFile } = useWorkspace.getState();
   const open = documentPanels(api).some((p) => (p.params as unknown as DocumentParams).path === path);
@@ -73,7 +92,6 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
   const current = Math.min(initiative.currentTurn, Math.max(0, participants.length - 1));
   const unrolled = participants.filter((p) => p.initiative === null);
 
-  const update = (id: string, patch: Partial<Participant>) => onChange(updateParticipant(initiative, id, patch));
   // Rolls from the dice popup arrive later (after the shuffle, or on a reroll): apply them to the latest file.
   const latest = useRef(initiative);
   const latestSheets = useRef(sheets);
@@ -81,6 +99,7 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     latest.current = initiative;
     latestSheets.current = sheets;
   });
+  const update = (id: string, patch: Partial<Participant>) => onChange(updateParticipant(latest.current, id, patch));
   const setRolled = (id: string, total: number) =>
     onChange(updateParticipant(latest.current, id, { initiative: total }));
 
@@ -120,10 +139,21 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
       confirmLabel: 'End concentration',
     }).then((ok) => ok && endConcentration(p.id));
 
-  /** Changes live values; synced participants write them to their stat sheet as well as to the file copy. */
-  const setLive = (p: Participant, change: Partial<LiveValues>) => {
+  /**
+   * Changes live values; synced participants write them to their stat sheet as well as to the file copy.
+   * `damage` is the amount from the Damage button, for death saves at 0 HP (typed HP have none).
+   * Reads the latest file and sheets, so it also works for dice results that arrive later.
+   */
+  const setLive = (participant: Participant, change: Partial<LiveValues>, damage?: number) => {
+    const p = latest.current.participants.find((x) => x.id === participant.id) ?? participant;
+    const sheets = latestSheets.current;
     const before = liveValues(p, sheets);
     const values = { ...change };
+    // Damage at 0 HP fails death saves; massive damage kills outright.
+    if (damage && !values.deathSaves && hasDeathSaves(p, sheets)) {
+      const saves = deathSavesAfterDamage(before.hp, damage, before.deathSaves);
+      if (saves) values.deathSaves = saves;
+    }
     // Healed back above 0 hit points: death saves start over (as on the stat sheet).
     if (values.hp && !values.deathSaves) {
       const reset = deathSavesAfterHpChange(before.hp, values.hp, before.deathSaves);
@@ -154,7 +184,70 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     if (values.statusEffects) patch.statusEffects = values.statusEffects;
     if (values.concentration !== undefined) patch.concentration = values.concentration;
     if (values.deathSaves) patch.deathSaves = values.deathSaves;
+    if (values.statusEffects && p.effectEnds) patch.effectEnds = pruneEffectEnds(p.effectEnds, values.statusEffects);
     update(p.id, patch);
+  };
+
+  // Death save of the downed character whose turn it is (not saved in the file). `base` are the saves before the
+  // roll, so a reroll in the dice popup replaces the earlier result instead of adding to it.
+  const deathPrompt = useSettings((s) => s.deathSavePrompt);
+  const [deathRoll, setDeathRoll] = useState<{ id: string; base?: DeathSaves; result: number | null } | null>(null);
+  const deathRollRef = useRef(deathRoll);
+  useEffect(() => {
+    deathRollRef.current = deathRoll;
+  });
+  const applyDeathRoll = (id: string, base: DeathSaves | undefined, result: number) => {
+    const p = latest.current.participants.find((x) => x.id === id);
+    if (!p) return;
+    const { hp } = liveValues(p, latestSheets.current);
+    const regain = deathSaveOutcome(result) === 'regain';
+    const wasRegain = (deathRollRef.current?.result ?? 0) >= 20;
+    const change: Partial<LiveValues> = { deathSaves: deathSavesAfterRoll(base, result) };
+    // A natural 20 regains 1 hit point; a reroll that is not a 20 takes it back.
+    if (regain && hp.current <= 0) change.hp = { ...hp, current: 1 };
+    else if (!regain && wasRegain && hp.current === 1) change.hp = { ...hp, current: 0 };
+    deathRollRef.current = { id, base, result };
+    setDeathRoll({ id, base, result });
+    setLive(p, change);
+  };
+  /** After the turn moved: asks the new active participant for a death save if they are dying. */
+  const promptDeathSave = (next: Initiative) => {
+    const p = next.participants[Math.min(next.currentTurn, next.participants.length - 1)];
+    const values = p && liveValues(p, sheets);
+    const dying =
+      p && isDown(values.hp) && hasDeathSaves(p, sheets) && !isDead(values.deathSaves) && !isStable(values.deathSaves);
+    if (!dying || deathPrompt === 'off') return setDeathRoll(null);
+    const base = values.deathSaves;
+    setDeathRoll({ id: p.id, base, result: null });
+    if (deathPrompt === 'popup')
+      useRoller.getState().openRoller(
+        d20(0),
+        `${p.name} · Death save`,
+        Object.assign((total: number) => applyDeathRoll(p.id, base, total), { target: DEATH_SAVE_TARGET }),
+      );
+  };
+  const changeTurn = (next: Initiative) => {
+    onChange(next);
+    promptDeathSave(next);
+  };
+
+  // Stat sheets dragged from the sidebar are added like with "From stat sheet" (edit mode).
+  const [dropping, setDropping] = useState(false);
+  const acceptsDrag = (e: DragEvent) => edit && e.dataTransfer.types.includes(DRAG_TYPE);
+  const dropSheet = async (path: string) => {
+    const fs = useCampaign.getState().fs;
+    if (!fs || !path) return;
+    try {
+      const parsed = parseDataFile((await fs.readText(path)).text);
+      if (parsed.status !== 'valid' || parsed.type !== 'statSheet') {
+        useCampaign.getState().setError('Only stat sheets can be added to the initiative.');
+        return;
+      }
+      const sheet = parsed.data as StatSheet;
+      onChange(addParticipants(latest.current, participantsFromSheet(latest.current, path, sheet, 1)));
+    } catch (e) {
+      useCampaign.getState().setError((e as Error).message);
+    }
   };
 
   const rollAll = () => {
@@ -165,7 +258,24 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
   };
 
   return (
-    <div className={`initiative sheet sheet--${edit ? 'edit' : 'view'}`}>
+    <div
+      className={`initiative sheet sheet--${edit ? 'edit' : 'view'}${dropping ? ' initiative--drop' : ''}`}
+      onDragOver={(e) => {
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
+      onDrop={(e) => {
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        setDropping(false);
+        void dropSheet(e.dataTransfer.getData(DRAG_TYPE));
+      }}
+    >
       <header className="initiative__top">
         <div className="initiative__title">
           {edit ? (
@@ -204,7 +314,10 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
               type="button"
               className="secondary-button"
               disabled={participants.length === 0 || (initiative.round === 1 && current === 0)}
-              onClick={() => onChange(previousTurn(initiative))}
+              onClick={() => {
+                onChange(previousTurn(initiative));
+                setDeathRoll(null);
+              }}
             >
               <Icon name="skip-back" size={16} />
               Previous
@@ -213,7 +326,7 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
               type="button"
               className="mana-button"
               disabled={participants.length === 0}
-              onClick={() => onChange(nextTurn(initiative))}
+              onClick={() => changeTurn(nextTurn(initiative))}
             >
               Next turn
               <Icon name="skip-forward" size={16} />
@@ -277,10 +390,15 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
               groupId={groupId}
               onUpdate={(patch) => update(p.id, patch)}
               onRolled={(total) => setRolled(p.id, total)}
-              onLive={(values) => setLive(p, values)}
+              onLive={(values, damage) => setLive(p, values, damage)}
               onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
               onRemove={() => onChange(removeParticipant(initiative, p.id))}
-              onActivate={() => onChange({ ...initiative, currentTurn: i })}
+              onActivate={() => changeTurn({ ...initiative, currentTurn: i })}
+              round={initiative.round}
+              deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
+              deathFlashy={deathPrompt === 'hint'}
+              onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
+              onDismissDeathRoll={() => setDeathRoll(null)}
               check={live ? checks[p.id] : undefined}
               flashy={prompt === 'hint'}
               onSaveRolled={(total) => setSaveResult(p.id, total)}
@@ -314,6 +432,11 @@ function ParticipantRow({
   flashy,
   onSaveRolled,
   onDismissCheck,
+  round,
+  deathRoll,
+  deathFlashy,
+  onDeathRolled,
+  onDismissDeathRoll,
 }: {
   participant: Participant;
   index: number;
@@ -325,7 +448,7 @@ function ParticipantRow({
   groupId?: string;
   onUpdate: (patch: Partial<Participant>) => void;
   onRolled: (total: number) => void;
-  onLive: (values: Partial<LiveValues>) => void;
+  onLive: (values: Partial<LiveValues>, damage?: number) => void;
   onMove: (delta: -1 | 1) => void;
   onRemove: () => void;
   onActivate: () => void;
@@ -333,6 +456,11 @@ function ParticipantRow({
   flashy: boolean;
   onSaveRolled: (total: number) => void;
   onDismissCheck: () => void;
+  round: number;
+  deathRoll?: { result: number | null };
+  deathFlashy: boolean;
+  onDeathRolled: (total: number) => void;
+  onDismissDeathRoll: () => void;
 }) {
   const sheet = linkedSheetOf(p, sheets);
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
@@ -341,7 +469,8 @@ function ParticipantRow({
   const down = isDown(values.hp);
   const dead = isDead(values.deathSaves);
   // Death saves are for characters (creatures and ad-hoc participants just drop); kept once marked.
-  const showDeathSaves = down && (sheet?.kind === 'character' || !!values.deathSaves);
+  // A rolled death save stays visible for the turn, also after a natural 20 brought the character back up.
+  const showDeathSaves = (down && hasDeathSaves(p, sheets)) || deathRoll?.result != null;
   const bonus = rollBonus(p, sheets);
   const armorClass = sheet ? sheet.armorClass : p.armorClass;
 
@@ -469,7 +598,7 @@ function ParticipantRow({
           hp={values.hp}
           live={live}
           maxEditable={edit && !synced}
-          onChange={(hp) => onLive({ hp })}
+          onChange={(hp, damage) => onLive({ hp }, damage)}
         />
 
         {edit && (
@@ -521,6 +650,15 @@ function ParticipantRow({
                 editable={live}
                 onChange={(deathSaves) => onLive({ deathSaves })}
               />
+              {deathRoll && (
+                <DeathSaveHint
+                  name={p.name}
+                  result={deathRoll.result}
+                  flashy={deathFlashy}
+                  onRolled={onDeathRolled}
+                  onDismiss={onDismissDeathRoll}
+                />
+              )}
             </span>
           )}
           <span className="concentration">
@@ -563,6 +701,15 @@ function ParticipantRow({
             placeholder="Add a status effect…"
             empty="No status effects"
             onChange={(statusEffects) => onLive({ statusEffects })}
+            itemClassName={(effect) => (effectRoundsLeft(p, effect, round) === 0 ? 'tag--expired' : '')}
+            renderExtra={(effect) => (
+              <EffectRounds
+                name={`${p.name} ${effect}`}
+                left={effectRoundsLeft(p, effect, round)}
+                editable={live}
+                onChange={(rounds) => onUpdate({ effectEnds: setEffectRounds(p, effect, rounds, round) })}
+              />
+            )}
           />
         </div>
       )}
@@ -606,14 +753,16 @@ function HitPointsBlock({
   hp: LiveValues['hp'];
   live: boolean;
   maxEditable: boolean;
-  onChange: (hp: LiveValues['hp']) => void;
+  /** `damage` is set when the Damage button dealt it (death saves at 0 HP need the full amount). */
+  onChange: (hp: LiveValues['hp'], damage?: number) => void;
 }) {
   const [amount, setAmount] = useState('');
   const value = Number(amount);
   const valid = /^\d+$/.test(amount.trim()) && value > 0;
   const apply = (kind: 'damage' | 'heal') => {
     if (!valid) return;
-    onChange(kind === 'damage' ? applyDamage(hp, value) : applyHealing(hp, value));
+    if (kind === 'damage') onChange(applyDamage(hp, value), value);
+    else onChange(applyHealing(hp, value));
     setAmount('');
   };
   const ratio = hp.max > 0 ? Math.max(0, Math.min(1, hp.current / hp.max)) : 0;
@@ -842,5 +991,95 @@ function ConcentrationHint({
       )}
       {dismiss}
     </span>
+  );
+}
+
+/** The death save of a dying character whose turn it is: a d20 to roll, then the result. */
+function DeathSaveHint({
+  name,
+  result,
+  flashy,
+  onRolled,
+  onDismiss,
+}: {
+  name: string;
+  result: number | null;
+  flashy: boolean;
+  onRolled: (total: number) => void;
+  onDismiss: () => void;
+}) {
+  const outcome = result === null ? null : deathSaveOutcome(result);
+  const state = outcome === null ? 'pending' : outcome === 'regain' || outcome === 'success' ? 'passed' : 'failed';
+  const text: Record<NonNullable<typeof outcome>, string> = {
+    regain: 'natural 20, regains 1 hit point',
+    success: 'success',
+    failure: 'failure',
+    'double-failure': 'natural 1, two failures',
+  };
+  return (
+    <span
+      className={`concentration-check death-save-check concentration-check--${state}${flashy && state === 'pending' ? ' concentration-check--flashy' : ''}`}
+      role="status"
+      aria-label={`${name} death save`}
+    >
+      <Icon name={state === 'passed' ? 'check' : state === 'failed' ? 'alert' : 'd20'} size={14} />
+      {outcome === null ? (
+        <>
+          <span>{name}'s turn: roll a death save</span>
+          <Rollable
+            dice={d20(0)}
+            label={`${name} · Death save`}
+            name={`${name} death save`}
+            onRolled={onRolled}
+            target={DEATH_SAVE_TARGET}
+          >
+            d20
+          </Rollable>
+        </>
+      ) : (
+        <span>
+          Death save {result}: {text[outcome]}
+        </span>
+      )}
+      <button type="button" className="icon-button icon-button--small" title="Dismiss" onClick={onDismiss}>
+        <Icon name="close" size={12} label={`Dismiss ${name} death save`} />
+      </button>
+    </span>
+  );
+}
+
+/** Rounds left of a status effect inside its chip: a small field while playing, plain text otherwise. */
+function EffectRounds({
+  name,
+  left,
+  editable,
+  onChange,
+}: {
+  name: string;
+  left: number | null;
+  editable: boolean;
+  onChange: (rounds: number | null) => void;
+}) {
+  if (!editable)
+    return left === null ? null : (
+      <span className="tag__rounds text-muted">{left === 0 ? 'expired' : `${left} rnd`}</span>
+    );
+  return (
+    <>
+      <input
+        className="tag__rounds-input"
+        inputMode="numeric"
+        aria-label={`${name} rounds left`}
+        title="Rounds left (empty: no duration)"
+        placeholder="∞"
+        value={left ?? ''}
+        onChange={(e) => {
+          const text = e.target.value.trim();
+          if (text === '') onChange(null);
+          else if (/^\d{1,4}$/.test(text)) onChange(Number(text));
+        }}
+      />
+      {left === 0 && <span className="tag__expired">expired</span>}
+    </>
   );
 }

@@ -436,3 +436,56 @@ button.combatant__turn:hover {
     justify-content: flex-start;
   }
 }
+
+/* ---- Stat sheets dragged from the sidebar (edit mode, see Initiative View.md#Adding participants) ---- */
+.initiative--drop {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: -6px;
+  background: var(--color-mana-soft);
+  transition: background-color var(--duration) var(--ease);
+}
+
+/* ---- Death save on a dying character's turn ---- */
+.death-save-check {
+  flex: 1 1 260px;
+}
+
+/* ---- Status effect durations (see Initiative View.md#Status effect durations) ---- */
+.tag__rounds {
+  margin-left: 4px;
+  font-size: 0.85rem;
+}
+
+.tag__rounds-input {
+  width: 3.2ch;
+  margin-left: 4px;
+  padding: 0 2px;
+  border: var(--stroke) solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  transition: border-color var(--duration) var(--ease);
+}
+
+.tag__rounds-input:hover,
+.tag__rounds-input:focus-visible {
+  border-color: var(--color-border-strong);
+}
+
+.tag__rounds-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.tag--expired {
+  border-color: var(--color-danger);
+  border-style: dashed;
+}
+
+.tag__expired {
+  margin-left: 2px;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}

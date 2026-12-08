@@ -26,6 +26,8 @@ export interface Settings {
   rollHistory: boolean;
   /** Concentration save after damage: a popup, a flashy hint on the participant, or nothing. */
   concentrationPrompt: ConcentrationPrompt;
+  /** Death save when it is a downed character's turn: a popup, a flashy hint on the participant, or nothing. */
+  deathSavePrompt: ConcentrationPrompt;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
   showImages: boolean;
 }
@@ -41,6 +43,7 @@ export const defaultSettings: Settings = {
   keepRolling: false,
   rollHistory: false,
   concentrationPrompt: 'hint',
+  deathSavePrompt: 'hint',
   showImages: false,
 };
 

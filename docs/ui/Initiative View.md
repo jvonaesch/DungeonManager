@@ -41,11 +41,11 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | | Edit mode | View mode |
 | --- | --- | --- |
 | Encounter name | Editable | Locked |
-| Add, remove, reorder participants; *Reset* | Yes | No |
+| Add (also by dragging a sheet in), remove, reorder participants; *Reset* | Yes | No |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
 | Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
-| Current and temporary HP, damage/heal, concentration, status effects, death saves | Yes | **Yes** |
-| Concentration saves ([[#Concentration saves]]) | Yes | **Yes** |
+| Current and temporary HP, damage/heal, concentration, status effects and their durations, death saves | Yes | **Yes** |
+| Concentration saves ([[#Concentration saves]]) and death save rolls ([[#Death saves]]) | Yes | **Yes** |
 
 Like on the sheet, everything needed during play stays usable in view mode. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
 
@@ -84,12 +84,31 @@ When a **character** drops to 0 HP, a *Death saves* row appears below its main l
 - Healing above 0 HP resets the death saves and hides the row, as on the sheet (`deathSaves.ts`).
 - Like HP, death saves stay usable in view mode.
 
+**Damage at 0 HP** (dealt with the *Damage* button, which knows the full amount; temporary HP absorb it first):
+
+- Damage to a character already at 0 HP is a failed death save; damage of at least their maximum HP is three failures (dead). A stable character starts over with one failure.
+- **Massive damage**: when a hit drops a character to 0 HP and the damage left over equals or exceeds their maximum HP, all three death saves fail at once.
+- Lowering HP by typing does not count as a hit at 0 HP.
+
+**Death save on their turn**: when *Next turn* (or a click on the turn dot) makes it the turn of a dying character (at 0 HP, not stable, not dead), what happens is set in [[Settings]] (*Death saves*):
+
+- **Popup**: the [[Dice Roller]] opens right away with a plain `1d20`, captioned *Name · Death save* with the note *Death save: 10 or higher succeeds*.
+- **Hint** (default): the death saves row shows *Aria's turn: roll a death save* in the same glowing frame as the concentration hint, with a clickable **d20**.
+- **Off**: nothing.
+- The result is marked automatically: 10 or higher is a success, below 10 a failure, a **natural 1** two failures, a **natural 20** resets the death saves and brings the character back to 1 HP. A reroll in the dice popup replaces the result instead of adding to it. The result stays on the row (with ×) until the turn moves on; *Previous* clears it without asking again.
+
 ## Adding participants
 
 In edit mode the **Add participants** card at the bottom offers:
 
 - **From stat sheet**: a list of all valid stat sheets in the campaign (`sheetFiles.ts` reads every `.json` file once per modification time). Characters are added once and synced; for creatures a **Count** field adds several numbered copies ("Goblin 1", "Goblin 2", continuing after existing ones) that each track their own HP.
 - **Ad hoc**: just a name, for minor enemies without a sheet. They start with 10 HP, AC and Dex can be set in edit mode.
+
+Stat sheets can also be **dragged from the sidebar** onto the view in edit mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1; other files are refused with a message.
+
+## Status effect durations
+
+Each status effect chip has a small **rounds left** field (empty, shown as ∞, means no duration). Typing e.g. `10` for *Bless* stores the round in which it ends (`effectEnds`, see [[Initiative Format#Participant]]), so the count goes down by one with every new round and back up when *Previous* goes back a round, or when the round number is changed by hand. At 0 the chip gets a dashed danger border and the word *expired*; it stays until removed, so going back a round restores it. Removing an effect drops its duration. Durations belong to the encounter, also for synced participants whose effects live on the sheet. In a read-only campaign the chip shows e.g. *3 rnd*.
 
 ## Linked stat sheets
 
@@ -99,6 +118,8 @@ In edit mode the **Add participants** card at the bottom offers:
 - Synced changes are autosaved to the sheet file; outside changes to it are picked up like for any open file.
 - Sheets are unloaded again when the initiative tab closes and no tab shows them.
 
+Renaming or moving a sheet (or a folder with sheets) in the sidebar rewrites the `statSheet` links of every initiative file in the campaign (`relink.ts`); open initiative files are changed through the [[Documents]] store and autosaved.
+
 See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking a linked name in view mode opens the sheet (focuses its tab, or opens it to the right of the initiative tile).
 
 ## Code
@@ -106,9 +127,10 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | File | Contents |
 | --- | --- |
 | `InitiativeView.tsx` | The view: encounter bar, participant rows, HP block, add card |
-| `turnOrder.ts` | Pure helpers for turns, rounds, line-up and HP ([[Initiative Format#Turn order]]) |
+| `turnOrder.ts` | Pure helpers for turns, rounds, line-up, HP and effect durations ([[Initiative Format#Turn order]]) |
 | `concentration.ts` | Concentration save DC and when a hit causes a check or, for the downed and dead, a reminder ([[#Concentration saves]]) |
-| `deathSaves.ts` | When a participant is dead, and the death save reset on healing ([[#Death saves]]) |
+| `deathSaves.ts` | Dead and stable, death saves after damage, rolls and healing ([[#Death saves]]) |
+| `relink.ts` | Rewriting `statSheet` links when sheets are renamed or moved ([[#Linked stat sheets]]) |
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |
 

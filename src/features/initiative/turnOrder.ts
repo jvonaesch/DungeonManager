@@ -46,6 +46,35 @@ export function nextTurn(init: Initiative): Initiative {
     : { ...init, currentTurn: turn };
 }
 
+/** Rounds left of a status effect with a duration (0 = expired), or null for effects without one. */
+export function effectRoundsLeft(p: Participant, effect: string, round: number): number | null {
+  const end = p.effectEnds?.[effect];
+  return end === undefined ? null : Math.max(0, end - round);
+}
+
+/** Sets (or with null clears) how many rounds a status effect lasts from the current round on. */
+export function setEffectRounds(
+  p: Participant,
+  effect: string,
+  rounds: number | null,
+  round: number,
+): Record<string, number> | undefined {
+  const ends = { ...p.effectEnds };
+  if (rounds === null) delete ends[effect];
+  else ends[effect] = round + rounds;
+  return Object.keys(ends).length > 0 ? ends : undefined;
+}
+
+/** Durations of the given effects only (removed effects lose theirs); undefined when none is left. */
+export function pruneEffectEnds(
+  ends: Record<string, number> | undefined,
+  effects: string[],
+): Record<string, number> | undefined {
+  if (!ends) return undefined;
+  const kept = Object.entries(ends).filter(([name]) => effects.includes(name));
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+}
+
 /** Goes back one participant; before the first one the previous round's last turn (never below round 1). */
 export function previousTurn(init: Initiative): Initiative {
   if (init.participants.length === 0) return init;

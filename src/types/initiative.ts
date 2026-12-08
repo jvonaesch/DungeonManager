@@ -22,6 +22,11 @@ export const participantSchema = z.looseObject({
   concentration: z.string().nullable(),
   /** Death saves of a downed character without a synced sheet (synced ones use the sheet's). */
   deathSaves: deathSavesSchema.optional(),
+  /**
+   * Status effects with a duration: the round in which each one ends, by effect name.
+   * Rounds left = that round minus the current round; at 0 or below the effect is expired.
+   */
+  effectEnds: z.record(z.string(), z.number().int()).optional(),
 });
 export type Participant = z.infer<typeof participantSchema>;
 

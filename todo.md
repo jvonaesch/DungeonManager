@@ -20,12 +20,12 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Set default concentration setting to Hint
 - [x] Let downed characters display death saves in the initiative view
 - [x] If a character is dead, replace the concentration popup/hint with a hint to end con(hint) or a popup asking to end con(popup). 
-- [ ] Initiative: update `statSheet` links in initiative files when a sheet is renamed or moved in the sidebar (today they show "Sheet not found")
-- [ ] Initiative: drag a stat sheet from the sidebar onto the Initiative view to add it
-- [ ] Initiative: show a death save hint (or popup if setting) when it's a downed character's turn
-- [ ] Initiative: count down status effect durations (e.g. "Bless, 10 rounds") with each round (optional duration field)
-- [ ] Initiative: damage taken at 0 HP adds a death save failure (all for max health)
-- [ ] Initiative: If damage is enough to instant-kill character, fail all death saves. 
+- [x] Initiative: update `statSheet` links in initiative files when a sheet is renamed or moved in the sidebar (today they show "Sheet not found")
+- [x] Initiative: drag a stat sheet from the sidebar onto the Initiative view to add it
+- [x] Initiative: show a death save hint (or popup if setting) when it's a downed character's turn
+- [x] Initiative: count down status effect durations (e.g. "Bless, 10 rounds") with each round (optional duration field)
+- [x] Initiative: damage taken at 0 HP adds a death save failure (all for max health)
+- [x] Initiative: If damage is enough to instant-kill character, fail all death saves. 
 
 
 ## Dice Roller
@@ -59,7 +59,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: keyboard shortcuts for Next/Previous turn
 - [ ] Initiative: advantage on concentration saves (e.g. War Caster) as a per-sheet flag
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
-- [ ] Initiative: roll death saves from a downed character's row and mark the result automatically
+- [ ] Initiative: mark a hit as critical so damage at 0 HP adds two death save failures
+- [ ] Initiative: option to remove expired status effects automatically instead of marking them
+- [ ] Initiative: follow stat sheets renamed or moved outside the app (e.g. match by sheet name)
 - [ ] Stat Sheet: show which encounters a sheet is part of
 - [ ] Stat Sheet: weight and carrying capacity for equipment
 - [ ] Stat Sheet: manual values for single saving throws (like the skill override)

@@ -31,8 +31,9 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 | `statusEffects` | string[] | |
 | `concentration` | string \| null | |
 | `deathSaves` | `{ successes, failures }`? | Death saves of a downed character, 0 to 3 each (see [[Initiative View#Death saves]]). Synced participants keep them on the sheet and a copy here. |
+| `effectEnds` | `{ [effect]: round }`? | Status effects with a duration: the round in which each ends; rounds left = that round − `round` (0 or less: expired). See [[Initiative View#Status effect durations]]. |
 
-`sync`, `armorClass` and `deathSaves` were added later as optional fields, so files written before stay valid at version 1.
+`sync`, `armorClass`, `deathSaves` and `effectEnds` were added later as optional fields, so files written before stay valid at version 1.
 
 ## Turn order
 
@@ -46,6 +47,7 @@ Participants are kept **in turn order** in the file, so `currentTurn` always poi
 | `resetEncounter` | Round 1, first turn, all initiative values cleared. |
 | `participantsFromSheet`, `adHocParticipant`, `creatureNames` | Create participants, see [[Initiative View#Adding participants]]. |
 | `applyDamage`, `applyHealing` | Damage takes temporary HP first and stops at 0; healing stops at max. |
+| `effectRoundsLeft`, `setEffectRounds`, `pruneEffectEnds` | Status effect durations, see [[Initiative View#Status effect durations]]. |
 
 ## Linked stat sheets
 
@@ -54,7 +56,7 @@ Answer to the former open question *"should HP be stored here, on the linked sta
 - `sync: true` (default for **characters**): the view reads HP, status effects, concentration and death saves from the sheet and writes changes to the sheet *and* to the copy in this file. The copy is a fallback if the sheet is missing; changes made on the sheet itself show up in the view right away but only reach the copy with the next change made in the view.
 - `sync: false` (default for **creatures**): the sheet is a template. Each copy tracks its own HP and conditions here; the sheet only provides the name, AC, portrait and initiative bonus.
 
-Links are not updated when the sheet is renamed or moved; the view then shows *Sheet not found* and falls back to the copy.
+Links are rewritten when a sheet or a folder with sheets is renamed or moved in the app's sidebar ([[Initiative View#Linked stat sheets]]). Changes made outside the app (another file manager) are not followed; the view then shows *Sheet not found* and falls back to the copy.
 
 ## Example
 

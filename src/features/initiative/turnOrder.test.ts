@@ -8,11 +8,14 @@ import {
   applyDamage,
   applyHealing,
   creatureNames,
+  effectRoundsLeft,
   isSorted,
   moveParticipant,
   nextTurn,
   participantsFromSheet,
   previousTurn,
+  pruneEffectEnds,
+  setEffectRounds,
   removeParticipant,
   resetEncounter,
   sortByInitiative,
@@ -75,6 +78,30 @@ describe('turns and rounds', () => {
     expect([init.currentTurn, init.round]).toEqual([1, 1]);
     init = previousTurn(previousTurn(init));
     expect([init.currentTurn, init.round]).toEqual([0, 1]);
+  });
+
+  it('counts effect durations down each round and back up when going back', () => {
+    const start = encounter(['a', 'b'], 1);
+    const bless = { ...start.participants[0], statusEffects: ['Bless'] };
+    start.participants[0] = { ...bless, effectEnds: setEffectRounds(bless, 'Bless', 2, start.round) };
+    const left = (init: Initiative) => effectRoundsLeft(init.participants[0], 'Bless', init.round);
+    expect(left(start)).toBe(2);
+    let init = nextTurn(start);
+    expect(left(init)).toBe(1);
+    init = nextTurn(nextTurn(init));
+    expect(left(init)).toBe(0);
+    init = nextTurn(nextTurn(init));
+    expect(left(init)).toBe(0);
+    init = previousTurn(previousTurn(previousTurn(init)));
+    expect(left(init)).toBe(1);
+    expect(effectRoundsLeft(init.participants[0], 'Hex', init.round)).toBeNull();
+    expect(setEffectRounds(init.participants[0], 'Bless', null, init.round)).toBeUndefined();
+  });
+
+  it('drops durations of removed effects', () => {
+    expect(pruneEffectEnds({ Bless: 3, Hex: 1 }, ['Hex'])).toEqual({ Hex: 1 });
+    expect(pruneEffectEnds({ Bless: 3 }, [])).toBeUndefined();
+    expect(pruneEffectEnds(undefined, ['Bless'])).toBeUndefined();
   });
 
   it('does nothing without participants and resets to round 1', () => {

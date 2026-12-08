@@ -12,6 +12,7 @@ import type { StatSheet } from '../../types/statSheet';
 import { useRoller } from '../dice/rollerStore';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
+import { DRAG_TYPE } from '../campaign/actions';
 
 const ENCOUNTER = 'encounters/goblin-ambush.json';
 const ARIA = 'characters/aria-windrunner.json';
@@ -293,6 +294,92 @@ describe('InitiativeView', () => {
     await waitFor(() => expect(ariaSheet().data.concentration).toBeNull());
     expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 3 });
     expect(latest.participants[0].concentration).toBeNull();
+  });
+
+  const nextTurns = (n: number) => {
+    for (let i = 0; i < n; i++) fireEvent.click(screen.getByRole('button', { name: /Next turn/ }));
+  };
+  const damage = (name: string, amount: string) => {
+    fireEvent.change(within(row(name)).getByLabelText(`Damage or healing for ${name}`), { target: { value: amount } });
+    fireEvent.click(within(row(name)).getByRole('button', { name: 'Damage' }));
+  };
+
+  it('asks a dying character for a death save on their turn', async () => {
+    await renderView();
+    damage('Aria Windrunner', '24');
+    nextTurns(4);
+    const hint = within(row('Aria Windrunner')).getByRole('status', { name: 'Aria Windrunner death save' });
+    expect(hint).toHaveClass('concentration-check--flashy');
+    expect(useRoller.getState().open).toBe(false);
+
+    // A roll of 7 is a failure; a reroll in the popup replaces it instead of adding another.
+    vi.spyOn(Math, 'random').mockReturnValue(0.3);
+    fireEvent.click(within(hint).getByRole('button', { name: /Roll Aria Windrunner death save/ }));
+    expect(useRoller.getState().resultTarget).toBe('Death save: 10 or higher succeeds');
+    expect(hint).toHaveTextContent('Death save 7: failure');
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 1 });
+    vi.mocked(Math.random).mockReturnValue(0.99);
+    act(() => useRoller.getState().reroll());
+    vi.mocked(Math.random).mockRestore();
+    expect(hint).toHaveTextContent('Death save 20: natural 20, regains 1 hit point');
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 0 });
+    expect(ariaSheet().data.hitPoints.current).toBe(1);
+  });
+
+  it('opens the dice roller for the death save with the popup setting, and skips it when off', async () => {
+    useSettings.setState({ deathSavePrompt: 'popup' });
+    await renderView();
+    damage('Aria Windrunner', '24');
+    nextTurns(4);
+    expect(useRoller.getState()).toMatchObject({ open: true, label: 'Aria Windrunner · Death save' });
+    act(() => useRoller.getState().close());
+    act(() => useSettings.setState({ deathSavePrompt: 'off' }));
+    nextTurns(4);
+    expect(useRoller.getState().open).toBe(false);
+    expect(within(row('Aria Windrunner')).queryByRole('status', { name: /death save/ })).not.toBeInTheDocument();
+  });
+
+  it('fails death saves for damage at 0 HP and kills outright with massive damage', async () => {
+    await renderView();
+    damage('Aria Windrunner', '24');
+    damage('Aria Windrunner', '5');
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 1 });
+    damage('Aria Windrunner', '28');
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 3 });
+    expect(row('Aria Windrunner')).toHaveAccessibleName('Aria Windrunner, current turn, dead');
+  });
+
+  it('kills a character outright when the damage beyond 0 HP reaches the maximum', async () => {
+    await renderView();
+    damage('Aria Windrunner', '52');
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 3 });
+  });
+
+  it('counts status effect durations down with each round', async () => {
+    await renderView();
+    const wolf = () => row('Wolf');
+    fireEvent.change(within(wolf()).getByLabelText('Add to wolf status effects'), { target: { value: 'Bless' } });
+    fireEvent.keyDown(within(wolf()).getByLabelText('Add to wolf status effects'), { key: 'Enter' });
+    const rounds = () => within(wolf()).getByLabelText('Wolf Bless rounds left');
+    expect(rounds()).toHaveValue('');
+    fireEvent.change(rounds(), { target: { value: '1' } });
+    expect(latest.participants.at(-1)?.effectEnds).toEqual({ Bless: 2 });
+    nextTurns(4);
+    expect(rounds()).toHaveValue('0');
+    expect(within(wolf()).getByText('expired')).toBeInTheDocument();
+    fireEvent.click(within(wolf()).getByRole('button', { name: 'Remove Bless' }));
+    expect(latest.participants.at(-1)?.effectEnds).toBeUndefined();
+  });
+
+  it('adds stat sheets dragged from the sidebar in edit mode', async () => {
+    await renderView('edit');
+    const view = screen.getByRole('list', { name: 'Turn order' }).parentElement!;
+    const dataTransfer = { types: [DRAG_TYPE], getData: () => 'creatures/goblin.json', dropEffect: 'none' };
+    fireEvent.dragOver(view, { dataTransfer });
+    expect(view).toHaveClass('initiative--drop');
+    fireEvent.drop(view, { dataTransfer });
+    await waitFor(() => expect(latest.participants.at(-1)?.name).toBe('Goblin 3'));
+    expect(view).not.toHaveClass('initiative--drop');
   });
 
   it('is fully read-only in a read-only campaign', async () => {

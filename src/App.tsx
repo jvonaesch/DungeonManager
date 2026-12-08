@@ -9,6 +9,7 @@ import { useApplyPreferences } from './features/settings/preferences';
 import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { PwaNotice } from './app/pwa/PwaNotice';
+import './features/initiative/relink';
 
 /**
  * Root component: the three-column window layout.

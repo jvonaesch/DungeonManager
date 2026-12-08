@@ -204,6 +204,8 @@ export function TagList({
   editable,
   placeholder,
   empty,
+  renderExtra,
+  itemClassName,
 }: {
   label: string;
   items: string[];
@@ -211,6 +213,10 @@ export function TagList({
   editable: boolean;
   placeholder: string;
   empty?: string;
+  /** Extra content inside a chip after its text, e.g. the rounds left of a status effect. */
+  renderExtra?: (item: string) => ReactNode;
+  /** Extra class names for a chip, e.g. for an expired status effect. */
+  itemClassName?: (item: string) => string;
 }) {
   const [text, setText] = useState('');
   const add = () => {
@@ -224,8 +230,9 @@ export function TagList({
       {items.length > 0 ? (
         <ul className="tags__list" aria-label={label}>
           {items.map((item) => (
-            <li key={item} className="tag">
+            <li key={item} className={`tag ${itemClassName?.(item) ?? ''}`}>
               <span>{item}</span>
+              {renderExtra?.(item)}
               {editable && (
                 <button
                   type="button"

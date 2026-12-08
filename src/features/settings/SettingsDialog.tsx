@@ -130,6 +130,17 @@ export function SettingsDialog() {
             { value: 'off', label: 'Off' },
           ]}
         />
+        <Segmented<Settings['deathSavePrompt']>
+          label="Death saves"
+          hint="When it is a downed character's turn in the Initiative view."
+          value={settings.deathSavePrompt}
+          onChange={(deathSavePrompt) => settings.update({ deathSavePrompt })}
+          choices={[
+            { value: 'popup', label: 'Popup' },
+            { value: 'hint', label: 'Hint' },
+            { value: 'off', label: 'Off' },
+          ]}
+        />
       </section>
 
       <section className="settings__section">
