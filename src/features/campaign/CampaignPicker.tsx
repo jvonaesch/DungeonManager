@@ -8,7 +8,8 @@ import { confirm } from '../../app/dialogs/confirmStore';
 export function CampaignPicker({ compact = false }: { compact?: boolean }) {
   const recent = useCampaign((s) => s.recent);
   const copies = useCampaign((s) => s.browserCopies);
-  const { openFolder, openExample, openRecent, forget, loadRecent, openBrowserCopy, deleteBrowserCopy } =
+  const resume = useCampaign((s) => s.resume);
+  const { resumeLast, openFolder, openExample, openRecent, forget, loadRecent, openBrowserCopy, deleteBrowserCopy } =
     useCampaign.getState();
   const limit = folderLimitReason();
 
@@ -28,8 +29,14 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={`campaign-picker${compact ? ' campaign-picker--compact' : ''}`}>
+      {resume && (
+        <button type="button" className="mana-button campaign-picker__resume" onClick={() => void resumeLast()}>
+          <Icon name="folder-open" size={18} />
+          Continue with {resume.name}
+        </button>
+      )}
       <div className="campaign-picker__actions">
-        <button type="button" className="mana-button" onClick={() => void openFolder()}>
+        <button type="button" className={resume ? 'secondary-button' : 'mana-button'} onClick={() => void openFolder()}>
           <Icon name="folder-open" size={18} />
           Open campaign folder
         </button>

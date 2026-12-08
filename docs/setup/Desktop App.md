@@ -82,7 +82,7 @@ Electron's sandbox needs unprivileged user namespaces or a root-owned setuid `ch
 
 `desktop/installer/windows/test-installer.ps1` and `desktop/installer/unix/test-installer.sh` install into a throw-away folder, update (with the app running on Windows), check that an unrelated folder is refused, and uninstall with and without `--remove-data`. The [[#Releasing|Desktop workflow]] runs them on every platform after packaging. `Uninstall.cmd` deletes itself while it runs; it starts with `(goto) 2>nul` so cmd.exe ends the batch file before the folder disappears (otherwise it reports *The system cannot find the path specified* and exit code 1, which the first CI run caught). The Linux script was also checked by hand with a running app, which the update closed and replaced.
 
-Campaign folders work as in Chrome: *Open campaign folder* shows the system folder picker, files are read and written directly, and *Recent* reopens a folder without picking it again. Chromium refuses some system folders (the home folder itself, system folders); the app then asks you to choose another folder.
+Campaign folders work as in Chrome: *Open campaign folder* shows the system folder picker, files are read and written directly, and *Recent* reopens a folder without picking it again. The campaign that was open when the app was quit opens again on the next start ([[Campaign Vault#Reopening on start]]). Chromium refuses some system folders (the home folder itself, system folders); the app then asks you to choose another folder.
 
 Shortcuts (there is no menu bar on Windows and Linux): **F11** fullscreen, **Ctrl + / − / 0** zoom, **F12** developer tools. Links to websites open in the system browser.
 

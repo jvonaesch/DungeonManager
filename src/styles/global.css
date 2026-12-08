@@ -471,6 +471,14 @@ select {
   gap: 16px;
 }
 
+.campaign-picker__resume {
+  align-self: flex-start;
+}
+
+.campaign-picker--compact .campaign-picker__resume {
+  align-self: stretch;
+}
+
 .campaign-picker--compact .campaign-picker__actions {
   flex-direction: column;
   align-items: stretch;
