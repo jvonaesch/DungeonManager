@@ -863,11 +863,6 @@ select {
   opacity: 1;
 }
 
-.canvas__dock .dv-split-view-container .dv-view-container .dv-view {
-  /* fix scrollbar issue where docs had two scrollbars */ 
-  overflow: hidden;
-}
-
 .dm-tab__close:hover {
   background: var(--color-hover);
   color: var(--color-text-strong);
@@ -971,7 +966,12 @@ select {
 }
 
 /* ---- Document panel: docs/concepts/Documents.md ---- */
+/* position: relative makes .doc (and .doc__scroll below) the containing block of absolutely
+   positioned children such as the visually hidden .dice-roller__sr labels. Without it they are
+   positioned against dockview's .dv-view, escape the clipping here and make the whole tile
+   (tab bar included) scroll. See docs/ui/Canvas and Tiles.md#Scrolling */
 .doc {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1064,6 +1064,7 @@ select {
   margin: 0 -20px -20px;
   padding: 0 20px 20px;
   overflow-y: auto;
+  position: relative;
 }
 
 .doc--image {
