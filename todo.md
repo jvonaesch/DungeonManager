@@ -13,11 +13,18 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In edit mode, allow overriding proficiency values for single skills manually. 
 - [x] Creatures: hide the proficiency bonus in view mode; saves and skills work as for characters (none, proficient, expertise, manual value)
 - [x] Creatures: don't show hit dice and xp
+- [ ] Make slot levels editable, so that eg. a character might have only level 4 spell slots. 
+- [ ] If the spell slots become wider than their UI element, display them in multiple rows for now. 
+- [ ] Add another field for custom resources (such as ki points) which work similar to spell slots. 
+- [ ] When entering custom values, a remove button appears to the right of the proficiency, awkwardly moving the ui element. Move that x to the left. 
 
 ## Initiative
 
 - [x] Everything should be removable from the view in view mode, too
 - [x] Add a plus button at the bottom in view mode, which extends into the "add participants" field from edit mode if pressed, and shrinks back when something was added. Edit mode should primarily be here to link/unlink sheets and rename things. 
+- [ ] Make portraits expandable exactly the way they are in the stat sheet. 
+- [ ] In a separate thread, on the right of the panel for each creature, add an expand button that shows a narrower panel displaying all the resources of the given character/creature (always only expand at most one panel)
+- [ ] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 
 
 ## Dice Roller
