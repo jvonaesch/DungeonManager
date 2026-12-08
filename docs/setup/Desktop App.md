@@ -62,7 +62,8 @@ node scripts/package-desktop.mjs --platform=win32 --arch=x64   # after `npm run 
 
 `.github/workflows/desktop.yml` builds Windows x64, Linux x64 and macOS (arm64 and x64) on their own runners:
 
-- **By hand**: *Actions → Desktop → Run workflow*, then download the archives from the run's *Artifacts*.
+- **By hand**: *Actions → Desktop → Run workflow* (available once the workflow is on `main`), then download the archives from the run's *Artifacts*.
+- **On pull requests** that change `desktop/`, the packaging script, the workflow or `package.json`: the same build runs as a check, and its archives are downloadable from the run.
 - **With a version tag**: `git tag v0.2.0 && git push origin v0.2.0` builds all four and attaches them to a new GitHub release. Bump `version` in `package.json` first; it is part of the archive names.
 
 The packages are **not code-signed**. Signing needs a paid certificate (Windows) or Apple Developer account (macOS); until then the first start shows a warning, see [[#Using it]].

@@ -1,12 +1,20 @@
 # Builds the portable desktop app (Electron) for Windows, Linux and macOS. See docs/setup/Desktop App.md#Releasing
 # Run it by hand (Actions → Desktop → Run workflow) and download the archives from the run's artifacts,
 # or push a version tag (git tag v0.2.0 && git push origin v0.2.0) to also attach them to a GitHub release.
+# Pull requests that change the desktop shell or its packaging build it too, as a check.
 name: Desktop
 
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'scripts/package-desktop.mjs'
+      - '.github/workflows/desktop.yml'
+      - 'package.json'
+      - 'package-lock.json'
 
 permissions:
   contents: read
