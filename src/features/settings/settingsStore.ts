@@ -6,6 +6,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type MotionPreference = 'system' | 'reduced' | 'full';
 export type ContrastPreference = 'system' | 'more' | 'normal';
 export type SheetMode = 'edit' | 'view';
+/** What happens when a concentrating participant takes damage in the Initiative view. */
+export type ConcentrationPrompt = 'popup' | 'hint' | 'off';
 
 export interface Settings {
   theme: ThemePreference;
@@ -19,6 +21,8 @@ export interface Settings {
   keepRolling: boolean;
   /** Keep a list of recent rolls in the dice popup. */
   rollHistory: boolean;
+  /** Concentration save after damage: a popup, a flashy hint on the participant, or nothing. */
+  concentrationPrompt: ConcentrationPrompt;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
   showImages: boolean;
 }
@@ -31,6 +35,7 @@ export const defaultSettings: Settings = {
   diceAnimation: true,
   keepRolling: false,
   rollHistory: true,
+  concentrationPrompt: 'popup',
   showImages: false,
 };
 
