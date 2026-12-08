@@ -480,6 +480,13 @@ select {
   justify-content: center;
 }
 
+.campaign-picker__note {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
 .campaign-picker__recent ul {
   margin: 8px 0 0;
   padding: 0;

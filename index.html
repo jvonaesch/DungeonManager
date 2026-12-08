@@ -16,9 +16,32 @@
       } catch (e) {}
     </script>
     <title>Dungeon Manager</title>
+    <style>
+      .boot-failed {
+        visibility: hidden;
+        max-width: 36rem;
+        margin: 4rem auto;
+        padding: 0 1rem;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        animation: boot-failed-show 0s 5s forwards;
+      }
+      @keyframes boot-failed-show {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Replaced as soon as the app starts. Only becomes visible if the app's scripts never load,
+           e.g. when this un-built file is served directly (see docs/setup/PWA and Release.md#Troubleshooting). -->
+      <p class="boot-failed">
+        Dungeon Manager could not start: its scripts did not load.<br />
+        If you host the app yourself, publish the built <code>dist/</code> folder, not the repository's source files.
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

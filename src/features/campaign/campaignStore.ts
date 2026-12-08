@@ -3,17 +3,28 @@ import { directoryOpen, supported as fsAccessSupported } from 'browser-fs-access
 import type { CampaignFs, TreeNode } from './fs/types';
 import { HandleFs } from './fs/handleFs';
 import { MemoryFs } from './fs/memoryFs';
-import { basename, dirname, isImagePath, isInside, joinPath, rebasePath, validateName } from './fs/paths';
+import { basename, dirname, isInside, joinPath, rebasePath, validateName } from './fs/paths';
 import { emitPathEvent } from './events';
 import { ensurePermission, forgetRecent, listRecent, rememberRecent, type RecentCampaign } from './recent';
 import { exampleFolder } from './example';
+import { fallbackHint, folderLimitReason, folderSupport } from './browserSupport';
+import {
+  browserCopy,
+  copyFiles,
+  createBrowserCopy,
+  deleteBrowserCopy,
+  exportCampaign,
+  listBrowserCopies,
+  readPickedFolder,
+} from './browserCopies';
 import { newDataFile, serializeDataFile, type DataFileType } from '../../types/dataFile';
 
 /**
  * The open campaign: storage backend, file tree, selection and file operations.
  * See docs/concepts/Campaign Vault.md
  */
-export type CampaignKind = 'folder' | 'example' | 'snapshot';
+/** folder: on disk; browser: a copy in this browser's storage; example; snapshot: read-only. */
+export type CampaignKind = 'folder' | 'browser' | 'example' | 'snapshot';
 
 interface CampaignState {
   fs: CampaignFs | null;
@@ -23,12 +34,18 @@ interface CampaignState {
   selected: string | null;
   expanded: Record<string, true>;
   recent: RecentCampaign[];
+  /** Campaigns copied into this browser's storage (see browserCopies.ts). */
+  browserCopies: string[];
   error: string | null;
 
   loadRecent: () => Promise<void>;
   openFolder: () => Promise<void>;
   openRecent: (item: RecentCampaign) => Promise<void>;
   forget: (id: string) => Promise<void>;
+  openBrowserCopy: (name: string) => Promise<void>;
+  deleteBrowserCopy: (name: string) => Promise<void>;
+  /** Downloads the open campaign as a .zip. */
+  exportZip: () => Promise<void>;
   openExample: (reset?: boolean) => Promise<void>;
   openFs: (fs: CampaignFs, kind: CampaignKind) => Promise<void>;
   close: () => void;
@@ -58,7 +75,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     const fs = get().fs;
     if (!fs) return null;
     if (!fs.writable) {
-      set({ error: 'This campaign is read-only in this browser. Use Chrome or Edge to edit folders.' });
+      set({ error: `This campaign is read-only. ${folderLimitReason() ?? ''} ${fallbackHint()}`.trim() });
       return null;
     }
     try {
@@ -84,13 +101,18 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     selected: null,
     expanded: {},
     recent: [],
+    browserCopies: [],
     error: null,
 
-    loadRecent: async () => set({ recent: await listRecent() }),
+    loadRecent: async () => {
+      const [recent, browserCopies] = await Promise.all([listRecent(), listBrowserCopies()]);
+      set({ recent, browserCopies });
+    },
 
     openFolder: async () => {
       try {
-        if (fsAccessSupported && 'showDirectoryPicker' in window) {
+        const support = folderSupport();
+        if (fsAccessSupported && support === 'folder') {
           const picker = (
             window as unknown as { showDirectoryPicker: (o: object) => Promise<FileSystemDirectoryHandle> }
           ).showDirectoryPicker;
@@ -98,19 +120,18 @@ export const useCampaign = create<CampaignState>()((set, get) => {
           set({ recent: await rememberRecent(handle) });
           await get().openFs(new HandleFs(handle), 'folder');
         } else {
-          // Firefox / Safari: no folder write access. Load a read-only snapshot of the folder.
-          const files = await directoryOpen({ recursive: true });
-          const contents: Record<string, string | Blob> = {};
-          let root = 'Campaign';
-          for (const file of files) {
-            const rel = (file as File & { webkitRelativePath: string }).webkitRelativePath || file.name;
-            const [top, ...rest] = rel.split('/');
-            root = top;
-            if (!rest.length) continue;
-            if (rel.endsWith('.json')) contents[rest.join('/')] = await file.text();
-            else if (isImagePath(rel)) contents[rest.join('/')] = file;
+          // Firefox / Safari: no folder write access. Read the folder once, then either copy it into
+          // this browser's storage to edit it there, or open a read-only snapshot.
+          const picked = await directoryOpen({ recursive: true });
+          const { name, files } = await readPickedFolder(picked as File[]);
+          if (support === 'browser-copy') {
+            const target = new HandleFs(await createBrowserCopy(name));
+            await copyFiles(target, files);
+            set({ browserCopies: await listBrowserCopies() });
+            await get().openFs(target, 'browser');
+          } else {
+            await get().openFs(new MemoryFs(name, files, false), 'snapshot');
           }
-          await get().openFs(new MemoryFs(root, contents, false), 'snapshot');
         }
       } catch (e) {
         if ((e as Error).name !== 'AbortError') set({ error: (e as Error).message });
@@ -131,6 +152,34 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     },
 
     forget: async (id) => set({ recent: await forgetRecent(id) }),
+
+    openBrowserCopy: async (name) => {
+      try {
+        await get().openFs(new HandleFs(await browserCopy(name)), 'browser');
+      } catch (e) {
+        set({ error: `Could not open "${name}": ${(e as Error).message}` });
+      }
+    },
+
+    deleteBrowserCopy: async (name) => {
+      try {
+        if (get().kind === 'browser' && get().fs?.name === name) get().close();
+        await deleteBrowserCopy(name);
+      } catch (e) {
+        set({ error: `Could not delete "${name}": ${(e as Error).message}` });
+      }
+      set({ browserCopies: await listBrowserCopies() });
+    },
+
+    exportZip: async () => {
+      const fs = get().fs;
+      if (!fs) return;
+      try {
+        await exportCampaign(fs);
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') set({ error: `Export failed: ${(e as Error).message}` });
+      }
+    },
 
     openExample: async (reset = false) => {
       try {

@@ -33,10 +33,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Browser Support
 
-- [ ] Create a summary of why some browsers cannot edit vaults, make error message more precise than 'use Bing/Chrome'
-- [ ] Add editing support for as many browsers as possible
-- [ ] Inspect why the deployed github pages site is empty
-- [ ] Listen to ctrl + s and only save if the user asks for it
+- [x] Create a summary of why some browsers cannot edit vaults, make error message more precise than 'use Bing/Chrome'
+- [x] Add editing support for as many browsers as possible
+- [x] Inspect why the deployed github pages site is empty
+- [x] Listen to ctrl + s and only save if the user asks for it
 
 ## Desktop App
 
@@ -89,3 +89,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: campaigns stored in browser storage (OPFS, like the example campaign) for iOS and Firefox, with `navigator.storage.persist()`
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
 - [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)
+- [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs

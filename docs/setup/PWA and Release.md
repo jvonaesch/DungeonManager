@@ -58,8 +58,14 @@ Checked with Playwright against a production build served under `/DungeonManager
 The build is static (`dist/`), so any static host works. The repository ships a **GitHub Pages** workflow, `.github/workflows/deploy.yml`:
 
 - It builds with `--base=/<repository name>/` (project pages live under a sub-path; the manifest and service worker use relative paths, so nothing else changes) and copies `index.html` to `404.html`.
-- It runs when started by hand (*Actions → Deploy → Run workflow*), or on every push to `main` once the repository variable `DEPLOY_PAGES` is set to `true`.
+- It runs on every push to `main` and when started by hand (*Actions → Deploy → Run workflow*). Set the repository variable `DEPLOY_PAGES` to `false` to deploy by hand only.
 - **One-time setup**: *Settings → Pages → Build and deployment → Source: GitHub Actions*. GitHub Pages for a private repository needs a paid GitHub plan; alternatively make the repository public or use Netlify/Vercel/Cloudflare Pages with build command `npm run build` and output folder `dist` (no base path needed on their own domains).
+
+### Troubleshooting
+
+**The site is empty.** This happened on the project's own Pages site: the Pages source was still *Deploy from a branch*. GitHub then publishes the repository files as they are (a "pages build and deployment" run after every push to `main`, which overwrites the workflow's deployment). The repository's `index.html` is the un-built development page: it loads `/src/main.tsx`, which does not exist on the server (and would not run in a browser anyway), so nothing renders. Fix: switch the source to *GitHub Actions* as above and run the Deploy workflow once.
+
+Since then, `index.html` contains a hidden note in the app's root element. The app replaces it as soon as it starts; if the scripts never load, the note becomes visible after 5 seconds and says to publish `dist/` instead of the source files.
 
 The File System Access API needs a secure context, which GitHub Pages (HTTPS) provides.
 

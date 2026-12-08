@@ -10,6 +10,8 @@ A *Dungeons & Dragons* companion web app built with **React**, released as a **w
 
 Similar to an Obsidian vault, all data of a campaign lives in **one folder** on the user's device. Sub-folders are free-form and contain JSON data files.
 
+Browsers that cannot write to folders (Firefox, Safari, mobile browsers) say precisely why, and edit a copy of the folder in the browser's own storage instead, which can be exported as a .zip. Edits save automatically by default; a setting switches to saving only with Ctrl+S.
+
 There is one data file type per kind of content:
 
 | File type | Purpose |
