@@ -28,15 +28,15 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Natural 20 special effect
 - [x] Support for any dice size, displaying a circle as the icon
 - [x] Make the default setting for rolling history off
-- [ ] Move the raw text input prompt into the advanced options
-- [ ] Remove the default non-standard die circle. It should only be available as an advanced die configuration. 
+- [x] Move the raw text input prompt into the advanced options
+- [x] Remove the default non-standard die circle. It should only be available as an advanced die configuration.
 
 ## Browser Support
 
-- [ ] Create a summary of why some browsers cannot edit vaults, make error message more precise than 'use Bing/Chrome'
-- [ ] Add editing support for as many browsers as possible
-- [ ] Inspect why the deployed github pages site is empty
-- [ ] Listen to ctrl + s and only save if the user asks for it
+- [x] Create a summary of why some browsers cannot edit vaults, make error message more precise than 'use Bing/Chrome'
+- [x] Add editing support for as many browsers as possible
+- [x] Inspect why the deployed github pages site is empty
+- [x] Listen to ctrl + s and only save if the user asks for it
 
 ## Desktop App
 
@@ -45,7 +45,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] GitHub workflow that builds all platforms and attaches them to a release on version tags
 - [x] Install script in every package: installs into the apps folder as `DungeonManager` with shortcuts and an uninstall script, and updates an existing install
 - [x] Windows setup wizard (Setup.exe, Inno Setup) with uninstaller, shortcuts and in-place updates
-- [ ] Check the Windows setup wizard by hand on a real machine (CI only runs it silently)
+- [x] Check the Windows setup wizard by hand on a real machine (install and reinstall work)
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
 
@@ -89,5 +89,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: campaigns stored in browser storage (OPFS, like the example campaign) for iOS and Firefox, with `navigator.storage.persist()`
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
 - [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)
+- [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
 - [ ] Library: the same library for attacks, spells and equipment
 - [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)

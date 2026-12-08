@@ -38,6 +38,8 @@ Current tests cover dice rolling ([[Dice Roller]]), ability modifiers ([[Stat Sh
 
 `.github/workflows/ci.yml` runs on every push to `main` and on pull requests: `npm ci`, lint, format check, tests, build. `npm ci` needs a `package-lock.json` that matches `package.json`, so commit the lock file after every `npm install`.
 
+The workflows use the Node 24 versions of the GitHub actions (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`); the Node 20 ones are deprecated on GitHub's runners.
+
 `.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]].
 
 ## Editor

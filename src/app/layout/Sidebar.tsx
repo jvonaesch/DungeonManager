@@ -5,6 +5,7 @@ import { useCampaign } from '../../features/campaign/campaignStore';
 import { newFileMenu, startCreate } from '../../features/campaign/actions';
 import { Icon } from '../../icons/Icon';
 import { openMenu } from '../menu/menuStore';
+import { fallbackHint, folderLimitReason } from '../../features/campaign/browserSupport';
 
 /** File browser for the open campaign. See docs/ui/Window Layout.md#Sidebar */
 export function Sidebar({ open }: { open: boolean }) {
@@ -42,6 +43,11 @@ export function Sidebar({ open }: { open: boolean }) {
                           },
                         ]
                       : []),
+                    {
+                      label: 'Export as .zip',
+                      icon: 'download',
+                      onSelect: () => void useCampaign.getState().exportZip(),
+                    },
                     'separator',
                     { label: 'Close campaign', icon: 'close', onSelect: close },
                   ],
@@ -73,7 +79,12 @@ export function Sidebar({ open }: { open: boolean }) {
           </header>
           {kind === 'snapshot' && (
             <p className="sidebar__notice">
-              Read-only: this browser cannot save to folders. Use Chrome or Edge to edit this campaign.
+              Read-only: {folderLimitReason() ?? 'this browser cannot save to folders.'} {fallbackHint()}
+            </p>
+          )}
+          {kind === 'browser' && (
+            <p className="sidebar__notice">
+              Stored in this browser only. Use “Export as .zip” in the campaign menu to save it to your device.
             </p>
           )}
           {kind === 'example' && <p className="sidebar__notice">Example campaign, stored in this browser only.</p>}

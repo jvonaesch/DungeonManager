@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useDocuments, SAVE_DELAY_MS } from './documentStore';
+import { renderHook } from '@testing-library/react';
+import { useDocuments, SAVE_DELAY_MS, hasUnsaved } from './documentStore';
+import { isSaveShortcut, useSaveShortcut } from './useSaveShortcut';
+import { useSettings } from '../settings/settingsStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { newDataFile, serializeDataFile } from '../../types/dataFile';
@@ -53,5 +56,40 @@ describe('documents', () => {
   it('follows renames', async () => {
     await useCampaign.getState().rename('aria.json', 'hero');
     expect(Object.keys(useDocuments.getState().docs)).toEqual(['hero.json']);
+  });
+});
+
+describe('saving only on request', () => {
+  beforeEach(() => useSettings.setState({ autosave: false }));
+  afterEach(() => useSettings.setState({ autosave: true }));
+
+  it('keeps edits unsaved until Ctrl+S, and keeps unsaved files when their tab closes', async () => {
+    vi.useFakeTimers();
+    const hook = renderHook(() => useSaveShortcut());
+    const edited = sheet.replace('"Aria"', '"Aria the Bold"');
+    useDocuments.getState().setText('aria.json', edited);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS * 5);
+    expect((await fs.readText('aria.json')).text).toBe(sheet);
+    expect(hasUnsaved()).toBe(true);
+
+    await useDocuments.getState().unload('aria.json');
+    expect(useDocuments.getState().docs['aria.json']).toBeDefined();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await fs.readText('aria.json')).text).toBe(edited);
+    expect(hasUnsaved()).toBe(false);
+    hook.unmount();
+  });
+});
+
+describe('save shortcut', () => {
+  it('matches Ctrl+S and Cmd+S only', () => {
+    const key = (k: Partial<KeyboardEvent>) =>
+      isSaveShortcut({ key: 's', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...k });
+    expect(key({ ctrlKey: true })).toBe(true);
+    expect(key({ metaKey: true, key: 'S' })).toBe(true);
+    expect(key({})).toBe(false);
+    expect(key({ ctrlKey: true, shiftKey: true })).toBe(false);
   });
 });

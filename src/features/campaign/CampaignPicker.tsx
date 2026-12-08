@@ -1,12 +1,26 @@
 import { useEffect } from 'react';
 import { Icon } from '../../icons/Icon';
 import { useCampaign } from './campaignStore';
-import { opfsAvailable } from './example';
+import { browserStorageWritable, fallbackHint, folderLimitReason } from './browserSupport';
+import { confirm } from '../../app/dialogs/confirmStore';
 
 /** Open a folder, the example campaign or a recent campaign. See docs/concepts/Campaign Vault.md#Opening a campaign */
 export function CampaignPicker({ compact = false }: { compact?: boolean }) {
   const recent = useCampaign((s) => s.recent);
-  const { openFolder, openExample, openRecent, forget, loadRecent } = useCampaign.getState();
+  const copies = useCampaign((s) => s.browserCopies);
+  const { openFolder, openExample, openRecent, forget, loadRecent, openBrowserCopy, deleteBrowserCopy } =
+    useCampaign.getState();
+  const limit = folderLimitReason();
+
+  async function remove(name: string) {
+    const ok = await confirm({
+      title: `Delete “${name}” from this browser?`,
+      message: 'The copy stored in this browser is deleted for good. Export it as a .zip first to keep it.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (ok) await deleteBrowserCopy(name);
+  }
 
   useEffect(() => {
     void loadRecent();
@@ -19,12 +33,44 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
           <Icon name="folder-open" size={18} />
           Open campaign folder
         </button>
-        {opfsAvailable() && (
+        {browserStorageWritable() && (
           <button type="button" className="secondary-button" onClick={() => void openExample()}>
             Try the example campaign
           </button>
         )}
       </div>
+      {limit && (
+        <p className="campaign-picker__note text-muted" role="note">
+          {limit} {fallbackHint()}
+        </p>
+      )}
+      {copies.length > 0 && (
+        <section className="campaign-picker__recent">
+          <h3>In this browser</h3>
+          <ul>
+            {copies.map((name) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  className="campaign-picker__recent-item"
+                  onClick={() => void openBrowserCopy(name)}
+                >
+                  <Icon name="monitor" size={16} />
+                  <span>{name}</span>
+                </button>
+                <button
+                  type="button"
+                  className="icon-button icon-button--small"
+                  title={`Delete ${name} from this browser`}
+                  onClick={() => void remove(name)}
+                >
+                  <Icon name="trash" size={14} label={`Delete ${name} from this browser`} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {recent.length > 0 && (
         <section className="campaign-picker__recent">
           <h3>Recent</h3>

@@ -65,6 +65,9 @@ describe('dice roller popup', () => {
     useSettings.setState({ diceAnimation: false });
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    // The typed notation field lives in the advanced options.
+    expect(screen.queryByRole('textbox', { name: 'Roll', hidden: true })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
     const input = screen.getByRole('textbox', { name: 'Roll', hidden: true });
     fireEvent.change(input, { target: { value: '1d8 + 2d6 + 1' } });
     fireEvent.submit(input);
@@ -126,7 +129,10 @@ describe('dice roller additions', () => {
   it('rolls a custom die size, drawn as a circle', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Custom die, d3', hidden: true }));
+    // The custom die lives in the advanced options, not next to the standard dice.
+    expect(screen.queryByRole('switch', { name: /Custom die/, hidden: true })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
+    fireEvent.click(screen.getByRole('switch', { name: /Custom die/, hidden: true }));
     expect(screen.getByRole('heading', { name: '1d3', hidden: true })).toBeInTheDocument();
     const sides = screen.getByRole('spinbutton', { name: 'Sides', hidden: true });
     fireEvent.change(sides, { target: { value: '7' } });

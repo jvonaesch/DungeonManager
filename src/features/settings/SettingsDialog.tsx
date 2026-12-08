@@ -5,6 +5,7 @@ import { useUi } from '../../app/uiStore';
 import { useSettings, type Settings } from './settingsStore';
 import { InstallButton } from '../../app/pwa/InstallButton';
 import { usePwa } from '../../app/pwa/pwaStore';
+import { flushAll } from '../documents/documentStore';
 
 interface Choice<T extends string> {
   value: T;
@@ -150,6 +151,16 @@ export function SettingsDialog() {
           hint="Portraits and other images are hidden in the sidebar by default."
           checked={settings.showImages}
           onChange={(showImages) => settings.update({ showImages })}
+        />
+        <Toggle
+          label="Save automatically"
+          hint="Edits are written to the campaign folder a moment after you make them. When off, press Ctrl+S (Cmd+S on a Mac) to save; Ctrl+S always saves right away."
+          checked={settings.autosave}
+          onChange={(autosave) => {
+            settings.update({ autosave });
+            // Turning autosave back on saves what is pending.
+            if (autosave) void flushAll();
+          }}
         />
       </section>
 

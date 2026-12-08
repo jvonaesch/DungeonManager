@@ -11,10 +11,18 @@ A *document* is the in-memory state of an open campaign file. `documentStore.ts`
 
 1. **Load**: when a tab for the file mounts, `load(path)` reads the text from the [[Campaign Vault]] and parses it (`parseDataFile()`, see [[Data Files#Validation]]).
 2. **Edit**: `setText(path, text)` updates the text, re-validates it and marks the document *dirty*.
-3. **Autosave**: 600 ms after the last change (and when the editor loses focus) the text is written back. Text that is not valid JSON is never written; it stays as "unsaved" until fixed. Schema problems are shown but do not block saving.
-4. **Unload**: when the last tab of a file closes, pending changes are saved and the entry is dropped.
+3. **Save**: see [[#Saving]]. Text that is not valid JSON is never written; it stays as "unsaved" until fixed. Schema problems are shown but do not block saving.
+4. **Unload**: when the last tab of a file closes, pending changes are saved and the entry is dropped. Without autosave, a file with unsaved edits is kept instead (reopening it shows the edits) until Ctrl+S saves it.
 
 The tab of a dirty file shows a dot instead of the close icon (see [[Canvas and Tiles#Tabs]]).
+
+## Saving
+
+- **Autosave** (default, *Save automatically* in [[Settings]]): 600 ms after the last change, when the source editor loses focus, and when the page is hidden or closed, the text is written back.
+- **Ctrl+S** (Cmd+S on macOS) saves every file with unsaved edits right away, in both modes, and keeps the browser's own "Save page" dialog away (`useSaveShortcut.ts`, mounted in `App.tsx`).
+- **Saving only on request**: with *Save automatically* off, edits stay unsaved until Ctrl+S. The status line says "Unsaved changes · Ctrl+S to save". Nothing is written when the page is hidden; closing or reloading the page with unsaved edits asks first (`beforeunload`), and installing an app update asks to save first. Turning autosave back on saves what is pending.
+
+Edits that are not document text are still written at once in both modes: creating, renaming, moving and deleting files, portraits, common rolls and the tile layout.
 
 ## Outside changes
 
@@ -41,3 +49,4 @@ Documents listen to the campaign's path events: moved files keep their state und
 ## Related
 - [[Data Files]]
 - [[Canvas and Tiles]]
+- [[Settings]]

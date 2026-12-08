@@ -33,7 +33,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `settings` | Toolbar settings button |
 | `folder-plus`, `file-plus` | Sidebar "new folder" / "new file" |
 | `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open), collapsible spells and roll history |
-| `sun`, `moon`, `monitor` | Theme choice in [[Settings]] |
+| `sun`, `moon`, `monitor` | Theme choice in [[Settings]]; `monitor` also marks campaigns stored in this browser ([[Browser Support#Browser copies]]) |
 | `close` | Closing dialogs, tabs, notices |
 | `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]), *Add* buttons, the dice roller's *Advanced* toggle |
 | `chevron-up` | Up arrow of number fields in the [[Stat Sheet View]] (with `chevron-down`) |
@@ -48,11 +48,11 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `link` | Participants linked to a stat sheet, *Add from stat sheet* |
 | `shield` | Armor Class in the [[Initiative View]] |
 | `heart` | Hit points in the [[Initiative View]] |
-| `download` | **Install app** button ([[PWA and Release#Install]]) |
+| `download` | **Install app** button ([[PWA and Release#Install]]), *Export as .zip* in the campaign menu |
 | `check` | *Ready to work offline* notice |
 | `d20` | App mark on the welcome tile, toolbar **Roll dice** button and the [[Dice Roller]]'s roll button |
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]) |
-| `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets |
+| `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets; deleting a browser copy |
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `user`, `hourglass`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, other |

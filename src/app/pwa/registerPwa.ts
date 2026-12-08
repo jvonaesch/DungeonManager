@@ -1,5 +1,7 @@
 import { registerSW } from 'virtual:pwa-register';
-import { flushAll } from '../../features/documents/documentStore';
+import { flushAll, hasUnsaved } from '../../features/documents/documentStore';
+import { useSettings } from '../../features/settings/settingsStore';
+import { confirm } from '../dialogs/confirmStore';
 import { isDesktopApp } from './desktop';
 import { usePwa, type InstallPromptEvent } from './pwaStore';
 
@@ -24,7 +26,15 @@ export function registerPwa(): void {
   });
   usePwa.setState({
     applyUpdate: async () => {
-      // Save open files first: the update reloads the page.
+      // The update reloads the page: save open files first (without autosave, only after asking).
+      if (!useSettings.getState().autosave && hasUnsaved()) {
+        const ok = await confirm({
+          title: 'Save changes before updating?',
+          message: 'Some files have unsaved changes. They are saved, then the new version loads.',
+          confirmLabel: 'Save and update',
+        });
+        if (!ok) return;
+      }
       await flushAll();
       await updateSW(true);
     },

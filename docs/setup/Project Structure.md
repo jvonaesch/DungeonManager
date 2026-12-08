@@ -32,8 +32,8 @@ DungeonManager/
 │   │   ├── dialogs/        Confirmation dialog
 │   │   └── uiStore.ts      Window state (sidebar open, settings dialog)
 │   ├── features/           One folder per domain
-│   │   ├── campaign/       Campaign vault: storage (fs/), recent list, example, file tree
-│   │   ├── documents/      Open files: loading, validation, autosave
+│   │   ├── campaign/       Campaign vault: storage (fs/), recent list, example, browser copies, .zip export, file tree
+│   │   ├── documents/      Open files: loading, validation, autosave, Ctrl+S
 │   │   ├── workspace/      Tiles and tabs (dockview), layout saving
 │   │   ├── stat-sheet/     Stat Sheet view and helpers
 │   │   ├── library/        Feature library (campaign and global) and its dialog

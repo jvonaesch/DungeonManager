@@ -33,11 +33,12 @@ Entries starting with a dot are hidden from the sidebar. Image files, and folder
 
 `CampaignPicker.tsx` is shown in the sidebar and on the empty canvas when no campaign is open:
 
-- **Open campaign folder**: the browser's folder picker (`showDirectoryPicker`, read/write). Supported in Chrome and Edge, and in the [[Desktop App]] (bundled Chromium).
+- **Open campaign folder**: the browser's folder picker (`showDirectoryPicker`, read/write). Supported in Chrome, Edge and Opera, and in the [[Desktop App]] (bundled Chromium). Other browsers get a browser copy or a read-only snapshot, see [[#Browsers without folder access]].
 - **Try the example campaign**: copies `examples/example-campaign` into the browser's private storage (OPFS) on first use and opens it from there (`example.ts`). Edits stay in this browser; "Reset example campaign" in the campaign menu restores the original files.
+- **In this browser**: [[Browser Support#Browser copies|browser copies]] of folders, in browsers that cannot write to folders.
 - **Recent**: previously opened folders (see below).
 
-The campaign name in the sidebar header opens a menu with *Reload from disk*, *Reset example campaign* (example only) and *Close campaign*.
+The campaign name in the sidebar header opens a menu with *Reload from disk*, *Reset example campaign* (example only), *Export as .zip* ([[Browser Support#Export as .zip]]) and *Close campaign*.
 
 ### Recent campaigns
 
@@ -45,15 +46,18 @@ The campaign name in the sidebar header opens a menu with *Reload from disk*, *R
 
 ### Browsers without folder access
 
-Firefox and Safari cannot write to folders. There, *Open campaign folder* uses `browser-fs-access` to read the folder once (JSON files and images) and opens a **read-only snapshot** (`kind: 'snapshot'`). The sidebar says so, and create/rename/delete are disabled.
+Firefox, Safari and mobile browsers cannot write to folders; [[Browser Support]] explains why, browser by browser, and the app shows that reason instead of a generic hint. There, *Open campaign folder* uses `browser-fs-access` to read the folder once (JSON files and images) and:
+
+- copies it into the browser's private storage and opens that **browser copy** (`kind: 'browser'`), fully editable, with *Export as .zip* to bring it back to the device; or
+- where the browser cannot write to its private storage either, opens a **read-only snapshot** (`kind: 'snapshot'`). The sidebar says so, and create/rename/delete are disabled.
 
 ## Storage backends
 
-All file access goes through the `CampaignFs` interface (`fs/types.ts`), so the rest of the app doesn't care where files live. Text files use `readText()` / `writeText()`; binary files such as portraits use `readBlob()` / `writeBlob()`.
+All file access goes through the `CampaignFs` interface (`fs/types.ts`), so the rest of the app doesn't care where files live. Text files use `readText()` / `writeText()`; binary files such as portraits use `readBlob()` / `writeBlob()`. `readTree(true)` includes hidden entries (used by the .zip export).
 
 | Backend | File | Used for |
 | --- | --- | --- |
-| `HandleFs` | `fs/handleFs.ts` | Real folders (File System Access API) and the example campaign (OPFS). Moving is copy + delete, because `FileSystemHandle.move()` isn't available everywhere. |
+| `HandleFs` | `fs/handleFs.ts` | Real folders (File System Access API), the example campaign and browser copies (OPFS). Moving is copy + delete, because `FileSystemHandle.move()` isn't available everywhere. |
 | `MemoryFs` | `fs/memoryFs.ts` | Read-only snapshots and tests. |
 
 Paths are campaign-relative and `/`-separated (`fs/paths.ts`). Names are checked with `validateName()` so they work on Windows, macOS and Linux.
@@ -74,11 +78,12 @@ Renames, moves and deletions are announced through `events.ts`, so open tabs are
 
 ## Outside changes
 
-`useCampaignWatcher.ts` re-reads the folder every 4 seconds while the window is visible and immediately when it regains focus. New, removed or renamed files show up in the sidebar; open files that changed on disk are reloaded (or flagged, if they have unsaved edits; see [[Documents#Outside changes]]). Pending edits are saved when the page is hidden or closed.
+`useCampaignWatcher.ts` re-reads the folder every 4 seconds while the window is visible and immediately when it regains focus. New, removed or renamed files show up in the sidebar; open files that changed on disk are reloaded (or flagged, if they have unsaved edits; see [[Documents#Outside changes]]). Pending edits are saved when the page is hidden or closed (with *Save automatically* on, see [[Documents#Saving]]).
 
 ## Related
 - [[Data Files]]
 - [[Documents]]
 - [[Window Layout]]
+- [[Browser Support]]
 - [[Feature Library]]
 - [[Mobile Rollout]]

@@ -33,6 +33,8 @@ export interface Settings {
   deathSavePrompt: ConcentrationPrompt;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
   showImages: boolean;
+  /** Save edits automatically; when off, edits are only saved with Ctrl+S (Cmd+S). */
+  autosave: boolean;
 }
 
 export const defaultSettings: Settings = {
@@ -48,6 +50,7 @@ export const defaultSettings: Settings = {
   concentrationPrompt: 'hint',
   deathSavePrompt: 'hint',
   showImages: false,
+  autosave: true,
 };
 
 interface SettingsState extends Settings {

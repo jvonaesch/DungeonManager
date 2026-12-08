@@ -84,7 +84,7 @@ Every roll value is a button (mana-coloured, underlined in high contrast) that o
 | Attack to-hit, spell attack | `1d20 + bonus` |
 | Attack damage, spell damage, hit dice | the notation from the file (e.g. `1d8+3`) |
 
-Advantage and disadvantage are chosen in the popup ([[Dice Roller#Advanced: keep highest or lowest]]). Notation that cannot be read is shown as plain text, and edit mode marks such fields in red.
+Advantage and disadvantage are chosen in the popup ([[Dice Roller#Common rolls]], or [[Dice Roller#Advanced: typed rolls, keep highest or lowest]]). Notation that cannot be read is shown as plain text, and edit mode marks such fields in red.
 
 ## Portrait
 
