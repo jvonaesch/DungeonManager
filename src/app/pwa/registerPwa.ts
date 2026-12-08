@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { flushAll } from '../../features/documents/documentStore';
+import { isDesktopApp } from './desktop';
 import { usePwa, type InstallPromptEvent } from './pwaStore';
 
 /**
@@ -8,6 +9,11 @@ import { usePwa, type InstallPromptEvent } from './pwaStore';
  * See docs/setup/PWA and Release.md
  */
 export function registerPwa(): void {
+  // The desktop app ships its files and updates by download: no service worker, no install prompt.
+  if (isDesktopApp()) {
+    usePwa.setState({ installed: true, desktop: true });
+    return;
+  }
   const updateSW = registerSW({
     onNeedRefresh: () => usePwa.setState({ needRefresh: true }),
     onOfflineReady: () => usePwa.setState({ offlineReady: true }),

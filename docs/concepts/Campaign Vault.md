@@ -32,7 +32,7 @@ Entries starting with a dot are hidden from the sidebar. Image files, and folder
 
 `CampaignPicker.tsx` is shown in the sidebar and on the empty canvas when no campaign is open:
 
-- **Open campaign folder**: the browser's folder picker (`showDirectoryPicker`, read/write). Supported in Chrome and Edge.
+- **Open campaign folder**: the browser's folder picker (`showDirectoryPicker`, read/write). Supported in Chrome and Edge, and in the [[Desktop App]] (bundled Chromium).
 - **Try the example campaign**: copies `examples/example-campaign` into the browser's private storage (OPFS) on first use and opens it from there (`example.ts`). Edits stay in this browser; "Reset example campaign" in the campaign menu restores the original files.
 - **Recent**: previously opened folders (see below).
 

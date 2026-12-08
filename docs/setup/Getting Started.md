@@ -18,6 +18,8 @@ Back to [[index]].
 | `npm run dev` | Start the Vite dev server with hot reload (default `http://localhost:5173`). |
 | `npm run build` | Type-check (`tsc -b`) and build the production bundle and PWA files into `dist/`. |
 | `npm run preview` | Serve the production build locally. |
+| `npm run desktop` | Build and start the desktop app (Electron), see [[Desktop App]]. |
+| `npm run desktop:dist` | Build and package the portable desktop app for this system into `release/`. |
 | `npm run typecheck` | Type-check only. |
 | `npm run lint` / `npm test` | Lint and run the tests, see [[Tooling]]. |
 
@@ -27,7 +29,7 @@ Back to [[index]].
 
 ## Releasing
 
-`npm run build` produces a static site in `dist/` that is also an installable, offline-capable PWA. Deploying it (GitHub Pages workflow) is described in [[PWA and Release#Deploying]].
+`npm run build` produces a static site in `dist/` that is also an installable, offline-capable PWA. Deploying it (GitHub Pages workflow) is described in [[PWA and Release#Deploying]]. The portable desktop app for Windows, Linux and macOS is built by `npm run desktop:dist` or the *Desktop* workflow, see [[Desktop App#Releasing]].
 
 ## Viewing the docs
 
@@ -38,3 +40,4 @@ Open the `docs/` folder as a vault in Obsidian. See [[Documentation Guidelines]]
 - [[Tech Stack]]
 - [[Project Structure]]
 - [[PWA and Release]]
+- [[Desktop App]]

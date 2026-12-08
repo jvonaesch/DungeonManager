@@ -3,7 +3,7 @@ tags: [index]
 ---
 # Dungeon Manager Docs
 
-Welcome to the documentation of **Dungeon Manager**, a D&D companion web app (website + PWA) built with React. This folder functions as an [Obsidian](https://obsidian.md) vault: open `docs/` as a vault to browse the linked pages and the graph view.
+Welcome to the documentation of **Dungeon Manager**, a D&D companion web app (website + PWA + desktop app) built with React. This folder functions as an [Obsidian](https://obsidian.md) vault: open `docs/` as a vault to browse the linked pages and the graph view.
 
 > [!info] Where things live
 > - **What** we build: `project.md` (repository root), the product specification.
@@ -17,7 +17,7 @@ Welcome to the documentation of **Dungeon Manager**, a D&D companion web app (we
 | Tech stack | React 19 + TypeScript, bundled with Vite, PWA via vite-plugin-pwa. zustand stores, dockview tiles, zod schemas. | [[Tech Stack]] |
 | Quality | ESLint, Prettier, Vitest; GitHub Actions CI runs all of them. | [[Tooling]] |
 | Running it | `npm install`, then `npm run dev` (Node ≥ 22.12). | [[Getting Started]] |
-| Release | Static build that is also an offline-capable, installable PWA; GitHub Pages workflow. | [[PWA and Release]] |
+| Release | Static build that is also an offline-capable, installable PWA; GitHub Pages workflow. A portable desktop app (Electron, bundled Chromium) for Windows, Linux and macOS. | [[PWA and Release]] · [[Desktop App]] |
 | Repository layout | `src/` app code split into `app/` (shell), `features/` (one folder per domain) and `types/` (data schemas); `docs/` this vault; `examples/` a sample campaign. | [[Project Structure]] |
 | User data | Each campaign is a folder on the user's device with JSON data files, like an Obsidian vault. Open files autosave. | [[Campaign Vault]] · [[Data Files]] · [[Documents]] |
 | UI | Toolbar, collapsible sidebar with file tree, a canvas of tiles with closeable tabs, and a settings dialog. | [[Window Layout]] · [[Canvas and Tiles]] |
@@ -51,6 +51,7 @@ flowchart LR
 - [[Tooling]]: linting, formatting, tests, CI
 - [[Project Structure]]: what goes where in the repository
 - [[PWA and Release]]: icons, offline use, updates, install button, deployment
+- [[Desktop App]]: the portable Electron app for Windows, Linux and macOS, building and releasing it
 
 ### Concepts
 - [[Campaign Vault]]: campaign folders on disk
@@ -76,4 +77,4 @@ flowchart LR
 
 ## Status
 
-Phases 0 to 7 of the roadmap are complete (only switching on GitHub Pages is left to the repository owner): tooling and CI, the styled app shell, campaign folders with a working file tree (create, rename, move, delete, autosave, outside changes), a canvas of split tiles with tabs whose layout is saved per campaign, the [[Stat Sheet View]] with edit and view modes and portraits, the [[Dice Roller]] with typed notation, mixed dice of any size, keep highest/lowest, a per-campaign common rolls panel, a natural 20 effect and a roll history that survives reloads, and the [[Initiative View]] with turn and round tracking, initiative rolls, damage and healing, and stat sheets that stay in sync, plus PNG app icons, verified offline use, update prompts, an install button and a deployment workflow ([[PWA and Release]]). Pages mark unimplemented parts with `Status: planned`.
+Phases 0 to 7 of the roadmap are complete (only switching on GitHub Pages is left to the repository owner): tooling and CI, the styled app shell, campaign folders with a working file tree (create, rename, move, delete, autosave, outside changes), a canvas of split tiles with tabs whose layout is saved per campaign, the [[Stat Sheet View]] with edit and view modes and portraits, the [[Dice Roller]] with typed notation, mixed dice of any size, keep highest/lowest, a per-campaign common rolls panel, a natural 20 effect and a roll history that survives reloads, and the [[Initiative View]] with turn and round tracking, initiative rolls, damage and healing, and stat sheets that stay in sync, plus PNG app icons, verified offline use, update prompts, an install button and a deployment workflow ([[PWA and Release]]), and a portable desktop app ([[Desktop App]]). Pages mark unimplemented parts with `Status: planned`.

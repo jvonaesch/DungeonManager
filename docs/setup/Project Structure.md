@@ -11,7 +11,7 @@ DungeonManager/
 ├── project.md              Product specification (what we build)
 ├── todo.md                 Phased roadmap
 ├── CLAUDE.md               Working rules for AI assistants (docs must stay in sync)
-├── .github/workflows/      CI (lint, format, test, build)
+├── .github/workflows/      CI (lint, format, test, build), GitHub Pages deploy, desktop packages
 ├── .vscode/                Recommended editor extensions
 ├── eslint.config.js        ESLint flat config
 ├── .prettierrc.json        Prettier settings (+ .prettierignore)
@@ -20,7 +20,9 @@ DungeonManager/
 ├── tsconfig.json           TypeScript config (strict)
 ├── vite.config.ts          Vite, PWA and Vitest config
 ├── public/                 Static assets copied as-is (favicon, PWA icons in icons/)
-├── scripts/                Maintenance scripts (generate-icons.mjs)
+├── scripts/                Maintenance scripts (generate-icons.mjs, package-desktop.mjs)
+├── desktop/                Electron main process and icons of the desktop app
+├── release/                Desktop packages (generated, git-ignored)
 ├── src/
 │   ├── main.tsx            React entry point, loads global styles
 │   ├── App.tsx             Root component: Toolbar + Sidebar + Canvas + Settings
@@ -68,6 +70,8 @@ DungeonManager/
 | `src/features/dice` | [[Dice Roller]] |
 | `src/features/settings` | [[Settings]], [[Visual Style]] |
 | `src/app/uiStore.ts` | [[Window Layout#UI state]] |
+| `src/app/pwa` | [[PWA and Release]], [[Desktop App]] (`desktop.ts`) |
+| `desktop/`, `scripts/package-desktop.mjs` | [[Desktop App]] |
 | `src/app/pwa` | [[PWA and Release]] |
 | `public/icons`, `scripts/generate-icons.mjs`, `.github/workflows/deploy.yml` | [[PWA and Release]] |
 | `src/icons` | [[Icons]] |

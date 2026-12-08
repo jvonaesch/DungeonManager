@@ -4,10 +4,13 @@
   "version": "0.1.0",
   "description": "A D&D campaign manager: stat sheets, initiative and dice, stored as JSON in a local campaign folder.",
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "desktop": "npm run build && electron .",
+    "desktop:dist": "npm run build && node scripts/package-desktop.mjs",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -28,12 +31,14 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-react-hooks": "^7.1.1",

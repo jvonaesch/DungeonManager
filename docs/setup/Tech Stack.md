@@ -24,7 +24,8 @@ Back to [[index]].
 | Styling | Plain CSS + CSS variables | Theme tokens for light/dark mode, see [[Visual Style]]. | `src/styles/` |
 | Tests | **Vitest** + **Testing Library** (+ jsdom, jest-dom) | Native to Vite; unit and component tests. | see [[Tooling]] |
 | Code quality | **ESLint** (typescript-eslint, react-hooks, react-refresh) + **Prettier** | Consistent style, catches hook mistakes. | see [[Tooling]] |
-| CI | **GitHub Actions** | Lint, format check, tests and build on every push to `main` and every PR. | `.github/workflows/ci.yml`, see [[Tooling#CI]] |
+| Desktop app | **Electron** + **@electron/packager** (dev only) | Packages `dist/` with its own Chromium into a portable app for Windows, Linux and macOS; the File System Access API works as in Chrome. Chosen over Tauri, which uses the system webview (no File System Access API in WebKit) and needs Rust. | `desktop/`, `scripts/package-desktop.mjs`, see [[#Desktop app]] |
+| CI | **GitHub Actions** | Lint, format check, tests and build on every push to `main` and every PR; desktop packages on demand or per version tag. | `.github/workflows/ci.yml`, `desktop.yml`, see [[Tooling#CI]] |
 
 Libraries marked *planned* are installed but not used yet; they are wired in during the roadmap phase that needs them.
 
@@ -38,6 +39,10 @@ Not used: a router (the app is a single window; add `react-router` only if neede
 
 `package.json` has an `overrides` entry that makes `workbox-build` (a dependency of vite-plugin-pwa) use `glob` 15 instead of the deprecated `glob` 11, which removes the deprecation warning and the `npm audit` findings for glob and minimatch. Remove it once `workbox-build` ships with a current `glob`.
 
+## Desktop app
+
+`electron` and `@electron/packager` are dev dependencies: they never end up in `dist/`, so the website and PWA are unchanged. `package.json` has `"main": "desktop/main.cjs"` for Electron. The packaged app contains only `dist/` and `desktop/`. Details, the comparison with Tauri and the release workflow: [[Desktop App]].
+
 ## Adding a dependency
 
 Propose it here first (area, library, why, alternatives), get approval, then install and move it to the table above.
@@ -46,3 +51,4 @@ Propose it here first (area, library, why, alternatives), get approval, then ins
 - [[Tooling]]
 - [[Getting Started]]
 - [[Project Structure]]
+- [[Desktop App]]
