@@ -42,9 +42,14 @@ export function CommonRollsPanel() {
         <ul className="common-rolls__list">
           {rolls.map((r, i) => (
             <li key={i}>
-              <button type="button" className="common-rolls__roll" onClick={() => rollCommon(r.notation, r.label)}>
+              {/* Only the name is shown; the notation is in the tooltip and the editor. */}
+              <button
+                type="button"
+                className="common-rolls__roll"
+                onClick={() => rollCommon(r.notation, r.label)}
+                title={r.notation}
+              >
                 <span className="common-rolls__label">{r.label}</span>
-                <span className="common-rolls__notation text-muted">{r.notation}</span>
               </button>
             </li>
           ))}

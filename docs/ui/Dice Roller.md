@@ -80,7 +80,7 @@ Besides the standard dice, the die type picker ends with a **circle** button for
 
 ## Common rolls
 
-The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`2d20kh1`) and *Disadvantage* (`2d20kl1`); more show up once they are added in the editor.
+The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`2d20kh1`) and *Disadvantage* (`2d20kl1`); more show up once they are added in the editor. The buttons only show the name; the notation appears as a tooltip and in the editor.
 
 Each entry is plain dice notation and is rolled exactly like typed notation: it replaces the current roll, is captioned with its name and no longer reports to a caller (e.g. the [[Initiative View]]). There are no special cases.
 

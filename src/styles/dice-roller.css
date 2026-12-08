@@ -527,12 +527,6 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-.common-rolls__notation {
-  font-size: 0.85rem;
-  letter-spacing: 0.03em;
-  overflow-wrap: anywhere;
-}
-
 .common-rolls__empty,
 .common-rolls__hint {
   font-size: 0.85rem;
