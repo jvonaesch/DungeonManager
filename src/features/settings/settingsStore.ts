@@ -35,6 +35,8 @@ export interface Settings {
   showImages: boolean;
   /** Save edits automatically; when off, edits are only saved with Ctrl+S (Cmd+S). */
   autosave: boolean;
+  /** How many files keep an undo history (Ctrl+Z / Ctrl+Y); 0 turns undo off. */
+  undoFiles: number;
 }
 
 export const defaultSettings: Settings = {
@@ -51,6 +53,7 @@ export const defaultSettings: Settings = {
   deathSavePrompt: 'hint',
   showImages: false,
   autosave: true,
+  undoFiles: 20,
 };
 
 interface SettingsState extends Settings {

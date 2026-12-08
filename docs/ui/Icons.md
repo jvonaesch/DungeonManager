@@ -54,6 +54,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]) |
 | `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets; deleting a browser copy |
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
+| `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `user`, `hourglass`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, other |
 | `alert` | Errors, validation problems, outside-change conflicts |

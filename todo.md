@@ -57,6 +57,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
 
+## Editing
+
+- [x] Undo and redo per file (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z) with a history of JSON changes for a configurable number of files; undo switches to edit mode for changes that need it
+
 ## Later: Game Systems
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
@@ -90,5 +94,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
 - [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)
 - [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
+- [ ] Editing: show the undo history of a file as a list (what changed, when) to jump back several steps
 - [ ] Library: the same library for attacks, spells and equipment
 - [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)

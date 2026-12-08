@@ -4,6 +4,7 @@ import { openMenu } from '../../app/menu/menuStore';
 import { useWorkspace, type DocumentParams } from './workspaceStore';
 import { useDocuments } from '../documents/documentStore';
 import { useCampaign } from '../campaign/campaignStore';
+import { canUndo, undoInPanel } from '../documents/undo';
 import { useSheetMode, useSheetUi, useShowSource } from '../stat-sheet/sheetUi';
 
 /**
@@ -65,6 +66,19 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
           openMenu(
             e.currentTarget,
             [
+              {
+                label: 'Undo (Ctrl+Z)',
+                icon: 'undo',
+                disabled: !canUndo(activePanel, 'undo'),
+                onSelect: () => undoInPanel(activePanel, 'undo'),
+              },
+              {
+                label: 'Redo (Ctrl+Y)',
+                icon: 'redo',
+                disabled: !canUndo(activePanel, 'redo'),
+                onSelect: () => undoInPanel(activePanel, 'redo'),
+              },
+              'separator',
               { label: 'Split right', icon: 'split-right', disabled: !path, onSelect: () => split('right') },
               { label: 'Split down', icon: 'split-down', disabled: !path, onSelect: () => split('below') },
               ...(isSheet && panelId

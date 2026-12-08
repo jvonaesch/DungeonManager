@@ -150,6 +150,18 @@ export const icons = {
       <path d="M19.5 4v4.5H15" />
     </>
   ),
+  undo: (
+    <>
+      <path d="M8.5 5 4.5 9l4 4" />
+      <path d="M4.5 9h10a5 5 0 0 1 0 10H9" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="M15.5 5l4 4-4 4" />
+      <path d="M19.5 9h-10a5 5 0 0 0 0 10H15" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8.5" r="3.75" />
