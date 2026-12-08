@@ -41,7 +41,8 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | | Edit mode | View mode |
 | --- | --- | --- |
 | Encounter name | Editable | Locked |
-| Add (also by dragging a sheet in), remove, reorder participants; *Reset* | Yes | No |
+| Add from the card, remove, reorder participants; *Reset* | Yes | No |
+| Add by dragging a stat sheet in from the sidebar | Yes | **Yes** |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
 | Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
 | Current and temporary HP, damage/heal, concentration, status effects and their durations, death saves | Yes | **Yes** |
@@ -108,7 +109,7 @@ In edit mode the **Add participants** card at the bottom offers:
 - **From stat sheet**: a list of all valid stat sheets in the campaign (`sheetFiles.ts` reads every `.json` file once per modification time). Characters are added once and synced; for creatures a **Count** field adds several numbered copies ("Goblin 1", "Goblin 2", continuing after existing ones) that each track their own HP.
 - **Ad hoc**: just a name, for minor enemies without a sheet. They start with 10 HP, AC and Dex can be set in edit mode.
 
-Stat sheets can also be **dragged from the sidebar** onto the view in edit mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1; other files are refused with a message.
+Stat sheets can also be **dragged from the sidebar** onto the view, in edit and view mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1; other files are refused with a message.
 
 ## Status effect durations
 

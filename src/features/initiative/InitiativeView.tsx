@@ -262,9 +262,9 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     promptDeathSave(next);
   };
 
-  // Stat sheets dragged from the sidebar are added like with "From stat sheet" (edit mode).
+  // Stat sheets dragged from the sidebar are added like with "From stat sheet" (edit and view mode).
   const [dropping, setDropping] = useState(false);
-  const acceptsDrag = (e: DragEvent) => edit && e.dataTransfer.types.includes(DRAG_TYPE);
+  const acceptsDrag = (e: DragEvent) => writable && e.dataTransfer.types.includes(DRAG_TYPE);
   const dropSheet = async (path: string) => {
     const fs = useCampaign.getState().fs;
     if (!fs || !path) return;

@@ -26,6 +26,7 @@ export function FileTree() {
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
         e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
         setRootDrop(true);
       }}
       onDragLeave={(e) => e.currentTarget === e.target && setRootDrop(false)}
@@ -79,6 +80,7 @@ function TreeItem({ node, depth }: { node: TreeNode; depth: number }) {
           if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
           e.preventDefault();
           e.stopPropagation();
+          e.dataTransfer.dropEffect = 'move';
           setDropTarget(true);
         },
         onDragLeave: () => setDropTarget(false),
@@ -108,7 +110,8 @@ function TreeItem({ node, depth }: { node: TreeNode; depth: number }) {
           draggable
           onDragStart={(e) => {
             e.dataTransfer.setData(DRAG_TYPE, node.path);
-            e.dataTransfer.effectAllowed = 'move';
+            // Move within the tree, copy into other views (e.g. a stat sheet into the Initiative view).
+            e.dataTransfer.effectAllowed = 'copyMove';
           }}
           onClick={activate}
           onDoubleClick={() => !isDir && useWorkspace.getState().openFile(node.path)}
