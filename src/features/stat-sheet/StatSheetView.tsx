@@ -46,6 +46,8 @@ import {
 import { deleteUnusedPortrait, savePortrait, usePortraitUrl } from './portrait';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { confirm } from '../../app/dialogs/confirmStore';
+import { openFeatureLibrary } from '../library/libraryPicker';
+import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import '../../styles/stat-sheet.css';
 
 /**
@@ -590,6 +592,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           onChange={(source) => setFeature(i, { source: source || undefined })}
                           className="sheet__short-input"
                         />
+                        <SaveToLibraryButton feature={feature} />
                         <RemoveButton
                           label={`Remove ${feature.name || 'feature'}`}
                           onClick={() => set({ features: sheet.features.filter((_, j) => j !== i) })}
@@ -621,11 +624,21 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               ))}
             </ul>
             {edit && (
-              <AddButton
-                onClick={() => set({ features: [...sheet.features, { name: 'New feature', description: '' }] })}
-              >
-                Add feature
-              </AddButton>
+              <div className="sheet__add-row">
+                <AddButton
+                  onClick={() => set({ features: [...sheet.features, { name: 'New feature', description: '' }] })}
+                >
+                  Add feature
+                </AddButton>
+                <button
+                  type="button"
+                  className="text-button sheet__add"
+                  onClick={() => openFeatureLibrary((feature) => set({ features: [...sheet.features, feature] }))}
+                >
+                  <Icon name="book" size={14} />
+                  Add from library
+                </button>
+              </div>
             )}
           </Card>
           {(edit || sheet.notes) && (

@@ -71,6 +71,7 @@ flowchart LR
 - [[Stat Sheet View]]
 - [[Initiative View]]
 - [[Dice Roller]]
+- [[Feature Library]]
 - [[Settings]]
 - [[Visual Style]]
 - [[Icons]]

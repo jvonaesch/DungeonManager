@@ -55,7 +55,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Campaign & Content Library
 
-- [ ] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
+- [x] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
 
 ## Later: Game Systems
 
@@ -90,3 +90,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
 - [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)
 - [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
+- [ ] Library: the same library for attacks, spells and equipment
+- [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)

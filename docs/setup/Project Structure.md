@@ -36,6 +36,7 @@ DungeonManager/
 │   │   ├── documents/      Open files: loading, validation, autosave, Ctrl+S
 │   │   ├── workspace/      Tiles and tabs (dockview), layout saving
 │   │   ├── stat-sheet/     Stat Sheet view and helpers
+│   │   ├── library/        Feature library (campaign and global) and its dialog
 │   │   ├── initiative/     Initiative view and helpers
 │   │   ├── dice/           Dice rolling and popup
 │   │   └── settings/       Settings dialog, settings store, theme/motion/contrast preferences

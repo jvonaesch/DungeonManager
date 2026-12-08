@@ -1,0 +1,111 @@
+/* Feature library dialog: docs/ui/Feature Library.md (frame and header come from .settings) */
+.feature-library {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.feature-library__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(70vh, 640px);
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+
+.feature-library__search {
+  width: 100%;
+}
+
+.feature-library__section h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.feature-library__hint,
+.feature-library__none,
+.feature-library__empty {
+  margin: 2px 0 8px;
+  font-size: 0.85rem;
+}
+
+.feature-library__error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-danger);
+}
+
+.feature-library__section ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-library__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.feature-library__pick {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+.feature-library__pick:hover,
+.feature-library__pick:focus-visible {
+  border-color: var(--color-border-strong);
+  background: var(--color-mana-soft);
+}
+
+.feature-library__description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.85rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Bookmark button on features in the stat sheet editor; lights up for a moment after saving.
+   Doubled class: this file loads before global.css, which styles .icon-button. */
+.icon-button.feature__bookmark--saved,
+.icon-button.feature__bookmark--saved:hover {
+  color: var(--color-mana-1);
+  background: var(--color-mana-soft);
+}
+
+/* Screen reader confirmation of the save. */
+.feature__saved {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sheet__add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
