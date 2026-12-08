@@ -1,6 +1,7 @@
 import { Icon } from '../../icons/Icon';
 import { useUi } from '../uiStore';
 import { useRoller } from '../../features/dice/rollerStore';
+import { InstallButton } from '../pwa/InstallButton';
 
 /** Narrow vertical bar on the far left. See docs/ui/Window Layout.md#Toolbar */
 export function Toolbar() {
@@ -28,6 +29,7 @@ export function Toolbar() {
         <Icon name="d20" label="Roll dice" />
       </button>
       <div className="toolbar__spacer" />
+      <InstallButton variant="toolbar" />
       <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} title="Settings">
         <Icon name="settings" label="Settings" />
       </button>

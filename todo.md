@@ -46,7 +46,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Drag tabs between tiles
 - [x] Tile controls dropdown menu
 - [x] Persist the canvas layout per campaign
-- [ ] 
+
 ## Phase 4: Stat Sheet
 
 - [x] Finalise the Stat Sheet JSON schema (see [Stat Sheet Format](docs/data/Stat%20Sheet%20Format.md))
@@ -79,24 +79,56 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Phase 7: PWA & Release
 
 - [x] Basic web app manifest and service worker (vite-plugin-pwa)
-- [ ] PNG app icons (192/512, maskable)
-- [ ] Verify offline use and updates
-- [ ] Install prompt
-- [ ] Deploy the website (e.g. GitHub Pages / Netlify / Vercel)
+- [x] PNG app icons (192/512, maskable, Apple touch icon), see [PWA and Release](docs/setup/PWA%20and%20Release.md)
+- [x] Verify offline use and updates (update prompt instead of silent auto-update)
+- [x] Install prompt (toolbar and Settings button)
+- [x] Deployment workflow for GitHub Pages (`.github/workflows/deploy.yml`)
+- [ ] Switch on GitHub Pages in the repository settings and run the first deploy (repository owner; Pages on a private repository needs a paid plan, or use Netlify/Vercel)
 
-## Later
+# Backlog
 
-- [ ] Stat Sheet: death saves, inspiration, equipment and currency
-- [ ] Stat Sheet: delete a portrait image from the folder when it is removed (today only the reference is cleared)
-- [ ] Dice: keep the roll history across reloads (currently in memory only)
-- [ ] Support for a per-campaign and a global feature library which allows to re-use features. Global features on use are copied to the campaign-local library
+Not scheduled yet. Grouped by area; move items into a phase when they get planned.
+
+## Stat Sheet
+
+- [ ] Death saves, inspiration, equipment and currency
+- [ ] Make the proficiency tile only show for creatures that have a specified proficiency value
+- [ ] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings
+- [ ] Click a portrait thumbnail to enlarge it
+- [ ] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
+
+## Initiative
+
+- [ ] Popup when a concentrating character takes damage, to roll the concentration save
+- [ ] Setting to replace the concentration popup with a flashy hint, or turn it off
+
+## Dice Roller
+
+- [ ] Move the advantage/disadvantage buttons into a small side panel of "common rolls"
+- [ ] Edit option for the common rolls panel, customisable per campaign
+- [ ] Keep the roll history across reloads (currently in memory only)
+
+## Campaign & Content Library
+
+- [ ] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
+
+## Game Systems
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
-- [ ] split the advantage/disadvantage buttons into a small panel on the side with 'common rolls'
-- [ ] add an edit option to the common rolls panel for the user to customize per campaign
-- [ ] add the ability to click on a thumbnail to enlarge it
-- [ ] make the proficiency tile only show for creatures that have a specified proficiency value. 
-- [ ] add a button in the edit menu to hide or show un-set proficiencies. Last option is a fallback to default, which is specified in the settings. 
-- [ ] update favicon to match the logo in the web app
-- [ ] Initiative: add a popup when a character who's concentrating takes damage, to roll for concentration.
-- [ ] Add alternative in the settings to replace concentration popup with a flashy hint or turn it off. 
+
+## App & Look
+
+- [x] Update the favicon to match the logo in the web app (the d20 mark, now also used for the PWA icons)
+
+## Suggested
+
+Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is planned until the user moves it into a phase or a backlog area.
+
+- [ ] Initiative: update `statSheet` links in initiative files when a sheet is renamed or moved in the sidebar (today they show "Sheet not found")
+- [ ] Initiative: drag a stat sheet from the sidebar onto the Initiative view to add it
+- [ ] Initiative: optionally skip participants who are down when advancing turns
+- [ ] Initiative: count down status effect durations (e.g. "Bless, 10 rounds") with each round
+- [ ] Initiative: keyboard shortcuts for Next/Previous turn
+- [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
+- [ ] Stat Sheet: show which encounters a sheet is part of
+- [ ] Lazy-load views to shrink the main bundle (dockview and zod make up most of it)

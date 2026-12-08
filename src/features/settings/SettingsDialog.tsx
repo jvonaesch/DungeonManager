@@ -3,6 +3,8 @@ import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import { useUi } from '../../app/uiStore';
 import { useSettings, type Settings } from './settingsStore';
+import { InstallButton } from '../../app/pwa/InstallButton';
+import { usePwa } from '../../app/pwa/pwaStore';
 
 interface Choice<T extends string> {
   value: T;
@@ -15,6 +17,8 @@ export function SettingsDialog() {
   const open = useUi((s) => s.settingsOpen);
   const setOpen = useUi((s) => s.setSettingsOpen);
   const settings = useSettings();
+  const installed = usePwa((s) => s.installed);
+  const installable = usePwa((s) => !!s.installEvent);
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -113,6 +117,20 @@ export function SettingsDialog() {
           checked={settings.showImages}
           onChange={(showImages) => settings.update({ showImages })}
         />
+      </section>
+
+      <section className="settings__section">
+        <h3>App</h3>
+        <div className="setting">
+          <p className="setting__hint">
+            {installed
+              ? 'Running as an installed app. It works offline and updates itself; you are asked before a new version loads.'
+              : installable
+                ? 'Install Dungeon Manager to open it in its own window and use it offline.'
+                : 'Dungeon Manager works offline once loaded. To install it, use your browser\'s "Install app" or "Add to Home Screen" menu item.'}
+          </p>
+          <InstallButton variant="settings" />
+        </div>
       </section>
 
       <footer className="settings__footer">

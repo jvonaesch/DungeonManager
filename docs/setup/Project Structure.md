@@ -19,7 +19,8 @@ DungeonManager/
 ├── package.json            Scripts and dependencies
 ├── tsconfig.json           TypeScript config (strict)
 ├── vite.config.ts          Vite, PWA and Vitest config
-├── public/                 Static assets copied as-is (favicon, later PWA icons)
+├── public/                 Static assets copied as-is (favicon, PWA icons in icons/)
+├── scripts/                Maintenance scripts (generate-icons.mjs)
 ├── src/
 │   ├── main.tsx            React entry point, loads global styles
 │   ├── App.tsx             Root component: Toolbar + Sidebar + Canvas + Settings
@@ -67,6 +68,8 @@ DungeonManager/
 | `src/features/dice` | [[Dice Roller]] |
 | `src/features/settings` | [[Settings]], [[Visual Style]] |
 | `src/app/uiStore.ts` | [[Window Layout#UI state]] |
+| `src/app/pwa` | [[PWA and Release]] |
+| `public/icons`, `scripts/generate-icons.mjs`, `.github/workflows/deploy.yml` | [[PWA and Release]] |
 | `src/icons` | [[Icons]] |
 | `src/types` | [[Data Files]] |
 | `src/styles` | [[Visual Style]]; `dice-roller.css`: [[Dice Roller]]; `stat-sheet.css`: [[Stat Sheet View]]; `initiative.css`: [[Initiative View]] |

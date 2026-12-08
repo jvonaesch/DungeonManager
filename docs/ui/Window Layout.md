@@ -22,7 +22,9 @@ Back to [[index]] · Code: `src/App.tsx`, `src/app/layout/`, `src/app/uiStore.ts
 `Toolbar.tsx`, the narrow bar on the far left.
 
 - **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]].
-- **Bottom**: the **settings** button, which opens the [[Settings]] dialog.
+- **Bottom**: an **Install app** button (`download` icon) while the browser offers installing ([[PWA and Release#Install]]), then the **settings** button, which opens the [[Settings]] dialog.
+
+The update / offline notice of the PWA appears in the bottom-right corner of the window ([[PWA and Release#Updates]]).
 
 ## Sidebar
 

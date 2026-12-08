@@ -34,7 +34,7 @@ Not used: a router (the app is a single window; add `react-router` only if neede
 
 ## PWA
 
-`vite-plugin-pwa` runs during `npm run build` and emits `manifest.webmanifest`, `sw.js` and a Workbox runtime into `dist/`. The service worker precaches the built app so it works offline and updates itself automatically. It also precaches the Latin font files; other font subsets are cached the first time they are used (`workbox` options in `vite.config.ts`). The dev server does not register a service worker. The manifest currently uses `favicon.svg` as its only icon; PNG icons (192/512, maskable) are still on the roadmap (Phase 7).
+`vite-plugin-pwa` runs during `npm run build` and emits `manifest.webmanifest`, `sw.js` and a Workbox runtime into `dist/`. The service worker precaches the built app so it works offline; new versions wait until the user agrees to reload. It also precaches the PNG icons and the Latin font files; other font subsets are cached the first time they are used (`workbox` options in `vite.config.ts`). The dev server does not register a service worker. Icons, offline behaviour, updates, the install button and deployment are described in [[PWA and Release]].
 
 `package.json` has an `overrides` entry that makes `workbox-build` (a dependency of vite-plugin-pwa) use `glob` 15 instead of the deprecated `glob` 11, which removes the deprecation warning and the `npm audit` findings for glob and minimatch. Remove it once `workbox-build` ships with a current `glob`.
 

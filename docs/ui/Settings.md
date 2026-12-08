@@ -19,6 +19,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Play | Keep rolling until stopped | on / off | off | The dice keep shuffling until `Enter` or **Stop** is pressed ([[Dice Roller#Behaviour]]); needs dice animation and full motion |
 | Play | Roll history | on / off | on | Lists recent rolls in the dice popup ([[Dice Roller#Roll history]]) |
 | Files | Show images in the file tree | on / off | off | Shows portraits and other images in the [[Window Layout#Sidebar|sidebar]] |
+| App | Install app | button | | Only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]] |
 
 "Reset to defaults" restores all values.
 

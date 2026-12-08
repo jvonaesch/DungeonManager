@@ -5,8 +5,11 @@ import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import '@fontsource-variable/alegreya';
 import App from './App';
+import { registerPwa } from './app/pwa/registerPwa';
 import './styles/theme.css';
 import './styles/global.css';
+
+registerPwa();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

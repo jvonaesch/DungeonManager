@@ -8,6 +8,7 @@ import { SettingsDialog } from './features/settings/SettingsDialog';
 import { useApplyPreferences } from './features/settings/preferences';
 import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
 import { DiceRoller } from './features/dice/DiceRoller';
+import { PwaNotice } from './app/pwa/PwaNotice';
 
 /**
  * Root component: the three-column window layout.
@@ -27,6 +28,7 @@ export default function App() {
       <ConfirmDialog />
       <MenuHost />
       <DiceRoller />
+      <PwaNotice />
     </div>
   );
 }

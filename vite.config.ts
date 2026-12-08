@@ -4,13 +4,17 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vite.dev/config/
-// PWA setup: see docs/setup/Tech Stack.md#PWA
+// PWA setup: see docs/setup/PWA and Release.md
 export default defineConfig({
+  // Hosting under a sub-path (GitHub Pages): build with `npm run build -- --base=/DungeonManager/`,
+  // see .github/workflows/deploy.yml. Everything else (manifest, service worker) uses relative paths.
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      // New versions wait until the user agrees to reload (see src/app/pwa/), so unsaved edits are never lost.
+      registerType: 'prompt',
+      injectRegister: false,
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon-180.png'],
       manifest: {
         name: 'Dungeon Manager',
         short_name: 'Dungeon Mgr',
@@ -18,12 +22,19 @@ export default defineConfig({
         theme_color: '#1e2430',
         background_color: '#151a23',
         display: 'standalone',
-        start_url: '/',
-        icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        // Relative, so the app also works under a sub-path such as GitHub Pages.
+        start_url: '.',
+        scope: '.',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
         // App shell plus the Latin font files, so the UI renders offline with the right fonts.
-        globPatterns: ['**/*.{js,css,html,svg}', '**/*-latin-*-normal-*.woff2'],
+        globPatterns: ['**/*.{js,css,html,svg}', 'icons/*.png', '**/*-latin-*-normal-*.woff2'],
         // Other font subsets (Greek, Cyrillic, ...) are cached the first time they are used.
         runtimeCaching: [
           {

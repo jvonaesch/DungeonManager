@@ -23,7 +23,11 @@ Back to [[index]].
 
 ## Trying the example data
 
-`examples/example-campaign/` contains a small campaign (one character, one creature, one encounter). Once opening folders is implemented (roadmap Phase 2) you can open it from the app. Until then it serves as a reference for the [[Stat Sheet Format]] and [[Initiative Format]].
+`examples/example-campaign/` contains a small campaign (one character, one creature, one encounter). *Try the example campaign* in the app opens a copy of it in the browser's private storage; it also serves as a reference for the [[Stat Sheet Format]] and [[Initiative Format]].
+
+## Releasing
+
+`npm run build` produces a static site in `dist/` that is also an installable, offline-capable PWA. Deploying it (GitHub Pages workflow) is described in [[PWA and Release#Deploying]].
 
 ## Viewing the docs
 
@@ -33,3 +37,4 @@ Open the `docs/` folder as a vault in Obsidian. See [[Documentation Guidelines]]
 - [[Tooling]]
 - [[Tech Stack]]
 - [[Project Structure]]
+- [[PWA and Release]]

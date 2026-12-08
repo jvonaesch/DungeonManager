@@ -1,0 +1,37 @@
+// Renders the PNG app icons in public/icons/ from public/favicon.svg. See docs/setup/PWA and Release.md#App icons
+// Needs a Chromium for Playwright, which is NOT a project dependency: run it with
+//   npx -y -p playwright node scripts/generate-icons.mjs
+// (install a browser first with `npx -y playwright install chromium` if you have none).
+import { readFile } from 'node:fs/promises';
+import playwright from 'playwright';
+
+const { chromium } = playwright;
+
+const BACKGROUND = '#151a22'; // --color-bg (dark), also the manifest background_color
+const svg = await readFile(new URL('../public/favicon.svg', import.meta.url), 'utf8');
+const icons = [
+  // [file, size, share of the canvas the logo fills, background]
+  ['icon-192.png', 192, 1, null],
+  ['icon-512.png', 512, 1, null],
+  // Maskable icons are cropped to a circle or squircle: keep the logo inside the 80 % safe zone.
+  ['maskable-512.png', 512, 0.68, BACKGROUND],
+  ['apple-touch-icon-180.png', 180, 0.78, BACKGROUND],
+];
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+for (const [file, size, scale, background] of icons) {
+  await page.setViewportSize({ width: size, height: size });
+  const logo = Math.round(size * scale);
+  await page.setContent(
+    `<html><body style="margin:0;display:grid;place-items:center;width:${size}px;height:${size}px;background:${background ?? 'transparent'}">
+      <div style="width:${logo}px;height:${logo}px">${svg.replace('<svg ', '<svg width="100%" height="100%" ')}</div>
+    </body></html>`,
+  );
+  await page.screenshot({
+    path: new URL(`../public/icons/${file}`, import.meta.url).pathname,
+    omitBackground: !background,
+  });
+  console.log(`public/icons/${file}`);
+}
+await browser.close();

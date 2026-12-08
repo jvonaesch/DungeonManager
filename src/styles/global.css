@@ -1072,3 +1072,42 @@ select {
   object-fit: contain;
   border-radius: var(--radius);
 }
+
+/* ---- PWA: update / offline notice, install button. docs/setup/PWA and Release.md ---- */
+.pwa-notice {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 10px 10px 10px 14px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-dialog);
+  color: var(--color-text-strong);
+  animation: pwa-notice-in var(--duration) var(--ease);
+}
+
+.pwa-notice > .icon {
+  flex: none;
+  color: var(--color-mana-1);
+}
+
+.pwa-notice__action {
+  padding: 5px 14px;
+}
+
+@keyframes pwa-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.settings__section .setting > .secondary-button {
+  margin-top: 10px;
+}

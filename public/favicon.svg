@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon points="32,4 58,19 58,45 32,60 6,45 6,19" fill="#1e2430" stroke="#7dd3fc" stroke-width="3"/><polygon points="32,14 48,42 16,42" fill="none" stroke="#a78bfa" stroke-width="3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- The app's d20 mark (src/icons/icons.tsx), in the mana colours. See docs/setup/PWA and Release.md#App icons -->
+  <defs>
+    <linearGradient id="mana" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6ab7e0" />
+      <stop offset="1" stop-color="#8c86dc" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#mana)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.75 20 7.4v9.2l-8 4.65-8-4.65V7.4Z" fill="#1b212c" />
+    <path d="M12 7.5 16.5 15h-9Z" />
+    <path d="M12 2.75V7.5M4 7.4l3.5 7.6M20 7.4 16.5 15M7.5 15 12 21.25 16.5 15" />
+  </g>
+</svg>
