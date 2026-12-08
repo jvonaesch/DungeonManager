@@ -8,6 +8,7 @@ import { formatModifier } from '../stat-sheet/abilities';
 import { DeathSavesTrack, NumberField, RemoveButton, Rollable, TagList, TextField } from '../stat-sheet/fields';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { usePortraitUrl } from '../stat-sheet/portrait';
+import { PortraitLightbox } from '../stat-sheet/PortraitLightbox';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { displayName } from '../campaign/fs/paths';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
@@ -780,17 +781,31 @@ function syncCopy(sheet: StatSheet | undefined): Partial<Participant> {
 function Avatar({ participant, sheet }: { participant: Participant; sheet: StatSheet | undefined }) {
   const url = usePortraitUrl(sheet?.portrait);
   const [failed, setFailed] = useState<string | null>(null);
+  const [enlarged, setEnlarged] = useState(false);
   const initial = (participant.name.trim()[0] ?? '?').toUpperCase();
-  return (
-    <div className="portrait combatant__avatar">
-      {url && failed !== url ? (
-        <img src={url} alt="" onError={() => setFailed(url)} />
-      ) : (
+  if (!url || failed === url)
+    return (
+      <div className="portrait combatant__avatar">
         <span className="portrait__initial" aria-hidden="true">
           {initial}
         </span>
-      )}
-    </div>
+      </div>
+    );
+  // Like on the stat sheet: a portrait image enlarges on click.
+  const alt = `Portrait of ${participant.name}`;
+  return (
+    <>
+      <button
+        type="button"
+        className="portrait portrait--button combatant__avatar"
+        title="Enlarge portrait"
+        aria-label={`Enlarge portrait of ${participant.name}`}
+        onClick={() => setEnlarged(true)}
+      >
+        <img src={url} alt="" onError={() => setFailed(url)} />
+      </button>
+      <PortraitLightbox url={url} alt={alt} open={enlarged} onClose={() => setEnlarged(false)} />
+    </>
   );
 }
 
