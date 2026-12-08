@@ -97,4 +97,27 @@ describe('feature library dialog', () => {
     );
     expect(useFeatureLibrary.getState().global.map((f) => f.name)).toEqual(['Pack Tactics', 'Rage (2024)']);
   });
+
+  it('asks before deleting a library entry and keeps it when cancelled', async () => {
+    useFeatureLibrary.setState({ global: [{ name: 'Rage', description: '' }] });
+    render(
+      <>
+        <Toolbar />
+        <FeatureLibraryDialog />
+        <ConfirmDialog />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Feature library' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Rage from the library', hidden: true }));
+    expect(
+      screen.getByRole('heading', { name: 'Delete “Rage” from the global library?', hidden: true }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/cannot be undone/)).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel', hidden: true })));
+    expect(useFeatureLibrary.getState().global).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Rage from the library', hidden: true }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete for good', hidden: true })));
+    expect(useFeatureLibrary.getState().global).toHaveLength(0);
+  });
 });

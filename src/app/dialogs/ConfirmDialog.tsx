@@ -36,10 +36,14 @@ export function ConfirmDialog() {
           <h2 id="confirm-title">{request.title}</h2>
           <p>{request.message}</p>
           <div className="dialog__actions">
-            <button type="button" className="text-button" onClick={() => answer(false)}>
+            <button type="button" className="text-button" onClick={() => answer(false)} autoFocus={request.focusCancel}>
               Cancel
             </button>
-            <button type="submit" className={request.danger ? 'danger-button' : 'mana-button'} autoFocus>
+            <button
+              type="submit"
+              className={request.danger ? 'danger-button' : 'mana-button'}
+              autoFocus={!request.focusCancel}
+            >
               {request.confirmLabel}
             </button>
           </div>

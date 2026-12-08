@@ -6,6 +6,8 @@ export interface ConfirmRequest {
   message: string;
   confirmLabel: string;
   danger?: boolean;
+  /** Focus Cancel instead of the confirm button, so a stray Enter does not confirm. */
+  focusCancel?: boolean;
   resolve: (ok: boolean) => void;
 }
 

@@ -23,7 +23,7 @@ In [[Stat Sheet View#Modes|edit mode]], the *Features & Traits* card has:
 - a **bookmark** button on each feature: a menu with *Save to campaign library* and *Save to global library* (*Update in …* when the library already has a feature with that name, which is then replaced). The bookmark lights up for a moment to confirm it (screen readers hear "Saved to … library"). Features without a name cannot be saved.
 - **Add from library** next to *Add feature*: opens the library dialog.
 
-The pick dialog (title *Add from library*) lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (all words must match). Clicking a feature adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again. The trash button removes an entry from its library (asks first); sheets keep their copies.
+The pick dialog (title *Add from library*) lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (all words must match). Clicking a feature adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again. The trash button deletes an entry from its library after the same confirmation; sheets keep their copies.
 
 ## Editing the libraries
 
@@ -32,7 +32,7 @@ The **Feature library** button (`book` icon) in the [[Window Layout#Toolbar|tool
 - **New feature** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description).
 - Clicking an entry opens it in an inline editor; *Save* writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
 - The book / bookmark button next to an entry copies it into the other library (asks before replacing an entry with the same name there).
-- The trash button removes it (asks first).
+- The trash button deletes it, after a confirmation dialog that says which library it is deleted from and that this cannot be undone. *Cancel* has the focus, so a stray Enter keeps the entry.
 
 Without an open campaign only the global library is shown. Edits never change stat sheets that already use a feature.
 

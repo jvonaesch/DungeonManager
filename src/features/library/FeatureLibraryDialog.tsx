@@ -65,11 +65,16 @@ function LibraryContent({ onPick }: { onPick?: (feature: Feature) => void }) {
   }
 
   async function remove(scope: LibraryScope, feature: Feature) {
+    const elsewhere =
+      scope === 'global'
+        ? 'It disappears from the global library for every campaign in this browser.'
+        : 'It disappears from this campaign’s library file.';
     const ok = await confirm({
-      title: `Remove “${feature.name}” from the ${libraryName(scope)}?`,
-      message: 'Sheets that already use it keep their copy.',
-      confirmLabel: 'Remove',
+      title: `Delete “${feature.name}” from the ${libraryName(scope)}?`,
+      message: `${elsewhere} This cannot be undone. Stat sheets that already use it keep their own copy.`,
+      confirmLabel: 'Delete for good',
       danger: true,
+      focusCancel: true,
     });
     if (ok) await useFeatureLibrary.getState().remove(scope, feature.name);
   }
@@ -203,10 +208,10 @@ function LibraryContent({ onPick }: { onPick?: (feature: Feature) => void }) {
                         <button
                           type="button"
                           className="icon-button icon-button--small"
-                          title={`Remove ${feature.name} from the library`}
+                          title={`Delete ${feature.name} from the library`}
                           onClick={() => void remove(section.scope, feature)}
                         >
-                          <Icon name="trash" size={14} label={`Remove ${feature.name} from the library`} />
+                          <Icon name="trash" size={14} label={`Delete ${feature.name} from the library`} />
                         </button>
                       </li>
                     ),
