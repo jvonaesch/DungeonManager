@@ -119,8 +119,8 @@ node scripts/package-desktop.mjs --platform=win32 --arch=x64   # after `npm run 
 
 - **By hand**: *Actions → Desktop → Run workflow*, then download the packages from the run's *Artifacts*. Each artifact is the package file itself (`…-win32-x64-setup.exe`, `…-win32-x64.zip`, `…-linux-x64.tar.gz`, `…-darwin-arm64.zip`, `…-darwin-x64.zip`), uploaded with `archive: false`, so there is no extra zip around it.
 - **On pull requests** that change `desktop/`, the packaging script, the workflow or `package.json`: the same build runs as a check, and its archives are downloadable from the run.
-- **As a GitHub release, by hand**: *Run workflow* with **release_tag** (e.g. `v0.2.0`), an optional **title** and **prerelease** (on by default). After all packages are built, the workflow creates the tag on the built commit and publishes the release with every package attached.
-- **As a GitHub release, with a version tag**: `git tag v0.2.0 && git push origin v0.2.0` does the same; tags with a `-` (e.g. `v0.2.0-beta.1`) become pre-releases.
+- **As a GitHub release, by hand**: the separate **Release** workflow (`.github/workflows/release.yml`). *Actions → Release → Run workflow* with a new **tag** (e.g. `v0.2.0`), an optional **title** and **prerelease** (on by default). It builds all packages by calling the Desktop workflow, then creates the tag on the built commit and publishes the release with every package attached.
+- **As a GitHub release, with a version tag**: `git tag v0.2.0 && git push origin v0.2.0` runs the Release workflow too; tags with a `-` (e.g. `v0.2.0-beta.1`) become pre-releases.
 - **Release notes** come from `.github/release-notes/<tag>.md` when that file exists (write it before releasing), otherwise GitHub generates them from the merged PRs. Bump `version` in `package.json` first; it is part of the file names.
 
 Releases: **v0.1.0** (alpha, pre-release), notes in `.github/release-notes/v0.1.0.md`.
