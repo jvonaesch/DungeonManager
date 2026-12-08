@@ -28,8 +28,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Natural 20 special effect
 - [x] Support for any dice size, displaying a circle as the icon
 - [x] Make the default setting for rolling history off
-- [ ] Move the raw text input prompt into the advanced options
-- [ ] Remove the default non-standard die circle. It should only be available as an advanced die configuration. 
+- [x] Move the raw text input prompt into the advanced options
+- [x] Remove the default non-standard die circle. It should only be available as an advanced die configuration.
 
 ## Browser Support
 

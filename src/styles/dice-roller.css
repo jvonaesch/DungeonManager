@@ -597,6 +597,20 @@ kbd {
 }
 
 /* ---- Custom die size ---- */
+/* ---- Advanced: custom die size ---- */
+.dice-roller__custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.dice-roller__custom-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .dice-roller__sides {
   display: flex;
   flex-wrap: wrap;
