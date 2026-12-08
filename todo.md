@@ -28,8 +28,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Support for any dice size, displaying a circle as the icon
 - [x] Make the default setting for rolling history off
 - [x] Move the raw text input prompt into the advanced options
+- [x] Remove the default non-standard die circle. It should only be available as an advanced die configuration.
 
 ## Browser Support
+
 - [ ] Create a summary of why some browsers cannot edit vaults, make error message more precise than 'use Bing/Chrome'
 - [ ] Add editing support for as many browsers as possible
 - [ ] Inspect why the deployed github pages site is empty
@@ -48,11 +50,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [ ] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
 
-## Game Systems
+## Later: Game Systems
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
 
-## Suggested
+## Later: Suggested
 
 Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is planned until the user moves it into a phase or a backlog area.
 
