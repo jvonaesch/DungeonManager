@@ -23,10 +23,11 @@ describe('concentration', () => {
     expect(checkAfterDamage('Bless', hp(30), hp(6))).toEqual({ kind: 'save', damage: 24, dc: 12, result: null });
   });
 
-  it('asks a dead participant to end concentration instead of a save', () => {
+  it('asks a downed or dead participant to end concentration instead of a save', () => {
     expect(checkAfterDamage('Bless', hp(0), hp(0, 0), true)).toBeNull();
-    expect(checkAfterDamage('Bless', hp(5), hp(0), true)).toEqual({ kind: 'dead' });
-    expect(checkAfterDamage(null, hp(5), hp(0), true)).toBeNull();
+    expect(checkAfterDamage('Bless', hp(5), hp(0))).toEqual({ kind: 'down', dead: false });
+    expect(checkAfterDamage('Bless', hp(5, 3), hp(0, 1), true)).toEqual({ kind: 'down', dead: true });
+    expect(checkAfterDamage(null, hp(5), hp(0))).toBeNull();
   });
 
   it('passes on a total equal to or above the DC', () => {
