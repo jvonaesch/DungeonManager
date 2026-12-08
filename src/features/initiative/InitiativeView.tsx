@@ -83,7 +83,6 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
   // Concentration saves caused by damage, by participant id (not saved in the file).
   const prompt = useSettings((s) => s.concentrationPrompt);
   const [checks, setChecks] = useState<Record<string, ConcentrationCheck>>({});
-  const [asking, setAsking] = useState<string | null>(null);
   const setCheck = (id: string, check: ConcentrationCheck | null) =>
     setChecks((all) => {
       const rest = { ...all };
@@ -92,16 +91,13 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     });
   const setSaveResult = (id: string, result: number) =>
     setChecks((all) => (all[id] ? { ...all, [id]: { ...all[id], result } } : all));
-  const rollSave = (p: Participant) => {
-    const check = checks[p.id];
-    if (!check) return;
-    setAsking(null);
+  /** Setting "Popup": opens the dice roller with the save right away; its total becomes the check's result. */
+  const rollSave = (p: Participant, check: ConcentrationCheck) =>
     useRoller.getState().openRoller(
       d20(concentrationBonus(p, sheets)),
       `${p.name} · Concentration save`,
       Object.assign((total: number) => setSaveResult(p.id, total), { target: `Concentration save, DC ${check.dc}` }),
     );
-  };
 
   /** Changes live values; synced participants write them to their stat sheet as well as to the file copy. */
   const setLive = (p: Participant, values: Partial<LiveValues>) => {
@@ -111,7 +107,7 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
       const check = checkAfterDamage(values.concentration ?? before.concentration, before.hp, values.hp);
       if (check) {
         setCheck(p.id, check);
-        if (prompt === 'popup') setAsking(p.id);
+        if (prompt === 'popup') rollSave(p, check);
       }
     }
     const sheet = p.sync ? linkedSheetOf(p, sheets) : undefined;
@@ -122,8 +118,6 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     if (values.concentration !== undefined) patch.concentration = values.concentration;
     update(p.id, patch);
   };
-
-  const askedFor = asking ? participants.find((p) => p.id === asking) : undefined;
 
   const rollAll = () => {
     const rolled = initiative.participants.map((p) =>
@@ -259,17 +253,6 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
       )}
 
       {edit && <AddParticipants initiative={initiative} onChange={onChange} />}
-
-      {live && askedFor && checks[askedFor.id] && (
-        <ConcentrationDialog
-          participant={askedFor}
-          concentration={liveValues(askedFor, sheets).concentration}
-          check={checks[askedFor.id]}
-          bonus={concentrationBonus(askedFor, sheets)}
-          onRoll={() => rollSave(askedFor)}
-          onClose={() => setAsking(null)}
-        />
-      )}
     </div>
   );
 }
@@ -780,47 +763,5 @@ function ConcentrationHint({
         <Icon name="close" size={12} label={`Dismiss ${name} concentration save`} />
       </button>
     </span>
-  );
-}
-
-/** Asks for the concentration save right after the damage (setting "Popup"). */
-function ConcentrationDialog({
-  participant,
-  concentration,
-  check,
-  bonus,
-  onRoll,
-  onClose,
-}: {
-  participant: Participant;
-  concentration: string | null;
-  check: ConcentrationCheck;
-  bonus: number;
-  onRoll: () => void;
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal?.();
-    return () => dialog?.close?.();
-  }, []);
-  return (
-    <dialog ref={ref} className="dialog concentration-dialog" aria-labelledby="concentration-title" onClose={onClose}>
-      <h2 id="concentration-title">Concentration save</h2>
-      <p>
-        <strong>{participant.name}</strong> took {check.damage} damage while concentrating
-        {concentration ? ` on ${concentration}` : ''}. Roll a Constitution save, DC <strong>{check.dc}</strong>.
-      </p>
-      <div className="dialog__actions">
-        <button type="button" className="text-button" onClick={onClose}>
-          Later
-        </button>
-        <button type="button" className="mana-button" autoFocus onClick={onRoll}>
-          <Icon name="d20" size={16} />
-          Roll save {formatModifier(bonus)}
-        </button>
-      </div>
-    </dialog>
   );
 }

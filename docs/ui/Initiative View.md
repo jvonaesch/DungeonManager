@@ -62,10 +62,10 @@ When a participant who is **concentrating** loses hit points in this view (damag
 - **DC** = 10 or half the damage taken (rounded down), whichever is higher, up to 30. Temporary HP lost counts as damage.
 - **Bonus**: the Constitution saving throw of the linked sheet (modifier plus proficiency, see [[Stat Sheet Format#Derived values]]); ad-hoc participants roll +0.
 - What happens is set in [[Settings]] (*Concentration saves*):
-  - **Popup** (default): a small dialog names the damage and the DC. *Roll save* opens the [[Dice Roller]] with `1d20 + bonus` (the popup notes *Concentration save, DC …*); *Later* or `Esc` closes it.
-  - **Hint**: no dialog; the participant's conditions area shows the same check with a glowing, pulsing frame (a static glow when motion is reduced).
+  - **Popup** (default): the [[Dice Roller]] opens right away and rolls `1d20 + bonus`, captioned *Name · Concentration save* with the note *Concentration save, DC …*.
+  - **Hint**: no dice popup; the participant's conditions area shows the check with a glowing, pulsing frame (a static glow when motion is reduced) and the clickable bonus to roll it.
   - **Off**: no check.
-- In both Popup and Hint mode the check stays on the participant's row until dismissed: *Took 22 damage: concentration save DC 11* with the clickable bonus, then **Save passed** or **Save failed** with the total (rerolls in the dice popup update it). A failed save offers **End concentration**.
+- In both modes the check stays on the participant's row until dismissed: *Took 22 damage: concentration save DC 11* with the clickable bonus while not rolled, then **Save passed** or **Save failed** with the total (rerolls in the dice popup update it). A failed save offers **End concentration**.
 - A new hit replaces the pending check (every hit needs its own save); ending concentration removes it. Checks belong to the open tab and are not saved in the file.
 - Damage dealt on the [[Stat Sheet View]] itself does not trigger a check.
 

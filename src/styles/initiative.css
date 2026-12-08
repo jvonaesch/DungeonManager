@@ -393,17 +393,6 @@ button.combatant__turn:hover {
   }
 }
 
-.concentration-dialog h2 {
-  margin: 0;
-  font-family: var(--font-heading);
-}
-
-.concentration-dialog .mana-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 /* ---- Adding participants (edit mode) ---- */
 .initiative__add-row {
   display: flex;
