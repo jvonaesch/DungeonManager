@@ -44,6 +44,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Campaign folders (open, write, reopen from Recent) work in the desktop app
 - [x] GitHub workflow that builds all platforms and attaches them to a release on version tags
 - [x] Install script in every package: installs into the apps folder as `DungeonManager` with shortcuts and an uninstall script, and updates an existing install
+- [x] Windows setup wizard (Setup.exe, Inno Setup) with uninstaller, shortcuts and in-place updates
+- [ ] Check the Windows setup wizard by hand on a real machine (CI only runs it silently)
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
 

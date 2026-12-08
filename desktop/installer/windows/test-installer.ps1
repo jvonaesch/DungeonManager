@@ -9,6 +9,16 @@ $Exe = Join-Path $Dir 'Dungeon Manager.exe'
 $Key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DungeonManager'
 $StartMenuLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'Dungeon Manager.lnk'
 
+# Reads a shortcut's target and releases the COM objects at once: a live shortcut object keeps the .lnk
+# file open, and the uninstaller could then not delete it.
+function Get-ShortcutTarget([string]$Path) {
+  $shell = New-Object -ComObject WScript.Shell
+  $shortcut = $shell.CreateShortcut($Path)
+  $target = $shortcut.TargetPath
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
+  return $target
+}
 function Check([string]$Name, [scriptblock]$Test) {
   if (& $Test) { Write-Host "ok   $Name" } else { Write-Host "FAIL $Name" -ForegroundColor Red; exit 1 }
 }
@@ -25,7 +35,7 @@ Check 'installed app' { Test-Path -LiteralPath $Exe }
 Check 'version file' { (Get-Content -LiteralPath (Join-Path $Dir 'version.txt') -Raw).Trim() -ne '' }
 Check 'uninstall scripts' { (Test-Path -LiteralPath (Join-Path $Dir 'Uninstall.cmd')) -and (Test-Path -LiteralPath (Join-Path $Dir 'uninstall.ps1')) }
 Check 'install script not copied' { -not (Test-Path -LiteralPath (Join-Path $Dir 'install.ps1')) }
-Check 'start menu shortcut' { (New-Object -ComObject WScript.Shell).CreateShortcut($StartMenuLink).TargetPath -eq $Exe }
+Check 'start menu shortcut' { (Get-ShortcutTarget $StartMenuLink) -eq $Exe }
 Check 'apps entry' { (Get-ItemProperty -Path $Key).InstallLocation -eq $Dir }
 
 # Update while the app runs: it is closed, the old marker and a stale file are replaced.
@@ -49,8 +59,12 @@ Check 'refuses foreign folder' { $r.Code -ne 0 }
 Check 'foreign folder intact' { Test-Path -LiteralPath (Join-Path $other 'notes.txt') }
 
 # Uninstall through the .cmd wrapper, as Settings -> Apps and a double-click would.
-& cmd.exe /c "`"$(Join-Path $Dir 'Uninstall.cmd')`" -Quiet"
-Check 'uninstall exit code' { $LASTEXITCODE -eq 0 }
+$out = & cmd.exe /c "`"$(Join-Path $Dir 'Uninstall.cmd')`" -Quiet" 2>&1 | Out-String
+$code = $LASTEXITCODE
+Write-Host $out
+Check 'uninstall exit code' { $code -eq 0 }
+# cmd.exe must not trip over its own deleted batch file or folder.
+Check 'uninstall without cmd errors' { $out -notmatch 'cannot find' }
 Check 'app removed' { -not (Test-Path -LiteralPath $Dir) }
 Check 'apps entry removed' { -not (Test-Path -Path $Key) }
 Check 'start menu shortcut removed' { -not (Test-Path -LiteralPath $StartMenuLink) }
