@@ -20,13 +20,52 @@ The goal was a self-contained app with its own browser, and the app relies on th
 
 ## Using it
 
-1. Download the archive for your system (see [[#Releasing]]) and unpack it anywhere, e.g. `C:\Users\<you>\Apps\`.
-   - Windows: `DungeonManager-<version>-win32-x64.zip`, start `Dungeon Manager.exe`. Windows SmartScreen may warn on first start because the app is not code-signed: *More info → Run anyway*.
-   - Linux: `DungeonManager-<version>-linux-x64.tar.gz`, start `dungeon-manager`.
-   - macOS: `DungeonManager-<version>-darwin-arm64.zip` (Apple silicon) or `-x64` (Intel). The app is not signed, so the first start needs *right-click → Open → Open* (or `xattr -cr "Dungeon Manager.app"`).
-2. Optionally pin it to the taskbar / dock or create a shortcut.
-3. **Updating**: unpack the new version over or next to the old one. Settings, recent campaigns and the roll history live in the user profile, not in the app folder, so they carry over:
-   - Windows `%APPDATA%\Dungeon Manager`, Linux `~/.config/Dungeon Manager`, macOS `~/Library/Application Support/Dungeon Manager`.
+Every archive is both a **portable app** and an **installer**. Download the archive for your system (see [[#Releasing]]) and unpack it, then either:
+
+- **run it in place**: start `Dungeon Manager.exe` (Windows), `dungeon-manager` (Linux) or `Dungeon Manager.app` (macOS) straight from the unpacked folder, or
+- **install it** with the script in the folder, see [[#Installing]]. The installer copies the app into the apps folder as `DungeonManager`, adds a menu entry and an uninstall script, and updates an existing install.
+
+| System | Archive | First start |
+| --- | --- | --- |
+| Windows | `DungeonManager-<version>-win32-x64.zip` | SmartScreen may warn because the app is not code-signed: *More info → Run anyway* |
+| Linux | `DungeonManager-<version>-linux-x64.tar.gz` | See [[#Linux sandbox]] on Ubuntu 23.10 and newer |
+| macOS | `DungeonManager-<version>-darwin-arm64.zip` (Apple silicon) or `-x64` (Intel) | Not signed: *right-click → Open → Open*, or install with the script, which lifts the block |
+
+Settings, layout, recent campaigns and the roll history live in the user profile, not in the app folder, so they survive updates and reinstalls: Windows `%APPDATA%\dungeon-manager`, Linux `~/.config/dungeon-manager`, macOS `~/Library/Application Support/dungeon-manager`. Campaign folders are your own folders and are never touched by installing, updating or uninstalling.
+
+## Installing
+
+The scripts sit next to the app in the unpacked folder (`desktop/installer/` in the repository; `@VERSION@` is filled in when packaging). None needs administrator rights.
+
+| | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| Install / update | double-click `Install.cmd` | `./install.sh` | double-click `Install.command` (or `sh install.sh`) |
+| Installs to | `%LOCALAPPDATA%\Programs\DungeonManager` | `~/.local/share/DungeonManager` | `/Applications/DungeonManager` (`~/Applications/DungeonManager` if `/Applications` isn't writable) |
+| Shortcuts | Start menu, desktop (new installs), *Settings → Apps* entry | Application menu entry, `~/.local/bin/dungeon-manager` | Launchpad finds the app |
+| Uninstall | *Settings → Apps → Dungeon Manager*, or `Uninstall.cmd` in the install folder | `uninstall.sh` in the install folder | `Uninstall.command` / `uninstall.sh` in the install folder |
+
+**Updating**: download the new version, unpack it and run its install script again. The installer sees the existing install (`version.txt` in the install folder), says *Updating Dungeon Manager 0.1.0 → 0.2.0*, closes a running Dungeon Manager after asking (open files autosave, see [[Documents]]), and replaces the app files. It copies into `DungeonManager.new` first, so a failed copy leaves the old install working. On Windows a desktop shortcut you deleted stays deleted.
+
+**Uninstalling** asks for confirmation, removes the install folder, shortcuts, menu entry and the *Apps* entry, and asks whether to delete the settings too (kept by default).
+
+Options, for scripting:
+
+| Windows (`install.ps1` / `uninstall.ps1`) | Linux, macOS (`install.sh` / `uninstall.sh`) | Effect |
+| --- | --- | --- |
+| `-Quiet` | `--quiet` | No questions; a running app is closed |
+| `-InstallDir <path>` | `--dir <path>` | Install somewhere else |
+| `-NoDesktopShortcut` | `--no-shortcut` (Linux: no menu entry) | Fewer shortcuts |
+| `-RemoveData` | `--remove-data` | Uninstall also deletes the settings |
+
+Safety: the installer refuses to install into a non-empty folder that isn't a Dungeon Manager install, refuses to run from the installed copy, and the uninstaller only removes shortcuts that point into its own install folder.
+
+### Linux sandbox
+
+Electron's sandbox needs unprivileged user namespaces or a root-owned setuid `chrome-sandbox`. Ubuntu 23.10 and newer restrict user namespaces, so the app then fails to start until `chrome-sandbox` belongs to root. `install.sh` detects this and offers to run `sudo chown root:root …/chrome-sandbox && sudo chmod 4755 …/chrome-sandbox` (once per install or update); to run the unpacked app in place, run the same two commands in its folder.
+
+### Tested
+
+`desktop/installer/windows/test-installer.ps1` and `desktop/installer/unix/test-installer.sh` install into a throw-away folder, update (with the app running on Windows), check that an unrelated folder is refused, and uninstall with and without `--remove-data`. The [[#Releasing|Desktop workflow]] runs them on every platform after packaging. The Linux script was also checked by hand with a running app, which the update closed and replaced.
 
 Campaign folders work as in Chrome: *Open campaign folder* shows the system folder picker, files are read and written directly, and *Recent* reopens a folder without picking it again. Chromium refuses some system folders (the home folder itself, system folders); the app then asks you to choose another folder.
 
@@ -38,15 +77,16 @@ Shortcuts (there is no menu bar on Windows and Linux): **F11** fullscreen, **Ctr
 | --- | --- |
 | `desktop/main.cjs` | Electron main process: window, `app://` protocol, permissions, external links, single instance, shortcuts |
 | `desktop/assetPath.cjs` | Maps request paths to files in `dist/` and refuses paths that leave it (tested in `assetPath.test.mjs`) |
+| `desktop/installer/` | Install, update and uninstall scripts (`windows/`, `unix/`) and their smoke tests, copied next to the app when packaging |
 | `desktop/icons/` | `icon.ico` (Windows), `icon.icns` (macOS), `icon.png`, generated from `public/favicon.svg` |
-| `scripts/package-desktop.mjs` | Runs `@electron/packager` and writes the archive to `release/` |
+| `scripts/package-desktop.mjs` | Runs `@electron/packager`, adds the installer scripts and writes the archive to `release/` |
 | `src/app/pwa/desktop.ts` | `isDesktopApp()`: true when the page is served from `app://dungeon-manager` |
 
 - **Origin.** The app is served from the custom scheme `app://dungeon-manager`, registered as *standard* and *secure*. That gives a secure context (needed by the File System Access API) and a fixed origin, so IndexedDB (recent folders) and `localStorage` (settings, layout) survive updates. A `file://` page would have neither.
 - **Permissions.** Only `fileSystem`, clipboard and fullscreen requests from the app's own origin are granted; everything else is refused. Electron has no permission prompts of its own, so reopening a recent folder after a restart is granted without a dialog.
 - **No service worker.** The files ship with the app and updates come as a new download, so `registerPwa()` (see [[PWA and Release]]) returns early in the desktop app: no service worker, no update notice and no *Install app* button. The *App* section of [[Settings]] says it runs as the desktop app instead.
 - **Security.** `contextIsolation`, `sandbox` and no Node integration in the page; no preload script. Navigation away from the app is blocked and opened in the system browser instead.
-- **Package contents.** Only `package.json`, `desktop/` and `dist/` go into the package (as `resources/app.asar`). All libraries are already bundled into `dist/` by Vite, so no `node_modules` are shipped.
+- **Package contents.** Only `package.json`, `desktop/` (without `installer/` and `icons/`) and `dist/` go into the package (as `resources/app.asar`). All libraries are already bundled into `dist/` by Vite, so no `node_modules` are shipped.
 
 ## Building
 

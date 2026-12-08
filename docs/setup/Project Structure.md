@@ -21,7 +21,7 @@ DungeonManager/
 ├── vite.config.ts          Vite, PWA and Vitest config
 ├── public/                 Static assets copied as-is (favicon, PWA icons in icons/)
 ├── scripts/                Maintenance scripts (generate-icons.mjs, package-desktop.mjs)
-├── desktop/                Electron main process and icons of the desktop app
+├── desktop/                Electron main process, icons and install scripts (installer/) of the desktop app
 ├── release/                Desktop packages (generated, git-ignored)
 ├── src/
 │   ├── main.tsx            React entry point, loads global styles

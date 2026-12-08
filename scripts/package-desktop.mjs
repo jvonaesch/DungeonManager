@@ -5,7 +5,7 @@
 // Linux from any system; macOS apps should be built on macOS (the GitHub workflow does this).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
+import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
@@ -25,7 +25,9 @@ if (!existsSync(path.join(root, 'dist', 'index.html'))) {
 // Only the Electron main process and the built app go into the package. All runtime libraries are
 // bundled into dist/ by Vite, so no node_modules are needed.
 const KEEP = /^\/(package\.json|dist(\/|$)|desktop(\/|$))/;
-const ignore = (file) => file !== '' && (!KEEP.test(file) || /\.test\.[cm]?js$/.test(file));
+// The installer scripts and icons are only used while packaging, see below.
+const SKIP = /^\/desktop\/(installer|icons)(\/|$)|\.test\.[cm]?js$/;
+const ignore = (file) => file !== '' && (!KEEP.test(file) || SKIP.test(file));
 
 const [appDir] = await packager({
   dir: root,
@@ -44,6 +46,25 @@ const [appDir] = await packager({
   ignore,
   win32metadata: { CompanyName: 'Dungeon Manager', FileDescription: 'Dungeon Manager', ProductName: 'Dungeon Manager' },
 });
+
+// Install / update / uninstall scripts next to the app (docs/setup/Desktop App.md#Installing). The app also
+// runs straight from the unpacked folder, so the archive serves as portable app and installer at once.
+const installers = {
+  win32: ['windows/Install.cmd', 'windows/install.ps1', 'windows/Uninstall.cmd', 'windows/uninstall.ps1'],
+  linux: ['unix/install.sh', 'unix/uninstall.sh'],
+  darwin: ['unix/install.sh', 'unix/uninstall.sh', 'unix/Install.command', 'unix/Uninstall.command'],
+}[platform];
+for (const file of installers) {
+  let text = (await readFile(path.join(root, 'desktop', 'installer', file), 'utf8')).replaceAll(
+    '@VERSION@',
+    pkg.version,
+  );
+  // cmd.exe needs CRLF line endings; Windows PowerShell 5 reads them fine too.
+  if (platform === 'win32') text = text.replace(/\r?\n/g, '\r\n');
+  await writeFile(path.join(appDir, path.basename(file)), text, { mode: 0o755 });
+}
+if (platform === 'linux')
+  await copyFile(path.join(root, 'desktop', 'icons', 'icon.png'), path.join(appDir, 'dungeon-manager.png'));
 
 // Archive: .zip for Windows and macOS, .tar.gz for Linux (keeps the executable bit).
 const base = `DungeonManager-${pkg.version}-${platform}-${arch}`;

@@ -40,6 +40,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/package-desktop.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
+      # Install, update and uninstall the package with its own scripts in a throw-away location.
+      - name: Test installer (Windows)
+        if: matrix.platform == 'win32'
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/installer/windows/test-installer.ps1 "release/Dungeon Manager-win32-x64"
+      - name: Test installer (Linux, macOS)
+        if: matrix.platform != 'win32'
+        run: sh desktop/installer/unix/test-installer.sh "release/Dungeon Manager-${{ matrix.platform }}-${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
           name: DungeonManager-${{ matrix.platform }}-${{ matrix.arch }}

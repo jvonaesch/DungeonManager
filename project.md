@@ -2,7 +2,7 @@
 
 > The source of truth for *what* we are building. The roadmap lives in [todo.md](todo.md), the technical documentation in [docs/index.md](docs/index.md).
 
-A *Dungeons & Dragons* companion web app built with **React**, released as a **website**, as an installable **PWA**, and as a portable **desktop app** for Windows, Linux and macOS that bundles its own browser engine (no installation, unpack and run).
+A *Dungeons & Dragons* companion web app built with **React**, released as a **website**, as an installable **PWA**, and as a portable **desktop app** for Windows, Linux and macOS that bundles its own browser engine: unpack and run, or install it with the included script (which also updates and uninstalls).
 
 ---
 

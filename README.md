@@ -31,7 +31,7 @@ npm test         # Vitest
 npm run desktop:dist   # portable desktop app for this system in release/
 ```
 
-The desktop app bundles its own browser (Electron): unpack the archive and start it, no install needed. See [docs/setup/Desktop App.md](docs/setup/Desktop%20App.md).
+The desktop app bundles its own browser (Electron): unpack the archive and start it, or run its install script (`Install.cmd` on Windows) to install it into your apps folder with shortcuts, an uninstaller and in-place updates. See [docs/setup/Desktop App.md](docs/setup/Desktop%20App.md).
 
 ## Repository layout
 
