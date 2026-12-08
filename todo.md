@@ -98,3 +98,5 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] make the proficiency tile only show for creatures that have a specified proficiency value. 
 - [ ] add a button in the edit menu to hide or show un-set proficiencies. Last option is a fallback to default, which is specified in the settings. 
 - [ ] update favicon to match the logo in the web app
+- [ ] Initiative: add a popup when a character who's concentrating takes damage, to roll for concentration.
+- [ ] Add alternative in the settings to replace concentration popup with a flashy hint or turn it off. 
