@@ -41,7 +41,13 @@ import {
 } from './linkedSheets';
 import { useStatSheetFiles } from './sheetFiles';
 import { ResourcePanel } from './ResourcePanel';
-import { sheetWithResourceUsed, startTurn, withResourceUsed } from './resources';
+import {
+  activeParticipant,
+  sheetWithResourceUsed,
+  sheetWithTurnStarted,
+  startTurn,
+  withResourceUsed,
+} from './resources';
 import { useDocuments } from '../documents/documentStore';
 import {
   adHocParticipant,
@@ -263,8 +269,14 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
   };
   /** A new turn begins: the active participant's per-turn resources come back, and a dying one rolls. */
   const changeTurn = (next: Initiative) => {
-    const started = startTurn(next);
+    const active = activeParticipant(next);
+    const sheet = active ? linkedSheetOf(active, latestSheets.current) : undefined;
+    const started = startTurn(next, sheet);
     onChange(started);
+    if (active?.sync && active.statSheet && sheet) {
+      const restored = sheetWithTurnStarted(sheet);
+      if (restored !== sheet) useDocuments.getState().setText(active.statSheet, serializeDataFile(restored));
+    }
     promptDeathSave(started);
   };
 

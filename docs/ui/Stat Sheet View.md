@@ -74,7 +74,7 @@ Death saves are three success and three failure pips (mana and danger coloured, 
 
 Spell slots are one row per spell level: the level, one pip per slot (filled = used; click to use, click the last used pip to restore) and in edit mode the number of slots. In edit mode the level is a drop-down offering the levels no other row has yet, so a character can have, say, only level 4 slots (*Add slot level* adds the lowest free level). Pips take the free width of their row and wrap into more rows when they don't fit.
 
-The **Resources** card (below Spellcasting, shown in edit mode or when the sheet has resources) tracks custom limited resources such as ki points, rages or channel divinity the same way: name, pips with a "left / max" count, and when they recharge (short rest, long rest or not automatically). Edit mode sets the name, maximum (0–30) and recharge, and adds or removes resources; using and restoring pips works in view mode. Stored in `resources` ([[Stat Sheet Format#Resources]]).
+The **Resources** card (below Spellcasting, shown in edit mode or when the sheet has resources) tracks custom limited resources such as ki points, rages or channel divinity the same way: name, pips with a "left / max" count, and when they recharge (per turn, short rest, long rest or not automatically; per-turn resources refill when the creature's turn starts in an [[Initiative View#Resource panel]]). Edit mode sets the name, maximum (0–30) and recharge, and adds or removes resources; using and restoring pips works in view mode. Stored in `resources` ([[Stat Sheet Format#Resources]]).
 
 ## Equipment
 

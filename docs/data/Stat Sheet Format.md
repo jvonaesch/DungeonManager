@@ -58,7 +58,7 @@ All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathS
 | `name` | string | E.g. `"Ki points"`. |
 | `max` | integer ≥ 0 | Up to 30 in the editor. |
 | `used` | integer ≥ 0 | Used so far, at most `max`. Editable in view mode. |
-| `recharge` | `"short"` \| `"long"`? | Comes back after a short or a long rest. Absent: no automatic recharge. Shown as a label; resting does not reset it automatically yet. |
+| `recharge` | `"turn"` \| `"short"` \| `"long"`? | Comes back at the start of the creature's turn in an initiative, or after a short or a long rest. Absent: no automatic recharge. Per-turn resources are refilled by the [[Initiative View#Resource panel]]; resting does not reset the others automatically yet. |
 
 ### Skills
 
