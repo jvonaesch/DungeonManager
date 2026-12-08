@@ -79,3 +79,4 @@ Renames, moves and deletions are announced through `events.ts`, so open tabs are
 - [[Data Files]]
 - [[Documents]]
 - [[Window Layout]]
+- [[Mobile Rollout]]

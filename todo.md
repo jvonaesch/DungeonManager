@@ -12,6 +12,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Only on creation, stat sheets will always open in edit mode
 - [x] In edit mode, allow overriding proficiency values for single skills manually. 
 - [x] Creatures: hide the proficiency bonus in view mode; saves and skills work as for characters (none, proficient, expertise, manual value)
+- [ ] Creatures: don't show hit dice and xp
 
 ## Initiative
 
@@ -43,8 +44,14 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Campaign folders (open, write, reopen from Recent) work in the desktop app
 - [x] GitHub workflow that builds all platforms and attaches them to a release on version tags
 - [x] Install script in every package: installs into the apps folder as `DungeonManager` with shortcuts and an uninstall script, and updates an existing install
+- [x] Windows setup wizard (Setup.exe, Inno Setup) with uninstaller, shortcuts and in-place updates
+- [ ] Check the Windows setup wizard by hand on a real machine (CI only runs it silently)
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
+
+## Canvas
+
+- [x] Tiles no longer scroll away their tab bar (hidden screen-reader labels escaped the panel's clipping)
 
 ## Campaign & Content Library
 
@@ -76,3 +83,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: check for a new version on GitHub releases and offer the download
 - [ ] Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
 - [ ] Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)
+- [ ] Mobile: phone layout below ~700 px (bottom bar, sidebar as a drawer, one view at a time instead of tiles), safe-area insets; see docs/setup/Mobile Rollout.md
+- [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
+- [ ] Mobile: verify read/write campaign folders in Chrome on Android (132+) and poll for outside changes less often on mobile
+- [ ] Mobile: campaigns stored in browser storage (OPFS, like the example campaign) for iOS and Firefox, with `navigator.storage.persist()`
+- [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
+- [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)

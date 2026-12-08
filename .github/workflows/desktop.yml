@@ -39,11 +39,22 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # The Windows setup wizard needs the Inno Setup compiler; install it unless the runner image has it.
+      - name: Install Inno Setup (Windows)
+        if: matrix.platform == 'win32'
+        shell: pwsh
+        run: |
+          $found = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue
+          if ($found) { Write-Host "Found $($found[0].FullName)" } else { choco install innosetup -y --no-progress }
       - run: node scripts/package-desktop.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
       # Install, update and uninstall the package with its own scripts in a throw-away location.
       - name: Test installer (Windows)
         if: matrix.platform == 'win32'
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/installer/windows/test-installer.ps1 "release/Dungeon Manager-win32-x64"
+      - name: Test setup wizard (Windows)
+        if: matrix.platform == 'win32'
+        shell: pwsh
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/installer/windows/test-setup.ps1 (Get-Item release/*-setup.exe).FullName
       - name: Test installer (Linux, macOS)
         if: matrix.platform != 'win32'
         run: sh desktop/installer/unix/test-installer.sh "release/Dungeon Manager-${{ matrix.platform }}-${{ matrix.arch }}"
@@ -53,6 +64,7 @@ jobs:
           path: |
             release/*.zip
             release/*.tar.gz
+            release/*-setup.exe
           if-no-files-found: error
           # The archives are already compressed.
           compression-level: 0

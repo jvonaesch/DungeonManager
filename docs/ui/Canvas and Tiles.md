@@ -36,6 +36,10 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 
 When the active tab is a stat sheet or initiative file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button.
 
+## Scrolling
+
+Only the content of a tab scrolls (`.doc__scroll` inside the `.doc` panel); the tab bar always stays in place. dockview wraps every tile in a `.dv-view` with `overflow: auto`, so anything that sticks out of the panel would make the whole tile, tab bar included, scroll away. Absolutely positioned elements are the usual culprit: they are clipped only by an ancestor that is also their containing block. `.doc` and `.doc__scroll` therefore have `position: relative`, which keeps elements such as the visually hidden `.dice-roller__sr` labels inside them. Keep new panels inside `.doc`, and give any new scroll area `position: relative` too.
+
 ## Saving the layout
 
 `workspaceStore.ts` saves the layout (`api.toJSON()`, versioned) 0.8 s after any change:
