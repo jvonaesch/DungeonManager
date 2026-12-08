@@ -31,6 +31,7 @@ import {
 } from './abilities';
 import {
   AddButton,
+  DeathSavesTrack,
   NumberField,
   RemoveButton,
   Rollable,
@@ -861,60 +862,6 @@ function Inspiration({
     >
       {star}
     </button>
-  );
-}
-
-/** Three success and three failure pips. Clicking a pip sets the count up to it, clicking the last one clears it. */
-function DeathSavesTrack({
-  saves,
-  editable,
-  onChange,
-}: {
-  saves: NonNullable<StatSheet['deathSaves']>;
-  editable: boolean;
-  onChange: (saves: NonNullable<StatSheet['deathSaves']>) => void;
-}) {
-  const row = (key: 'successes' | 'failures', name: string) => {
-    const count = saves[key];
-    return (
-      <span
-        className={`death-saves__row death-saves__row--${key}`}
-        role="group"
-        aria-label={`Death save ${key}: ${count} of 3`}
-      >
-        <span className="text-muted death-saves__label">{name}</span>
-        {[0, 1, 2].map((i) => {
-          const marked = i < count;
-          return editable ? (
-            <button
-              key={i}
-              type="button"
-              className={`pip pip--${key}${marked ? ' pip--marked' : ''}`}
-              aria-label={`${name} ${i + 1}`}
-              aria-pressed={marked}
-              onClick={() => onChange({ ...saves, [key]: marked && i === count - 1 ? i : i + 1 })}
-            />
-          ) : (
-            <span key={i} className={`pip pip--${key}${marked ? ' pip--marked' : ''}`} />
-          );
-        })}
-      </span>
-    );
-  };
-  const status = saves.successes >= 3 ? 'Stable' : saves.failures >= 3 ? 'Dead' : null;
-  return (
-    <span className="death-saves">
-      {row('successes', 'Successes')}
-      {row('failures', 'Failures')}
-      {status && (
-        <strong className={`death-saves__status death-saves__status--${status.toLowerCase()}`}>{status}</strong>
-      )}
-      {editable && (saves.successes > 0 || saves.failures > 0) && (
-        <button type="button" className="text-button" onClick={() => onChange({ successes: 0, failures: 0 })}>
-          Reset
-        </button>
-      )}
-    </span>
   );
 }
 

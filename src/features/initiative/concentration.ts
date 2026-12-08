@@ -6,13 +6,21 @@ import type { HitPoints } from '../../types/statSheet';
  */
 
 /** A pending or rolled concentration save of one participant. Kept per view, not saved in the file. */
-export interface ConcentrationCheck {
+export interface SaveCheck {
+  kind: 'save';
   /** Damage that caused the save. */
   damage: number;
   dc: number;
   /** Total of the save once rolled. */
   result: number | null;
 }
+
+/** A dead character (three failed death saves) is still concentrating: no save, just a reminder to end it. */
+export interface DeadCheck {
+  kind: 'dead';
+}
+
+export type ConcentrationCheck = SaveCheck | DeadCheck;
 
 export const MAX_CONCENTRATION_DC = 30;
 
@@ -28,17 +36,19 @@ export function damageTaken(before: HitPoints, after: HitPoints): number {
 /**
  * The check a hit point change causes: only while concentrating and when hit points were lost.
  * Each new hit replaces an earlier check (every instance of damage needs its own save).
+ * A dead participant makes no save; they get the reminder to end concentration instead.
  */
 export function checkAfterDamage(
   concentration: string | null,
   before: HitPoints,
   after: HitPoints,
+  dead = false,
 ): ConcentrationCheck | null {
   const damage = damageTaken(before, after);
   if (!concentration || damage <= 0) return null;
-  return { damage, dc: concentrationDc(damage), result: null };
+  return dead ? { kind: 'dead' } : { kind: 'save', damage, dc: concentrationDc(damage), result: null };
 }
 
-export function savePassed(check: ConcentrationCheck): boolean | null {
+export function savePassed(check: SaveCheck): boolean | null {
   return check.result === null ? null : check.result >= check.dc;
 }

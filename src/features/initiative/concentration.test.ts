@@ -20,12 +20,18 @@ describe('concentration', () => {
   it('only asks for a save while concentrating and after damage', () => {
     expect(checkAfterDamage(null, hp(20), hp(10))).toBeNull();
     expect(checkAfterDamage('Bless', hp(10), hp(20))).toBeNull();
-    expect(checkAfterDamage('Bless', hp(30), hp(6))).toEqual({ damage: 24, dc: 12, result: null });
+    expect(checkAfterDamage('Bless', hp(30), hp(6))).toEqual({ kind: 'save', damage: 24, dc: 12, result: null });
+  });
+
+  it('asks a dead participant to end concentration instead of a save', () => {
+    expect(checkAfterDamage('Bless', hp(0), hp(0, 0), true)).toBeNull();
+    expect(checkAfterDamage('Bless', hp(5), hp(0), true)).toEqual({ kind: 'dead' });
+    expect(checkAfterDamage(null, hp(5), hp(0), true)).toBeNull();
   });
 
   it('passes on a total equal to or above the DC', () => {
-    expect(savePassed({ damage: 5, dc: 10, result: null })).toBeNull();
-    expect(savePassed({ damage: 5, dc: 10, result: 10 })).toBe(true);
-    expect(savePassed({ damage: 5, dc: 10, result: 9 })).toBe(false);
+    expect(savePassed({ kind: 'save', damage: 5, dc: 10, result: null })).toBeNull();
+    expect(savePassed({ kind: 'save', damage: 5, dc: 10, result: 10 })).toBe(true);
+    expect(savePassed({ kind: 'save', damage: 5, dc: 10, result: 9 })).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { deathSavesSchema } from './statSheet';
 
 /** See docs/data/Initiative Format.md */
 export const participantSchema = z.looseObject({
@@ -19,6 +20,8 @@ export const participantSchema = z.looseObject({
   hp: z.object({ current: z.number(), max: z.number(), temp: z.number() }),
   statusEffects: z.array(z.string()),
   concentration: z.string().nullable(),
+  /** Death saves of a downed character without a synced sheet (synced ones use the sheet's). */
+  deathSaves: deathSavesSchema.optional(),
 });
 export type Participant = z.infer<typeof participantSchema>;
 

@@ -11,6 +11,7 @@ import type { Initiative } from '../../types/initiative';
 import type { StatSheet } from '../../types/statSheet';
 import { useRoller } from '../dice/rollerStore';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
+import { useConfirmStore } from '../../app/dialogs/confirmStore';
 
 const ENCOUNTER = 'encounters/goblin-ambush.json';
 const ARIA = 'characters/aria-windrunner.json';
@@ -218,6 +219,76 @@ describe('InitiativeView', () => {
     act(() => useSettings.setState({ concentrationPrompt: 'off' }));
     damageWolf('3');
     expect(within(row('Wolf')).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  /** Drops Aria to 0 HP while concentrating on Hunter's Mark. */
+  const downAria = () => {
+    const aria = row('Aria Windrunner');
+    fireEvent.change(within(aria).getByLabelText('Aria Windrunner concentrating on'), {
+      target: { value: "Hunter's Mark" },
+    });
+    fireEvent.change(within(aria).getByLabelText('Damage or healing for Aria Windrunner'), {
+      target: { value: '30' },
+    });
+    fireEvent.click(within(aria).getByRole('button', { name: 'Damage' }));
+  };
+  const failDeathSave = (n: number) =>
+    fireEvent.click(within(row('Aria Windrunner')).getByRole('button', { name: `Aria Windrunner Failures ${n}` }));
+
+  it('shows death saves of downed characters and keeps them on the sheet', async () => {
+    await renderView();
+    expect(within(row('Aria Windrunner')).queryByText('Death saves')).not.toBeInTheDocument();
+    downAria();
+    expect(row('Aria Windrunner')).toHaveAccessibleName('Aria Windrunner, current turn, down');
+    expect(within(row('Aria Windrunner')).getByText('Death saves')).toBeInTheDocument();
+    failDeathSave(2);
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 2 });
+    expect(latest.participants[0].deathSaves).toEqual({ successes: 0, failures: 2 });
+
+    // Healing above 0 resets them and hides the track.
+    fireEvent.change(within(row('Aria Windrunner')).getByLabelText('Damage or healing for Aria Windrunner'), {
+      target: { value: '5' },
+    });
+    fireEvent.click(within(row('Aria Windrunner')).getByRole('button', { name: 'Heal' }));
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 0 });
+    expect(within(row('Aria Windrunner')).queryByText('Death saves')).not.toBeInTheDocument();
+
+    // Creatures and ad-hoc participants have no death saves.
+    fireEvent.change(within(row('Wolf')).getByLabelText('Damage or healing for Wolf'), { target: { value: '99' } });
+    fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Damage' }));
+    expect(within(row('Wolf')).queryByText('Death saves')).not.toBeInTheDocument();
+  });
+
+  it('reminds to end concentration when a concentrating character dies', async () => {
+    await renderView();
+    downAria();
+    fireEvent.click(
+      within(row('Aria Windrunner')).getByRole('button', { name: 'Dismiss Aria Windrunner concentration save' }),
+    );
+    failDeathSave(3);
+    expect(row('Aria Windrunner')).toHaveAccessibleName('Aria Windrunner, current turn, dead');
+    const hint = within(row('Aria Windrunner')).getByRole('status', { name: 'Aria Windrunner concentration reminder' });
+    expect(hint).toHaveClass('concentration-check--flashy');
+    expect(hint).toHaveTextContent("Aria Windrunner is dead but still concentrating on Hunter's Mark");
+    expect(useRoller.getState().open).toBe(false);
+    fireEvent.click(within(hint).getByRole('button', { name: 'End concentration' }));
+    expect(ariaSheet().data.concentration).toBeNull();
+    expect(within(row('Aria Windrunner')).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('asks in a popup to end concentration of a dead character with the popup setting', async () => {
+    useSettings.setState({ concentrationPrompt: 'popup' });
+    await renderView();
+    downAria();
+    act(() => useRoller.getState().close());
+    failDeathSave(3);
+    expect(useRoller.getState().open).toBe(false);
+    const request = useConfirmStore.getState().request;
+    expect(request).toMatchObject({ title: 'Aria Windrunner is dead', confirmLabel: 'End concentration' });
+    await act(async () => request!.resolve(true));
+    await waitFor(() => expect(ariaSheet().data.concentration).toBeNull());
+    expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 3 });
+    expect(latest.participants[0].concentration).toBeNull();
   });
 
   it('is fully read-only in a read-only campaign', async () => {

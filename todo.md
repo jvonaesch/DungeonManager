@@ -18,8 +18,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Popup when a concentrating character takes damage, to roll the concentration save
 - [x] Setting to replace the concentration popup with a flashy hint, or turn it off
 - [x] Set default concentration setting to Hint
-- [ ] Let downed characters display death saves in the initiative view
-- [ ] If a character is dead, replace the concentration popup/hint with a hint to end con(hint) or a popup asking to end con(popup). 
+- [x] Let downed characters display death saves in the initiative view
+- [x] If a character is dead, replace the concentration popup/hint with a hint to end con(hint) or a popup asking to end con(popup). 
 
 
 ## Dice Roller
@@ -51,6 +51,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: concentration save popup also for damage dealt on the Stat Sheet view
 - [ ] Initiative: advantage on concentration saves (e.g. War Caster) as a per-sheet flag
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
+- [ ] Initiative: roll death saves from a downed character's row and mark the result automatically
+- [ ] Initiative: damage taken at 0 HP adds a death save failure (two for a critical hit)
+- [ ] Initiative: creatures at 0 HP count as dead for the concentration reminder
 - [ ] Stat Sheet: show which encounters a sheet is part of
 - [ ] Stat Sheet: weight and carrying capacity for equipment
 - [ ] Stat Sheet: roll death saves from the sheet and mark the result automatically (a natural 20 regains 1 HP)

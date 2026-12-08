@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Participant } from '../../types/initiative';
-import type { HitPoints, StatSheet } from '../../types/statSheet';
+import type { DeathSaves, HitPoints, StatSheet } from '../../types/statSheet';
 import { initiativeBonus, savingThrowBonus } from '../stat-sheet/abilities';
 import { serializeDataFile } from '../../types/dataFile';
 import { useDocuments } from '../documents/documentStore';
@@ -18,6 +18,7 @@ export interface LiveValues {
   hp: HitPoints;
   statusEffects: string[];
   concentration: string | null;
+  deathSaves?: DeathSaves;
 }
 
 /** Loads the given stat sheets and returns their state by path. Unloads them again when no tab shows them. */
@@ -71,12 +72,17 @@ export function isSynced(p: Participant, sheets: Record<string, LinkedSheet>): b
   return !!p.sync && !!linkedSheetOf(p, sheets);
 }
 
-/** HP, status effects and concentration: from the linked sheet when synced, otherwise from the file. */
+/** HP, status effects, concentration and death saves: from the linked sheet when synced, otherwise from the file. */
 export function liveValues(p: Participant, sheets: Record<string, LinkedSheet>): LiveValues {
   const sheet = p.sync ? linkedSheetOf(p, sheets) : undefined;
   return sheet
-    ? { hp: sheet.hitPoints, statusEffects: sheet.statusEffects, concentration: sheet.concentration }
-    : { hp: p.hp, statusEffects: p.statusEffects, concentration: p.concentration };
+    ? {
+        hp: sheet.hitPoints,
+        statusEffects: sheet.statusEffects,
+        concentration: sheet.concentration,
+        deathSaves: sheet.deathSaves,
+      }
+    : { hp: p.hp, statusEffects: p.statusEffects, concentration: p.concentration, deathSaves: p.deathSaves };
 }
 
 /** Writes live values to a synced participant's stat sheet (autosaved like any edit). */
@@ -85,6 +91,7 @@ export function writeLiveValues(path: string, sheet: StatSheet, values: Partial<
   if (values.hp) next.hitPoints = values.hp;
   if (values.statusEffects) next.statusEffects = values.statusEffects;
   if (values.concentration !== undefined) next.concentration = values.concentration;
+  if (values.deathSaves) next.deathSaves = values.deathSaves;
   useDocuments.getState().setText(path, serializeDataFile(next));
 }
 

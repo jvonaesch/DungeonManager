@@ -3,6 +3,7 @@ import { Icon } from '../../icons/Icon';
 import { useRoller } from '../dice/rollerStore';
 import { formatNotation, parseNotation } from '../dice/notation';
 import type { DiceRoll } from '../dice/dice';
+import type { DeathSaves } from '../../types/statSheet';
 
 /** Small form controls used by the Stat Sheet view. See docs/ui/Stat Sheet View.md#Controls */
 
@@ -277,5 +278,62 @@ export function AddButton({ children, onClick }: { children: ReactNode; onClick:
       <Icon name="plus" size={14} />
       {children}
     </button>
+  );
+}
+
+/** Three success and three failure pips. Clicking a pip sets the count up to it, clicking the last one clears it. */
+export function DeathSavesTrack({
+  saves,
+  editable,
+  onChange,
+  name = '',
+}: {
+  saves: DeathSaves;
+  editable: boolean;
+  /** Prefix for the accessible names when several tracks are on one page, e.g. "Aria". */
+  name?: string;
+  onChange: (saves: DeathSaves) => void;
+}) {
+  const row = (key: 'successes' | 'failures', label: string) => {
+    const count = saves[key];
+    return (
+      <span
+        className={`death-saves__row death-saves__row--${key}`}
+        role="group"
+        aria-label={`${name ? `${name} death save` : 'Death save'} ${key}: ${count} of 3`}
+      >
+        <span className="text-muted death-saves__label">{label}</span>
+        {[0, 1, 2].map((i) => {
+          const marked = i < count;
+          return editable ? (
+            <button
+              key={i}
+              type="button"
+              className={`pip pip--${key}${marked ? ' pip--marked' : ''}`}
+              aria-label={`${name ? `${name} ` : ''}${label} ${i + 1}`}
+              aria-pressed={marked}
+              onClick={() => onChange({ ...saves, [key]: marked && i === count - 1 ? i : i + 1 })}
+            />
+          ) : (
+            <span key={i} className={`pip pip--${key}${marked ? ' pip--marked' : ''}`} />
+          );
+        })}
+      </span>
+    );
+  };
+  const status = saves.successes >= 3 ? 'Stable' : saves.failures >= 3 ? 'Dead' : null;
+  return (
+    <span className="death-saves">
+      {row('successes', 'Successes')}
+      {row('failures', 'Failures')}
+      {status && (
+        <strong className={`death-saves__status death-saves__status--${status.toLowerCase()}`}>{status}</strong>
+      )}
+      {editable && (saves.successes > 0 || saves.failures > 0) && (
+        <button type="button" className="text-button" onClick={() => onChange({ successes: 0, failures: 0 })}>
+          Reset
+        </button>
+      )}
+    </span>
   );
 }

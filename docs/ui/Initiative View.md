@@ -17,6 +17,7 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 │                                           [Amount] −Damage +Heal  │
 │   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
 │   ⚠ Took 22 damage: concentration save DC 11  [+2]  ×             │  after damage
+│   Death saves  Successes ○○○  Failures ●○○                        │  at 0 HP
 ├──────────────────────────────────────────────────────────────────┤
 │ ○ 12 +2 [G] Goblin 1   …                                          │
 └──────────────────────────────────────────────────────────────────┘
@@ -30,7 +31,7 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and a filled turn dot; clicking another participant's dot makes it their turn.
 - Each card's main line: turn dot, **initiative** (large number, blank until rolled) with the clickable roll bonus, the portrait or initial letter (from the linked sheet), the name with its link state, **AC**, and **hit points** (current / max, temp, a small HP bar, and an amount field with *Damage* and *Heal*).
 - Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
-- Participants at 0 HP are dimmed, struck through and marked *Down*.
+- Participants at 0 HP have their main line dimmed and struck through and are marked *Down*; characters show their [[#Death saves]] below it and are marked *Dead* after three failures.
 - On tiles narrower than 640 px (container query) the HP block and conditions take full rows.
 
 ## Modes
@@ -43,7 +44,7 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | Add, remove, reorder participants; *Reset* | Yes | No |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
 | Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
-| Current and temporary HP, damage/heal, concentration, status effects | Yes | **Yes** |
+| Current and temporary HP, damage/heal, concentration, status effects, death saves | Yes | **Yes** |
 | Concentration saves ([[#Concentration saves]]) | Yes | **Yes** |
 
 Like on the sheet, everything needed during play stays usable in view mode. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
@@ -68,6 +69,20 @@ When a participant who is **concentrating** loses hit points in this view (damag
 - In both modes the check stays on the participant's row until dismissed: *Took 22 damage: concentration save DC 11* with the clickable bonus while not rolled, then **Save passed** or **Save failed** with the total (rerolls in the dice popup update it). A failed save offers **End concentration**.
 - A new hit replaces the pending check (every hit needs its own save); ending concentration removes it. Checks belong to the open tab and are not saved in the file.
 - Damage dealt on the [[Stat Sheet View]] itself does not trigger a check.
+- A **dead** participant (three failed [[#Death saves]]) makes no save. When a concentrating character dies, or takes damage while dead, the setting decides again:
+  - **Popup**: a confirmation dialog titled *Aria is dead*, asking *Aria is still concentrating on Hunter's Mark. End concentration?* ([[Window Layout#Menus and dialogs]]).
+  - **Hint**: a glowing reminder *Aria is dead but still concentrating on Hunter's Mark* with **End concentration**.
+  - **Off**: nothing.
+  In both modes the reminder stays on the row until concentration ends or it is dismissed; it disappears when the death saves are no longer three failures.
+
+## Death saves
+
+When a **character** drops to 0 HP, a *Death saves* row appears below its main line, with the same pips as on the stat sheet (`DeathSavesTrack`, see [[Stat Sheet View#Death saves and inspiration]]). Creatures and ad-hoc participants show none (unless their file already has death saves).
+
+- Synced participants read and write the sheet's death saves (and keep a copy in the file); others store them in the initiative file (`deathSaves`, see [[Initiative Format#Participant]]).
+- Three failures mark the participant **Dead** (instead of *Down*) and end concentration through the reminder in [[#Concentration saves]]. Three successes show **Stable**.
+- Healing above 0 HP resets the death saves and hides the row, as on the sheet (`deathSaves.ts`).
+- Like HP, death saves stay usable in view mode.
 
 ## Adding participants
 
@@ -92,7 +107,8 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | --- | --- |
 | `InitiativeView.tsx` | The view: encounter bar, participant rows, HP block, add card |
 | `turnOrder.ts` | Pure helpers for turns, rounds, line-up and HP ([[Initiative Format#Turn order]]) |
-| `concentration.ts` | Concentration save DC and when a hit causes a check ([[#Concentration saves]]) |
+| `concentration.ts` | Concentration save DC and when a hit causes a check or, for the dead, a reminder ([[#Concentration saves]]) |
+| `deathSaves.ts` | When a participant is dead, and the death save reset on healing ([[#Death saves]]) |
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |
 

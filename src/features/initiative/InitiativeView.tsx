@@ -5,12 +5,14 @@ import type { StatSheet } from '../../types/statSheet';
 import { d20, roll } from '../dice/dice';
 import { useRoller } from '../dice/rollerStore';
 import { formatModifier } from '../stat-sheet/abilities';
-import { NumberField, RemoveButton, Rollable, TagList, TextField } from '../stat-sheet/fields';
+import { DeathSavesTrack, NumberField, RemoveButton, Rollable, TagList, TextField } from '../stat-sheet/fields';
+import { confirm } from '../../app/dialogs/confirmStore';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { displayName } from '../campaign/fs/paths';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
-import { checkAfterDamage, savePassed, type ConcentrationCheck } from './concentration';
+import { checkAfterDamage, savePassed, type ConcentrationCheck, type SaveCheck } from './concentration';
+import { deathSavesAfterHpChange, isDead, justDied, NO_DEATH_SAVES } from './deathSaves';
 import {
   concentrationBonus,
   isSynced,
@@ -74,9 +76,11 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
   const update = (id: string, patch: Partial<Participant>) => onChange(updateParticipant(initiative, id, patch));
   // Rolls from the dice popup arrive later (after the shuffle, or on a reroll): apply them to the latest file.
   const latest = useRef(initiative);
+  const latestSheets = useRef(sheets);
   useEffect(() => {
     latest.current = initiative;
-  }, [initiative]);
+    latestSheets.current = sheets;
+  });
   const setRolled = (id: string, total: number) =>
     onChange(updateParticipant(latest.current, id, { initiative: total }));
 
@@ -90,24 +94,55 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
       return check ? { ...rest, [id]: check } : rest;
     });
   const setSaveResult = (id: string, result: number) =>
-    setChecks((all) => (all[id] ? { ...all, [id]: { ...all[id], result } } : all));
+    setChecks((all) => (all[id]?.kind === 'save' ? { ...all, [id]: { ...all[id], result } } : all));
   /** Setting "Popup": opens the dice roller with the save right away; its total becomes the check's result. */
-  const rollSave = (p: Participant, check: ConcentrationCheck) =>
+  const rollSave = (p: Participant, check: SaveCheck) =>
     useRoller.getState().openRoller(
       d20(concentrationBonus(p, sheets)),
       `${p.name} · Concentration save`,
       Object.assign((total: number) => setSaveResult(p.id, total), { target: `Concentration save, DC ${check.dc}` }),
     );
 
+  /** Ends concentration once the dead-character popup is confirmed (later, so it reads the latest values). */
+  const endConcentration = (id: string) => {
+    const p = latest.current.participants.find((x) => x.id === id);
+    if (!p) return;
+    const sheet = p.sync ? linkedSheetOf(p, latestSheets.current) : undefined;
+    if (sheet && p.statSheet) writeLiveValues(p.statSheet, sheet, { concentration: null });
+    onChange(updateParticipant(latest.current, id, { concentration: null }));
+    setCheck(id, null);
+  };
+  /** Setting "Popup" for a dead character who is still concentrating: asks to end it. */
+  const askToEndConcentration = (p: Participant, concentration: string) =>
+    void confirm({
+      title: `${p.name} is dead`,
+      message: `${p.name} is still concentrating on ${concentration}. End concentration?`,
+      confirmLabel: 'End concentration',
+    }).then((ok) => ok && endConcentration(p.id));
+
   /** Changes live values; synced participants write them to their stat sheet as well as to the file copy. */
-  const setLive = (p: Participant, values: Partial<LiveValues>) => {
+  const setLive = (p: Participant, change: Partial<LiveValues>) => {
     const before = liveValues(p, sheets);
+    const values = { ...change };
+    // Healed back above 0 hit points: death saves start over (as on the stat sheet).
+    if (values.hp && !values.deathSaves) {
+      const reset = deathSavesAfterHpChange(before.hp, values.hp, before.deathSaves);
+      if (reset) values.deathSaves = reset;
+    }
+    const concentration = values.concentration !== undefined ? values.concentration : before.concentration;
+    if (values.deathSaves && !isDead(values.deathSaves) && checks[p.id]?.kind === 'dead') setCheck(p.id, null);
     if (values.concentration === null) setCheck(p.id, null);
-    else if (values.hp && prompt !== 'off') {
-      const check = checkAfterDamage(values.concentration ?? before.concentration, before.hp, values.hp);
+    else if (prompt !== 'off') {
+      let check: ConcentrationCheck | null = values.hp
+        ? checkAfterDamage(concentration, before.hp, values.hp, isDead(before.deathSaves))
+        : null;
+      if (concentration && justDied(before.deathSaves, values.deathSaves)) check = { kind: 'dead' };
       if (check) {
         setCheck(p.id, check);
-        if (prompt === 'popup') rollSave(p, check);
+        if (prompt === 'popup') {
+          if (check.kind === 'save') rollSave(p, check);
+          else if (concentration) askToEndConcentration(p, concentration);
+        }
       }
     }
     const sheet = p.sync ? linkedSheetOf(p, sheets) : undefined;
@@ -116,6 +151,7 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
     if (values.hp) patch.hp = values.hp;
     if (values.statusEffects) patch.statusEffects = values.statusEffects;
     if (values.concentration !== undefined) patch.concentration = values.concentration;
+    if (values.deathSaves) patch.deathSaves = values.deathSaves;
     update(p.id, patch);
   };
 
@@ -301,14 +337,17 @@ function ParticipantRow({
   const synced = isSynced(p, sheets);
   const values = liveValues(p, sheets);
   const down = isDown(values.hp);
+  const dead = isDead(values.deathSaves);
+  // Death saves are for characters (creatures and ad-hoc participants just drop); kept once marked.
+  const showDeathSaves = down && (sheet?.kind === 'character' || !!values.deathSaves);
   const bonus = rollBonus(p, sheets);
   const armorClass = sheet ? sheet.armorClass : p.armorClass;
 
   return (
     <li
-      className={`combatant${active ? ' combatant--active' : ''}${down ? ' combatant--down' : ''}`}
+      className={`combatant${active ? ' combatant--active' : ''}${down || dead ? ' combatant--down' : ''}`}
       aria-current={active ? 'step' : undefined}
-      aria-label={`${p.name}${active ? ', current turn' : ''}${down ? ', down' : ''}`}
+      aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
     >
       <div className="combatant__main">
         <div className="combatant__initiative">
@@ -384,7 +423,7 @@ function ParticipantRow({
             ) : (
               'Ad hoc'
             )}
-            {down && <span className="combatant__down-label">Down</span>}
+            {(down || dead) && <span className="combatant__down-label">{dead ? 'Dead' : 'Down'}</span>}
           </span>
           {edit && p.statSheet && (
             <span className="combatant__link-edit">
@@ -469,8 +508,19 @@ function ParticipantRow({
         )}
       </div>
 
-      {(live || values.concentration || values.statusEffects.length > 0) && (
+      {(live || values.concentration || values.statusEffects.length > 0 || showDeathSaves) && (
         <div className="combatant__conditions">
+          {showDeathSaves && (
+            <span className="combatant__death-saves">
+              <span className="text-muted">Death saves</span>
+              <DeathSavesTrack
+                name={p.name}
+                saves={values.deathSaves ?? NO_DEATH_SAVES}
+                editable={live}
+                onChange={(deathSaves) => onLive({ deathSaves })}
+              />
+            </span>
+          )}
           <span className="concentration">
             <span className="text-muted">Concentration</span>
             {live ? (
@@ -495,6 +545,7 @@ function ParticipantRow({
           {check && values.concentration && (
             <ConcentrationHint
               name={p.name}
+              concentration={values.concentration}
               check={check}
               bonus={concentrationBonus(p, sheets)}
               flashy={flashy}
@@ -710,6 +761,7 @@ function AddParticipants({ initiative, onChange }: { initiative: Initiative; onC
 /** The pending or rolled concentration save on a participant's row. "Flashy" when the popup is replaced by a hint. */
 function ConcentrationHint({
   name,
+  concentration,
   check,
   bonus,
   flashy,
@@ -718,6 +770,7 @@ function ConcentrationHint({
   onDismiss,
 }: {
   name: string;
+  concentration: string;
   check: ConcentrationCheck;
   bonus: number;
   flashy: boolean;
@@ -725,6 +778,32 @@ function ConcentrationHint({
   onEnd: () => void;
   onDismiss: () => void;
 }) {
+  const dismiss = (
+    <button type="button" className="icon-button icon-button--small" title="Dismiss" onClick={onDismiss}>
+      <Icon
+        name="close"
+        size={12}
+        label={`Dismiss ${name} concentration ${check.kind === 'dead' ? 'reminder' : 'save'}`}
+      />
+    </button>
+  );
+  if (check.kind === 'dead')
+    return (
+      <span
+        className={`concentration-check concentration-check--pending concentration-check--dead${flashy ? ' concentration-check--flashy' : ''}`}
+        role="status"
+        aria-label={`${name} concentration reminder`}
+      >
+        <Icon name="alert" size={14} />
+        <span>
+          {name} is dead but still concentrating on {concentration}
+        </span>
+        <button type="button" className="text-button" onClick={onEnd}>
+          End concentration
+        </button>
+        {dismiss}
+      </span>
+    );
   const passed = savePassed(check);
   const state = passed === null ? 'pending' : passed ? 'passed' : 'failed';
   return (
@@ -759,9 +838,7 @@ function ConcentrationHint({
           End concentration
         </button>
       )}
-      <button type="button" className="icon-button icon-button--small" title="Dismiss" onClick={onDismiss}>
-        <Icon name="close" size={12} label={`Dismiss ${name} concentration save`} />
-      </button>
+      {dismiss}
     </span>
   );
 }
