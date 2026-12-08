@@ -20,22 +20,37 @@ The goal was a self-contained app with its own browser, and the app relies on th
 
 ## Using it
 
-Every archive is both a **portable app** and an **installer**. Download the archive for your system (see [[#Releasing]]) and unpack it, then either:
+On **Windows**, the easiest way is the **setup wizard** `DungeonManager-<version>-win32-x64-setup.exe`: double-click it and follow the steps, see [[#Setup wizard]].
+
+Every archive is also both a **portable app** and a script **installer**. Download the archive for your system (see [[#Releasing]]) and unpack it, then either:
 
 - **run it in place**: start `Dungeon Manager.exe` (Windows), `dungeon-manager` (Linux) or `Dungeon Manager.app` (macOS) straight from the unpacked folder, or
 - **install it** with the script in the folder, see [[#Installing]]. The installer copies the app into the apps folder as `DungeonManager`, adds a menu entry and an uninstall script, and updates an existing install.
 
 | System | Archive | First start |
 | --- | --- | --- |
-| Windows | `DungeonManager-<version>-win32-x64.zip` | SmartScreen may warn because the app is not code-signed: *More info → Run anyway* |
+| Windows | `DungeonManager-<version>-win32-x64-setup.exe` (wizard) or `-win32-x64.zip` (portable / script) | SmartScreen may warn because the app is not code-signed: *More info → Run anyway* |
 | Linux | `DungeonManager-<version>-linux-x64.tar.gz` | See [[#Linux sandbox]] on Ubuntu 23.10 and newer |
 | macOS | `DungeonManager-<version>-darwin-arm64.zip` (Apple silicon) or `-x64` (Intel) | Not signed: *right-click → Open → Open*, or install with the script, which lifts the block |
 
 Settings, layout, recent campaigns and the roll history live in the user profile, not in the app folder, so they survive updates and reinstalls: Windows `%APPDATA%\dungeon-manager`, Linux `~/.config/dungeon-manager`, macOS `~/Library/Application Support/dungeon-manager`. Campaign folders are your own folders and are never touched by installing, updating or uninstalling.
 
+## Setup wizard
+
+Windows gets a classic installer, `DungeonManager-<version>-win32-x64-setup.exe`, built with [Inno Setup](https://jrsoftware.org/isinfo.php) from `desktop/installer/windows/DungeonManager.iss`.
+
+- **Pages**: install for *me only* (default, no administrator rights) or *all users*, install folder (`%LOCALAPPDATA%\Programs\DungeonManager`, or `C:\Program Files\DungeonManager` for all users), desktop shortcut (optional), progress, and *Launch Dungeon Manager* at the end.
+- **Shortcuts**: Start menu entry, optional desktop shortcut, and an entry in *Settings → Apps* with the app icon.
+- **Updating**: run the setup of a newer version. It finds the existing install by its fixed `AppId`, keeps the folder and shortcuts, offers to close a running Dungeon Manager (open files autosave, see [[Documents]]), and replaces `resources\` and `locales\` completely so no old files remain.
+- **Uninstalling**: *Settings → Apps → Dungeon Manager*, or the Start menu's *Apps* settings. The uninstaller asks whether to delete the settings too (kept by default); campaign folders are never touched.
+- **Script installs**: running the setup over an install made with `Install.cmd` takes it over: the old script files and its *Apps* entry are removed.
+- **Silent install** for scripting: `…-setup.exe /VERYSILENT /SUPPRESSMSGBOXES [/DIR="C:\path"] [/TASKS=desktopicon]`, uninstall with `"<install folder>\unins000.exe" /VERYSILENT`.
+
+**Building it**: `npm run desktop:dist` on Windows builds the setup next to the zip when the Inno Setup compiler is installed (found via the `ISCC` environment variable, the default `Inno Setup 6` / `Inno Setup 7` folders, or `PATH`); without it only the zip is built. Inno Setup is a free Windows build tool, not an npm package. The Desktop workflow installs it on the Windows runner and tests the setup with `desktop/installer/windows/test-setup.ps1` (silent install, update with the app running, uninstall).
+
 ## Installing
 
-The scripts sit next to the app in the unpacked folder (`desktop/installer/` in the repository; `@VERSION@` is filled in when packaging). None needs administrator rights.
+Script installers for every system (on Windows an alternative to the [[#Setup wizard]]). The scripts sit next to the app in the unpacked folder (`desktop/installer/` in the repository; `@VERSION@` is filled in when packaging). None needs administrator rights.
 
 | | Windows | Linux | macOS |
 | --- | --- | --- | --- |
@@ -65,7 +80,7 @@ Electron's sandbox needs unprivileged user namespaces or a root-owned setuid `ch
 
 ### Tested
 
-`desktop/installer/windows/test-installer.ps1` and `desktop/installer/unix/test-installer.sh` install into a throw-away folder, update (with the app running on Windows), check that an unrelated folder is refused, and uninstall with and without `--remove-data`. The [[#Releasing|Desktop workflow]] runs them on every platform after packaging. The Linux script was also checked by hand with a running app, which the update closed and replaced.
+`desktop/installer/windows/test-installer.ps1` and `desktop/installer/unix/test-installer.sh` install into a throw-away folder, update (with the app running on Windows), check that an unrelated folder is refused, and uninstall with and without `--remove-data`. The [[#Releasing|Desktop workflow]] runs them on every platform after packaging. `Uninstall.cmd` deletes itself while it runs; it starts with `(goto) 2>nul` so cmd.exe ends the batch file before the folder disappears (otherwise it reports *The system cannot find the path specified* and exit code 1, which the first CI run caught). The Linux script was also checked by hand with a running app, which the update closed and replaced.
 
 Campaign folders work as in Chrome: *Open campaign folder* shows the system folder picker, files are read and written directly, and *Recent* reopens a folder without picking it again. Chromium refuses some system folders (the home folder itself, system folders); the app then asks you to choose another folder.
 
@@ -77,7 +92,7 @@ Shortcuts (there is no menu bar on Windows and Linux): **F11** fullscreen, **Ctr
 | --- | --- |
 | `desktop/main.cjs` | Electron main process: window, `app://` protocol, permissions, external links, single instance, shortcuts |
 | `desktop/assetPath.cjs` | Maps request paths to files in `dist/` and refuses paths that leave it (tested in `assetPath.test.mjs`) |
-| `desktop/installer/` | Install, update and uninstall scripts (`windows/`, `unix/`) and their smoke tests, copied next to the app when packaging |
+| `desktop/installer/` | Install, update and uninstall scripts (`windows/`, `unix/`) and their smoke tests, copied next to the app when packaging; `windows/DungeonManager.iss`, the setup wizard |
 | `desktop/icons/` | `icon.ico` (Windows), `icon.icns` (macOS), `icon.png`, generated from `public/favicon.svg` |
 | `scripts/package-desktop.mjs` | Runs `@electron/packager`, adds the installer scripts and writes the archive to `release/` |
 | `src/app/pwa/desktop.ts` | `isDesktopApp()`: true when the page is served from `app://dungeon-manager` |
@@ -129,3 +144,4 @@ Windows and macOS packages are built by the workflow; the first run on those sys
 - [[Getting Started]]
 - [[Campaign Vault]]
 - [[Settings]]
+- [[Mobile Rollout]]

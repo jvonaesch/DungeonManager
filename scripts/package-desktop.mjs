@@ -88,4 +88,51 @@ if (platform === 'linux') {
   else run('zip', ['-qry', archive, dirName]);
 }
 
-console.log(`\nApp folder: release/${dirName}\nArchive:    release/${archive}`);
+// Windows setup wizard (Inno Setup), see docs/setup/Desktop App.md#Setup wizard. Needs the Inno Setup
+// compiler, a Windows tool outside npm: found via the ISCC environment variable, its default install
+// folders or PATH. Without it only the zip is built; the Desktop workflow always has it.
+let setup = null;
+if (platform === 'win32') {
+  const iscc = findIscc();
+  if (iscc) {
+    setup = `${base}-setup.exe`;
+    await rm(path.join(out, setup), { force: true });
+    run(iscc, [
+      '/Q',
+      `/DAppVersion=${pkg.version}`,
+      `/DSourceDir=${appDir}`,
+      `/DOutputDir=${out}`,
+      `/DOutputName=${setup.replace(/\.exe$/, '')}`,
+      `/DIconFile=${path.join(root, 'desktop', 'icons', 'icon.ico')}`,
+      path.join(root, 'desktop', 'installer', 'windows', 'DungeonManager.iss'),
+    ]);
+  } else {
+    console.warn(
+      '\nInno Setup (ISCC.exe) not found: skipping the setup wizard. Install it from https://jrsoftware.org.',
+    );
+  }
+}
+
+console.log(
+  `\nApp folder: release/${dirName}\nArchive:    release/${archive}${setup ? `\nSetup:      release/${setup}` : ''}`,
+);
+
+function findIscc() {
+  if (process.platform !== 'win32') return null;
+  const candidates = [
+    process.env.ISCC,
+    ...['Inno Setup 7', 'Inno Setup 6'].flatMap((dir) =>
+      [
+        process.env.ProgramFiles,
+        process.env['ProgramFiles(x86)'],
+        process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs'),
+      ]
+        .filter(Boolean)
+        .map((base) => path.join(base, dir, 'ISCC.exe')),
+    ),
+  ].filter(Boolean);
+  const found = candidates.find((file) => existsSync(file));
+  if (found) return found;
+  const where = spawnSync('where', ['ISCC.exe'], { encoding: 'utf8' });
+  return where.status === 0 ? where.stdout.split(/\r?\n/)[0].trim() : null;
+}
