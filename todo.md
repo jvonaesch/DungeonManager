@@ -15,6 +15,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Popup when a concentrating character takes damage, to roll the concentration save
 - [x] Setting to replace the concentration popup with a flashy hint, or turn it off
+- [x] Set default concentration setting to Hint
 
 ## Dice Roller
 
@@ -23,6 +24,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Keep the roll history across reloads (currently in memory only)
 - [x] Natural 20 special effect
 - [x] Support for any dice size, displaying a circle as the icon
+- [x] Make the default setting for rolling history off
 
 ## Campaign & Content Library
 

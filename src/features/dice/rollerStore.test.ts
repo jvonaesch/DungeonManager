@@ -5,7 +5,8 @@ import { defaultSettings, useSettings } from '../settings/settingsStore';
 
 beforeEach(() => {
   vi.useFakeTimers();
-  useSettings.setState(defaultSettings);
+  // The history is off by default; most tests here look at it.
+  useSettings.setState({ ...defaultSettings, rollHistory: true });
   useRoller.setState({ history: [], dice: dice(1, 20), active: 0 });
 });
 
@@ -133,6 +134,10 @@ describe('roll history', () => {
     expect(history[0].total).toBe(result!.total);
     expect(history[0].label).toBe('Aria · Stealth');
     expect(history[0].notation).toBe('1d20 + 2');
+  });
+
+  it('is off by default', () => {
+    expect(defaultSettings.rollHistory).toBe(false);
   });
 
   it('is not recorded when turned off', () => {

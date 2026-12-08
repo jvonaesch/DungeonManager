@@ -39,8 +39,8 @@ export const defaultSettings: Settings = {
   showUnsetForCreatures: false,
   diceAnimation: true,
   keepRolling: false,
-  rollHistory: true,
-  concentrationPrompt: 'popup',
+  rollHistory: false,
+  concentrationPrompt: 'hint',
   showImages: false,
 };
 
@@ -56,6 +56,15 @@ export const useSettings = create<SettingsState>()(
       update: (patch) => set(patch),
       reset: () => set(defaultSettings),
     }),
-    { name: 'dm-settings', version: 1 },
+    {
+      name: 'dm-settings',
+      version: 2,
+      // v2: the concentration default moved from "popup" to "hint"; saved defaults follow it.
+      migrate: (saved, version) => {
+        const state = saved as Partial<Settings>;
+        if (version < 2 && state.concentrationPrompt === 'popup') state.concentrationPrompt = 'hint';
+        return state as SettingsState;
+      },
+    },
   ),
 );

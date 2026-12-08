@@ -107,7 +107,7 @@ When a kept d20 shows a 20, the die turns gold (`--color-crit`, see [[Visual Sty
 
 ## Roll history
 
-With *Roll history* on in [[Settings]] (default), every revealed roll is added to **Recent rolls**, a collapsible list at the bottom of the popup: caption, notation, kept dice and total, newest first, up to 20 entries (`HISTORY_SIZE`). Changing the modifier of the latest roll updates its entry. *Clear history* empties it. The history survives reloads: the store uses zustand's `persist` middleware and saves only the history and the roll counter in `localStorage` (`dm-roll-history`). It is per browser, not per campaign.
+With *Roll history* turned on in [[Settings]] (off by default), every revealed roll is added to **Recent rolls**, a collapsible list at the bottom of the popup: caption, notation, kept dice and total, newest first, up to 20 entries (`HISTORY_SIZE`). Changing the modifier of the latest roll updates its entry. *Clear history* empties it. The history survives reloads: the store uses zustand's `persist` middleware and saves only the history and the roll counter in `localStorage` (`dm-roll-history`). It is per browser, not per campaign.
 
 ## Pictograms
 
