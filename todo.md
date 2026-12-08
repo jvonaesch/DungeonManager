@@ -46,6 +46,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
 
+## Canvas
+
+- [x] Tiles no longer scroll away their tab bar (hidden screen-reader labels escaped the panel's clipping)
+
 ## Campaign & Content Library
 
 - [ ] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
