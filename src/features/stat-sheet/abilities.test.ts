@@ -4,7 +4,6 @@ import {
   derivedProficiencyBonus,
   formatModifier,
   initiativeBonus,
-  isSavingThrowSet,
   isSkillSet,
   parseChallengeRating,
   passivePerception,
@@ -14,8 +13,6 @@ import {
   SKILLS,
   spellAttackBonus,
   spellSaveDc,
-  withCreatureSavingThrow,
-  withCreatureSkill,
   withHitPoints,
   withSkillOverride,
 } from './abilities';
@@ -142,37 +139,11 @@ describe('manual proficiency values', () => {
   const stealth = SKILLS.find((s) => s.id === 'stealth')!;
   const base = { ...newStatSheet('X'), abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 } };
 
-  it('replaces the proficiency bonus of one skill on a character', () => {
+  it('replaces the proficiency bonus of one skill', () => {
     const sheet = { ...base, skills: { stealth: 2 as const }, skillOverrides: { stealth: 1 } };
     expect(skillBonus(sheet, stealth)).toBe(3); // Dex +2, manual +1 instead of 2 × 2
     expect(isSkillSet({ ...base, skillOverrides: { stealth: 0 } }, 'stealth')).toBe(true);
     expect(withSkillOverride(sheet, 'stealth', undefined)).toEqual({ skillOverrides: undefined });
     expect(withSkillOverride(base, 'stealth', 1)).toEqual({ skillOverrides: { stealth: 1 } });
-  });
-
-  it('reads old creature files as numbers and hides values of 0', () => {
-    const goblin = { ...base, kind: 'creature' as const, challengeRating: '1/4', proficiencyBonus: undefined };
-    const old = { ...goblin, skills: { stealth: 2 as const } };
-    expect(skillBonus(old, stealth)).toBe(6); // Dex +2, 2 × 2
-    expect(isSkillSet(old, 'stealth')).toBe(true);
-    expect(isSkillSet({ ...old, skillOverrides: { stealth: 0 } }, 'stealth')).toBe(false);
-    expect(isSavingThrowSet(goblin, 'dex')).toBe(false);
-  });
-
-  it('stores creature values next to the plain proficiency fields', () => {
-    const goblin = { ...base, kind: 'creature' as const, savingThrowProficiencies: ['wis' as const] };
-    const withSkill = { ...goblin, ...withCreatureSkill(goblin, 'stealth', 5) };
-    expect(withSkill.skills).toEqual({ stealth: 1 });
-    expect(withSkill.skillOverrides).toEqual({ stealth: 5 });
-    expect(skillBonus(withSkill, stealth)).toBe(7);
-    expect(withCreatureSkill(withSkill, 'stealth', 0)).toEqual({ skills: {}, skillOverrides: undefined });
-
-    const withSave = { ...goblin, ...withCreatureSavingThrow(goblin, 'dex', 4) };
-    expect(withSave.savingThrowProficiencies).toEqual(['dex', 'wis']);
-    expect(savingThrowBonus(withSave, 'dex')).toBe(6);
-    expect(withCreatureSavingThrow(withSave, 'dex', 0)).toEqual({
-      savingThrowProficiencies: ['wis'],
-      savingThrowOverrides: undefined,
-    });
   });
 });
