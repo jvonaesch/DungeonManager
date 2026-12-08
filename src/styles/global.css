@@ -864,7 +864,7 @@ select {
 }
 
 .canvas__dock .dv-split-view-container .dv-view-container .dv-view {
-  /* fix scrollbar issue where docs had two scrollbars */ 
+  /* fix scrollbar issue where docs had two scrollbars */
   overflow: hidden;
 }
 

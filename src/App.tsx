@@ -8,6 +8,7 @@ import { SettingsDialog } from './features/settings/SettingsDialog';
 import { useApplyPreferences } from './features/settings/preferences';
 import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
 import { DiceRoller } from './features/dice/DiceRoller';
+import { FeatureLibraryDialog } from './features/library/FeatureLibraryDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import './features/initiative/relink';
 
@@ -29,6 +30,7 @@ export default function App() {
       <ConfirmDialog />
       <MenuHost />
       <DiceRoller />
+      <FeatureLibraryDialog />
       <PwaNotice />
     </div>
   );

@@ -57,6 +57,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `user`, `hourglass`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, other |
 | `alert` | Errors, validation problems, outside-change conflicts |
+| `book`, `bookmark` | *Add from library* and *Save to library* on stat sheet features ([[Feature Library]]) |
 
 ## Adding an icon
 

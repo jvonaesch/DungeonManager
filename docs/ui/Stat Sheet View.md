@@ -47,6 +47,8 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | Item names and notes, add/remove items | Editable | Locked |
 | Used spell slots | Click the pips | **Click the pips** |
 
+In edit mode, features can be saved to and added from the [[Feature Library]] (bookmark button on each feature, *Add from library* below the list).
+
 Spell slots, death saves, inspiration, coins and item quantities are live play values like HP, so they stay usable in view mode. In a read-only campaign ([[Campaign Vault#Browsers without folder access]]) nothing is editable and the toggle is hidden.
 
 The tile menu also offers **Show JSON source** / **Show sheet** to switch a tab to the raw file. Files with schema problems always open as source, with the problems listed, until they are fixed.
@@ -115,3 +117,4 @@ In view mode a portrait image is a button that opens it enlarged in a modal dial
 - [[Dice Roller]]
 - [[Canvas and Tiles]]
 - [[Documents]]
+- [[Feature Library]]

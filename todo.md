@@ -48,7 +48,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Campaign & Content Library
 
-- [ ] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
+- [x] Per-campaign and global feature library to re-use features; global features are copied to the campaign library when used
 
 ## Later: Game Systems
 
@@ -76,3 +76,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: check for a new version on GitHub releases and offer the download
 - [ ] Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
 - [ ] Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)
+- [ ] Library: the same library for attacks, spells and equipment
+- [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)
