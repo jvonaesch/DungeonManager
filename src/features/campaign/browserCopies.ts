@@ -66,6 +66,8 @@ export async function listBrowserCopies(): Promise<string[]> {
 
 /** Creates a new, empty browser copy folder named after `wanted` (made unique). */
 export async function createBrowserCopy(wanted: string): Promise<FileSystemDirectoryHandle> {
+  // Ask the browser not to clear its storage under pressure (best effort; some browsers ask the user).
+  await navigator.storage.persist?.().catch(() => false);
   const name = uniqueName(wanted, await listBrowserCopies());
   return (await copiesRoot()).getDirectoryHandle(name, { create: true });
 }

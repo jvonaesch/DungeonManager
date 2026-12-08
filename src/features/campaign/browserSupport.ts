@@ -85,7 +85,8 @@ export function folderLimitReason(env: BrowserEnv = currentEnv()): string | null
     return 'Brave switches folder access off by default. Turn on brave://flags/#file-system-access-api and restart Brave to edit folders directly.';
   if (name === 'Firefox') return 'Firefox does not let websites write to folders on your device.';
   if (name === 'Safari') return 'Safari does not let websites write to folders on your device.';
-  if (isAndroid(env)) return 'Browsers on Android do not let websites write to folders on your device yet.';
+  if (isAndroid(env))
+    return 'This Android browser does not let websites write to folders on your device (Chrome 132 and later can).';
   return 'This browser does not let websites write to folders on your device.';
 }
 

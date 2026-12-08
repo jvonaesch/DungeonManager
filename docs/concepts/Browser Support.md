@@ -12,12 +12,13 @@ Dungeon Manager keeps each campaign as a folder of JSON files on the user's devi
 | Browser | Edit a folder in place | Why | What the app does |
 | --- | --- | --- | --- |
 | Chrome, Edge, Opera, Vivaldi (desktop) | yes | Chromium ships the File System Access API. | Opens the folder read/write. |
+| Chrome on Android 132+ | yes (not verified on a device yet) | Chrome added the folder picker on Android in January 2025, see [[Mobile Rollout#Android Chrome: real folders]]. | Opens the folder read/write. |
 | [[Desktop App]] (Windows, Linux, macOS) | yes | Bundles Chromium. | Opens the folder read/write. |
 | Brave | only with a flag | Brave turns the API off for privacy. It can be switched on at `brave://flags/#file-system-access-api`. | Says how to turn it on; meanwhile a [[#Browser copies|browser copy]]. |
 | Firefox | no | Mozilla has declined to implement the API: letting websites write to local folders is a security and privacy risk in its view. | [[#Browser copies|Browser copy]]. |
 | Safari (macOS) | no | Apple only implements the *private* part (the origin private file system, OPFS), not access to folders the user picks. | Browser copy (Safari 26 and later), else a read-only snapshot. |
 | Every browser on iPhone and iPad | no | All iOS browsers must use Safari's engine, so Chrome or Firefox there have the same limits as Safari. | As Safari. |
-| Chrome on Android | no | The folder picker is not available on Android. | Browser copy. |
+| Firefox and older browsers on Android | no | No folder picker. | Browser copy. |
 | Any page served over plain `http` (not localhost) | no | Browsers only offer file APIs in a secure context. | Says so; read-only snapshot. |
 
 `folderLimitReason()` turns this into the sentence shown to the user (in the campaign picker, the sidebar notice and the error box), instead of a generic "use Chrome or Edge". `folderSupport()` decides how a picked folder opens: `folder`, `browser-copy` or `snapshot`. Both take a `BrowserEnv` (user agent, secure context, feature checks), so they are unit-tested without a real browser.
@@ -30,7 +31,7 @@ Most browsers that cannot write to folders can still write to the **origin priva
 2. copies its JSON files and images into OPFS under `Campaigns/<folder name>` (a number is added when that name is taken);
 3. opens the copy as a normal, fully editable campaign (`kind: 'browser'`, a `HandleFs` on the OPFS folder). Its tile layout is saved inside the copy, like for real folders.
 
-The campaign picker lists the copies under **In this browser**, with a delete button (asks first). The sidebar notes that the campaign is stored in this browser only. Clearing the browser's site data deletes the copies, so they are a working copy, not a backup.
+The campaign picker lists the copies under **In this browser**, with a delete button (asks first). The sidebar notes that the campaign is stored in this browser only. The app asks the browser to keep this storage (`navigator.storage.persist()`), but clearing the browser's site data still deletes the copies, so they are a working copy, not a backup.
 
 Browsers without writable OPFS (older Safari, plain `http`) still open a **read-only snapshot** (`MemoryFs`), as before.
 
@@ -45,3 +46,4 @@ Browsers without writable OPFS (older Safari, plain `http`) still open a **read-
 - [[Documents]]
 - [[Desktop App]]
 - [[PWA and Release]]
+- [[Mobile Rollout]]: browser copies and the .zip export are the start of its "campaign storage on mobile" step
