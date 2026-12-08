@@ -25,7 +25,7 @@ import {
 import type { DeathSaves } from '../../types/statSheet';
 import { DRAG_TYPE } from '../campaign/actions';
 import { useCampaign } from '../campaign/campaignStore';
-import { parseDataFile } from '../../types/dataFile';
+import { parseDataFile, serializeDataFile } from '../../types/dataFile';
 import {
   concentrationBonus,
   hasDeathSaves,
@@ -39,6 +39,9 @@ import {
   type LiveValues,
 } from './linkedSheets';
 import { useStatSheetFiles } from './sheetFiles';
+import { ResourcePanel } from './ResourcePanel';
+import { sheetWithResourceUsed, startTurn, withResourceUsed } from './resources';
+import { useDocuments } from '../documents/documentStore';
 import {
   adHocParticipant,
   addParticipants,
@@ -257,9 +260,24 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
         Object.assign((total: number) => applyDeathRoll(p.id, base, total), { target: DEATH_SAVE_TARGET }),
       );
   };
+  /** A new turn begins: the active participant's per-turn resources come back, and a dying one rolls. */
   const changeTurn = (next: Initiative) => {
-    onChange(next);
-    promptDeathSave(next);
+    const started = startTurn(next);
+    onChange(started);
+    promptDeathSave(started);
+  };
+
+  // The resource panel shows at most one participant at a time (not saved in the file).
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const expandedParticipant = participants.find((p) => p.id === expanded);
+  /** Spell slots and custom resources: on the sheet for synced participants, per copy for the others. */
+  const setResource = (id: string, key: string, used: number) => {
+    const p = latest.current.participants.find((x) => x.id === id);
+    if (!p) return;
+    const sheet = linkedSheetOf(p, latestSheets.current);
+    if (p.sync && sheet && p.statSheet)
+      useDocuments.getState().setText(p.statSheet, serializeDataFile(sheetWithResourceUsed(sheet, key, used)));
+    else update(id, { resourcesUsed: withResourceUsed(p, key, used) });
   };
 
   // Stat sheets dragged from the sidebar are added like with "From stat sheet" (edit and view mode).
@@ -403,43 +421,59 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
           {writable ? 'No participants yet. Add characters and creatures below.' : 'No participants.'}
         </p>
       ) : (
-        <ol className="initiative__list" aria-label="Turn order">
-          {participants.map((p, i) => (
-            <ParticipantRow
-              key={p.id}
-              participant={p}
-              index={i}
-              count={participants.length}
-              active={i === current}
-              sheets={sheets}
-              edit={edit}
+        <div className={`initiative__body${expandedParticipant ? ' initiative__body--panel' : ''}`}>
+          <ol className="initiative__list" aria-label="Turn order">
+            {participants.map((p, i) => (
+              <ParticipantRow
+                key={p.id}
+                participant={p}
+                index={i}
+                count={participants.length}
+                active={i === current}
+                sheets={sheets}
+                edit={edit}
+                live={live}
+                groupId={groupId}
+                onUpdate={(patch) => update(p.id, patch)}
+                onRolled={(total) => setRolled(p.id, total)}
+                onLive={(values, damage) => setLive(p, values, damage)}
+                onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
+                onRemove={() => onChange(removeParticipant(initiative, p.id))}
+                onActivate={() => changeTurn({ ...initiative, currentTurn: i })}
+                round={initiative.round}
+                deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
+                deathFlashy={deathPrompt === 'hint'}
+                onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
+                onDismissDeathRoll={() => setDeathRoll(null)}
+                damageFail={live ? damageFails[p.id] : undefined}
+                onMarkDamageFail={() => {
+                  const fail = damageFails[p.id];
+                  setDamageFail(p.id, null);
+                  if (fail) setLive(p, { deathSaves: fail.saves });
+                }}
+                onDismissDamageFail={() => setDamageFail(p.id, null)}
+                check={live ? checks[p.id] : undefined}
+                flashy={prompt === 'hint'}
+                onSaveRolled={(total) => setSaveResult(p.id, total)}
+                onDismissCheck={() => setCheck(p.id, null)}
+                expanded={expanded === p.id}
+                onToggleExpanded={() => setExpanded(expanded === p.id ? null : p.id)}
+              />
+            ))}
+          </ol>
+          {expandedParticipant && (
+            <ResourcePanel
+              key={expandedParticipant.id}
+              participant={expandedParticipant}
+              sheet={linkedSheetOf(expandedParticipant, sheets)}
               live={live}
-              groupId={groupId}
-              onUpdate={(patch) => update(p.id, patch)}
-              onRolled={(total) => setRolled(p.id, total)}
-              onLive={(values, damage) => setLive(p, values, damage)}
-              onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
-              onRemove={() => onChange(removeParticipant(initiative, p.id))}
-              onActivate={() => changeTurn({ ...initiative, currentTurn: i })}
-              round={initiative.round}
-              deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
-              deathFlashy={deathPrompt === 'hint'}
-              onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
-              onDismissDeathRoll={() => setDeathRoll(null)}
-              damageFail={live ? damageFails[p.id] : undefined}
-              onMarkDamageFail={() => {
-                const fail = damageFails[p.id];
-                setDamageFail(p.id, null);
-                if (fail) setLive(p, { deathSaves: fail.saves });
-              }}
-              onDismissDamageFail={() => setDamageFail(p.id, null)}
-              check={live ? checks[p.id] : undefined}
-              flashy={prompt === 'hint'}
-              onSaveRolled={(total) => setSaveResult(p.id, total)}
-              onDismissCheck={() => setCheck(p.id, null)}
+              edit={edit}
+              onUpdate={(patch) => update(expandedParticipant.id, patch)}
+              onResource={(key, used) => setResource(expandedParticipant.id, key, used)}
+              onClose={() => setExpanded(null)}
             />
-          ))}
-        </ol>
+          )}
+        </div>
       )}
 
       {live && <AddParticipants initiative={initiative} onChange={onChange} />}
@@ -474,6 +508,8 @@ function ParticipantRow({
   damageFail,
   onMarkDamageFail,
   onDismissDamageFail,
+  expanded,
+  onToggleExpanded,
 }: {
   participant: Participant;
   index: number;
@@ -501,6 +537,8 @@ function ParticipantRow({
   damageFail?: DamageFail;
   onMarkDamageFail: () => void;
   onDismissDamageFail: () => void;
+  expanded: boolean;
+  onToggleExpanded: () => void;
 }) {
   const sheet = linkedSheetOf(p, sheets);
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
@@ -682,6 +720,16 @@ function ParticipantRow({
             <RemoveButton label={`Remove ${p.name}`} onClick={onRemove} />
           </div>
         )}
+        <button
+          type="button"
+          className={`icon-button combatant__expand${expanded ? ' combatant__expand--open' : ''}`}
+          aria-expanded={expanded}
+          aria-controls={expanded ? `resources-${p.id}` : undefined}
+          title={expanded ? 'Hide resources' : 'Show resources'}
+          onClick={onToggleExpanded}
+        >
+          <Icon name="chevron-right" size={16} label={`${expanded ? 'Hide' : 'Show'} ${p.name} resources`} />
+        </button>
       </div>
 
       {(live || values.concentration || values.statusEffects.length > 0 || showDeathSaves) && (

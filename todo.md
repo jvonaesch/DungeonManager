@@ -23,8 +23,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Everything should be removable from the view in view mode, too
 - [x] Add a plus button at the bottom in view mode, which extends into the "add participants" field from edit mode if pressed, and shrinks back when something was added. Edit mode should primarily be here to link/unlink sheets and rename things. 
 - [ ] Make portraits expandable exactly the way they are in the stat sheet. 
-- [ ] In a separate thread, on the right of the panel for each creature, add an expand button that shows a narrower panel displaying all the resources of the given character/creature (always only expand at most one panel)
-- [ ] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
+- [x] In a separate thread, on the right of the panel for each creature, add an expand button that shows a narrower panel displaying all the resources of the given character/creature (always only expand at most one panel)
+- [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 
 
 ## Dice Roller

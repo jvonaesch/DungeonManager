@@ -32,6 +32,7 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - Each card's main line: turn dot, **initiative** (large number, blank until rolled) with the clickable roll bonus, the portrait or initial letter (from the linked sheet), the name with its link state, **AC**, and **hit points** (current / max, temp, a small HP bar, and an amount field with *Damage* and *Heal*).
 - Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
 - Participants at 0 HP have their main line dimmed and struck through and are marked *Down*; characters show their [[#Death saves]] below it and are marked *Dead* after three failures.
+- At the right end of each card's main line an **expand button** (›) opens the participant's [[#Resource panel]] next to the turn order.
 - On tiles narrower than 640 px (container query) the HP block and conditions take full rows.
 
 ## Modes
@@ -47,6 +48,8 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
 | Current and temporary HP, damage/heal, concentration, status effects and their durations, death saves | Yes | **Yes** |
 | Concentration saves ([[#Concentration saves]]) and death save rolls ([[#Death saves]]) | Yes | **Yes** |
+| [[#Resource panel]]: per-turn actions and movement, spell slots, custom resources | Yes | **Yes** |
+| Speed of participants without a sheet (in the resource panel) | Editable | Locked |
 
 Like on the sheet, everything needed during play stays usable in view mode, including adding and removing participants (each row has a remove ×); edit mode is mainly for renaming, linking and unlinking sheets, ad-hoc values and the order. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
 
@@ -115,6 +118,31 @@ Stat sheets can also be **dragged from the sidebar** onto the view, in edit and 
 
 Each status effect chip has a small **rounds left** field (empty, shown as ∞, means no duration). Typing e.g. `10` for *Bless* stores the round in which it ends (`effectEnds`, see [[Initiative Format#Participant]]), so the count goes down by one with every new round and back up when *Previous* goes back a round, or when the round number is changed by hand. At 0 the chip gets a dashed danger border and the word *expired*; it stays until removed, so going back a round restores it. Removing an effect drops its duration. Durations belong to the encounter, also for synced participants whose effects live on the sheet. In a read-only campaign the chip shows e.g. *3 rnd*.
 
+## Resource panel
+
+The **expand button** (›, at the right end of each card) opens a narrower panel to the right of the turn order with that participant's resources; the button turns mana-coloured and points back (‹). Only **one** panel is open at a time: expanding another participant switches it, the button again or the panel's × closes it. The panel stays in view while the turn order scrolls (sticky), fades in with `var(--duration)`, and on tiles narrower than 640 px sits full width above the turn order. Which participant is expanded belongs to the tab and is not saved.
+
+```text
+┌ ARIA WINDRUNNER            × ┐
+│ This turn            ⟳ Reset │
+│ [○ A̶c̶t̶i̶o̶n̶ ] [● Bonus action] │
+│ [● Reaction] [● Interaction] │
+│ Movement  [20] / 30 ft       │
+│ Spell slots                  │
+│ Level 1   □ ■ ■              │
+│ Resources                    │
+│ Ki points ■ ■ ■ □ □          │
+└──────────────────────────────┘
+```
+
+- **This turn**: *Action*, *Bonus action*, *Reaction* and *Interaction* (object interaction), once per turn each. Clicking one marks it used (struck through, hollow dot); clicking again restores it. **Movement** shows the feet left out of the participant's speed (from the linked sheet, otherwise the participant's own `speed`, default 30 ft, editable here in edit mode); type or use the arrows to spend it.
+- They **reset when the participant's turn starts**: *Next turn* or a click on their turn dot clears what they used (`startTurn` in `resources.ts`). *Previous* does not reset anything. *Reset* in the panel makes everything available again by hand. What was used is stored in the file (`turnUsed`, see [[Initiative Format#Participant]]), so it survives a reload.
+- **Spell slots** (levels with at least one slot) and **custom resources** of the linked sheet (`resources`, e.g. ki points, see [[Stat Sheet Format]]) as pips, like on the [[Stat Sheet View]]: a filled pip is available, clicking uses it, clicking a used one restores it.
+  - Synced participants (characters) read and write the amounts on the **sheet**, so an open sheet tab updates live.
+  - Template copies (creatures) start with everything available and track their own use in the file (`resourcesUsed`); the sheet stays unchanged, so each goblin shaman has its own slots.
+  - Participants without a sheet only have the per-turn resources.
+- Read-only campaigns show the same panel without buttons.
+
 ## Linked stat sheets
 
 `linkedSheets.ts` loads every linked sheet as a document through the [[Documents]] store, the same one stat sheet tabs use. So:
@@ -135,6 +163,8 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | `turnOrder.ts` | Pure helpers for turns, rounds, line-up, HP and effect durations ([[Initiative Format#Turn order]]) |
 | `concentration.ts` | Concentration save DC and when a hit causes a check or, for the downed and dead, a reminder ([[#Concentration saves]]) |
 | `deathSaves.ts` | Dead and stable, death saves after damage, rolls and healing ([[#Death saves]]) |
+| `ResourcePanel.tsx` | The [[#Resource panel]] |
+| `resources.ts` | Per-turn resources, speed and movement, `startTurn`, reading and writing spell slots and custom resources ([[#Resource panel]]) |
 | `relink.ts` | Rewriting `statSheet` links when sheets are renamed or moved ([[#Linked stat sheets]]) |
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |

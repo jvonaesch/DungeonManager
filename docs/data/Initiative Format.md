@@ -33,7 +33,11 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 | `deathSaves` | `{ successes, failures }`? | Death saves of a downed character, 0 to 3 each (see [[Initiative View#Death saves]]). Synced participants keep them on the sheet and a copy here. |
 | `effectEnds` | `{ [effect]: round }`? | Status effects with a duration: the round in which each ends; rounds left = that round − `round` (0 or less: expired). See [[Initiative View#Status effect durations]]. |
 
-`sync`, `armorClass`, `deathSaves` and `effectEnds` were added later as optional fields, so files written before stay valid at version 1.
+| `speed` | number? | Walking speed in feet without a linked sheet (linked ones use the sheet's). Default 30. |
+| `turnUsed` | `{ action?, bonusAction?, reaction?, interaction?: boolean, movement?: number }`? | What was used this turn (movement in feet spent); cleared when the participant's turn starts. Absent: everything available. See [[Initiative View#Resource panel]]. |
+| `resourcesUsed` | `{ [key]: number }`? | Template copies only: used spell slots (`slot:3`) and custom resources (`resource:Ki points`). Synced participants use the amounts on the sheet. |
+
+`sync`, `armorClass`, `deathSaves`, `effectEnds`, `speed`, `turnUsed` and `resourcesUsed` were added later as optional fields, so files written before stay valid at version 1.
 
 ## Turn order
 
@@ -48,6 +52,7 @@ Participants are kept **in turn order** in the file, so `currentTurn` always poi
 | `participantsFromSheet`, `adHocParticipant`, `creatureNames` | Create participants, see [[Initiative View#Adding participants]]. |
 | `applyDamage`, `applyHealing` | Damage takes temporary HP first and stops at 0; healing stops at max. |
 | `effectRoundsLeft`, `setEffectRounds`, `pruneEffectEnds` | Status effect durations, see [[Initiative View#Status effect durations]]. |
+| `startTurn` (`resources.ts`) | Clears the active participant's `turnUsed`; the view calls it whenever a turn begins (not on *Previous*). |
 
 ## Linked stat sheets
 
