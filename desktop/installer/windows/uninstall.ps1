@@ -19,6 +19,13 @@ $Links = @(
   (Join-Path ([Environment]::GetFolderPath('Desktop')) "$AppName.lnk")
 )
 
+function Remove-WithRetry([string]$Path) {
+  for ($i = 1; ; $i++) {
+    try { Remove-Item -LiteralPath $Path -Recurse -Force; return }
+    catch { if ($i -ge 10) { throw }; Start-Sleep -Milliseconds 500 }
+  }
+}
+
 function Exit-WithPause([int]$Code) {
   if (-not $Quiet) { Read-Host 'Press Enter to close' | Out-Null }
   exit $Code
@@ -42,18 +49,22 @@ try {
     Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 1
 
-  # Only remove shortcuts that point into this install.
+  # Only remove shortcuts that point into this install. The shortcut object keeps the .lnk open until it is
+  # released, and Explorer may briefly hold it too: release it, then retry the delete a few times.
   $shell = New-Object -ComObject WScript.Shell
   foreach ($link in $Links) {
-    if ((Test-Path -LiteralPath $link) -and $shell.CreateShortcut($link).TargetPath -like "$InstallDir\*") {
-      Remove-Item -LiteralPath $link -Force
-    }
+    if (-not (Test-Path -LiteralPath $link)) { continue }
+    $shortcut = $shell.CreateShortcut($link)
+    $target = $shortcut.TargetPath
+    [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut)
+    if ($target -like "$InstallDir\*") { Remove-WithRetry $link }
   }
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
   if (Test-Path $UninstallKey) { Remove-Item -Path $UninstallKey -Recurse -Force }
 
   # Step out of the folder before deleting it (this script is already loaded, so it can delete itself).
   Set-Location -LiteralPath $env:TEMP
-  Remove-Item -LiteralPath $InstallDir -Recurse -Force
+  Remove-WithRetry $InstallDir
   if ($RemoveData -and (Test-Path -LiteralPath $DataDir)) { Remove-Item -LiteralPath $DataDir -Recurse -Force }
 
   Write-Host 'Dungeon Manager was removed.'

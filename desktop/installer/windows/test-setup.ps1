@@ -11,6 +11,16 @@ $Key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{3B1E6F2A-8C4D
 $StartMenuLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'Dungeon Manager.lnk'
 $DesktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Dungeon Manager.lnk'
 
+# Reads a shortcut's target and releases the COM objects at once: a live shortcut object keeps the .lnk
+# file open, and the uninstaller could then not delete it.
+function Get-ShortcutTarget([string]$Path) {
+  $shell = New-Object -ComObject WScript.Shell
+  $shortcut = $shell.CreateShortcut($Path)
+  $target = $shortcut.TargetPath
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
+  return $target
+}
 function Check([string]$Name, [scriptblock]$Test) {
   if (& $Test) { Write-Host "ok   $Name" } else { Write-Host "FAIL $Name" -ForegroundColor Red; exit 1 }
 }
@@ -28,7 +38,7 @@ Check 'installed app' { Test-Path -LiteralPath $Exe }
 Check 'uninstaller' { Test-Path -LiteralPath (Join-Path $Dir 'unins000.exe') }
 Check 'script installer not included' { -not (Test-Path -LiteralPath (Join-Path $Dir 'install.ps1')) }
 Check 'apps entry' { (Get-ItemProperty -LiteralPath $Key).DisplayName -eq 'Dungeon Manager' }
-Check 'start menu shortcut' { (New-Object -ComObject WScript.Shell).CreateShortcut($StartMenuLink).TargetPath -eq $Exe }
+Check 'start menu shortcut' { (Get-ShortcutTarget $StartMenuLink) -eq $Exe }
 Check 'desktop shortcut' { Test-Path -LiteralPath $DesktopLink }
 
 # Update: run Setup again without /DIR while the app runs. It finds the install, closes the app and
