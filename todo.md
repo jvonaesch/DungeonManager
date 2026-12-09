@@ -94,7 +94,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: larger text overall (18 px root font size instead of 16 px)
 - [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
-- [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing)
+- [x] Android app: version code that rises across the Android and Release workflows, version name from the release tag, warning when a build has no signing key
+- [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing); uninstall the old app once after that
 
 ## Canvas
 
@@ -171,3 +172,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Party: add a whole party from the initiative's *Add participants* panel (today: drag and drop)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
+- [ ] Release: name the desktop packages after the release tag too (they still say 0.1.0 from package.json), or bump package.json per release
