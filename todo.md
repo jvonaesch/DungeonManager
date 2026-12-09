@@ -72,6 +72,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: hide the tab bar; the ⋯ tile menu floats in the top-right corner like the bottom buttons
 - [x] Phone: no grey strip at the top, and the floating buttons stay put (the page itself no longer scrolls; edge-to-edge surface)
 - [x] Phone: no empty strip at the top in Android browsers (dropped `viewport-fit=cover`)
+- [x] Phone: pull-to-refresh works again
 - [x] Phone: the files popup fills the screen with bigger text; Settings is a gear icon in its header
 
 ## Canvas
