@@ -1,7 +1,8 @@
 # Builds the Android app (Capacitor) as an APK. See docs/setup/Android App.md#Building
 # Run it by hand (Actions → Android → Run workflow) and download the APK from the run's artifacts.
 # Pull requests that change the Android shell or its packaging build it too, as a check.
-# The Release workflow (release.yml) calls this one and attaches the APK to the release.
+# The Release workflow (release.yml) calls this one with skip-tests (it runs the tests once itself) and attaches
+# the APK to the release.
 #
 # Signing: with the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
 # ANDROID_KEY_PASSWORD, the APK is a release build signed with that key, so every new APK installs over the last
@@ -12,6 +13,11 @@ name: Android
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      skip-tests:
+        description: 'Only build the APK: skip npm test'
+        type: boolean
+        default: false
     secrets:
       ANDROID_KEYSTORE_BASE64:
         required: false
@@ -37,6 +43,7 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,6 +57,7 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: npm test
+        if: ${{ !inputs.skip-tests }}
       # Builds dist/ and copies it into the Android project.
       - run: npm run android:sync
       - name: Prepare the signing key
