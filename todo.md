@@ -70,6 +70,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Windows setup wizard (Setup.exe, Inno Setup) with uninstaller, shortcuts and in-place updates
 - [x] Separate Release workflow: builds via the Desktop workflow and publishes a release by hand (tag, title, pre-release, notes file) or on version tags; first release v0.1.0 alpha
 - [x] Check the Windows setup wizard by hand on a real machine (install and reinstall work)
+- [x] Release packages and the APK are named after the release tag (the version is set from the tag before building)
 - [x] Faster releases: the Release workflow skips the per-package tests and installer smoke tests (they run on PRs and by hand); the setup wizard test has time limits instead of hanging
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
