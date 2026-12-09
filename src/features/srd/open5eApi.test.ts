@@ -78,6 +78,19 @@ describe('Open5e documents', () => {
     expect(url.searchParams.get('limit')).toBe('50');
   });
 
+  it('leaves magic items out of the item list (they have their own category)', async () => {
+    const fetchFn = stub({
+      '/v2/documents/': documents,
+      '/v2/items/': {
+        results: [
+          { key: 'toh_rope', name: 'Rope', document: documents.results[3] },
+          { key: 'toh_ring', name: 'Ring of Rope', rarity: { name: 'Rare' }, document: documents.results[3] },
+        ],
+      },
+    });
+    expect((await searchOpen5e('open5e', 'items', 'rope', fetchFn)).map((h) => h.name)).toEqual(['Rope']);
+  });
+
   it('retries a failed request', async () => {
     const fetchFn = vi.fn().mockResolvedValueOnce(new Response('', { status: 503 }));
     await expect(scopeDocuments('a5e', fetchFn)).rejects.toThrow('Open5e answered 503.');

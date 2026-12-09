@@ -269,14 +269,13 @@ export function toCreatureSheet(edition: SrdEdition, doc: SrdDoc): StatSheet {
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : String(n));
 
-/** Plain text stat block shown when a result is opened. */
-export function creatureText(edition: SrdEdition, doc: SrdDoc): string {
-  const sheet = toCreatureSheet(edition, doc);
+/** Plain text stat block of a creature sheet, under a line saying what it is ("Small humanoid, neutral evil"). */
+export function statBlockText(sheet: StatSheet, kindLine: string): string {
   const abilities = ABILITY_ORDER.map(
     (k) => `${k.toUpperCase()} ${sheet.abilities[k]} (${signed(abilityModifier(sheet.abilities[k]))})`,
   ).join(' · ');
   const lines = [
-    [creatureKind(doc), str(doc.alignment)].filter(Boolean).join(', '),
+    kindLine,
     `AC ${sheet.armorClass} · HP ${sheet.hitPoints.max}${sheet.hitDice ? ` (${sheet.hitDice})` : ''} · Speed ${sheet.speed} ft.`,
     abilities,
     ...sheet.proficiencies,
@@ -284,6 +283,14 @@ export function creatureText(edition: SrdEdition, doc: SrdDoc): string {
     ...sheet.features.map((f) => `${f.name}. ${f.description}`),
   ];
   return lines.filter(Boolean).join('\n');
+}
+
+/** Plain text stat block shown when a result is opened. */
+export function creatureText(edition: SrdEdition, doc: SrdDoc): string {
+  return statBlockText(
+    toCreatureSheet(edition, doc),
+    [creatureKind(doc), str(doc.alignment)].filter(Boolean).join(', '),
+  );
 }
 
 /** An SRD creature for the search panel. */

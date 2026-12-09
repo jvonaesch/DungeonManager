@@ -11,8 +11,8 @@ export const OPEN5E_API = 'https://api.open5e.com';
 
 /** Open5e searches: A5e documents, the other third-party documents, or both. */
 export type Open5eScope = 'a5e' | 'open5e' | 'both';
-/** What Open5e is searched for here: feats and backgrounds as features, and spells. */
-export type Open5eCategory = 'feats' | 'backgrounds' | 'spells';
+/** What Open5e is searched for: feats and backgrounds as features, spells, creatures, equipment and magic items. */
+export type Open5eCategory = 'feats' | 'backgrounds' | 'spells' | 'creatures' | 'items' | 'magicitems';
 
 /** Results per category and search. */
 export const OPEN5E_LIMIT = 50;
@@ -83,7 +83,14 @@ export async function scopeDocuments(scope: Open5eScope, fetchFn?: Fetch): Promi
     .filter((d) => scope === 'both' || (scope === 'a5e') === (d.system === 'a5e'));
 }
 
-const ENDPOINTS: Record<Open5eCategory, string> = { feats: 'feats', backgrounds: 'backgrounds', spells: 'spells' };
+const ENDPOINTS: Record<Open5eCategory, string> = {
+  feats: 'feats',
+  backgrounds: 'backgrounds',
+  spells: 'spells',
+  creatures: 'creatures',
+  items: 'items',
+  magicitems: 'magicitems',
+};
 
 /** Entries of a category whose name contains `query`, from the documents of the scope, sorted by name. */
 export async function searchOpen5e(
@@ -101,13 +108,17 @@ export async function searchOpen5e(
   });
   const list = await open5eGet<{ results?: Open5eDoc[] }>(`/v2/${ENDPOINTS[category]}/?${params}`, fetchFn);
   const byKey = new Map(documents.map((d) => [d.key, d]));
-  return (list.results ?? [])
-    .filter((doc) => str(doc.key) && str(doc.name))
-    .map((doc) => {
-      const document = byKey.get(toDocument(doc.document).key) ?? toDocument(doc.document);
-      return { key: doc.key, name: doc.name.trim(), category, doc, document };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  return (
+    (list.results ?? [])
+      .filter((doc) => str(doc.key) && str(doc.name))
+      // The item list also holds magic items, which have their own category.
+      .filter((doc) => category !== 'items' || !obj(doc.rarity).name)
+      .map((doc) => {
+        const document = byKey.get(toDocument(doc.document).key) ?? toDocument(doc.document);
+        return { key: doc.key, name: doc.name.trim(), category, doc, document };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+  );
 }
 
 /** "A5e · Adventurer's Guide" or "Tome of Heroes". */
@@ -150,7 +161,7 @@ function spellHeadline(doc: Open5eDoc): string {
   return level === 0 ? `${school} cantrip`.trim() : `Level ${level} ${school}`.trim();
 }
 
-/** Short line under a result, e.g. "Level 3 Evocation" or "Background feature: Shelter of the Faithful". */
+/** Short line under a result of a feat, background or spell, e.g. "Level 3 Evocation" or "Background feature: …". */
 export function describeOpen5e(hit: Open5eHit): string {
   if (hit.category === 'spells') return spellHeadline(hit.doc);
   if (hit.category === 'feats') {

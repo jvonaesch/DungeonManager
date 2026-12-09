@@ -32,7 +32,7 @@ Libraries marked *planned* are installed but not used yet; they are wired in dur
 
 Removed: `lucide-react`. Lucide is the icon set Obsidian itself uses, and the goal is a similar style without the same icons, so the project draws its own ([[Icons]]).
 
-External services (no npm package): the **D&D 5e API** (`dnd5eapi.co`, open source, CORS enabled) for searching the SRD, and **Open5e** (`api.open5e.com`, open source, CORS enabled) for A5e and other third-party feats, backgrounds and spells, both fetched with plain `fetch` on demand; nothing is bundled. See [[SRD Import]].
+External services (no npm package): the **D&D 5e API** (`dnd5eapi.co`, open source, CORS enabled) for searching the SRD, and **Open5e** (`api.open5e.com`, open source, CORS enabled) for A5e and other third-party content, both fetched with plain `fetch` on demand; nothing is bundled. See [[SRD Import]].
 
 Not used: a router (the app is a single window; add `react-router` only if needed).
 

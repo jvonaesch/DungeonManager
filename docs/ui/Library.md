@@ -26,7 +26,7 @@ In [[Stat Sheet View#Modes|edit mode]], the *Features & Traits* and *Spellcastin
 The pick dialog (title *Add from library*) has two views:
 
 - **Saved** lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (for spells also the level, e.g. "cantrip" or "level 3"); all words must match. Clicking an entry adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again.
-- **Search the SRD** searches the D&D 5e SRD and, for features and spells, A5e and other third-party books on Open5e ([[SRD Import#Sources]]). *Add to sheet* on a result adds it and saves it to the campaign library (unless the campaign has an entry with that name).
+- **Search the SRD** searches the D&D 5e SRD and A5e and other third-party books on Open5e ([[SRD Import#Sources]]). *Add to sheet* on a result adds it and saves it to the campaign library (unless the campaign has an entry with that name).
 
 ## Stat sheets
 
