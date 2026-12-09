@@ -4,7 +4,7 @@ import { createLibraryStore, libraryHelpers, type LibraryConfig } from './librar
 /**
  * Feature library: features and traits saved for re-use on other stat sheets. Each campaign has its own
  * library (a file in the campaign folder); the global library is kept in this browser and shared by all
- * campaigns. Using a global feature copies it into the campaign library. See docs/ui/Feature Library.md
+ * campaigns. Using a global feature copies it into the campaign library. See docs/ui/Library.md
  */
 export type { LibraryScope } from './libraryStore';
 

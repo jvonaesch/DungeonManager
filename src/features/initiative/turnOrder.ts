@@ -1,6 +1,6 @@
 import type { Initiative, Participant } from '../../types/initiative';
 import type { HitPoints, StatSheet } from '../../types/statSheet';
-import { abilityModifier } from '../stat-sheet/abilities';
+import { abilityModifier, initiativeBonus } from '../stat-sheet/abilities';
 
 /**
  * Pure helpers for Initiative files: turn order, rounds, adding/removing participants and HP changes.
@@ -204,6 +204,33 @@ export function participantsFromSheet(init: Initiative, path: string, sheet: Sta
     });
   }
   return result;
+}
+
+/**
+ * Participants from a stat sheet template (e.g. from the library) that has no file: unlinked copies that take
+ * the sheet's hit points, armor class, speed and initiative bonus. Creatures can be added `count` times
+ * (numbered), characters once.
+ */
+export function participantsFromTemplate(init: Initiative, sheet: StatSheet, count = 1): Participant[] {
+  const names = init.participants.map((p) => p.name);
+  const ids = init.participants.map((p) => p.id);
+  const base = sheet.name.trim() || 'Unnamed';
+  const wanted = sheet.kind === 'character' ? [uniqueName(base, names)] : creatureNames(base, count, names);
+  return wanted.map((name) => {
+    const id = uniqueId(name, ids);
+    ids.push(id);
+    return {
+      id,
+      name,
+      initiative: null,
+      dexModifier: initiativeBonus(sheet),
+      armorClass: sheet.armorClass,
+      speed: sheet.speed,
+      hp: { current: sheet.hitPoints.max, max: sheet.hitPoints.max, temp: 0 },
+      statusEffects: [],
+      concentration: null,
+    };
+  });
 }
 
 /** Damage takes temporary hit points first; current HP does not drop below 0. */

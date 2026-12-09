@@ -52,6 +52,7 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useSpellLibrary } from '../library/spellLibrary';
+import { useSheetLibrary } from '../library/sheetLibrary';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { findPack } from '../srd/srdApi';
@@ -110,17 +111,21 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
       <header className="sheet__top">
         <Portrait path={path} sheet={sheet} editable={edit} onChange={(portrait) => set({ portrait })} />
         <div className="sheet__identity">
-          {edit ? (
-            <TextField
-              label="Name"
-              value={sheet.name}
-              onChange={(name) => set({ name })}
-              editable
-              className="sheet__name-input"
-            />
-          ) : (
-            <h2 className="sheet__name">{who}</h2>
-          )}
+          <div className="sheet__name-row">
+            {edit ? (
+              <TextField
+                label="Name"
+                value={sheet.name}
+                onChange={(name) => set({ name })}
+                editable
+                className="sheet__name-input"
+              />
+            ) : (
+              <h2 className="sheet__name">{who}</h2>
+            )}
+            {/* Saves the whole sheet as a template; works in view mode and in read-only campaigns too. */}
+            <SaveToLibraryButton entry={sheet} library={useSheetLibrary} noun="stat sheet" />
+          </div>
           <Identity sheet={sheet} edit={edit} set={set} />
         </div>
         <ul className="sheet__abilities" aria-label="Ability scores">

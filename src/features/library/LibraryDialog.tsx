@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { Icon } from '../../icons/Icon';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { useCampaign } from '../campaign/campaignStore';
-import type { Feature } from '../../types/statSheet';
+import type { Feature, StatSheet } from '../../types/statSheet';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
 import { hasSpell, searchSpells, spellLevelLabel, useSpellLibrary, type LibrarySpell } from './spellLibrary';
+import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
 import '../../styles/library.css';
 
@@ -26,6 +27,14 @@ interface Adapter<T extends Entry> {
   blank: T;
   /** Shown after the name, e.g. the source. */
   meta: (entry: T) => string;
+  /** Entries can be written in the dialog (*New …*, source and description); otherwise only renamed. */
+  editable: boolean;
+  /** The SRD can be searched for this kind. */
+  srd: boolean;
+  /** Using a global entry copies it into the campaign library. */
+  copiesOnUse: boolean;
+  /** Shown in the pick dialog when both libraries are empty. */
+  emptyHint: ReactNode;
 }
 
 const featureAdapter: Adapter<Feature> = {
@@ -35,6 +44,15 @@ const featureAdapter: Adapter<Feature> = {
   noun: 'feature',
   blank: { name: '', description: '' },
   meta: (f) => f.source ?? '',
+  editable: true,
+  srd: true,
+  copiesOnUse: true,
+  emptyHint: (
+    <>
+      The library is empty. Find features with <em>Search the SRD</em>, save one from a stat sheet in edit mode with its
+      bookmark button, or add one with the library button in the toolbar.
+    </>
+  ),
 };
 
 const spellAdapter: Adapter<LibrarySpell> = {
@@ -44,9 +62,36 @@ const spellAdapter: Adapter<LibrarySpell> = {
   noun: 'spell',
   blank: { name: '', level: 1 },
   meta: (s) => [spellLevelLabel(s.level), s.source].filter(Boolean).join(' · '),
+  editable: true,
+  srd: true,
+  copiesOnUse: true,
+  emptyHint: (
+    <>
+      The library is empty. Find spells with <em>Search the SRD</em>, save one from a stat sheet in edit mode with its
+      bookmark button, or add one with the library button in the toolbar.
+    </>
+  ),
 };
 
-const adapters = { features: featureAdapter, spells: spellAdapter } as unknown as Record<LibraryKind, Adapter<Entry>>;
+const sheetAdapter: Adapter<StatSheet> = {
+  useStore: useSheetLibrary,
+  search: searchSheets,
+  has: hasSheet,
+  noun: 'stat sheet',
+  blank: { name: '' } as StatSheet,
+  meta: sheetSummary,
+  editable: false,
+  srd: false,
+  copiesOnUse: false,
+  emptyHint: (
+    <>The library has no stat sheets yet. Save one with the bookmark button next to the name of an open stat sheet.</>
+  ),
+};
+
+const adapters = { features: featureAdapter, spells: spellAdapter, sheets: sheetAdapter } as unknown as Record<
+  LibraryKind,
+  Adapter<Entry>
+>;
 
 /**
  * The library dialog, mounted once in App.tsx: picks a feature or spell for a stat sheet, or (from the
@@ -73,7 +118,9 @@ export function LibraryDialog() {
       onClick={(e) => e.target === e.currentTarget && close()}
     >
       <header className="settings__header">
-        <h2 id="feature-library-title">{state.mode === 'pick' ? 'Add from library' : 'Library'}</h2>
+        <h2 id="feature-library-title">
+          {state.mode === 'pick' ? (state.kind === 'sheets' ? state.title : 'Add from library') : 'Library'}
+        </h2>
         <button type="button" className="icon-button" onClick={close} title="Close">
           <Icon name="close" label="Close library" />
         </button>
@@ -124,8 +171,9 @@ function Segmented<T extends string>({
 function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick?: (entry: Entry) => void }) {
   const [chosenKind, setKind] = useState<LibraryKind>('features');
   const kind = fixedKind ?? chosenKind;
-  const [view, setView] = useState<'saved' | 'srd'>('saved');
+  const [chosenView, setView] = useState<'saved' | 'srd'>('saved');
   const adapter = adapters[kind];
+  const view = adapter.srd ? chosenView : 'saved';
   const hasCampaign = useCampaign((s) => !!s.fs);
   const campaign = adapter.useStore((s) => s.campaign);
   const global = adapter.useStore((s) => s.global);
@@ -182,19 +230,22 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
             choices={[
               { value: 'features', label: 'Features' },
               { value: 'spells', label: 'Spells' },
+              { value: 'sheets', label: 'Stat sheets' },
             ]}
             onChange={setKind}
           />
         )}
-        <Segmented
-          label="Show"
-          value={view}
-          choices={[
-            { value: 'saved', label: 'Saved' },
-            { value: 'srd', label: 'Search the SRD' },
-          ]}
-          onChange={setView}
-        />
+        {adapter.srd && (
+          <Segmented
+            label="Show"
+            value={view}
+            choices={[
+              { value: 'saved', label: 'Saved' },
+              { value: 'srd', label: 'Search the SRD' },
+            ]}
+            onChange={setView}
+          />
+        )}
       </div>
       {error && (
         <p className="feature-library__error" role="alert">
@@ -202,7 +253,7 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
         </p>
       )}
       {view === 'srd' ? (
-        <SrdSearch key={kind} kind={kind} actions={srdActions} />
+        <SrdSearch key={kind} kind={kind as 'features' | 'spells'} actions={srdActions} />
       ) : (
         <SavedEntries key={kind} adapter={adapter} onPick={onPick} />
       )}
@@ -265,7 +316,9 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
       title: 'All campaigns',
       hint: manage
         ? 'Kept in this browser, shared by all campaigns.'
-        : 'Kept in this browser. Using one copies it into the campaign library.',
+        : adapter.copiesOnUse && hasCampaign
+          ? 'Kept in this browser. Using one copies it into the campaign library.'
+          : 'Kept in this browser, shared by all campaigns.',
       all: global,
     },
   ];
@@ -283,10 +336,7 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
         onChange={(e) => setQuery(e.target.value)}
       />
       {empty && !manage ? (
-        <p className="text-muted feature-library__empty">
-          The library is empty. Find {plural} with <em>Search the SRD</em>, save one from a stat sheet in edit mode with
-          its bookmark button, or add one with the library button in the toolbar.
-        </p>
+        <p className="text-muted feature-library__empty">{adapter.emptyHint}</p>
       ) : (
         sections.map((section) => {
           const entries = adapter.search(section.all, query);
@@ -295,7 +345,7 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
             <section key={section.scope} className="feature-library__section" aria-label={section.title}>
               <div className="feature-library__section-head">
                 <h3>{section.title}</h3>
-                {manage && (
+                {manage && adapter.editable && (
                   <button
                     type="button"
                     className="text-button sheet__add"
@@ -337,7 +387,9 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
                         <button
                           type="button"
                           className="feature-library__pick"
-                          title={manage ? `Edit ${entry.name}` : undefined}
+                          title={
+                            manage ? (adapter.editable ? `Edit ${entry.name}` : `Rename ${entry.name}`) : undefined
+                          }
                           onClick={() =>
                             manage
                               ? setEditing({ scope: section.scope, name: entry.name })
@@ -387,7 +439,10 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
   );
 }
 
-/** Inline form to edit or create a library entry; spells also have a level and damage dice. */
+/**
+ * Inline form to edit or create a library entry; spells also have a level and damage dice. Stat sheets can only
+ * be renamed here (they are changed on a sheet and saved again).
+ */
 function EntryEditor<T extends Entry>({
   adapter,
   scope,
@@ -436,13 +491,15 @@ function EntryEditor<T extends Entry>({
           autoFocus
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-        <input
-          className="text-input"
-          aria-label="Source"
-          placeholder="Source"
-          value={draft.source ?? ''}
-          onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
-        />
+        {adapter.editable && (
+          <input
+            className="text-input"
+            aria-label="Source"
+            placeholder="Source"
+            value={draft.source ?? ''}
+            onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
+          />
+        )}
       </div>
       {spell && (
         <div className="feature-library__editor-row">
@@ -467,14 +524,16 @@ function EntryEditor<T extends Entry>({
           />
         </div>
       )}
-      <textarea
-        className="text-input"
-        aria-label="Description"
-        placeholder="Description"
-        rows={4}
-        value={draft.description ?? ''}
-        onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-      />
+      {adapter.editable && (
+        <textarea
+          className="text-input"
+          aria-label="Description"
+          placeholder="Description"
+          rows={4}
+          value={draft.description ?? ''}
+          onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+        />
+      )}
       <div className="dialog__actions">
         <button type="button" className="text-button" onClick={onDone}>
           Cancel

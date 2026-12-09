@@ -4,7 +4,7 @@ import { createLibraryStore, libraryHelpers, type LibraryConfig } from './librar
 
 /**
  * Spell library: spells saved for re-use, with a campaign and a global library like the feature library.
- * See docs/ui/Feature Library.md
+ * See docs/ui/Library.md
  */
 export const SPELL_LIBRARY_FILE = '.dungeon-manager/spell-library.json';
 

@@ -25,6 +25,18 @@
   min-width: 0;
 }
 
+.sheet__name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sheet__name-row > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .sheet__name {
   font-size: 1.6rem;
   overflow-wrap: anywhere;
