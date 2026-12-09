@@ -144,6 +144,8 @@ const srd: Record<string, unknown> = {
   },
   '/api/2014/features': { count: 0, results: [] },
   '/api/2024/features': { count: 0, results: [] },
+  '/api/2014/backgrounds': { count: 0, results: [] },
+  '/api/2024/backgrounds': { count: 0, results: [] },
   '/api/2024/feats': {
     count: 2,
     results: [

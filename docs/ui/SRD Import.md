@@ -5,14 +5,14 @@ tags: [ui, data]
 
 Back to [[index]] · Code: `src/features/srd/` · Styles: `src/styles/library.css` · Part of the [[Library]]
 
-The library dialog can search the **D&D 5e System Reference Document** and save what it finds as library entries: feats, class features and eldritch invocations as features, and spells as spells. The Equipment card of a stat sheet searches its equipment and magic items ([[#Equipment]]), and creatures can be imported as stat sheets or initiative participants ([[#Creatures]]). The data comes from the free, open source [D&D 5e API](https://www.dnd5eapi.co) (`https://www.dnd5eapi.co`, source: [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api), data: [5e-bits/5e-database](https://github.com/5e-bits/5e-database)).
+The library dialog can search the **D&D 5e System Reference Document** and save what it finds as library entries: feats, class features, eldritch invocations and backgrounds as features, spells as spells, and creatures as stat sheet templates. The Equipment card of a stat sheet searches its equipment and magic items ([[#Equipment]]), and creatures can be imported as stat sheets or initiative participants ([[#Creatures]]). The data comes from the free, open source [D&D 5e API](https://www.dnd5eapi.co) (`https://www.dnd5eapi.co`, source: [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api), data: [5e-bits/5e-database](https://github.com/5e-bits/5e-database)).
 
 ## Using it
 
 Open the [[Library]] (toolbar, or *Add from library* / *Add spell from library* on a stat sheet in edit mode) and switch to **Search the SRD**:
 
 1. Pick the **rules edition**: *All rules editions* (default), *2014 rules (SRD 5.1)* or *2024 rules (SRD 5.2)*. The choice is remembered in this browser (`localStorage` key `dm-srd`, version 2; earlier saved choices were reset to *All* once).
-2. For features, pick the **category**: *All categories* (default), *Feats*, *Class features* or *Eldritch invocations*. Spells have no category.
+2. For features, pick the **category**: *All categories* (default), *Feats*, *Class features*, *Eldritch invocations* or *Backgrounds*. Spells and creatures have no category.
    - With *All*, each result line starts with where it comes from (*SRD 5.2 · Feats · …*), so entries that exist in both editions (e.g. Grappler) can be told apart. Same names are listed 2014 first.
    - *All* leaves out what the API does not have (2024 invocations); only picking *2024* and *Eldritch invocations* explicitly explains that they are missing.
 3. Type in the search field: results whose name contains every word, sorted by name. The first 20 are shown (*Show more* adds 20); under each name a short line says what it is (e.g. *General feat · Level 4+*, *Barbarian (Berserker) 3*, *Eldritch invocation · 5th level · Pact of the Blade*, *Level 3 Evocation*) and the start of its text.
@@ -32,6 +32,8 @@ What is saved:
 | Feat | Feature. Description: *Prerequisite: …* (ability scores, level, required feature) if any, the text, and *Repeatable.* for repeatable 2024 feats. Source: the feat type and SRD, e.g. *General feat · SRD 5.2*, *Feat · SRD 5.1*. |
 | Class feature | Feature. Source: class (subclass) and level plus SRD, e.g. *Barbarian (Berserker) 3 · SRD 5.1*, *Barbarian 1 · SRD 5.2*. |
 | Eldritch invocation | Feature named without the "Eldritch Invocation:" prefix. Description starts with *Prerequisite: …* (warlock level, cantrip, pact). Source: *Eldritch invocation · SRD 5.1*. |
+| Background | 2014: the background's **feature** (e.g. *Shelter of the Faithful*) with its text and the background's skill proficiencies; source *Acolyte background · SRD 5.1*. 2024 backgrounds have no feature of their own, so the entry is the **background** itself: *Ability Scores*, *Feat* (e.g. *Magic Initiate (Cleric)*), *Proficiencies* and the *Equipment* choice; source *Background · SRD 5.2*. The result line says *Background feature: …* or *Background · INT, WIS, CHA · Magic Initiate (Cleric)*. |
+| Creature (library *Stat sheets*) | Stat sheet template, converted as in [[#Creatures]]. |
 | Spell | Spell with its level and casting details as separate fields: school, casting time (*or Ritual*), range, components (material) and duration, with concentration as its own flag (*Concentration, up to 1 minute* becomes `duration: "Up to 1 minute"`, `concentration: true`). Description: the text and *At higher levels.* Damage: the dice at the spell's own level (e.g. `8d6`, cantrips `1d10`) when they are plain dice notation, so they are clickable on the sheet; healing like `1d8 + MOD` is left out. Source: *SRD 5.1* / *SRD 5.2*. |
 
 ## Equipment
@@ -86,6 +88,7 @@ What the API offers (checked December 2026):
 | Feats | 1 (Grappler; SRD 5.1 has no other feat) | 17 (origin, general, fighting style, epic boons) |
 | Class features | ~375, incl. one subclass per class | ~230, incl. one subclass per class |
 | Eldritch invocations | 32 (features `eldritch-invocation-*`) | **none yet**: the API has the Eldritch Invocations feature but not the options; the panel says so |
+| Backgrounds | 1 (Acolyte) | 4 (Acolyte, Criminal, Sage, Soldier) |
 | Spells | 319 | 339 |
 | Equipment | 237 (7 packs with contents) | 182 (7 packs with contents) |
 | Magic items | 362 | 262 |
@@ -111,6 +114,7 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 | --- | --- |
 | `/api/{edition}/feats` | Feat list (`{ count, results: [{ index, name, url }] }`) |
 | `/api/{edition}/features` | Class features and (2014) invocations, told apart by the `eldritch-invocation-` index prefix |
+| `/api/{edition}/backgrounds` | Backgrounds: 2014 with `feature: { name, desc }` and `starting_proficiencies`; 2024 with `ability_scores`, `feat` (`{ name, note }`), `proficiencies` and `equipment_options[].desc` |
 | `/api/{edition}/spells` | Spell list |
 | `/api/{edition}/equipment`, `/api/{edition}/magic-items` | Equipment and magic item lists |
 | `/api/{edition}/monsters` | Creature list |

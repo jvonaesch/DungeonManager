@@ -90,10 +90,13 @@ const sheetAdapter: Adapter<StatSheet> = {
   blank: { name: '' } as StatSheet,
   meta: sheetSummary,
   editable: false,
-  srd: false,
+  srd: true,
   copiesOnUse: false,
   emptyHint: (
-    <>The library has no stat sheets yet. Save one with the bookmark button next to the name of an open stat sheet.</>
+    <>
+      The library has no stat sheets yet. Save one with the bookmark button next to the name of an open stat sheet, or
+      find SRD creatures with <em>Search the SRD</em>.
+    </>
   ),
 };
 
@@ -209,14 +212,13 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
   }
 
   function srdActions(item: SrdEntry) {
-    // Creatures become stat sheets (SrdCreatureDialog), not library entries.
-    if (item.kind === 'monsters') return null;
-    const { entry } = item;
+    // SRD creatures are saved and picked as stat sheet templates.
+    const entry: Entry = item.kind === 'monsters' ? item.entry.sheet : item.entry;
     if (onPick)
       return (
         <button type="button" className="mana-button" onClick={() => void pickFromSrd(entry)}>
           <Icon name="plus" size={14} />
-          Add to sheet
+          {item.kind === 'monsters' ? 'Use this creature' : 'Add to sheet'}
         </button>
       );
     const scopes: LibraryScope[] = hasCampaign ? ['campaign', 'global'] : ['global'];
@@ -265,7 +267,7 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
         </p>
       )}
       {view === 'srd' ? (
-        <SrdSearch key={kind} kind={kind as 'features' | 'spells'} actions={srdActions} />
+        <SrdSearch key={kind} kind={kind === 'sheets' ? 'monsters' : kind} actions={srdActions} />
       ) : (
         <SavedEntries key={kind} adapter={adapter} onPick={onPick} />
       )}
