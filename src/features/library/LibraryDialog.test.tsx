@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../app/dialogs/ConfirmDialog';
 import { SPELL_LIBRARY_FILE, useSpellLibrary } from './spellLibrary';
 import { clearSrdCache } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
+import { clearOpen5eCache } from '../srd/open5eApi';
 
 let fs: MemoryFs;
 
@@ -21,8 +22,9 @@ beforeEach(async () => {
   await useCampaign.getState().openFs(fs, 'folder');
   useFeatureLibrary.setState({ campaign: [], global: [], error: null });
   useSpellLibrary.setState({ campaign: [], global: [], error: null });
-  useSrdPrefs.setState({ edition: '2024' });
+  useSrdPrefs.setState({ source: '2024' });
   clearSrdCache();
+  clearOpen5eCache();
   vi.unstubAllGlobals();
 });
 
@@ -187,8 +189,41 @@ const srd: Record<string, unknown> = {
   },
 };
 
+const a5eGuide = {
+  key: 'a5e-ag',
+  name: "Adventurer's Guide",
+  gamesystem: { key: 'a5e' },
+  publisher: { key: 'en-publishing' },
+};
+/** Open5e answers by path, without the query. */
+const open5e: Record<string, unknown> = {
+  '/v2/documents/': {
+    results: [
+      a5eGuide,
+      { key: 'srd-2014', name: 'SRD 5.1', gamesystem: { key: '5e-2014' }, publisher: { key: 'wizards-of-the-coast' } },
+    ],
+  },
+  '/v2/feats/': {
+    results: [
+      {
+        key: 'a5e-ag_grappler',
+        name: 'Grappler',
+        desc: 'You are skilled at grappling.',
+        benefits: [{ desc: 'You gain an expertise die on grapple checks.' }],
+        prerequisite: '',
+        document: a5eGuide,
+      },
+    ],
+  },
+  '/v2/backgrounds/': { results: [] },
+};
+
 function stubSrd() {
   const fetchMock = vi.fn(async (url: string) => {
+    if (url.startsWith('https://api.open5e.com')) {
+      const answer = open5e[new URL(url).pathname];
+      return answer ? new Response(JSON.stringify(answer)) : new Response('', { status: 404 });
+    }
     const body = srd[url.replace('https://www.dnd5eapi.co', '')];
     return body ? new Response(JSON.stringify(body)) : new Response('', { status: 404 });
   });
@@ -199,7 +234,7 @@ function stubSrd() {
 describe('SRD search in the library dialog', () => {
   it('searches all editions and categories by default, and saves a 2024 feat to the campaign library', async () => {
     stubSrd();
-    useSrdPrefs.setState({ edition: 'all' });
+    useSrdPrefs.setState({ source: 'all' });
     render(
       <>
         <Toolbar />
@@ -237,6 +272,63 @@ describe('SRD search in the library dialog', () => {
     expect(screen.getByRole('link', { name: 'System Reference Document 5.1', hidden: true })).toBeInTheDocument();
   });
 
+  it('searches A5e on Open5e and saves a feat with its book as source', async () => {
+    const fetchMock = stubSrd();
+    useSrdPrefs.setState({ source: 'a5e' });
+    render(
+      <>
+        <Toolbar />
+        <LibraryDialog />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Search the SRD', hidden: true }));
+    expect(screen.getByText('Type at least 2 letters to search Open5e.')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
+      target: { value: 'grap' },
+    });
+    const result = await screen.findByRole('button', {
+      name: /^Grappler.*A5e · Adventurer's Guide · Feats · Feat/,
+      hidden: true,
+    });
+    // Only Open5e is asked, for the A5e books.
+    expect(fetchMock.mock.calls.every(([url]) => String(url).startsWith('https://api.open5e.com'))).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('document__key__in=a5e-ag&'));
+    fireEvent.click(result);
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Save to campaign library', hidden: true })),
+    );
+    expect(useFeatureLibrary.getState().campaign).toEqual([
+      {
+        name: 'Grappler',
+        description: 'You are skilled at grappling.\n- You gain an expertise die on grapple checks.',
+        source: "Feat · A5e · Adventurer's Guide",
+      },
+    ]);
+    expect(screen.getByRole('link', { name: 'Open5e', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByText(/CC BY 4\.0/)).toBeNull();
+  });
+
+  it('offers official content only and leaves Open5e out', async () => {
+    const fetchMock = stubSrd();
+    useSrdPrefs.setState({ source: 'official' });
+    render(
+      <>
+        <Toolbar />
+        <LibraryDialog />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Search the SRD', hidden: true }));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
+      target: { value: 'grap' },
+    });
+    expect(await screen.findByRole('button', { name: /^Grappler.*SRD 5\.2/, hidden: true })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('open5e'))).toBe(false);
+    expect(screen.queryByText(/search Open5e/)).toBeNull();
+  });
+
   it('explains that 2024 invocations are missing', () => {
     stubSrd();
     render(
@@ -271,7 +363,7 @@ describe('SRD search in the library dialog', () => {
 
   it('adds a 2014 SRD spell to a sheet and keeps it in the spell library', async () => {
     stubSrd();
-    useSrdPrefs.setState({ edition: '2014' });
+    useSrdPrefs.setState({ source: '2014' });
     const sheet = { ...newStatSheet('Mira'), spellcasting: { ability: 'int' as const, slots: [], spells: [] } };
     const onChange = renderSheet(sheet);
     fireEvent.click(screen.getByRole('button', { name: 'Add spell from library' }));

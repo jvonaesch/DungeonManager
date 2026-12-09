@@ -146,7 +146,7 @@ describe('stat sheet library', () => {
 describe('SRD creatures in the stat sheet library', () => {
   it('searches SRD creatures and saves one as a stat sheet template', async () => {
     clearSrdCache();
-    useSrdPrefs.setState({ edition: '2014' });
+    useSrdPrefs.setState({ source: '2014' });
     const srd: Record<string, unknown> = {
       '/api/2014/monsters': { results: [{ index: 'goblin', name: 'Goblin', url: '/api/2014/monsters/goblin' }] },
       '/api/2014/monsters/goblin': {

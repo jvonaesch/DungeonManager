@@ -49,7 +49,7 @@ beforeEach(async () => {
   localStorage.clear();
   clearSrdCache();
   closeSrdCreatures();
-  useSrdPrefs.setState({ edition: '2014' });
+  useSrdPrefs.setState({ source: '2014' });
   fs = new MemoryFs('Test', { 'encounters/ambush.json': JSON.stringify(newInitiative('Ambush')) });
   await useCampaign.getState().openFs(fs, 'folder');
   vi.stubGlobal(

@@ -62,8 +62,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
 - [x] Add srd support for background features.
-- [ ] Add A5e and open5e support
-- [ ] Add an extra option _official content_ for the api search options. 
+- [x] Add A5e and open5e support (feats, backgrounds and spells from Open5e: *A5e* and *Third-party* sources)
+- [x] Add an extra option _official content_ for the api search options. 
 - [x] In the standard library view, also enable looking for srd stat sheets and adding them to libary.
 
 ## Mobile
@@ -153,3 +153,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Stat Sheet: short rest / long rest buttons that restore resources and spell slots by their recharge
 - [ ] Browser: import a .zip into a new browser campaign (the counterpart of *Export as .zip*)
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
+- [ ] Library: Open5e creatures and magic items (A5e Monstrous Menagerie, Tome of Beasts) in the creature and equipment searches
