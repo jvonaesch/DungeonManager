@@ -151,7 +151,10 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
     close();
   }
 
-  function srdActions({ entry }: SrdEntry) {
+  function srdActions(item: SrdEntry) {
+    // Creatures become stat sheets (SrdCreatureDialog), not library entries.
+    if (item.kind === 'monsters') return null;
+    const { entry } = item;
     if (onPick)
       return (
         <button type="button" className="mana-button" onClick={() => void pickFromSrd(entry)}>

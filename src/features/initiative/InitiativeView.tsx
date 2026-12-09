@@ -10,7 +10,8 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { PortraitLightbox } from '../stat-sheet/PortraitLightbox';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
-import { displayName } from '../campaign/fs/paths';
+import { dirname, displayName } from '../campaign/fs/paths';
+import { openSrdCreatures } from '../srd/creaturePicker';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
 import { checkAfterDamage, savePassed, type ConcentrationCheck, type SaveCheck } from './concentration';
 import {
@@ -51,6 +52,7 @@ import {
 import { useDocuments } from '../documents/documentStore';
 import {
   adHocParticipant,
+  participantsFromTemplate,
   addParticipants,
   applyDamage,
   applyHealing,
@@ -76,6 +78,8 @@ import '../../styles/initiative.css';
  * Edit mode changes the line-up; view mode only live play values. See docs/ui/Initiative View.md
  */
 export interface InitiativeViewProps {
+  /** Path of the initiative file; SRD creatures can be saved as stat sheets next to it. */
+  path?: string;
   initiative: Initiative;
   mode: SheetMode;
   /** False for read-only campaigns: nothing can be changed. */
@@ -104,7 +108,7 @@ function openSheet(path: string, groupId?: string) {
   openFile(path, open || !groupId ? {} : { direction: 'right', referenceGroup: groupId });
 }
 
-export function InitiativeView({ initiative, mode, writable, onChange, groupId }: InitiativeViewProps) {
+export function InitiativeView({ path, initiative, mode, writable, onChange, groupId }: InitiativeViewProps) {
   const edit = writable && mode === 'edit';
   /** Live play values (HP, conditions, initiative, turn and round) stay editable in view mode. */
   const live = writable;
@@ -489,7 +493,9 @@ export function InitiativeView({ initiative, mode, writable, onChange, groupId }
         </div>
       )}
 
-      {live && <AddParticipants initiative={initiative} onChange={onChange} />}
+      {live && (
+        <AddParticipants initiative={initiative} onChange={onChange} path={path} latest={() => latest.current} />
+      )}
     </div>
   );
 }
@@ -963,7 +969,18 @@ function HitPointsBlock({
  * A plus button at the bottom that unfolds into the "Add participants" card (edit and view mode);
  * the card folds back after something was added.
  */
-function AddParticipants({ initiative, onChange }: { initiative: Initiative; onChange: (next: Initiative) => void }) {
+function AddParticipants({
+  initiative,
+  onChange,
+  path,
+  latest,
+}: {
+  initiative: Initiative;
+  onChange: (next: Initiative) => void;
+  path?: string;
+  /** The current file, for participants added after an await (SRD creatures saved as a sheet first). */
+  latest: () => Initiative;
+}) {
   const [open, setOpen] = useState(false);
   const add = (next: Initiative) => {
     onChange(next);
@@ -984,7 +1001,7 @@ function AddParticipants({ initiative, onChange }: { initiative: Initiative; onC
       </button>
       <div className="initiative__add-fold" aria-hidden={!open} inert={!open}>
         <div className="initiative__add-inner">
-          <AddParticipantsCard initiative={initiative} onAdd={add} enabled={open} />
+          <AddParticipantsCard initiative={initiative} onAdd={add} enabled={open} path={path} latest={latest} />
         </div>
       </div>
     </div>
@@ -995,10 +1012,14 @@ function AddParticipantsCard({
   initiative,
   onAdd,
   enabled,
+  path,
+  latest,
 }: {
   initiative: Initiative;
   onAdd: (next: Initiative) => void;
   enabled: boolean;
+  path?: string;
+  latest: () => Initiative;
 }) {
   const onChange = onAdd;
   const files = useStatSheetFiles(enabled);
@@ -1022,6 +1043,23 @@ function AddParticipantsCard({
     onChange(addParticipants(initiative, [adHocParticipant(initiative, name)]));
     setName('');
   };
+  const addFromSrd = () =>
+    openSrdCreatures({
+      target: 'initiative',
+      canSaveSheet: path !== undefined,
+      onAdd: async (sheet, n, withSheet) => {
+        if (!withSheet || path === undefined) {
+          const current = latest();
+          onChange(addParticipants(current, participantsFromTemplate(current, sheet, n)));
+          return;
+        }
+        // The sheet goes next to the initiative file; the participants use it as a template.
+        const sheetPath = await useCampaign.getState().createFileWith(dirname(path), sheet.name, sheet);
+        if (!sheetPath) return;
+        const current = latest();
+        onChange(addParticipants(current, participantsFromSheet(current, sheetPath, sheet, n)));
+      },
+    });
 
   return (
     <section className="card initiative__add" aria-label="Add participants">
@@ -1068,6 +1106,15 @@ function AddParticipantsCard({
         <button type="button" className="secondary-button" disabled={!name.trim()} onClick={addAdHoc}>
           <Icon name="plus" size={14} />
           Add
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          title="Import a creature from the D&D 5e SRD"
+          onClick={addFromSrd}
+        >
+          <Icon name="book" size={14} />
+          From SRD…
         </button>
       </div>
       <p className="text-muted initiative__hint">

@@ -77,7 +77,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] SRD search for class features and eldritch invocations (2014 only: the API has no 2024 invocations yet)
 - [x] SRD search for spells
 - [x] SRD search for equipment and magic items on the stat sheet's Equipment card; packs unpack into their contents
-- [x] Add, remove and unpack items in view mode (campaign-time actions); no extra pouch when unpacking
+- [x] Add, remove and unpack items in view mode (campaign-time actions) from a per-item ⋯ menu; no extra pouch when unpacking
+- [x] Import SRD creatures (2014 and 2024): *New Stat Sheet from SRD…* when creating a file, and *From SRD…* for initiative participants (ad hoc or with a saved sheet)
 - [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist (checked 2026-12-08: still only the warlock's *Eldritch Invocations* feature, no options)
 
 ## Editing
@@ -122,7 +123,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Library: the same library for attacks and equipment
 - [ ] SRD: add an attack row from an SRD weapon (to-hit from the sheet's abilities and proficiency, damage dice)
 - [ ] SRD: filter SRD equipment by type (weapons, armor, gear, tools) and magic items by rarity
-- [ ] SRD: import monsters from the SRD API as creature stat sheets
+- [ ] SRD: fetch the spell texts of an imported creature's spells (one request per spell)
+- [ ] SRD: legendary action count per round as a per-turn resource (not in the API data; parse it from the text)
 - [ ] SRD: filter spells by class and level, class features by class
 - [ ] SRD: keep SRD lists cached offline (IndexedDB) so search works without a connection
 - [ ] SRD: join 2024 words split by the PDF's line breaks ("ex- pended")

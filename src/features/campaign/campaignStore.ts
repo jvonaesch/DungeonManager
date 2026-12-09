@@ -27,7 +27,7 @@ import {
   listBrowserCopies,
   readPickedFolder,
 } from './browserCopies';
-import { newDataFile, serializeDataFile, type DataFileType } from '../../types/dataFile';
+import { newDataFile, serializeDataFile, type DataFile, type DataFileType } from '../../types/dataFile';
 
 /**
  * The open campaign: storage backend, file tree, selection and file operations.
@@ -76,6 +76,11 @@ interface CampaignState {
   currentFolder: () => string;
   createFolder: (parent: string, name: string) => Promise<string | null>;
   createFile: (parent: string, name: string, type: DataFileType) => Promise<string | null>;
+  /**
+   * Writes a new data file with the given content (e.g. an SRD import). The name gets a number if taken:
+   * "Goblin.json", "Goblin 2.json", …
+   */
+  createFileWith: (parent: string, name: string, data: DataFile) => Promise<string | null>;
   rename: (path: string, newName: string) => Promise<string | null>;
   move: (path: string, targetFolder: string) => Promise<string | null>;
   remove: (path: string) => Promise<boolean>;
@@ -298,6 +303,24 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       return run(async (fs) => {
         if (await fs.exists(path)) throw new Error(`"${fileName}" already exists.`);
         await fs.writeText(path, serializeDataFile(newDataFile(type, name.trim().replace(/\.json$/i, ''))));
+        expandTo(path);
+        set({ selected: path });
+        return path;
+      });
+    },
+
+    createFileWith: async (parent, name, data) => {
+      const base =
+        name
+          .trim()
+          .replace(/\.json$/i, '')
+          .replace(/[\\/:*?"<>|]/g, '-') || 'Untitled';
+      const problem = validateName(base);
+      if (problem) return (set({ error: problem }), null);
+      return run(async (fs) => {
+        let path = joinPath(parent, `${base}.json`);
+        for (let n = 2; await fs.exists(path); n++) path = joinPath(parent, `${base} ${n}.json`);
+        await fs.writeText(path, serializeDataFile(data));
         expandTo(path);
         set({ selected: path });
         return path;

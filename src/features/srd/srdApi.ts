@@ -9,9 +9,10 @@ import type { LibrarySpell } from '../library/spellLibrary';
 export const SRD_API = 'https://www.dnd5eapi.co';
 
 export type SrdEdition = '2014' | '2024';
-export type SrdCategory = 'feats' | 'class-features' | 'invocations' | 'spells' | 'equipment' | 'magic-items';
+export type SrdCategory =
+  'feats' | 'class-features' | 'invocations' | 'spells' | 'equipment' | 'magic-items' | 'monsters';
 /** What a search looks for; each group has its own categories ('all' covers the categories of the group). */
-export type SrdGroup = 'features' | 'spells' | 'equipment';
+export type SrdGroup = 'features' | 'spells' | 'equipment' | 'monsters';
 /** What the search filters offer: one edition or category, or all of them (the default). */
 export type SrdEditionChoice = SrdEdition | 'all';
 export type SrdCategoryChoice = SrdCategory | 'all';
@@ -50,6 +51,7 @@ const GROUP_CATEGORIES: Record<SrdGroup, { value: SrdCategory; label: string }[]
   features: FEATURE_CATEGORIES,
   spells: [{ value: 'spells', label: 'Spells' }],
   equipment: EQUIPMENT_CATEGORIES,
+  monsters: [{ value: 'monsters', label: 'Creatures' }],
 };
 
 /** Label of a category, e.g. "Magic items". */
@@ -299,7 +301,24 @@ export function describeDoc(edition: SrdEdition, category: SrdCategory, doc: Srd
       return [equipmentKind(edition, doc), price(doc)].filter(Boolean).join(' · ');
     case 'magic-items':
       return magicItemKind(edition, doc);
+    case 'monsters':
+      return creatureKind(doc);
   }
+}
+
+/** "Small humanoid (goblinoid) · CR 1/4" (2024 creatures have no subtype). */
+export function creatureKind(doc: SrdDoc): string {
+  const type = str(doc.type);
+  const subtype = str(doc.subtype);
+  const kind = [str(doc.size), type && (subtype ? `${type} (${subtype})` : type)].filter(Boolean).join(' ');
+  const cr = typeof doc.challenge_rating === 'number' ? `CR ${formatChallengeRating(doc.challenge_rating)}` : '';
+  return [kind, cr].filter(Boolean).join(' · ');
+}
+
+/** 0.25 → "1/4", 0.125 → "1/8", 0.5 → "1/2", 5 → "5". */
+export function formatChallengeRating(cr: number): string {
+  if (cr > 0 && cr < 1) return `1/${Math.round(1 / cr)}`;
+  return String(cr);
 }
 
 /** Converts a feat, class feature or invocation into a library feature. */
