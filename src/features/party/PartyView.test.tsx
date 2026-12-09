@@ -20,6 +20,18 @@ const mira: StatSheet = {
   hitPoints: { current: 4, max: 12, temp: 0 },
   resources: [{ name: 'Ki points', max: 2, used: 2, recharge: 'short' }],
 };
+const MAGE = 'characters/mage.json';
+const mage: StatSheet = {
+  ...newStatSheet('Mage'),
+  spellcasting: {
+    ability: 'int',
+    slots: [],
+    spells: [
+      { name: 'Fire Bolt', level: 0, range: '120 feet', description: 'A mote of fire.' },
+      { name: 'Bless', level: 1, concentration: true, duration: 'Up to 1 minute' },
+    ],
+  },
+};
 /** A party whose members are the given sheets, synced (the first party format). */
 const partyOf = (...paths: string[]): Party => partySchema.parse({ ...newParty('Heroes'), members: paths });
 
@@ -53,6 +65,7 @@ beforeEach(async () => {
     new MemoryFs('Test', {
       ...exampleFiles,
       [MIRA]: serializeDataFile(mira),
+      [MAGE]: serializeDataFile(mage),
       'parties/others.json': serializeDataFile(partyOf(MIRA)),
     }),
     'folder',
@@ -144,5 +157,30 @@ describe('PartyView', () => {
     expect(latest.members[1].hp.max).toBe(6);
     fireEvent.click(within(card).getByRole('button', { name: 'Move Torch bearer up' }));
     expect(latest.members.map((m) => m.statSheet ?? m.name)).toEqual(['Torch bearer', ARIA]);
+  });
+
+  it('inspects spells in the spell list and concentrates from there', async () => {
+    render(<Harness initial={partyOf(MAGE)} />);
+    const card = await screen.findByRole('listitem', { name: 'Mage' });
+    const spells = within(card).getByRole('region', { name: 'Mage spells' });
+    expect(screen.queryByRole('dialog', { name: 'Mage spell list' })).toBeNull();
+    fireEvent.click(within(spells).getByRole('button', { name: 'Mage spell list' }));
+    const list = screen.getByRole('dialog', { name: 'Mage spell list' });
+    expect(within(list).getByText('Cantrips')).toBeInTheDocument();
+    const fireBolt = within(list).getByText('Fire Bolt').closest('details')!;
+    fireEvent.click(within(fireBolt).getByText('Fire Bolt'));
+    expect(fireBolt).toHaveAttribute('open');
+    expect(within(fireBolt).getByText('A mote of fire.')).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole('button', { name: 'Concentrate on Bless' }));
+    await waitFor(() => expect(sheetOf(MAGE).concentration).toBe('Bless'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Mage spell list' })).toBeNull();
+  });
+
+  it('adds members in view mode too', async () => {
+    render(<Harness initial={partyOf(ARIA)} />);
+    fireEvent.change(await screen.findByPlaceholderText('Name'), { target: { value: 'Torch bearer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add ad hoc' }));
+    expect(latest.members[1]).toMatchObject({ name: 'Torch bearer' });
   });
 });
