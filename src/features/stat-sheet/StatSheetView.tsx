@@ -48,6 +48,9 @@ import {
 import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait, usePortraitUrl } from './portrait';
 import { PortraitLightbox } from './PortraitLightbox';
+import { restMessage, restSheet, type RestKind } from './rest';
+import { RestButtons } from './RestButtons';
+import { useTimedNote } from './useTimedNote';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
@@ -59,6 +62,7 @@ import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
+import { sourceEdition } from '../srd/srdSources';
 import { isPack, unpackItem } from './equipment';
 import '../../styles/stat-sheet.css';
 
@@ -102,6 +106,12 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const showUnsetDefault = useSettings((s) => (character ? s.showUnsetForCharacters : s.showUnsetForCreatures));
   const showUnset = showsUnsetProficiencies(sheet, showUnsetDefault) || edit;
   const setHitPoints = (hitPoints: StatSheet['hitPoints']) => set(withHitPoints(sheet, hitPoints));
+  const [restNote, setRestNote] = useTimedNote();
+  const rest = (kind: RestKind) => {
+    const result = restSheet(sheet, kind);
+    if (result.sheet !== sheet) onChange(result.sheet);
+    setRestNote(restMessage(kind, result.restored));
+  };
 
   const setAttack = (i: number, patch: Partial<Attack>) =>
     set({ attacks: sheet.attacks.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
@@ -130,8 +140,14 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             )}
             {/* Saves the whole sheet as a template; works in view mode and in read-only campaigns too. */}
             <SaveToLibraryButton entry={sheet} library={useSheetLibrary} noun="stat sheet" />
+            {live && <RestButtons onRest={rest} />}
           </div>
           <Identity sheet={sheet} edit={edit} set={set} />
+          {restNote && (
+            <p className="sheet__rest-note text-muted" role="status">
+              {restNote}
+            </p>
+          )}
         </div>
         <ul className="sheet__abilities" aria-label="Ability scores">
           {ABILITY_ORDER.map((key) => {
@@ -1005,7 +1021,7 @@ function EquipmentCard({
     }
     setUnpacking(pack.name);
     try {
-      const found = await findPack(pack.name, useSrdPrefs.getState().edition);
+      const found = await findPack(pack.name, sourceEdition(useSrdPrefs.getState().source) ?? 'all');
       if (!found) {
         setUnpackError(`The SRD has no pack called “${pack.name}”. List its items by hand.`);
         return;

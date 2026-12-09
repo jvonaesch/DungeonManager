@@ -13,7 +13,7 @@ Every data file is a JSON object with two required fields:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `type` | `"statSheet"` \| `"initiative"` | Which data file type this is; decides which view opens it. |
+| `type` | `"statSheet"` \| `"initiative"` \| `"party"` | Which data file type this is; decides which view opens it. |
 | `version` | number | Schema version of that type, for future migrations. Currently `1`. |
 
 - File extension: `.json`. The sidebar hides the extension.
@@ -22,7 +22,7 @@ Every data file is a JSON object with two required fields:
 
 ## Validation
 
-Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSchema`); the TypeScript types are inferred from them. Objects use `z.looseObject`, so unknown fields pass through and are kept.
+Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSchema`, `partySchema`); the TypeScript types are inferred from them. Objects use `z.looseObject`, so unknown fields pass through and are kept.
 
 `parseDataFile(text)` in `dataFile.ts` returns one of:
 
@@ -40,6 +40,7 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 | --- | --- | --- |
 | `statSheet` | [[Stat Sheet Format]] | [[Stat Sheet View]] |
 | `initiative` | [[Initiative Format]] | [[Initiative View]] |
+| `party` | [[Party Format]] | [[Party View]] |
 
 ## Adding a new type
 

@@ -18,6 +18,8 @@ import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import { parseDataFile } from '../../types/dataFile';
 import { closeLibrary } from './libraryPicker';
 import { SHEET_LIBRARY_FILE, useSheetLibrary } from './sheetLibrary';
+import { clearSrdCache } from '../srd/srdApi';
+import { useSrdPrefs } from '../srd/srdPrefs';
 
 const goblin: StatSheet = {
   ...newStatSheet('Goblin'),
@@ -59,7 +61,7 @@ describe('stat sheet library', () => {
     expect(useSheetLibrary.getState().global.map((s) => s.name)).toEqual(['Goblin']);
   });
 
-  it('lists stat sheets in the library editor, without SRD search, and renames them', async () => {
+  it('lists stat sheets in the library editor and renames them', async () => {
     useSheetLibrary.setState({ global: [goblin] });
     render(
       <>
@@ -70,7 +72,6 @@ describe('stat sheet library', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Stat sheets', hidden: true }));
-    expect(screen.queryByRole('radio', { name: 'Search the SRD', hidden: true })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^New/, hidden: true })).not.toBeInTheDocument();
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     expect(within(global).getByText(/Creature · CR 1\/4/)).toBeInTheDocument();
@@ -139,5 +140,62 @@ describe('stat sheet library', () => {
       { name: 'Goblin 1', armorClass: 15, hp: { current: 7, max: 7 } },
       { name: 'Goblin 2', armorClass: 15, hp: { current: 7, max: 7 } },
     ]);
+  });
+});
+
+describe('SRD creatures in the stat sheet library', () => {
+  it('searches SRD creatures and saves one as a stat sheet template', async () => {
+    clearSrdCache();
+    useSrdPrefs.setState({ source: '2014' });
+    const srd: Record<string, unknown> = {
+      '/api/2014/monsters': { results: [{ index: 'goblin', name: 'Goblin', url: '/api/2014/monsters/goblin' }] },
+      '/api/2014/monsters/goblin': {
+        index: 'goblin',
+        name: 'Goblin',
+        url: '/api/2014/monsters/goblin',
+        size: 'Small',
+        type: 'humanoid',
+        armor_class: [{ value: 15 }],
+        hit_points: 7,
+        speed: { walk: '30 ft.' },
+        strength: 8,
+        dexterity: 14,
+        constitution: 10,
+        intelligence: 10,
+        wisdom: 8,
+        charisma: 8,
+        challenge_rating: 0.25,
+        xp: 50,
+        actions: [],
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const body = srd[url.replace('https://www.dnd5eapi.co', '')];
+        return body ? new Response(JSON.stringify(body)) : new Response('', { status: 404 });
+      }),
+    );
+    render(
+      <>
+        <Toolbar />
+        <LibraryDialog />
+        <ConfirmDialog />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Stat sheets', hidden: true }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Search the SRD', hidden: true }));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
+      target: { value: 'gob' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /^Goblin.*CR 1\/4/, hidden: true }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Save to campaign library', hidden: true })),
+    );
+    expect(useSheetLibrary.getState().campaign).toMatchObject([
+      { name: 'Goblin', kind: 'creature', armorClass: 15, hitPoints: { current: 7, max: 7 } },
+    ]);
+    vi.unstubAllGlobals();
   });
 });

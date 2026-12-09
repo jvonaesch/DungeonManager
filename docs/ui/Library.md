@@ -26,7 +26,7 @@ In [[Stat Sheet View#Modes|edit mode]], the *Features & Traits* and *Spellcastin
 The pick dialog (title *Add from library*) has two views:
 
 - **Saved** lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (for spells also the level, e.g. "cantrip" or "level 3"); all words must match. Clicking an entry adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again.
-- **Search the SRD** searches the D&D 5e SRD ([[SRD Import]]). *Add to sheet* on a result adds it and saves it to the campaign library (unless the campaign has an entry with that name).
+- **Search the SRD** searches the D&D 5e SRD and, for features and spells, A5e and other third-party books on Open5e ([[SRD Import#Sources]]). *Add to sheet* on a result adds it and saves it to the campaign library (unless the campaign has an entry with that name).
 
 ## Stat sheets
 
@@ -36,7 +36,7 @@ A whole stat sheet can be kept in the library as a **template**, to start new sh
 - **New file**: *New Stat Sheet from library…* in the sidebar's new-file menu and the folder context menu (see [[Campaign Vault#File operations]]) opens the dialog (title *New stat sheet from library*). Picking a sheet shows the usual name field in the file tree with the sheet's name proposed; Enter creates the file (its `name` is the file name, like any new file) and opens it in edit mode.
 - **Initiative**: *From library* in the *Add participants* card of the [[Initiative View#Adding participants|Initiative View]] (title *Add from library*). A library sheet has no file, so it is added as unlinked copies with its hit points, armor class, speed and initiative bonus; the **Count** next to it adds several numbered creatures, characters are added once.
 
-In the library editor, *Stat sheets* lists both libraries with kind, challenge rating or level and race. Clicking a sheet renames it; to change anything else, create a file from it, change that and save it again. There is no *New stat sheet* button and no SRD search for stat sheets (yet).
+In the library editor, *Stat sheets* lists both libraries with kind, challenge rating or level and race. Clicking a sheet renames it; to change anything else, create a file from it, change that and save it again. There is no *New stat sheet* button. **Search the SRD** searches SRD creatures ([[SRD Import#Creatures]]): *Save to campaign library* / *Save to global library* keep the converted creature as a template (without play state, like any saved sheet); in the pick dialogs (new file, initiative) *Use this creature* picks it directly.
 
 ## Editing the libraries
 

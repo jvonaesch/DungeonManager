@@ -144,7 +144,7 @@ export function ResourcePanel({
   );
 }
 
-function ResourceList({
+export function ResourceList({
   title,
   name,
   items,

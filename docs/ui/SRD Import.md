@@ -5,20 +5,44 @@ tags: [ui, data]
 
 Back to [[index]] · Code: `src/features/srd/` · Styles: `src/styles/library.css` · Part of the [[Library]]
 
-The library dialog can search the **D&D 5e System Reference Document** and save what it finds as library entries: feats, class features and eldritch invocations as features, and spells as spells. The Equipment card of a stat sheet searches its equipment and magic items ([[#Equipment]]), and creatures can be imported as stat sheets or initiative participants ([[#Creatures]]). The data comes from the free, open source [D&D 5e API](https://www.dnd5eapi.co) (`https://www.dnd5eapi.co`, source: [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api), data: [5e-bits/5e-database](https://github.com/5e-bits/5e-database)).
+The library dialog can search the **D&D 5e System Reference Document** and save what it finds as library entries: feats, class features, eldritch invocations and backgrounds as features, spells as spells, and creatures as stat sheet templates. The Equipment card of a stat sheet searches its equipment and magic items ([[#Equipment]]), and creatures can be imported as stat sheets or initiative participants ([[#Creatures]]). The data comes from the free, open source [D&D 5e API](https://www.dnd5eapi.co) (`https://www.dnd5eapi.co`, source: [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api), data: [5e-bits/5e-database](https://github.com/5e-bits/5e-database)). Third-party feats, backgrounds and spells, such as *Level Up Advanced 5th Edition* (A5e) and Kobold Press books, come from [Open5e](https://open5e.com) ([[#Open5e]]).
 
 ## Using it
 
 Open the [[Library]] (toolbar, or *Add from library* / *Add spell from library* on a stat sheet in edit mode) and switch to **Search the SRD**:
 
-1. Pick the **rules edition**: *All rules editions* (default), *2014 rules (SRD 5.1)* or *2024 rules (SRD 5.2)*. The choice is remembered in this browser (`localStorage` key `dm-srd`, version 2; earlier saved choices were reset to *All* once).
-2. For features, pick the **category**: *All categories* (default), *Feats*, *Class features* or *Eldritch invocations*. Spells have no category.
+1. Pick the **source** ([[#Sources]]): *All sources* (default), *Official content (SRD 5.1 and 5.2)*, *2014 rules (SRD 5.1)*, *2024 rules (SRD 5.2)*, *A5e (Level Up, Open5e)* or *Third-party (Open5e)*. The choice is remembered in this browser (`localStorage` key `dm-srd`, version 3; a saved 2014 or 2024 edition is kept, anything older is reset to *All*).
+2. For features, pick the **category**: *All categories* (default), *Feats*, *Class features*, *Eldritch invocations* or *Backgrounds*. Spells and creatures have no category.
    - With *All*, each result line starts with where it comes from (*SRD 5.2 · Feats · …*), so entries that exist in both editions (e.g. Grappler) can be told apart. Same names are listed 2014 first.
    - *All* leaves out what the API does not have (2024 invocations); only picking *2024* and *Eldritch invocations* explicitly explains that they are missing.
 3. Type in the search field: results whose name contains every word, sorted by name. The first 20 are shown (*Show more* adds 20); under each name a short line says what it is (e.g. *General feat · Level 4+*, *Barbarian (Berserker) 3*, *Eldritch invocation · 5th level · Pact of the Blade*, *Level 3 Evocation*) and the start of its text.
 4. Click a result to read the whole text and save or add it.
 
 Without a connection the panel says it could not reach the API, with a *Try again* button. Answers are cached until the app is closed.
+
+## Sources
+
+| Source | D&D 5e API | Open5e |
+| --- | --- | --- |
+| All sources (default) | SRD 5.1 and 5.2 | A5e and the other third-party documents |
+| Official content | SRD 5.1 and 5.2 | none |
+| 2014 rules / 2024 rules | that SRD | none |
+| A5e | none | the documents of the `a5e` game system (EN Publishing: *Adventurer's Guide*, *Monstrous Menagerie*, *Gate Pass Gazette*, *Dungeon Delver's Guide*) |
+| Third-party | none | every other document not published by Wizards of the Coast (Kobold Press, Black Flag, Tome of Heroes, …) |
+
+The SRDs Open5e also hosts are left out there, so official entries come from one place. Equipment and creatures are only searched in the D&D 5e API, so their dialogs offer *All rules editions*, *2014* and *2024* (a remembered A5e or third-party choice counts as *All* there).
+
+## Open5e
+
+[Open5e](https://open5e.com) (`https://api.open5e.com`, API v2, open source, CORS enabled, no key) hosts OGL and Creative Commons 5e content from many publishers. Its lists are large, so it is searched **on its server** by name: once the query has at least 2 letters and typing pauses (300 ms), up to 50 feats, backgrounds or spells per category are fetched (*Searching Open5e…*; before that the panel says *Type at least 2 letters to search Open5e*). Results are listed after the SRD results, sorted by name, with their book in the line (*A5e · Adventurer's Guide · Level 3 Evocation*, *Tome of Heroes · Background feature: …*). Open5e covers only *Feats* and *Backgrounds* among the feature categories; with *A5e* or *Third-party* and *Class features* or *Eldritch invocations* the panel says so. When Open5e cannot be reached, its own error with *Try again* appears; SRD results still show.
+
+| Open5e entry | Library entry |
+| --- | --- |
+| Feat | Feature: *Prerequisite: …* if any, the text and one line per benefit (*- …*). Source: *Feat · A5e · Adventurer's Guide*, *Feat · Tome of Heroes*. |
+| Background | Its feature benefit when it has one (name, text, plus skill, tool and language lines), source *Scholar background · Tome of Heroes*; otherwise the background itself with its benefits and equipment, source *Background · …*. Suggested characteristics are left out. |
+| Spell | Like SRD spells: school, casting time (`action` → *1 action*, `10minutes` → *10 minutes*, *or Ritual*), range, components with material, duration and the concentration flag; *At higher levels.* in the text; `damage_roll` as damage when it is plain dice notation. Source: the book, e.g. *A5e · Adventurer's Guide*. |
+
+Endpoints: `/v2/documents/?limit=200` (once per session: key, name, `gamesystem.key`, `publisher.key`) and `/v2/feats/`, `/v2/backgrounds/`, `/v2/spells/` with `name__icontains`, `document__key__in` (comma-separated document keys of the source) and `limit=50`. List results already carry the full entries, so no detail requests are needed. Text is Markdown with Windows line breaks; it is turned into plain lines without `**bold**`.
 
 ## Saving results
 
@@ -32,6 +56,8 @@ What is saved:
 | Feat | Feature. Description: *Prerequisite: …* (ability scores, level, required feature) if any, the text, and *Repeatable.* for repeatable 2024 feats. Source: the feat type and SRD, e.g. *General feat · SRD 5.2*, *Feat · SRD 5.1*. |
 | Class feature | Feature. Source: class (subclass) and level plus SRD, e.g. *Barbarian (Berserker) 3 · SRD 5.1*, *Barbarian 1 · SRD 5.2*. |
 | Eldritch invocation | Feature named without the "Eldritch Invocation:" prefix. Description starts with *Prerequisite: …* (warlock level, cantrip, pact). Source: *Eldritch invocation · SRD 5.1*. |
+| Background | 2014: the background's **feature** (e.g. *Shelter of the Faithful*) with its text and the background's skill proficiencies; source *Acolyte background · SRD 5.1*. 2024 backgrounds have no feature of their own, so the entry is the **background** itself: *Ability Scores*, *Feat* (e.g. *Magic Initiate (Cleric)*), *Proficiencies* and the *Equipment* choice; source *Background · SRD 5.2*. The result line says *Background feature: …* or *Background · INT, WIS, CHA · Magic Initiate (Cleric)*. |
+| Creature (library *Stat sheets*) | Stat sheet template, converted as in [[#Creatures]]. |
 | Spell | Spell with its level and casting details as separate fields: school, casting time (*or Ritual*), range, components (material) and duration, with concentration as its own flag (*Concentration, up to 1 minute* becomes `duration: "Up to 1 minute"`, `concentration: true`). Description: the text and *At higher levels.* Damage: the dice at the spell's own level (e.g. `8d6`, cantrips `1d10`) when they are plain dice notation, so they are clickable on the sheet; healing like `1d8 + MOD` is left out. Source: *SRD 5.1* / *SRD 5.2*. |
 
 ## Equipment
@@ -47,7 +73,7 @@ What is saved:
 | Magic item | Notes: kind and rarity, e.g. *Wondrous item, uncommon*. |
 | Anything else | Name, quantity 1, no notes. |
 
-The full text (description, special rules) is shown in the search but not copied to the sheet; the notes stay one line. Hand-typed packs are looked up by name (`findPack()`): the remembered edition, or 2024 first and then 2014 with *All*.
+The full text (description, special rules) is shown in the search but not copied to the sheet; the notes stay one line. Hand-typed packs are looked up by name (`findPack()`): the remembered edition, or 2024 first and then 2014 with any other source.
 
 Text is converted to plain text: 2014 paragraphs become lines, the 2024 text loses its indentation and `**bold**` markers.
 
@@ -86,6 +112,7 @@ What the API offers (checked December 2026):
 | Feats | 1 (Grappler; SRD 5.1 has no other feat) | 17 (origin, general, fighting style, epic boons) |
 | Class features | ~375, incl. one subclass per class | ~230, incl. one subclass per class |
 | Eldritch invocations | 32 (features `eldritch-invocation-*`) | **none yet**: the API has the Eldritch Invocations feature but not the options; the panel says so |
+| Backgrounds | 1 (Acolyte) | 4 (Acolyte, Criminal, Sage, Soldier) |
 | Spells | 319 | 339 |
 | Equipment | 237 (7 packs with contents) | 182 (7 packs with contents) |
 | Magic items | 362 | 262 |
@@ -95,7 +122,9 @@ Some 2024 texts contain hyphens from the PDF's line breaks ("ex- pended"); they 
 
 ## Licence and attribution
 
-The SRD 5.1 and SRD 5.2 are published by Wizards of the Coast under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/legalcode) (CC BY 4.0). The panel always shows the attribution with links to the API, the SRD of the chosen edition (both with *All*) and the licence, and every imported entry names its SRD in `source`. The wording suggested by Wizards of the Coast:
+Open5e content is published by its publishers under the Open Game License 1.0a or Creative Commons licences, as each document states; the panel shows a line crediting Open5e and its publishers whenever Open5e is searched, and every imported entry names its book in `source`.
+
+The SRD 5.1 and SRD 5.2 are published by Wizards of the Coast under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/legalcode) (CC BY 4.0). When the D&D 5e API is searched, the panel shows the attribution with links to the API, the SRD of the chosen edition (both with *All*) and the licence, and every imported entry names its SRD in `source`. The wording suggested by Wizards of the Coast:
 
 > This work includes material from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
@@ -111,6 +140,7 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 | --- | --- |
 | `/api/{edition}/feats` | Feat list (`{ count, results: [{ index, name, url }] }`) |
 | `/api/{edition}/features` | Class features and (2014) invocations, told apart by the `eldritch-invocation-` index prefix |
+| `/api/{edition}/backgrounds` | Backgrounds: 2014 with `feature: { name, desc }` and `starting_proficiencies`; 2024 with `ability_scores`, `feat` (`{ name, note }`), `proficiencies` and `equipment_options[].desc` |
 | `/api/{edition}/spells` | Spell list |
 | `/api/{edition}/equipment`, `/api/{edition}/magic-items` | Equipment and magic item lists |
 | `/api/{edition}/monsters` | Creature list |
@@ -123,11 +153,13 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 | File | Contents |
 | --- | --- |
 | `srdApi.ts` | `srdGet()` (fetch with session cache, failed requests are retried), `listCategory()`, `searchScope()` and `listHits()` (the edition × category pairs of a search for features, spells or equipment, results tagged with both), `getDetail()`, `searchRefs()`, `unavailableReason()`, `findPack()`, and the conversion `toFeature()`, `toSpell()`, `toItem()`, `describeDoc()`, `cleanText()` |
-| `SrdSearch.tsx` | The search panel (edition, category, search, results, attribution); the library dialog and the equipment dialog pass the save / add buttons |
+| `SrdSearch.tsx` | The search panel (source, category, search, SRD and Open5e results, attribution); the library dialog and the equipment dialog pass the save / add buttons |
+| `open5eApi.ts` | Open5e client: `open5eGet()` (session cache), `scopeDocuments()` (A5e / third-party document keys), `searchOpen5e()`, and the conversion `open5eFeature()`, `open5eSpell()`, `describeOpen5e()`, `open5eText()` |
+| `srdSources.ts` | The sources: `sourceChoices()`, `groupSource()`, `sourceEdition()` (D&D 5e API editions), `sourceOpen5e()` (Open5e scope), `open5eCategories()` |
 | `SrdEquipmentDialog.tsx`, `equipmentPicker.ts` | The *Add equipment from the SRD* dialog (mounted in `App.tsx`) and its open / close state |
 | `srdCreatures.ts` | `toCreatureSheet()` (SRD creature → creature stat sheet), `creatureText()` (stat block for the search), `usageText()` |
 | `SrdCreatureDialog.tsx`, `creaturePicker.ts` | The creature dialog (mounted in `App.tsx`) and what it was opened for: a new file in a folder or initiative participants (`openSrdCreatures()`). New files go through `createFileWith()` in the campaign store, which numbers taken names. |
-| `srdPrefs.ts` | Remembers the edition |
+| `srdPrefs.ts` | Remembers the source |
 
 ## Related
 - [[Library]]

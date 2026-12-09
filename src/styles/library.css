@@ -240,3 +240,8 @@
 .srd-search__attribution a {
   color: inherit;
 }
+
+.srd-search__hint {
+  margin: 0;
+  font-size: 0.8rem;
+}

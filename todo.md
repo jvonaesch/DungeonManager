@@ -2,7 +2,7 @@
 
 Work items that build up to the standard described in [project.md](project.md). Phases are roughly ordered; tick items off and keep the docs in sync (see [Documentation Guidelines](docs/conventions/Documentation%20Guidelines.md)).
 
-- [ ] Update the readme
+- [x] Update the readme
 
 ## Stat Sheet
 
@@ -20,6 +20,12 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 
+
+## Rests & Parties
+
+- [x] Short rest and long rest buttons on stat sheets (resources by their recharge; a long rest also restores spell slots and hit points)
+- [x] Keyboard shortcuts: N / P for next / previous turn, Shift+S / Shift+L for short / long rest in the focused tab
+- [x] Party document type: member stat sheets with HP and resources, group rests; parties can be dropped whole into an initiative or into another party
 
 ## Dice Roller
 
@@ -62,10 +68,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Library
 
 - [x] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
-- [ ] Add srd support for background features. 
-- [ ] Add A5e and open5e support
-- [ ] Add an extra option _official content_ for the api search options. 
-- [ ] In the standard library view, also enable looking for srd stat sheets and adding them to libary. 
+- [x] Add srd support for background features.
+- [x] Add A5e and open5e support (feats, backgrounds and spells from Open5e: *A5e* and *Third-party* sources)
+- [x] Add an extra option _official content_ for the api search options. 
+- [x] In the standard library view, also enable looking for srd stat sheets and adding them to libary.
 
 ## Mobile
 
@@ -110,7 +116,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is planned until the user moves it into a phase or a backlog area.
 
-- [ ] Initiative: keyboard shortcuts for Next/Previous turn
 - [ ] Initiative: advantage on concentration saves (e.g. War Caster) as a per-sheet flag
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
 - [ ] Initiative: mark a hit as critical so damage at 0 HP adds two death save failures
@@ -148,9 +153,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] SRD: keep SRD lists cached offline (IndexedDB) so search works without a connection
 - [ ] SRD: join 2024 words split by the PDF's line breaks ("ex- pended")
 - [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)
-- [ ] Library: search SRD monsters in the stat sheet library (once SRD creature import exists)
 - [ ] Initiative: add a library sheet as a linked participant (save it as a file in a chosen folder first) so its resources show in the resource panel
 - [ ] Library: show a stat sheet from the library read-only (preview) before using it
-- [ ] Stat Sheet: short rest / long rest buttons that restore resources and spell slots by their recharge
 - [ ] Browser: import a .zip into a new browser campaign (the counterpart of *Export as .zip*)
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
+- [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
+- [ ] Party: add a whole party from the initiative's *Add participants* panel (today: drag and drop)
