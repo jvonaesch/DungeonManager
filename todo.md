@@ -35,6 +35,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In common rolls editor, add a checkbox to keep the name of the previous roll.
 - [x] When clicking a common roll that doesn't preserve the name, make the name of the common roll appear as title instead of one of the subtitles.
 - [x] Don't show double subtitles if both are the same.
+- [x] Popup heading: what was pressed as the title (*Dexterity check*), the character as subtitle 1 and the roll in words as subtitle 2 to its right (*Advantage + 5*, *4d6 keep highest 3*)
 
 ## Browser Support
 

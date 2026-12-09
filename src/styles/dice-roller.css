@@ -59,8 +59,22 @@
 }
 
 .dice-roller__label {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
   margin-top: 2px;
   font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+/* Subtitle 1: the character; subtitle 2, to its right: the roll in words. */
+.dice-roller__character {
+  color: var(--color-text);
+}
+
+.dice-roller__character + .dice-roller__detail::before {
+  content: '·';
+  margin-right: 8px;
   color: var(--color-text-muted);
 }
 

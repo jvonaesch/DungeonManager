@@ -35,6 +35,23 @@ export function describeKeep(group: DiceGroup): string | null {
   return `Keep ${keep.mode} ${keep.count}`;
 }
 
+/**
+ * A roll in words, for the popup's subtitle: `2d20kh1 + 5` → "Advantage + 5", `4d6kh3` → "4d6 keep highest 3",
+ * `1d8 + 2d6 − 1` stays as it is.
+ */
+export function readableNotation({ groups, modifier }: DiceRoll): string {
+  const dice = groups
+    .map((g) => {
+      const keep = describeKeep(g);
+      if (!keep) return formatGroup(g);
+      if (keep === 'Advantage' || keep === 'Disadvantage') return keep;
+      return `${g.count}d${g.sides} ${keep.toLowerCase()}`;
+    })
+    .join(' + ');
+  if (modifier === 0) return dice;
+  return `${dice} ${modifier > 0 ? '+' : '−'} ${Math.abs(modifier)}`;
+}
+
 export type ParseResult = { ok: true; dice: DiceRoll } | { ok: false; error: string };
 
 export interface ParseOptions {
