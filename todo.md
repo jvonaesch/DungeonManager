@@ -68,7 +68,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
 - [x] Add srd support for background features.
-- [x] Add A5e and open5e support (feats, backgrounds and spells from Open5e: *A5e* and *Third-party* sources)
+- [x] Add A5e and open5e support (feats, backgrounds, spells, creatures, equipment and magic items from Open5e: *A5e* and *Third-party* sources in every search)
 - [x] Add an extra option _official content_ for the api search options. 
 - [x] In the standard library view, also enable looking for srd stat sheets and adding them to libary.
 

@@ -55,6 +55,9 @@ const GROUP_CATEGORIES: Record<SrdGroup, { value: SrdCategory; label: string }[]
   monsters: [{ value: 'monsters', label: 'Creatures' }],
 };
 
+/** The categories of a group, e.g. equipment and magic items for equipment. */
+export const groupCategories = (group: SrdGroup): SrdCategory[] => GROUP_CATEGORIES[group].map((c) => c.value);
+
 /** Label of a category, e.g. "Magic items". */
 export const categoryLabel = (category: SrdCategory): string =>
   Object.values(GROUP_CATEGORIES)

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SrdCreatureDialog } from './SrdCreatureDialog';
 import { closeSrdCreatures, openSrdCreatures } from './creaturePicker';
 import { clearSrdCache } from './srdApi';
+import { clearOpen5eCache } from './open5eApi';
 import { useSrdPrefs } from './srdPrefs';
 import { InitiativeView } from '../initiative/InitiativeView';
 import { MemoryFs } from '../campaign/fs/memoryFs';
@@ -43,11 +44,41 @@ const srd: Record<string, unknown> = {
   },
 };
 
+const menagerie = {
+  key: 'a5e-mm',
+  name: 'Monstrous Menagerie',
+  gamesystem: { key: 'a5e' },
+  publisher: { key: 'en-publishing' },
+};
+/** Open5e answers by path (shaped like the API v2). */
+const open5e: Record<string, unknown> = {
+  '/v2/documents/': { results: [menagerie] },
+  '/v2/creatures/': {
+    results: [
+      {
+        key: 'a5e-mm_hobgoblin',
+        name: 'Hobgoblin',
+        document: menagerie,
+        size: { name: 'Medium' },
+        type: { name: 'Humanoid' },
+        ability_scores: { strength: 12, dexterity: 12, constitution: 12, intelligence: 10, wisdom: 10, charisma: 10 },
+        armor_class: 18,
+        hit_points: 11,
+        hit_dice: '2d8+2',
+        challenge_rating: 0.5,
+        speed: { walk: 30 },
+        actions: [],
+      },
+    ],
+  },
+};
+
 let fs: MemoryFs;
 
 beforeEach(async () => {
   localStorage.clear();
   clearSrdCache();
+  clearOpen5eCache();
   closeSrdCreatures();
   useSrdPrefs.setState({ source: '2014' });
   fs = new MemoryFs('Test', { 'encounters/ambush.json': JSON.stringify(newInitiative('Ambush')) });
@@ -55,6 +86,10 @@ beforeEach(async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
+      if (url.startsWith('https://api.open5e.com')) {
+        const answer = open5e[new URL(url).pathname];
+        return answer ? new Response(JSON.stringify(answer)) : new Response('', { status: 404 });
+      }
       const body = srd[url.replace('https://www.dnd5eapi.co', '')];
       return body ? new Response(JSON.stringify(body)) : new Response('', { status: 404 });
     }),
@@ -85,6 +120,30 @@ describe('SRD creature import', () => {
     expect(await readSheet('encounters/Goblin.json')).toMatchObject({
       status: 'valid',
       data: { kind: 'creature', name: 'Goblin', armorClass: 15, challengeRating: '1/4' },
+    });
+    openFile.mockRestore();
+  });
+
+  it('creates a stat sheet from an A5e creature on Open5e', async () => {
+    useSrdPrefs.setState({ source: 'a5e' });
+    const openFile = vi.spyOn(useWorkspace.getState(), 'openFile').mockImplementation(() => {});
+    render(<SrdCreatureDialog />);
+    act(() => openSrdCreatures({ target: 'file', parent: 'encounters' }));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
+      target: { value: 'hob' },
+    });
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /^Hobgoblin.*A5e · Monstrous Menagerie · Medium humanoid · CR 1\/2/,
+        hidden: true,
+      }),
+    );
+    expect(screen.getByText(/AC 18 · HP 11 \(2d8\+2\) · Speed 30 ft\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create stat sheet', hidden: true }));
+    await waitFor(() => expect(openFile).toHaveBeenCalledWith('encounters/Hobgoblin.json', { mode: 'edit' }));
+    expect(await readSheet('encounters/Hobgoblin.json')).toMatchObject({
+      status: 'valid',
+      data: { kind: 'creature', name: 'Hobgoblin', armorClass: 18, challengeRating: '1/2', race: 'Medium humanoid' },
     });
     openFile.mockRestore();
   });
