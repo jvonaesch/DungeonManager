@@ -8,7 +8,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Make features expandable and default to collapsed. 
 - [ ] Expand at most one feature, collapse all others. 
 - [ ] Make spells include a duration, range, components, casting time, concentration
-- [ ]
 
 ## Initiative
 
@@ -58,6 +57,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
 - [ ] Add srd support for background features. 
+- [ ] Add A5e and open5e support
+- [ ] Add an extra option _official content_ for the api search options. 
 
 ## Mobile
 
