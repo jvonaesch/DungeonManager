@@ -735,7 +735,8 @@ button.pip {
 }
 
 .spell details[open] .spell__chevron,
-.feature details[open] .spell__chevron {
+.feature details[open] .spell__chevron,
+.spell--expanded .spell__toggle .spell__chevron {
   transform: rotate(90deg);
 }
 

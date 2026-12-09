@@ -1312,6 +1312,9 @@ function SpellcastingCard({
   who: string;
 }) {
   const focusNew = useFocusNew();
+  // View mode: at most one spell open. Edit mode: each spell's details fold on their own (new spells start open).
+  const [openSpell, setOpenSpell] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const sc = sheet.spellcasting;
   if (!sc) {
     if (!edit) return null;
@@ -1326,6 +1329,18 @@ function SpellcastingCard({
   const update = (patch: Partial<typeof sc>) => set({ spellcasting: { ...sc, ...patch } });
   const setSpell = (i: number, patch: Partial<Spell>) =>
     update({ spells: sc.spells.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+  const toggleExpanded = (i: number) =>
+    setExpanded((all) => {
+      const next = new Set(all);
+      if (!next.delete(i)) next.add(i);
+      return next;
+    });
+  /** Removing a spell shifts the indexes of the folded-open spells after it. */
+  const removeSpell = (i: number) => {
+    setExpanded((all) => new Set([...all].filter((j) => j !== i).map((j) => (j > i ? j - 1 : j))));
+    setOpenSpell(null);
+    update({ spells: sc.spells.filter((_, j) => j !== i) });
+  };
   const attack = spellAttackBonus(sheet, sc.ability);
   const levels = [...new Set(sc.spells.map((s) => s.level))].sort((a, b) => a - b);
   const slots = [...sc.slots].sort((a, b) => a.level - b.level);
@@ -1435,8 +1450,18 @@ function SpellcastingCard({
         {edit ? (
           <ul className="spells__list">
             {sc.spells.map((spell, i) => (
-              <li key={i} className="spell spell--edit">
+              <li key={i} className={`spell spell--edit${expanded.has(i) ? ' spell--expanded' : ''}`}>
                 <div className="spell__head">
+                  <button
+                    type="button"
+                    className="icon-button spell__toggle"
+                    aria-expanded={expanded.has(i)}
+                    aria-label={`${expanded.has(i) ? 'Hide' : 'Show'} details of ${spell.name || 'spell'}`}
+                    title={expanded.has(i) ? 'Hide details' : 'Show details'}
+                    onClick={() => toggleExpanded(i)}
+                  >
+                    <Icon name="chevron-right" size={12} className="icon spell__chevron" />
+                  </button>
                   <TextField
                     label="Spell name"
                     value={spell.name}
@@ -1465,38 +1490,39 @@ function SpellcastingCard({
                     className="sheet__short-input"
                   />
                   <SaveToLibraryButton entry={spell} library={useSpellLibrary} noun="spell" />
-                  <RemoveButton
-                    label={`Remove ${spell.name || 'spell'}`}
-                    onClick={() => update({ spells: sc.spells.filter((_, j) => j !== i) })}
-                  />
+                  <RemoveButton label={`Remove ${spell.name || 'spell'}`} onClick={() => removeSpell(i)} />
                 </div>
-                <div className="spell__details-edit">
-                  {SPELL_DETAIL_KEYS.map((key) => (
-                    <TextField
-                      key={key}
-                      label={`${spell.name} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
-                      placeholder={SPELL_DETAIL_LABELS[key]}
-                      value={spell[key] ?? ''}
+                {expanded.has(i) && (
+                  <>
+                    <div className="spell__details-edit">
+                      {SPELL_DETAIL_KEYS.map((key) => (
+                        <TextField
+                          key={key}
+                          label={`${spell.name} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
+                          placeholder={SPELL_DETAIL_LABELS[key]}
+                          value={spell[key] ?? ''}
+                          editable
+                          onChange={(value) => setSpell(i, { [key]: value || undefined })}
+                        />
+                      ))}
+                      <label className="sheet__inline">
+                        <input
+                          type="checkbox"
+                          checked={!!spell.concentration}
+                          onChange={(e) => setSpell(i, { concentration: e.target.checked || undefined })}
+                        />
+                        Concentration
+                      </label>
+                    </div>
+                    <TextArea
+                      label={`${spell.name} description`}
+                      placeholder="Description"
+                      value={spell.description ?? ''}
                       editable
-                      onChange={(value) => setSpell(i, { [key]: value || undefined })}
+                      onChange={(description) => setSpell(i, { description: description || undefined })}
                     />
-                  ))}
-                  <label className="sheet__inline">
-                    <input
-                      type="checkbox"
-                      checked={!!spell.concentration}
-                      onChange={(e) => setSpell(i, { concentration: e.target.checked || undefined })}
-                    />
-                    Concentration
-                  </label>
-                </div>
-                <TextArea
-                  label={`${spell.name} description`}
-                  placeholder="Description"
-                  value={spell.description ?? ''}
-                  editable
-                  onChange={(description) => setSpell(i, { description: description || undefined })}
-                />
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -1506,11 +1532,18 @@ function SpellcastingCard({
               <h4 className="sheet__subhead">{SPELL_LEVEL_NAMES[level]}</h4>
               <ul className="spells__list">
                 {sc.spells
-                  .filter((s) => s.level === level)
-                  .map((spell, i) => (
+                  .map((spell, i) => ({ spell, i }))
+                  .filter(({ spell }) => spell.level === level)
+                  .map(({ spell, i }) => (
                     <li key={i} className="spell">
-                      <details>
-                        <summary>
+                      <details open={openSpell === i}>
+                        <summary
+                          onClick={(e) => {
+                            // Controlled: opening one spell closes the others.
+                            e.preventDefault();
+                            setOpenSpell(openSpell === i ? null : i);
+                          }}
+                        >
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
                           <span className="spell__name">{spell.name}</span>
                         </summary>
@@ -1553,6 +1586,7 @@ function SpellcastingCard({
             <AddButton
               onClick={() => {
                 focusNew.request(`spell:${sc.spells.length}`);
+                setExpanded((all) => new Set(all).add(sc.spells.length));
                 update({ spells: [...sc.spells, { name: '', level: 1 }] });
               }}
             >
