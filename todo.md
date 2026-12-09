@@ -61,6 +61,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Add srd support for background features. 
 - [ ] Add A5e and open5e support
 - [ ] Add an extra option _official content_ for the api search options. 
+- [ ] In the standard library view, also enable looking for srd stat sheets and adding them to libary. 
 
 ## Mobile
 
