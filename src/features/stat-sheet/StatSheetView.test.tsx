@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StatSheetView } from './StatSheetView';
 import { parseDataFile } from '../../types/dataFile';
@@ -280,5 +281,93 @@ describe('spell slots and resources', () => {
     // Skills without a manual value keep an empty placeholder in the same spot.
     const other = screen.getByLabelText('History manual proficiency value').closest('.check__manual')!;
     expect(other.firstElementChild).toHaveClass('check__reset');
+  });
+});
+
+/** Renders the sheet with its changes applied, like the document panel does. */
+function Stateful({ initial, mode }: { initial: StatSheet; mode: 'edit' | 'view' }) {
+  const [sheet, setSheet] = useState(initial);
+  return <StatSheetView path="characters/x.json" sheet={sheet} mode={mode} writable onChange={setSheet} />;
+}
+
+describe('adding rows, features and spells', () => {
+  it('adds empty rows and focuses their name', () => {
+    render(<Stateful initial={aria} mode="edit" />);
+    for (const [button, label] of [
+      ['Add item', 'Item name'],
+      ['Add feature', 'Feature name'],
+      ['Add attack', 'Attack name'],
+      ['Add spell', 'Spell name'],
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      const inputs = screen.getAllByLabelText(label);
+      const added = inputs[inputs.length - 1] as HTMLInputElement;
+      expect(added.value).toBe('');
+      expect(added.placeholder).toBe(label);
+      expect(added).toHaveFocus();
+    }
+  });
+
+  it('starts features collapsed and expands at most one at a time', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      features: [
+        { name: 'Darkvision', description: 'See in the dark.' },
+        { name: 'Fey Ancestry', description: 'Advantage against charm.' },
+      ],
+    };
+    render(<Stateful initial={sheet} mode="view" />);
+    const details = (name: string) => screen.getByText(name).closest('details')!;
+    expect(details('Darkvision')).not.toHaveAttribute('open');
+    expect(details('Fey Ancestry')).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Darkvision'));
+    expect(details('Darkvision')).toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Fey Ancestry'));
+    expect(details('Fey Ancestry')).toHaveAttribute('open');
+    expect(details('Darkvision')).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Fey Ancestry'));
+    expect(details('Fey Ancestry')).not.toHaveAttribute('open');
+  });
+
+  it('shows casting details and concentrates on a spell from its Concentrate button', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      concentration: null,
+      spellcasting: {
+        ability: 'int',
+        slots: [],
+        spells: [
+          { name: 'Bless', level: 1, castingTime: '1 action', duration: 'Up to 1 minute', concentration: true },
+          { name: 'Hold Person', level: 2, concentration: true },
+          { name: 'Shield', level: 1 },
+        ],
+      },
+    };
+    render(<Stateful initial={sheet} mode="view" />);
+    expect(screen.getByText('Concentration, Up to 1 minute')).toBeInTheDocument();
+    expect(screen.getByText('1 action')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Concentrate on Shield' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Concentrate on Bless' })).toHaveTextContent('Concentrate');
+    fireEvent.click(screen.getByRole('button', { name: 'Concentrate on Bless' }));
+    expect(screen.getByLabelText('Concentrating on')).toHaveValue('Bless');
+    expect(screen.getByRole('button', { name: 'End concentration on Bless' })).toHaveTextContent('Concentrating');
+    expect(screen.getByRole('button', { name: 'End concentration on Bless' })).toHaveAttribute('aria-pressed', 'true');
+    // Concentrating on another spell replaces it.
+    fireEvent.click(screen.getByRole('button', { name: 'Concentrate on Hold Person' }));
+    expect(screen.getByRole('button', { name: 'Concentrate on Bless' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'End concentration on Hold Person' }));
+    expect(screen.getByLabelText('Concentrating on')).toHaveValue('');
+  });
+
+  it('edits casting details and the concentration flag in edit mode', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      spellcasting: { ability: 'int', slots: [], spells: [{ name: 'Bless', level: 1 }] },
+    };
+    const onChange = renderSheet('edit', sheet);
+    fireEvent.change(screen.getByLabelText('Bless range'), { target: { value: '30 feet' } });
+    expect(onChange.mock.lastCall![0].spellcasting.spells[0].range).toBe('30 feet');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Concentration' }));
+    expect(onChange.mock.lastCall![0].spellcasting.spells[0].concentration).toBe(true);
   });
 });
