@@ -10,7 +10,7 @@ export const SRD_API = 'https://www.dnd5eapi.co';
 
 export type SrdEdition = '2014' | '2024';
 export type SrdCategory =
-  'feats' | 'class-features' | 'invocations' | 'spells' | 'equipment' | 'magic-items' | 'monsters';
+  'feats' | 'class-features' | 'invocations' | 'backgrounds' | 'spells' | 'equipment' | 'magic-items' | 'monsters';
 /** What a search looks for; each group has its own categories ('all' covers the categories of the group). */
 export type SrdGroup = 'features' | 'spells' | 'equipment' | 'monsters';
 /** What the search filters offer: one edition or category, or all of them (the default). */
@@ -30,6 +30,7 @@ export const FEATURE_CATEGORIES: { value: SrdCategory; label: string }[] = [
   { value: 'feats', label: 'Feats' },
   { value: 'class-features', label: 'Class features' },
   { value: 'invocations', label: 'Eldritch invocations' },
+  { value: 'backgrounds', label: 'Backgrounds' },
 ];
 
 export const FEATURE_CATEGORY_CHOICES: { value: SrdCategoryChoice; label: string }[] = [
@@ -295,6 +296,8 @@ export function describeDoc(edition: SrdEdition, category: SrdCategory, doc: Srd
       return ['Eldritch invocation', ...invocationPrerequisites(doc)].join(' · ');
     case 'class-features':
       return classFeatureSource(doc);
+    case 'backgrounds':
+      return backgroundLine(edition, doc);
     case 'spells':
       return spellHeadline(doc);
     case 'equipment':
@@ -321,8 +324,67 @@ export function formatChallengeRating(cr: number): string {
   return String(cr);
 }
 
-/** Converts a feat, class feature or invocation into a library feature. */
+/** Names of a list of references, without the "Skill: " style prefixes: "Insight, Religion". */
+function refNames(value: unknown): string {
+  return (Array.isArray(value) ? value : [])
+    .map((r) => refName(r).replace(/^(Skill|Tool|Saving Throw):\s*/i, ''))
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * "Background feature: Shelter of the Faithful" (2014 backgrounds have one feature) or
+ * "Background · INT, WIS, CHA · Magic Initiate (Cleric)" (2024 backgrounds give ability scores and a feat).
+ */
+function backgroundLine(edition: SrdEdition, doc: SrdDoc): string {
+  if (edition === '2014') {
+    const feature = refName(doc.feature);
+    return feature ? `Background feature: ${feature}` : 'Background';
+  }
+  return ['Background', refNames(doc.ability_scores), backgroundFeat(doc)].filter(Boolean).join(' · ');
+}
+
+function backgroundFeat(doc: SrdDoc): string {
+  const feat = doc.feat as { name?: unknown; note?: unknown } | undefined;
+  const name = str(feat?.name);
+  const note = str(feat?.note);
+  return name && note ? `${name} (${note})` : name;
+}
+
+/**
+ * A background as a library feature. 2014: its feature (e.g. *Shelter of the Faithful*) with the background as
+ * source. 2024 backgrounds have no feature of their own: the entry is the background with its ability scores,
+ * feat, proficiencies and equipment.
+ */
+function backgroundFeature(edition: SrdEdition, doc: SrdDoc): Feature {
+  const srd = srdLabel(edition);
+  if (edition === '2014') {
+    const feature = doc.feature as { name?: unknown; desc?: unknown } | undefined;
+    const skills = refNames(doc.starting_proficiencies);
+    return {
+      name: str(feature?.name) || doc.name.trim(),
+      description: [cleanText(feature?.desc), skills && `Background skill proficiencies: ${skills}`]
+        .filter(Boolean)
+        .join('\n'),
+      source: `${doc.name.trim()} background · ${srd}`,
+    };
+  }
+  const options = (doc.equipment_options as { desc?: unknown }[] | undefined) ?? [];
+  const lines = [
+    refNames(doc.ability_scores) && `Ability Scores: ${refNames(doc.ability_scores)}`,
+    backgroundFeat(doc) && `Feat: ${backgroundFeat(doc)}`,
+    refNames(doc.proficiencies) && `Proficiencies: ${refNames(doc.proficiencies)}`,
+    ...options
+      .map((o) => str(o.desc))
+      .filter(Boolean)
+      .map((d) => `Equipment: ${d}`),
+  ];
+  return { name: doc.name.trim(), description: lines.filter(Boolean).join('\n'), source: `Background · ${srd}` };
+}
+
+/** Converts a feat, class feature, invocation or background into a library feature. */
 export function toFeature(edition: SrdEdition, category: SrdCategory, doc: SrdDoc): Feature {
+  if (category === 'backgrounds') return backgroundFeature(edition, doc);
   const srd = srdLabel(edition);
   const name = displayName(doc.name);
   const paragraphs: string[] = [];

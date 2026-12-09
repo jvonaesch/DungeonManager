@@ -59,6 +59,7 @@ import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
+import { sourceEdition } from '../srd/srdSources';
 import { isPack, unpackItem } from './equipment';
 import '../../styles/stat-sheet.css';
 
@@ -1005,7 +1006,7 @@ function EquipmentCard({
     }
     setUnpacking(pack.name);
     try {
-      const found = await findPack(pack.name, useSrdPrefs.getState().edition);
+      const found = await findPack(pack.name, sourceEdition(useSrdPrefs.getState().source) ?? 'all');
       if (!found) {
         setUnpackError(`The SRD has no pack called “${pack.name}”. List its items by hand.`);
         return;

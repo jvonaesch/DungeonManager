@@ -154,7 +154,55 @@ const blessing2024: SrdDoc = {
   description: 'You bless up to three creatures.',
 };
 
+const acolyte2014: SrdDoc = {
+  index: 'acolyte',
+  name: 'Acolyte',
+  url: '/api/2014/backgrounds/acolyte',
+  starting_proficiencies: [
+    { index: 'skill-insight', name: 'Skill: Insight', url: '' },
+    { index: 'skill-religion', name: 'Skill: Religion', url: '' },
+  ],
+  feature: { name: 'Shelter of the Faithful', desc: ['As an acolyte, you command the respect…', 'You might also…'] },
+};
+
+const acolyte2024: SrdDoc = {
+  index: 'acolyte',
+  name: 'Acolyte',
+  url: '/api/2024/backgrounds/acolyte',
+  ability_scores: [
+    { index: 'int', name: 'INT', url: '' },
+    { index: 'wis', name: 'WIS', url: '' },
+    { index: 'cha', name: 'CHA', url: '' },
+  ],
+  feat: { index: 'magic-initiate', name: 'Magic Initiate', note: 'Cleric', url: '' },
+  proficiencies: [
+    { index: 'skill-insight', name: 'Skill: Insight', url: '' },
+    { index: 'tool-calligraphers-supplies', name: "Tool: Calligrapher's Supplies", url: '' },
+  ],
+  equipment_options: [{ desc: 'Choose A or B: (A) Holy Symbol, Robe, 8 GP; or (B) 50 GP' }],
+};
+
 describe('SRD conversion', () => {
+  it('turns a 2014 background into its feature and a 2024 background into a summary', () => {
+    expect(toFeature('2014', 'backgrounds', acolyte2014)).toEqual({
+      name: 'Shelter of the Faithful',
+      description:
+        'As an acolyte, you command the respect…\nYou might also…\nBackground skill proficiencies: Insight, Religion',
+      source: 'Acolyte background · SRD 5.1',
+    });
+    expect(describeDoc('2014', 'backgrounds', acolyte2014)).toBe('Background feature: Shelter of the Faithful');
+    expect(toFeature('2024', 'backgrounds', acolyte2024)).toEqual({
+      name: 'Acolyte',
+      description:
+        "Ability Scores: INT, WIS, CHA\nFeat: Magic Initiate (Cleric)\nProficiencies: Insight, Calligrapher's Supplies\n" +
+        'Equipment: Choose A or B: (A) Holy Symbol, Robe, 8 GP; or (B) 50 GP',
+      source: 'Background · SRD 5.2',
+    });
+    expect(describeDoc('2024', 'backgrounds', acolyte2024)).toBe(
+      'Background · INT, WIS, CHA · Magic Initiate (Cleric)',
+    );
+  });
+
   it('turns 2014 and 2024 feats into features with prerequisites and the SRD as source', () => {
     expect(toFeature('2014', 'feats', grappler2014)).toEqual({
       name: 'Grappler',
@@ -274,8 +322,10 @@ describe('SRD lists', () => {
       ['2014', 'feats'],
       ['2014', 'class-features'],
       ['2014', 'invocations'],
+      ['2014', 'backgrounds'],
       ['2024', 'feats'],
       ['2024', 'class-features'],
+      ['2024', 'backgrounds'],
     ]);
     expect(searchScope('all', 'spells')).toEqual([
       ['2014', 'spells'],

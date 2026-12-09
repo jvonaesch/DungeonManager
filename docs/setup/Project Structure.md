@@ -39,7 +39,7 @@ DungeonManager/
 │   │   ├── workspace/      Tiles and tabs (dockview), layout saving
 │   │   ├── stat-sheet/     Stat Sheet view and helpers
 │   │   ├── library/        Feature and spell libraries (campaign and global) and the library dialog
-│   │   ├── srd/            D&D 5e SRD API client (dnd5eapi.co), the SRD search panel, equipment and creature dialogs
+│   │   ├── srd/            D&D 5e SRD API (dnd5eapi.co) and Open5e clients, the SRD search panel with its sources, equipment and creature dialogs
 │   │   ├── initiative/     Initiative view and helpers
 │   │   ├── dice/           Dice rolling and popup
 │   │   └── settings/       Settings dialog, settings store, theme/motion/contrast preferences

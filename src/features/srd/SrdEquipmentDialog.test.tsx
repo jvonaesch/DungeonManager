@@ -48,7 +48,7 @@ beforeEach(() => {
   localStorage.clear();
   clearSrdCache();
   closeSrdEquipment();
-  useSrdPrefs.setState({ edition: '2014' });
+  useSrdPrefs.setState({ source: '2014' });
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
