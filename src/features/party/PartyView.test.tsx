@@ -83,7 +83,7 @@ describe('PartyView', () => {
     expect(within(card).getByLabelText('Armor Class')).toBeInTheDocument();
     expect(within(card).getByText('Synced with sheet')).toBeInTheDocument();
     // No damage field, and no spells section for a member without spells.
-    expect(within(card).queryByLabelText('Damage or healing for Mira')).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Damage Mira' })).toBeNull();
     expect(within(card).queryByRole('region', { name: 'Mira spells' })).toBeNull();
     expect(within(card).getByRole('group', { name: 'Mira Ki points: 0 of 2 left' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Short rest/ }));

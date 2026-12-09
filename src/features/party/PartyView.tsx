@@ -424,7 +424,6 @@ function MemberCard({
             hp={values.hp}
             live={live}
             maxEditable={edit && !synced}
-            adjust={false}
             onChange={(hp) => onLive({ hp })}
           />
           <CombatantBar

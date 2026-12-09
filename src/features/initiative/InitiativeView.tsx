@@ -47,11 +47,10 @@ import { openSheetLibrary } from '../library/libraryPicker';
 import { CombatantBar } from './CombatantBar';
 import { ResourcePanel } from './ResourcePanel';
 import { AddFold } from './AddFold';
-import { PARTICIPANT_ATTR, StrikeTools } from './StrikeTools';
+import { StrikeTools } from './StrikeTools';
 import {
   hitPointsAfter,
   strikeAfterClick,
-  strikeAfterDrop,
   strikeAfterEnter,
   type Strike,
   type StrikeHit,
@@ -248,12 +247,12 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     update(p.id, patch);
   };
 
-  // Damage and heal tools: at most one amount field open in the view (not saved in the file).
+  // Damage and heal buttons: at most one amount field open in the view (not saved in the file).
   const [strike, setStrike] = useState<Strike | null>(null);
   const settle = ({ strike: next, hit }: { strike: Strike | null; hit?: StrikeHit }) => {
     setStrike(next);
     if (!hit) return;
-    const target = latest.current.participants.find((x) => x.id === hit.target);
+    const target = latest.current.participants.find((x) => x.id === hit.participant);
     if (!target) return;
     const { hp } = liveValues(target, latestSheets.current);
     setLive(target, { hp: hitPointsAfter(hp, hit) }, hit.kind === 'damage' ? hit.amount : undefined);
@@ -523,10 +522,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   flashy={prompt === 'hint'}
                   onSaveRolled={(total) => setSaveResult(p.id, total)}
                   onDismissCheck={() => setCheck(p.id, null)}
-                  strike={live && strike?.source === p.id ? strike : undefined}
-                  strikeTargetName={participants.find((x) => x.id === strike?.target)?.name}
+                  strike={live && strike?.participant === p.id ? strike : undefined}
                   onStrikeClick={(kind) => setStrike(strikeAfterClick(strike, p.id, kind))}
-                  onStrikeDrop={(kind, target) => settle(strikeAfterDrop(strike, p.id, kind, target))}
                   onStrikeAmount={(amount) => setStrike((s) => (s ? { ...s, amount } : s))}
                   onStrikeEnter={() => strike && settle(strikeAfterEnter(strike))}
                   onStrikeClose={() => setStrike(null)}
@@ -583,9 +580,7 @@ function ParticipantRow({
   onMarkDamageFail,
   onDismissDamageFail,
   strike,
-  strikeTargetName,
   onStrikeClick,
-  onStrikeDrop,
   onStrikeAmount,
   onStrikeEnter,
   onStrikeClose,
@@ -619,9 +614,7 @@ function ParticipantRow({
   onMarkDamageFail: () => void;
   onDismissDamageFail: () => void;
   strike?: Strike;
-  strikeTargetName?: string;
   onStrikeClick: (kind: StrikeKind) => void;
-  onStrikeDrop: (kind: StrikeKind, target: string) => void;
   onStrikeAmount: (amount: string) => void;
   onStrikeEnter: () => void;
   onStrikeClose: () => void;
@@ -642,7 +635,6 @@ function ParticipantRow({
 
   return (
     <li
-      {...{ [PARTICIPANT_ATTR]: p.id }}
       className={`combatant${active ? ' combatant--active' : ''}${down || dead ? ' combatant--down' : ''}`}
       aria-current={active ? 'step' : undefined}
       aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
@@ -768,9 +760,7 @@ function ParticipantRow({
           <StrikeTools
             name={p.name}
             strike={strike}
-            targetName={strikeTargetName}
             onClick={onStrikeClick}
-            onDrop={onStrikeDrop}
             onAmount={onStrikeAmount}
             onEnter={onStrikeEnter}
             onClose={onStrikeClose}

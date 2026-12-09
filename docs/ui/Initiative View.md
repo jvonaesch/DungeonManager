@@ -12,9 +12,8 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 │ Goblin Ambush                     ROUND   [⏮ Previous] [Next ⏭] │  encounter bar
 │ 4 participants · 1 without init.    2       ⬡ Roll initiative ⇣ Sort│
 ├──────────────────────────────────────────────────────────────────┤
-│ ● 18 +3 [A] Aria Windrunner        ⛉ 15  ♡ 24 / 28  Temp 0       │  active row
+│ ● 18 +3 [A] Aria Windrunner  ⛉ 15 ⚔ ✚ [5]  ♡ 24 / 28  Temp 0     │  active row
 │              ⛓ Synced with sheet          ▬▬▬▬▬▬▬▬▬▬▭             │
-│                                           [Amount] −Damage +Heal  │
 │   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
 │   ⚠ Took 22 damage: concentration save DC 11  [+2]  ×             │  after damage
 │   Death saves  Successes ○○○  Failures ●○○                        │  at 0 HP
@@ -30,7 +29,7 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - **Encounter bar**: name and a summary (participant count, how many still lack initiative), the **round** in a box like an ability score, **Previous** and **Next turn** (the main, mana-coloured button; keys **P** and **N**, see [[Documents#Keyboard shortcuts]]; on phones also as floating buttons at the bottom, see [[Phone Layout#Tab buttons]]), and below them *Roll initiative* (only while someone has none), *Sort* (disabled when already sorted) and, in edit mode, *Reset*.
 - **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and a filled turn dot; clicking another participant's dot makes it their turn.
 - **Without initiative**: participants without an initiative value are listed below everyone with one, after a small *Without initiative* separator. They **never get a turn** (no turn dot; *Next* and *Previous* skip them), which suits objects or people outside the combat. Emptying a participant's initiative field moves them there; typing a value brings them back into the order (at the end until *Sort*). If the active participant's initiative is cleared, the turn passes to the next one with a value. While nobody has initiative there is no active turn and *Next turn* is disabled. Moving a card up or down stays within its group.
-- Each card's main line: turn dot, **initiative** (large number, blank until rolled; empty the field to remove it) with the clickable roll bonus, the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]), the name with its link state, **AC** followed by the [[#Damage and heal tools]] (sword and healing cross), and **hit points** (current / max, temp, a small HP bar, and an amount field with *Damage* and *Heal*).
+- Each card's main line: turn dot, **initiative** (large number, blank until rolled; empty the field to remove it) with the clickable roll bonus, the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]), the name with its link state, **AC** followed by the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, temp and a small HP bar).
 - Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
 - Participants at 0 HP have their main line dimmed and struck through and are marked *Down*; characters show their [[#Death saves]] below it and are marked *Dead* after three failures.
 - Below the main line, the [[#Button bar]] with the status effect flask, the spell and feature lists, remove and the expand arrow for the [[#Resource panel]].
@@ -51,23 +50,22 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | Reorder participants; *Reset* | Yes | No |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
 | Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* (each change, the round included, is a step for Ctrl+Z, see [[Documents#Undo and redo]]) | Yes | **Yes** |
-| Current and temporary HP, damage/heal (also the [[#Damage and heal tools]]), concentration, status effects and their durations, death saves | Yes | **Yes** |
+| Current and temporary HP, damage/heal (also the [[#Damage and heal buttons]]), concentration, status effects and their durations, death saves | Yes | **Yes** |
 | Concentration saves ([[#Concentration saves]]) and death save rolls ([[#Death saves]]) | Yes | **Yes** |
 | [[#Resource panel]]: per-turn actions and movement, spell slots, custom resources | Yes | **Yes** |
 | Speed of participants without a sheet (in the resource panel) | Editable | Locked |
 
 Like on the sheet, everything needed during play stays usable in view mode, including adding and removing participants (remove sits in each card's [[#Button bar]]); edit mode is mainly for renaming, linking and unlinking sheets, ad-hoc values and the order. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
 
-## Damage and heal tools
+## Damage and heal buttons
 
-Next to each participant's AC sit a **sword** (damage) and a **healing cross** (`sword` and `heal` in [[Icons]]), in edit and view mode, hidden in read-only campaigns. They deal damage or healing to *any* participant, e.g. from the attacker's row to the target's, in two ways:
+Next to each participant's AC sit a **sword** (damage) and a **healing cross** (`sword` and `heal` in [[Icons]]), in edit and view mode, hidden in read-only campaigns. They are the way to deal damage or healing to that participant:
 
-- **Drag first**: drag the sword or cross onto a participant (the row under the pointer gets a mana outline, a round copy of the icon follows the pointer). An amount field opens as a small popover just below the original icon (the row does not move), focused, with *to Goblin 1 · Enter*; **Enter** applies it.
-- **Amount first**: click the icon; the amount field opens below it (*drag the sword onto someone* once a number is typed). Then drag the same icon onto any participant: the amount is applied to them right away and the field closes.
+- Click the sword or cross: an amount field (placeholder *Damage* or *Heal*, red or mana border) appears right next to the buttons, focused. Type the amount and press **Enter**; it applies to this participant and the field closes. Anything but a positive whole number is ignored.
+- Clicking the other button while the field is open switches between damage and healing and keeps the typed amount; clicking the same button again or **Escape** closes the field.
+- At most **one** field is open in the view: opening one on another participant closes the previous one.
 
-At most **one** field is open in the view: opening another closes the previous one, clicking the open icon again, **Escape** or its × closes it. Damage and healing work exactly like the *Damage* and *Heal* buttons of the target's own HP block: temporary HP absorb damage first, synced sheets are updated, and [[#Concentration saves]] and [[#Death saves]] follow. Dropping onto the participant's own row works too.
-
-Dragging uses pointer events (`StrikeTools.tsx`), so it works with mouse, pen and touch, independent of the file drag and drop of the view; the state transitions are pure helpers in `strike.ts`. The open field belongs to the tab and is not saved.
+Temporary HP absorb damage first, synced sheets are updated, and [[#Concentration saves]] and [[#Death saves]] follow. Current, maximum and temporary HP can still be typed directly. The state transitions are pure helpers in `strike.ts`; the open field belongs to the tab and is not saved.
 
 ## Rolling initiative
 
@@ -78,7 +76,7 @@ Dragging uses pointer events (`StrikeTools.tsx`), so it works with mouse, pen an
 
 ## Concentration saves
 
-When a participant who is **concentrating** loses hit points in this view (damage button or a lower current/temp HP typed in), they have to make a Constitution save (`concentration.ts`):
+When a participant who is **concentrating** loses hit points in this view (the sword button or a lower current/temp HP typed in), they have to make a Constitution save (`concentration.ts`):
 
 - **DC** = 10 or half the damage taken (rounded down), whichever is higher, up to 30. Temporary HP lost counts as damage.
 - **Bonus**: the Constitution saving throw of the linked sheet (modifier plus proficiency, see [[Stat Sheet Format#Derived values]]); ad-hoc participants roll +0.
@@ -104,7 +102,7 @@ When a **character** drops to 0 HP, a *Death saves* row appears below its main l
 - Healing above 0 HP resets the death saves and hides the row, as on the sheet (`deathSaves.ts`).
 - Like HP, death saves stay usable in view mode.
 
-**Damage at 0 HP** (dealt with the *Damage* button, which knows the full amount; temporary HP absorb it first):
+**Damage at 0 HP** (dealt with the sword button, which knows the full amount; temporary HP absorb it first):
 
 - Damage to a character already at 0 HP is a failed death save; damage of at least their maximum HP is three failures (dead). A stable character starts over with one failure.
 - **Massive damage**: when a hit drops a character to 0 HP and the damage left over equals or exceeds their maximum HP, all three death saves fail at once.
@@ -192,7 +190,7 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | `turnOrder.ts` | Pure helpers for turns, rounds, line-up, HP and effect durations ([[Initiative Format#Turn order]]) |
 | `concentration.ts` | Concentration save DC and when a hit causes a check or, for the downed and dead, a reminder ([[#Concentration saves]]) |
 | `deathSaves.ts` | Dead and stable, death saves after damage, rolls and healing ([[#Death saves]]) |
-| `StrikeTools.tsx`, `strike.ts` | The [[#Damage and heal tools]]: sword and cross with pointer dragging; which field is open and when a hit applies |
+| `StrikeTools.tsx`, `strike.ts` | The [[#Damage and heal buttons]]: sword and cross with the amount field; which field is open and when a hit applies |
 | `ResourcePanel.tsx` | The [[#Resource panel]] |
 | `CombatantBar.tsx` | The [[#Button bar]] with the spell and feature lists, shared with the [[Party View]] |
 | `resources.ts` | Per-turn resources, speed and movement, `startTurn`, reading and writing spell slots and custom resources ([[#Resource panel]]) |
