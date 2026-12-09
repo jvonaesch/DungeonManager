@@ -9,7 +9,7 @@ On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout
 
 ```text
 ┌──────────────────────────┐
-│ aria-windrunner ×  View… │  one tab fills the screen
+│ aria-windrunner ×      ⋯ │  one tab fills the screen
 │                          │
 │   Stat sheet / initiative│
 │                          │
@@ -37,7 +37,8 @@ It closes when a file is opened, with the Files button, a tap on the backdrop, o
 The [[Canvas and Tiles|canvas]] still uses dockview, but shows a single tab:
 
 - `openFile()` closes every other tab after opening a file (`keepActiveTab()`) and ignores split directions. Tab drag & drop is off (`disableDnd`).
-- The [[Canvas and Tiles#Tile menu|tile menu]] has no *Split right/down*, *Close other tabs* or *Close tile*; instead it has *Close*.
+- The [[Canvas and Tiles#Tile menu|tile menu]] (⋯ in the top-right corner) has no *Split right/down*, *Close other tabs* or *Close tile*; instead it has *Close*.
+- The **Edit/View toggle** of stat sheets and initiatives moves into that ⋯ menu (*Switch to edit mode* / *Switch to view mode*, at the top) so the tab bar stays free for the file name.
 - The phone **never saves the dockview layout**, so the desktop layout of the campaign (`.dungeon-manager/workspace.json`, see [[Campaign Vault]]) stays as it was. Instead it remembers the one open file per campaign in `localStorage` (`dm-phone-file:<kind>:<campaign name>`) and reopens it. Without a remembered file it opens the active tab of the saved desktop layout.
 - Switching from the desktop layout to the phone keeps the active tab; switching back restores the saved desktop tiles.
 

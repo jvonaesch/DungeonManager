@@ -31,7 +31,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
 
   return (
     <div className="tile-actions">
-      {isSheet && !showSource && writable && panelId && (
+      {isSheet && !showSource && writable && panelId && !phone && (
         <div
           className="mode-toggle"
           role="radiogroup"
@@ -69,6 +69,17 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
           openMenu(
             e.currentTarget,
             [
+              // On the phone the Edit/View toggle lives here instead of next to the menu button.
+              ...(phone && isSheet && !showSource && writable && panelId
+                ? [
+                    {
+                      label: mode === 'edit' ? 'Switch to view mode' : 'Switch to edit mode',
+                      icon: mode === 'edit' ? ('eye' as const) : ('pencil' as const),
+                      onSelect: () => useSheetUi.getState().setMode(panelId, mode === 'edit' ? 'view' : 'edit'),
+                    },
+                    'separator' as const,
+                  ]
+                : []),
               {
                 label: 'Undo (Ctrl+Z)',
                 icon: 'undo',

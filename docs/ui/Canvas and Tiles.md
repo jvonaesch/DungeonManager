@@ -35,7 +35,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 | Close other tabs | Keeps only the active tab |
 | Close tile | Closes the tile and its tabs |
 
-When the active tab is a stat sheet or initiative file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button.
+When the active tab is a stat sheet or initiative file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button. In the [[Phone Layout]] it is an item at the top of the ⋯ menu instead.
 
 ## Scrolling
 

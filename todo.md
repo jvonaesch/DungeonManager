@@ -68,7 +68,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Mobile
 
-- [x] Phone layout below 700 px: no toolbar or sidebar column, one tab filling the screen, floating Library / Roll / Files buttons at the bottom, the sidebar as a popup that also holds Settings, safe-area insets
+- [x] Phone layout below 700 px: no toolbar or sidebar column, one tab filling the screen, floating Library / Roll / Files buttons at the bottom, the sidebar as a popup that also holds Settings, safe-area insets; the Edit/View toggle sits in the ⋯ tile menu
 
 ## Canvas
 
