@@ -82,7 +82,7 @@ Paths are campaign-relative and `/`-separated (`fs/paths.ts`). Names are checked
 | Operation | How (see [[Window Layout#Sidebar]]) | Notes |
 | --- | --- | --- |
 | New folder | Header button, folder context menu | Created in the *current folder*: the selected folder, or the folder of the selected file, or the root. |
-| New file | Header button → *New Stat Sheet* / *New Stat Sheet from SRD…* / *New Stat Sheet from library…* / *New Initiative*, folder context menu | Adds `.json`, fills in a valid empty file of that type (or an SRD creature, see [[SRD Import#Creatures]], or a copy of the chosen library sheet, see [[Library#Stat sheets]]), opens it in a tab. |
+| New file | Header button → *New Stat Sheet* / *New Stat Sheet from SRD…* / *New Stat Sheet from library…* / *New Initiative* / *New Party*, folder context menu | Adds `.json`, fills in a valid empty file of that type (or an SRD creature, see [[SRD Import#Creatures]], or a copy of the chosen library sheet, see [[Library#Stat sheets]]), opens it in a tab. |
 | Rename | F2, context menu *Rename* | The extension is kept when it is left out. |
 | Move | Drag a file or folder onto a folder, or onto empty space for the root | Folders cannot be moved into themselves. |
 | Delete | Delete key, context menu *Delete* | Asks first (in-app dialog). Deletes permanently from the device. |

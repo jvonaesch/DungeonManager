@@ -27,7 +27,7 @@ import {
 import type { DeathSaves } from '../../types/statSheet';
 import { DRAG_TYPE } from '../campaign/actions';
 import { useCampaign } from '../campaign/campaignStore';
-import { parseDataFile, serializeDataFile } from '../../types/dataFile';
+import { serializeDataFile } from '../../types/dataFile';
 import {
   concentrationBonus,
   hasDeathSaves,
@@ -41,6 +41,8 @@ import {
   type LiveValues,
 } from './linkedSheets';
 import { useStatSheetFiles } from './sheetFiles';
+import { withShortcut } from '../documents/viewShortcuts';
+import { readDroppedSheets } from '../party/partyFiles';
 import { openSheetLibrary } from '../library/libraryPicker';
 import { ResourcePanel } from './ResourcePanel';
 import {
@@ -304,17 +306,16 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   const dropSheet = async (path: string) => {
     const fs = useCampaign.getState().fs;
     if (!fs || !path) return;
-    try {
-      const parsed = parseDataFile((await fs.readText(path)).text);
-      if (parsed.status !== 'valid' || parsed.type !== 'statSheet') {
-        useCampaign.getState().setError('Only stat sheets can be added to the initiative.');
-        return;
-      }
-      const sheet = parsed.data as StatSheet;
-      onChange(addParticipants(latest.current, participantsFromSheet(latest.current, path, sheet, 1)));
-    } catch (e) {
-      useCampaign.getState().setError((e as Error).message);
+    // A party adds all of its members at once.
+    const result = await readDroppedSheets(fs, path);
+    if (!result.ok) {
+      useCampaign.getState().setError(result.error);
+      return;
     }
+    let next = latest.current;
+    for (const { path: sheetPath, sheet } of result.sheets)
+      next = addParticipants(next, participantsFromSheet(next, sheetPath, sheet, 1));
+    if (next !== latest.current) onChange(next);
   };
 
   const rollAll = () => {
@@ -380,6 +381,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
             <button
               type="button"
               className="secondary-button"
+              data-shortcut="previous-turn"
+              title={withShortcut('Previous turn', 'previous-turn')}
               disabled={participants.length === 0 || (initiative.round === 1 && current === 0)}
               onClick={() => {
                 onChange(previousTurn(initiative));
@@ -392,6 +395,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
             <button
               type="button"
               className="mana-button"
+              data-shortcut="next-turn"
+              title={withShortcut('Next turn', 'next-turn')}
               disabled={participants.length === 0}
               onClick={() => changeTurn(nextTurn(initiative))}
             >

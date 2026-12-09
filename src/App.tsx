@@ -13,6 +13,7 @@ import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
 import { useCampaign } from './features/campaign/campaignStore';
 import { useSaveShortcut } from './features/documents/useSaveShortcut';
 import { useUndoShortcut } from './features/documents/undo';
+import { useViewShortcuts } from './features/documents/viewShortcuts';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { LibraryDialog } from './features/library/LibraryDialog';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
@@ -29,6 +30,7 @@ export default function App() {
   useCampaignWatcher();
   useSaveShortcut();
   useUndoShortcut();
+  useViewShortcuts();
   // Reopen the campaign that was open last time (docs/concepts/Campaign Vault.md#Reopening on start).
   useEffect(() => void useCampaign.getState().restoreLast(), []);
   const phone = usePhoneLayout();

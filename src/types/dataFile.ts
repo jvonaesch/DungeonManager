@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { statSheetSchema, newStatSheet } from './statSheet';
 import { initiativeSchema, newInitiative } from './initiative';
+import { newParty, partySchema } from './party';
 
 /**
  * Every campaign data file is JSON with a `type` discriminator and a schema `version`.
@@ -10,6 +11,7 @@ import { initiativeSchema, newInitiative } from './initiative';
 export const dataFileSchemas = {
   statSheet: statSheetSchema,
   initiative: initiativeSchema,
+  party: partySchema,
 } as const;
 
 export type DataFileType = keyof typeof dataFileSchemas;
@@ -18,6 +20,7 @@ export type DataFile = z.infer<(typeof dataFileSchemas)[DataFileType]>;
 export const dataFileLabels: Record<DataFileType, string> = {
   statSheet: 'Stat Sheet',
   initiative: 'Initiative',
+  party: 'Party',
 };
 
 export type ParsedFile =
@@ -35,7 +38,7 @@ export function parseDataFile(text: string): ParsedFile {
   }
   const type = (json as { type?: unknown } | null)?.type;
   if (typeof type !== 'string' || !(type in dataFileSchemas)) {
-    return { status: 'unknown', errors: ['No known "type" field (expected "statSheet" or "initiative").'] };
+    return { status: 'unknown', errors: ['No known "type" field (expected "statSheet", "initiative" or "party").'] };
   }
   const result = dataFileSchemas[type as DataFileType].safeParse(json);
   if (result.success) return { status: 'valid', type: type as DataFileType, data: result.data };
@@ -48,7 +51,7 @@ export function parseDataFile(text: string): ParsedFile {
 
 /** Content of a newly created file of the given type. */
 export function newDataFile(type: DataFileType, name: string): DataFile {
-  return type === 'statSheet' ? newStatSheet(name) : newInitiative(name);
+  return type === 'statSheet' ? newStatSheet(name) : type === 'party' ? newParty(name) : newInitiative(name);
 }
 
 export function serializeDataFile(data: unknown): string {

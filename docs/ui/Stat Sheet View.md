@@ -66,6 +66,20 @@ Saving throws and skills without proficiency can be hidden in view mode, which k
 
 Each skill row in edit mode (characters and creatures alike) has a small number field after the name: a value there replaces what the proficiency bonus adds for that skill only (e.g. +1 for half proficiency from Jack of All Trades, or a magic item bonus), so the skill shows ability modifier + that value. The field is empty while the skill uses the automatic value; the × button to the left of a set value clears it. Its space is kept free when there is no manual value, so setting or clearing one never shifts the row. Stored in `skillOverrides` ([[Stat Sheet Format#Fields]]). The proficiency marker keeps working and gets a dashed outline while a manual value is set.
 
+## Rests
+
+**Short rest** and **Long rest** sit next to the bookmark in the header of a writable sheet (view and edit mode; `RestButtons.tsx`, rules in `rest.ts`):
+
+| | Short rest | Long rest |
+| --- | --- | --- |
+| Custom resources recharging per turn or on a short rest | Back | Back |
+| Custom resources recharging on a long rest | | Back |
+| Spell slots | | Back |
+| Hit points | | Current to the maximum, temporary hit points to 0 |
+| Death saves | | Cleared |
+
+Resources without a recharge are left alone, and hit dice are not tracked. A line below the subtitle says what came back (*Short rest: Ki points back.*) and fades after a few seconds. With the sheet's tab focused, **Shift+S** and **Shift+L** take the rests ([[Documents#Keyboard shortcuts]]). A rest can be undone with Ctrl+Z, and leaves the tab in its mode. The [[Party View]] rests a whole party at once.
+
 ## Death saves and inspiration
 
 Death saves are three success and three failure pips (mana and danger coloured, filled when marked). Clicking a pip sets the count up to it; clicking the last marked pip removes it; *Reset* clears both rows. Three successes show **Stable**, three failures **Dead**. When current HP goes from 0 or less to above 0, the death saves are reset. Inspiration is a star button (`aria-pressed`), filled when inspired so the state does not rely on colour.
@@ -122,6 +136,7 @@ In view mode a portrait image is a button that opens it enlarged in a modal dial
 | `abilities.ts` | Ability names, `SKILLS`, derived bonuses including the proficiency fallback and manual skill values (see [[Stat Sheet Format#Derived values]]), death-save reset on healing |
 | `sheetUi.ts` | Per-tab mode and source toggle |
 | `portrait.ts` | Saving and deleting portraits, `usePortraitUrl()` |
+| `rest.ts`, `RestButtons.tsx`, `useTimedNote.ts` | [[#Rests]]: what comes back, the buttons, the fading note |
 
 ## Related
 - [[Stat Sheet Format]]

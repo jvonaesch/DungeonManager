@@ -35,7 +35,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
         <div
           className="mode-toggle"
           role="radiogroup"
-          aria-label={viewType === 'initiative' ? 'Initiative mode' : 'Sheet mode'}
+          aria-label={
+            viewType === 'initiative' ? 'Initiative mode' : viewType === 'party' ? 'Party mode' : 'Sheet mode'
+          }
         >
           {(['view', 'edit'] as const).map((m) => (
             <button
@@ -48,10 +50,14 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                 m === 'edit'
                   ? viewType === 'initiative'
                     ? 'Edit mode: add, remove and change participants'
-                    : 'Edit mode: change everything'
+                    : viewType === 'party'
+                      ? 'Edit mode: add, remove and reorder members'
+                      : 'Edit mode: change everything'
                   : viewType === 'initiative'
                     ? 'View mode: only live values (turns, initiative, HP, conditions)'
-                    : 'View mode: only live values (HP, XP, conditions)'
+                    : viewType === 'party'
+                      ? 'View mode: resources and rests'
+                      : 'View mode: only live values (HP, XP, conditions)'
               }
               onClick={() => useSheetUi.getState().setMode(panelId, m)}
             >
@@ -116,12 +122,16 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                       label: showSource
                         ? viewType === 'initiative'
                           ? 'Show initiative'
-                          : 'Show sheet'
+                          : viewType === 'party'
+                            ? 'Show party'
+                            : 'Show sheet'
                         : 'Show JSON source',
                       icon: showSource
                         ? viewType === 'initiative'
                           ? ('hourglass' as const)
-                          : ('user' as const)
+                          : viewType === 'party'
+                            ? ('users' as const)
+                            : ('user' as const)
                         : ('braces' as const),
                       onSelect: () => useSheetUi.getState().toggleSource(panelId),
                     },

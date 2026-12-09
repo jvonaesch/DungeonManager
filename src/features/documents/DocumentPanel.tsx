@@ -7,6 +7,8 @@ import { dataFileLabels, serializeDataFile } from '../../types/dataFile';
 import type { StatSheet } from '../../types/statSheet';
 import type { Initiative } from '../../types/initiative';
 import { InitiativeView } from '../initiative/InitiativeView';
+import { PartyView } from '../party/PartyView';
+import type { Party } from '../../types/party';
 import type { DocumentParams } from '../workspace/workspaceStore';
 import { isImagePath } from '../campaign/fs/paths';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
@@ -67,7 +69,12 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
     <div className="doc">
       <header className="doc__header">
         <span className="doc__type">
-          <Icon name={type === 'statSheet' ? 'user' : type === 'initiative' ? 'hourglass' : 'file'} size={16} />
+          <Icon
+            name={
+              type === 'statSheet' ? 'user' : type === 'initiative' ? 'hourglass' : type === 'party' ? 'users' : 'file'
+            }
+            size={16}
+          />
           {type ? dataFileLabels[type] : 'Unknown file'}
         </span>
         <span className={`doc__status${doc.error ? ' doc__status--error' : ''}`} role="status">
@@ -103,6 +110,17 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
           <InitiativeView
             path={path}
             initiative={parsed.data as Initiative}
+            mode={mode}
+            writable={writable}
+            groupId={api.group?.id}
+            onChange={(next) => setText(path, serializeDataFile(next))}
+          />
+        </div>
+      ) : parsed.status === 'valid' && parsed.type === 'party' && !showSource ? (
+        <div className="doc__scroll">
+          <PartyView
+            path={path}
+            party={parsed.data as Party}
             mode={mode}
             writable={writable}
             groupId={api.group?.id}

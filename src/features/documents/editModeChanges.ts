@@ -24,6 +24,7 @@ const viewEditable: Record<string, string[][]> = {
     ['currency'],
     ['equipment', '*', 'quantity'],
     ['spellcasting', 'slots', '*', 'used'],
+    ['resources', '*', 'used'],
   ],
   initiative: [
     ['round'],

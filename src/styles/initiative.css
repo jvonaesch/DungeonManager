@@ -693,3 +693,12 @@ button.turn-action {
     z-index: 1;
   }
 }
+
+/* Pips of a resource list (resource panel, party view): wrap like the stat sheet's slot pips. */
+.slot__pips {
+  display: inline-flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 60px;
+}
