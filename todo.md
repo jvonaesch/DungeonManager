@@ -4,20 +4,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Stat Sheet
 
-- [x] Death saves, inspiration, equipment and currency
-- [x] Make the proficiency tile only show for creatures that have a specified proficiency value
-- [x] Button in edit mode to hide or show un-set proficiencies; the last option falls back to a default specified in the settings (by default, creatures hide un-set proficiencies, characters don't)
-- [x] Click a portrait thumbnail to enlarge it
-- [x] Delete a portrait image from the folder when it is removed (today only the reference is cleared)
-- [x] Only on creation, stat sheets will always open in edit mode
-- [x] In edit mode, allow overriding proficiency values for single skills manually. 
-- [x] Creatures: hide the proficiency bonus in view mode; saves and skills work as for characters (none, proficient, expertise, manual value)
-- [x] Creatures: don't show hit dice and xp
-- [x] Make slot levels editable, so that eg. a character might have only level 4 spell slots. 
-- [x] If the spell slots become wider than their UI element, display them in multiple rows for now. 
-- [x] Add another field for custom resources (such as ki points) which work similar to spell slots. 
-- [x] When entering custom values, a remove button appears to the right of the proficiency, awkwardly moving the ui element. Move that x to the left. 
-- [x] Add the 'per turn' option to recharge for resources
+- [ ] When adding an item, don't insert default text. The text box may show grayed out _item name_. The cursor should focus on the name input, so users can type right away. 
+- [ ] Make features expandable and default to closed if a feature is more than one line. 
 
 ## Initiative
 
