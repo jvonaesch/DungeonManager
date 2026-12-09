@@ -36,13 +36,13 @@ What is saved:
 
 ## Equipment
 
-*Add from SRD* on the Equipment card of a stat sheet (edit mode) opens **Add equipment from the SRD**: the same search with the categories *All categories* (default), *Equipment* (weapons, armor, adventuring gear, tools, packs, mounts and vehicles) and *Magic items*. The line under a result says what it is with its cost and weight (*Martial Melee weapon · 15 gp · 3 lb.*, *Medium armor · 50 gp · 45 lb.*, *Equipment Packs · 10 gp*) or, for magic items, its kind and rarity (*Ring, rare (requires attunement)*). *Add to sheet* adds the item and closes the dialog. Equipment has no library; items go straight onto the sheet.
+*Add from SRD* on the Equipment card of a stat sheet (view or edit mode) opens **Add equipment from the SRD**: the same search with the categories *All categories* (default), *Equipment* (weapons, armor, adventuring gear, tools, packs, mounts and vehicles) and *Magic items*. The line under a result says what it is with its cost and weight (*Martial Melee weapon · 15 gp · 3 lb.*, *Medium armor · 50 gp · 45 lb.*, *Equipment Packs · 10 gp*) or, for magic items, its kind and rarity (*Ring, rare (requires attunement)*). *Add to sheet* adds the item and closes the dialog. Equipment has no library; items go straight onto the sheet.
 
 | SRD entry | Stat sheet item |
 | --- | --- |
 | Weapon | Notes: damage and type, properties with their ranges or two-handed damage, and the 2024 mastery, e.g. *1d4 piercing · Finesse · Light · Thrown (20/60)*, *1d8 slashing · Versatile (1d10) · Mastery: Sap*. |
 | Armor, shield | Notes: *AC 16*, *AC 11 + Dex*, *AC 14 + Dex (max 2)* or *+2 AC*, plus *Str 13* and *Stealth disadvantage* where they apply. |
-| Equipment pack | Notes: the contents (*Backpack, Bedroll, Torch ×10, …*); the item also keeps them in `contents` so it can be **unpacked** into its items plus a pouch ([[Stat Sheet View#Equipment]]). |
+| Equipment pack | Notes: the contents (*Backpack, Bedroll, Torch ×10, …*); the item also keeps them in `contents` so it can be **unpacked** into its items ([[Stat Sheet View#Equipment]]). |
 | Ammunition | Quantity of the bundle (20 arrows, 50 needles). |
 | Magic item | Notes: kind and rarity, e.g. *Wondrous item, uncommon*. |
 | Anything else | Name, quantity 1, no notes. |

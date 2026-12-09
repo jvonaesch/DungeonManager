@@ -76,7 +76,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Search the D&D 5e SRD API (2014 and 2024) for feats and import them into the library
 - [x] SRD search for class features and eldritch invocations (2014 only: the API has no 2024 invocations yet)
 - [x] SRD search for spells
-- [x] SRD search for equipment and magic items on the stat sheet's Equipment card; packs unpack into their contents plus a pouch
+- [x] SRD search for equipment and magic items on the stat sheet's Equipment card; packs unpack into their contents
+- [x] Add, remove and unpack items in view mode (campaign-time actions) from a per-item ⋯ menu; no extra pouch when unpacking
 - [x] Import SRD creatures (2014 and 2024): *New Stat Sheet from SRD…* when creating a file, and *From SRD…* for initiative participants (ad hoc or with a saved sheet)
 - [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist (checked 2026-12-08: still only the warlock's *Eldritch Invocations* feature, no options)
 
