@@ -664,6 +664,19 @@
   gap: 8px;
 }
 
+/* Edit mode: a thin rule between slot levels, since each row holds several controls. */
+.sheet--edit .slots .slot + .slot {
+  padding-top: 6px;
+  border-top: var(--stroke) solid var(--color-border);
+}
+
+/* The spell list is set apart from the spell slots above it. */
+.slots + .spells {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: var(--stroke) solid var(--color-border);
+}
+
 .slot__level {
   min-width: 4.5em;
   font-size: 0.9rem;

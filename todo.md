@@ -13,6 +13,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Features collapsible in edit mode like spells (shared folding code)
 - [x] Expanded features and spells get a small frame
 - [x] Make spells include a duration, range, components, casting time, concentration; press a spell's *Concentrate* button to concentrate on it
+- [x] Visual separation between spell slot levels (edit mode) and between the slots and the spells
 
 ## Initiative
 
