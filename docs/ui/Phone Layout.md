@@ -3,13 +3,13 @@ tags: [ui]
 ---
 # Phone Layout
 
-Back to [[index]] · Code: `src/app/layout/phoneLayout.ts`, `usePhoneLayout.ts`, `PhoneBar.tsx`, `Sidebar.tsx` (popup mode), `src/features/workspace/workspaceStore.ts` (one tab), `src/styles/phone.css`
+Back to [[index]] · Code: `src/app/layout/phoneLayout.ts`, `usePhoneLayout.ts`, `PhoneBar.tsx`, `src/features/workspace/PhoneTileMenu.tsx`, `Sidebar.tsx` (popup mode), `src/features/workspace/workspaceStore.ts` (one tab), `src/styles/phone.css`
 
 On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout.ts`) the [[Window Layout]] changes:
 
 ```text
 ┌──────────────────────────┐
-│ aria-windrunner ×      ⋯ │  one tab fills the screen
+│ Stat Sheet  Saved    (⋯) │  one file fills the screen, no tab bar
 │                          │
 │   Stat sheet / initiative│
 │                          │
@@ -37,8 +37,9 @@ It closes when a file is opened, with the Files button, a tap on the backdrop, o
 The [[Canvas and Tiles|canvas]] still uses dockview, but shows a single tab:
 
 - `openFile()` closes every other tab after opening a file (`keepActiveTab()`) and ignores split directions. Tab drag & drop is off (`disableDnd`).
-- The [[Canvas and Tiles#Tile menu|tile menu]] (⋯ in the top-right corner) has no *Split right/down*, *Close other tabs* or *Close tile*; instead it has *Close*.
-- The **Edit/View toggle** of stat sheets and initiatives moves into that ⋯ menu (*Switch to edit mode* / *Switch to view mode*, at the top) so the tab bar stays free for the file name.
+- **No tab bar.** dockview's header (`.dv-tabs-and-actions-container`) is hidden. The [[Canvas and Tiles#Tile menu|tile menu]] instead **floats** as a round ⋯ button in the top-right corner (`PhoneTileMenu.tsx`, styled like the bottom buttons), and the document header leaves room for it. *Close* in that menu closes the file.
+- The tile menu has no *Split right/down*, *Close other tabs* or *Close tile*; instead it has *Close*.
+- The **Edit/View toggle** of stat sheets and initiatives moves into that ⋯ menu (*Switch to edit mode* / *Switch to view mode*, at the top) so the top of the screen stays free.
 - The phone **never saves the dockview layout**, so the desktop layout of the campaign (`.dungeon-manager/workspace.json`, see [[Campaign Vault]]) stays as it was. Instead it remembers the one open file per campaign in `localStorage` (`dm-phone-file:<kind>:<campaign name>`) and reopens it. Without a remembered file it opens the active tab of the saved desktop layout.
 - Switching from the desktop layout to the phone keeps the active tab; switching back restores the saved desktop tiles.
 

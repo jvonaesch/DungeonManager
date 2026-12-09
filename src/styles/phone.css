@@ -34,6 +34,37 @@
   bottom: calc(var(--phone-bar-space) + 4px);
 }
 
+/* One tab, so no tab bar: the tile menu floats in the top-right corner instead (PhoneTileMenu). */
+.app[data-layout='phone'] .dv-tabs-and-actions-container {
+  display: none;
+}
+
+/* Keep the document header (type, save state) clear of the floating ⋯ button. */
+.app[data-layout='phone'] .doc__header {
+  padding-right: 52px;
+}
+
+.phone-tile-menu {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  z-index: 35;
+}
+
+.phone-tile-menu .tile-actions {
+  padding: 0;
+}
+
+.phone-tile-menu .icon-button {
+  width: 44px;
+  height: 44px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+  color: var(--color-text-strong);
+  box-shadow: var(--shadow-dialog);
+}
+
 /* ---- Floating buttons ---- */
 .phone-bar {
   position: fixed;
