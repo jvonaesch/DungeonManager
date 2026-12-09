@@ -26,7 +26,6 @@ async function saveAs() {
     confirmLabel: 'Delete browser copy',
     cancelLabel: 'Keep it',
     danger: true,
-    focusCancel: true,
   });
   if (remove) await useCampaign.getState().deleteBrowserCopy(saved.name);
 }
