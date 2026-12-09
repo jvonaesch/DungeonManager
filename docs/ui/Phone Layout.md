@@ -24,11 +24,12 @@ On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout
   - **Roll** (`d20`): big, centred and coloured with the mana gradient; opens the [[Dice Roller]].
   - **Files** (`folder-open`, turns into `close` while open): opens the sidebar as a popup.
 - The content scrolls underneath the buttons; documents and the welcome screen get extra space at the bottom (`--phone-bar-space`) so the last line can be scrolled above them. The [[PWA and Release#Updates|update notice]] moves up above the buttons.
+- **Edge to edge, and the page never scrolls.** `.app` is exactly `100dvh` tall, and `html`/`body` get `overflow: hidden` and `overscroll-behavior: none` while the phone layout is on. Only the document inside scrolls. Otherwise mobile browsers scroll or bounce the whole page, slide their address bar away, reveal the grey page background and drag the floating buttons along. The file's surface reaches under the status bar and to the screen edges (no canvas padding, border or rounded corners); the safe-area insets become padding inside the document instead.
 - The layout follows the window: rotating a tablet or resizing a desktop window switches between the two layouts (`usePhoneLayout()` keeps `useUi().phone` in sync with `matchMedia`).
 
 ## Files popup
 
-The [[Window Layout#Sidebar|sidebar]] (`Sidebar` with `popup`) slides in from the left over the canvas, with a dimmed backdrop. It holds everything the sidebar holds (campaign menu, new folder / file, file tree, campaign picker), plus a footer with the **Settings** button (opens [[Settings]]) and *Install app* while the browser offers it. On the phone, Settings lives only here.
+The [[Window Layout#Sidebar|sidebar]] (`Sidebar` with `popup`) **fills the whole screen** (the floating buttons stay on top), with bigger text and 44 px touch targets: file tree rows are 1.2 rem with larger chevrons, header buttons are 44 px. It holds everything the sidebar holds (campaign menu, new folder / file, file tree, campaign picker). The header also has a **Settings** icon button (gear, no text; opens [[Settings]]) and *Install app* as an icon while the browser offers it. On the phone, Settings lives only here.
 
 It closes when a file is opened, with the Files button, a tap on the backdrop, or Escape (unless a menu or dialog is open on top). It is not a modal `<dialog>`, so the shared [[Window Layout#Menus and dialogs|context menus]] still work inside it. `filesOpen` is not saved; the popup always starts closed.
 

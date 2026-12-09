@@ -60,6 +60,21 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
     return () => window.removeEventListener('keydown', onKey);
   }, [popup, open]);
 
+  // In the popup the header also holds Install app (when offered) and Settings, as icons.
+  const popupActions = popup && (
+    <>
+      <InstallButton variant="toolbar" />
+      <button
+        type="button"
+        className="icon-button icon-button--small"
+        title="Settings"
+        onClick={() => useUi.getState().setSettingsOpen(true)}
+      >
+        <Icon name="settings" size={16} label="Settings" />
+      </button>
+    </>
+  );
+
   const aside = (
     <aside
       ref={ref}
@@ -126,6 +141,7 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
             >
               <Icon name="file-plus" size={16} label="New file" />
             </button>
+            {popupActions}
           </header>
           {kind === 'snapshot' && (
             <p className="sidebar__notice">
@@ -147,6 +163,7 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
         <>
           <header className="sidebar__header">
             <span className="sidebar__title sidebar__title--static">No campaign open</span>
+            {popupActions}
           </header>
           <CampaignPicker compact />
         </>
@@ -164,15 +181,6 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
             <Icon name="close" size={14} label="Dismiss" />
           </button>
         </div>
-      )}
-      {popup && (
-        <footer className="sidebar__footer">
-          <InstallButton variant="settings" />
-          <button type="button" className="secondary-button" onClick={() => useUi.getState().setSettingsOpen(true)}>
-            <Icon name="settings" size={16} />
-            Settings
-          </button>
-        </footer>
       )}
     </aside>
   );
