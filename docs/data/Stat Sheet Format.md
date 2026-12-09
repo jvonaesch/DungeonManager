@@ -41,7 +41,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `showUnsetProficiencies` | boolean? | Show saving throws and skills without proficiency in view mode. Absent: the default from [[Settings]] for the sheet's kind (characters show, creatures hide). |
 | `notes` | string? | Free text. |
 
-All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`, `skillOverrides`, `resources`) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].
+All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`, `skillOverrides`, `resources`, the spell casting details) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].
 
 ### Spellcasting
 
@@ -49,7 +49,7 @@ All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathS
 | --- | --- | --- |
 | `ability` | ability key | Spellcasting ability, e.g. `"wis"`. |
 | `slots` | `{ level, max, used }[]` | At most one entry per spell level 1–9; any levels may be present (e.g. only level 4). `used` is editable in view mode. |
-| `spells` | `{ name, level, description?, damage?, prepared? }[]` | `level` 0 = cantrip. `damage` is dice notation (damage or healing), clickable. |
+| `spells` | `{ name, level, description?, damage?, prepared?, school?, castingTime?, range?, components?, duration?, concentration? }[]` | `level` 0 = cantrip. `damage` is dice notation (damage or healing), clickable. The casting details are free text (e.g. `"1 action"`, `"150 feet"`, `"V, S, M (bat guano)"`, `"Up to 1 minute"`); `duration` leaves out the concentration part, which is the boolean `concentration`. |
 
 ### Resources
 

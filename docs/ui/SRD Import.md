@@ -32,7 +32,7 @@ What is saved:
 | Feat | Feature. Description: *Prerequisite: …* (ability scores, level, required feature) if any, the text, and *Repeatable.* for repeatable 2024 feats. Source: the feat type and SRD, e.g. *General feat · SRD 5.2*, *Feat · SRD 5.1*. |
 | Class feature | Feature. Source: class (subclass) and level plus SRD, e.g. *Barbarian (Berserker) 3 · SRD 5.1*, *Barbarian 1 · SRD 5.2*. |
 | Eldritch invocation | Feature named without the "Eldritch Invocation:" prefix. Description starts with *Prerequisite: …* (warlock level, cantrip, pact). Source: *Eldritch invocation · SRD 5.1*. |
-| Spell | Spell with its level. Description: first line with level and school, casting time (*or Ritual*), range, components (material), duration (*Concentration, …*); then the text and *At higher levels.* Damage: the dice at the spell's own level (e.g. `8d6`, cantrips `1d10`) when they are plain dice notation, so they are clickable on the sheet; healing like `1d8 + MOD` is left out. Source: *SRD 5.1* / *SRD 5.2*. |
+| Spell | Spell with its level and casting details as separate fields: school, casting time (*or Ritual*), range, components (material) and duration, with concentration as its own flag (*Concentration, up to 1 minute* becomes `duration: "Up to 1 minute"`, `concentration: true`). Description: the text and *At higher levels.* Damage: the dice at the spell's own level (e.g. `8d6`, cantrips `1d10`) when they are plain dice notation, so they are clickable on the sheet; healing like `1d8 + MOD` is left out. Source: *SRD 5.1* / *SRD 5.2*. |
 
 ## Equipment
 

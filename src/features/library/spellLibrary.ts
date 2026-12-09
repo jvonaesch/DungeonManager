@@ -9,13 +9,35 @@ import { createLibraryStore, libraryHelpers, type LibraryConfig } from './librar
 export const SPELL_LIBRARY_FILE = '.dungeon-manager/spell-library.json';
 
 /** A spell in the library: the fields of a stat sheet spell without `prepared`, plus where it comes from. */
-export type LibrarySpell = Pick<Spell, 'name' | 'level' | 'description' | 'damage'> & { source?: string };
+export type LibrarySpell = Pick<
+  Spell,
+  'name' | 'level' | 'description' | 'damage' | SpellDetailKey | 'concentration'
+> & {
+  source?: string;
+};
+
+/** Text details of a spell besides its description, in the order they are shown. */
+export const SPELL_DETAIL_KEYS = ['school', 'castingTime', 'range', 'components', 'duration'] as const;
+export type SpellDetailKey = (typeof SPELL_DETAIL_KEYS)[number];
+export const SPELL_DETAIL_LABELS: Record<SpellDetailKey, string> = {
+  school: 'School',
+  castingTime: 'Casting time',
+  range: 'Range',
+  components: 'Components',
+  duration: 'Duration',
+};
 
 const librarySpellSchema = z.object({
   name: z.string(),
   level: z.number().int().min(0).max(9),
   description: z.string().optional(),
   damage: z.string().optional(),
+  school: z.string().optional(),
+  castingTime: z.string().optional(),
+  range: z.string().optional(),
+  components: z.string().optional(),
+  duration: z.string().optional(),
+  concentration: z.boolean().optional(),
   source: z.string().optional(),
 });
 
@@ -24,8 +46,27 @@ export function toLibrarySpell(spell: LibrarySpell): LibrarySpell {
   const entry: LibrarySpell = { name: spell.name.trim(), level: spell.level };
   if (spell.description?.trim()) entry.description = spell.description;
   if (spell.damage?.trim()) entry.damage = spell.damage.trim();
+  for (const key of SPELL_DETAIL_KEYS) {
+    const value = spell[key]?.trim();
+    if (value) entry[key] = value;
+  }
+  if (spell.concentration) entry.concentration = true;
   if (spell.source?.trim()) entry.source = spell.source.trim();
   return entry;
+}
+
+/** Label and value of the casting details of a spell that are set, in display order. */
+export function spellDetailRows(spell: Pick<Spell, SpellDetailKey | 'concentration'>): [string, string][] {
+  const rows = SPELL_DETAIL_KEYS.filter((key) => spell[key]).map(
+    (key) => [SPELL_DETAIL_LABELS[key], spell[key]!] as [string, string],
+  );
+  if (spell.concentration) {
+    const i = rows.findIndex(([label]) => label === SPELL_DETAIL_LABELS.duration);
+    const duration = i >= 0 ? `Concentration, ${rows[i][1]}` : 'Concentration';
+    if (i >= 0) rows[i] = [SPELL_DETAIL_LABELS.duration, duration];
+    else rows.push([SPELL_DETAIL_LABELS.duration, duration]);
+  }
+  return rows;
 }
 
 /** "Cantrip", "Level 3", … */
@@ -38,7 +79,7 @@ const config: LibraryConfig<LibrarySpell> = {
   noun: 'spell',
   schema: librarySpellSchema,
   normalize: toLibrarySpell,
-  searchText: (s) => `${s.name} ${spellLevelLabel(s.level)} ${s.source ?? ''} ${s.description ?? ''}`,
+  searchText: (s) => `${s.name} ${spellLevelLabel(s.level)} ${s.school ?? ''} ${s.source ?? ''} ${s.description ?? ''}`,
 };
 
 const helpers = libraryHelpers(config);

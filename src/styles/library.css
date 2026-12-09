@@ -135,6 +135,16 @@
   gap: 6px;
 }
 
+.feature-library__editor-row--wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.feature-library__editor-row--wrap .text-input {
+  flex: 1 1 120px;
+}
+
 .feature-library__editor textarea {
   width: 100%;
   resize: vertical;

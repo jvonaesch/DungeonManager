@@ -282,7 +282,12 @@ describe('SRD search in the library dialog', () => {
       level: 3,
       damage: '8d6',
       source: 'SRD 5.1',
-      description: 'Level 3 Evocation · 1 action · 150 feet · V, S · Instantaneous\nA bright streak flashes…',
+      school: 'Evocation',
+      castingTime: '1 action',
+      range: '150 feet',
+      components: 'V, S',
+      duration: 'Instantaneous',
+      description: 'A bright streak flashes…',
     };
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ spellcasting: expect.objectContaining({ spells: [fireball] }) }),
