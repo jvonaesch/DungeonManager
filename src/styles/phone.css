@@ -9,15 +9,6 @@
   height: 100dvh;
 }
 
-/* The page itself never scrolls; only the document inside does. Otherwise mobile browsers scroll the
-   whole page, hide their address bar, show the grey page background and drag the floating buttons along.
-   Vertical overscroll stays on, so pulling down at the top still refreshes the page. */
-html:has(.app[data-layout='phone']),
-html:has(.app[data-layout='phone']) body {
-  overflow: hidden;
-  overscroll-behavior-x: none;
-}
-
 /* Edge to edge: the file's surface reaches under the status bar and the screen edges, so no grey
    frame or strip is left where the tab bar was. The safe areas become padding inside the document. */
 .app[data-layout='phone'] .canvas {

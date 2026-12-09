@@ -70,9 +70,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Phone layout below 700 px: no toolbar or sidebar column, one tab filling the screen, floating Library / Roll / Files buttons at the bottom, the sidebar as a popup that also holds Settings; the Edit/View toggle sits in the ⋯ tile menu
 - [x] Phone: hide the tab bar; the ⋯ tile menu floats in the top-right corner like the bottom buttons
-- [x] Phone: no grey strip at the top, and the floating buttons stay put (the page itself no longer scrolls; edge-to-edge surface)
+- [x] Phone: edge-to-edge surface (locking the page against scrolling was tried and removed: it broke pull-to-refresh)
 - [x] Phone: no empty strip at the top in Android browsers (dropped `viewport-fit=cover`)
 - [x] Phone: pull-to-refresh works again
+- [ ] Phone: an empty strip may still show at the top in some Android browsers, and the floating buttons may move with the page (on hold; check on a real phone)
 - [x] Phone: the files popup fills the screen with bigger text; Settings is a gear icon in its header
 
 ## Canvas
