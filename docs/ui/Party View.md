@@ -16,8 +16,8 @@ The tab view of party files: one card per member with what matters between fight
 │     🔗 Synced with sheet      │     Ad hoc                     │
 │ Character · Level 3 · Half-Elf│ ♡ [ 8 ] / 8  Temp [0]          │
 │ ♡ [24] / 28  Temp [0]         │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │
-│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │ [Add a status effect…]         │
-│ [Add a status effect…]        │                                │
+│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │ ⚗                              │
+│ ⚗                             │                                │
 │ Spells                        │                                │
 │ Concentration [None]          │                                │
 │ Level 1  ■■■                  │                                │
@@ -31,9 +31,9 @@ The cards use the same parts as the [[Initiative View]] turn order (`CombatantPa
 - **Header**: the portrait (or initial) of the linked sheet, which enlarges on click like everywhere ([[Stat Sheet View#Portrait]]), the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), a line saying how the member is linked (*Synced with sheet*, *From sheet*, *Ad hoc* or *Sheet not found*, with the link icon), the **AC** in a shield and a remove button.
 - The sheet's **summary** (character level or CR, race).
 - **Hit points**: current, max and temporary HP with the health bar, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
-- **Status effects** as tags, added and removed in view mode.
-- **Spells**: concentration and the spell slots, together, set apart from the vitals by a thin rule (so are custom resources). The section only appears when the member has spells, spell slots or is concentrating; members without spells show nothing.
-- **Spell list**: a list button (`list` icon) next to the *Spells* heading opens a small dropdown with the member's spells by level (`SpellListButton.tsx`). A spell expands to its casting details and description, one at a time, like on the [[Stat Sheet View#Spells|stat sheet]]; a concentration spell's *Concentrate* button sets the member's concentration. Escape or a click outside closes it.
+- **Status effects** as tags, added and removed in view mode; the input hides behind a small flask button until pressed (as everywhere, see [[Stat Sheet View#Controls]]).
+- **Spells**: the spell slots, set apart from the vitals by a thin rule (so are custom resources). Concentration shows only while the member concentrates, as one small line (*Concentrating on Bless*, with *End*); it starts from the spell list. The section only appears when the member has spells, spell slots or is concentrating; members without spells show nothing.
+- **Spell list**: a list button (`list` icon) next to the *Spells* heading unfolds a small list below the heading, inside the card so it always stays on it, with the member's spells by level (`SpellListButton.tsx`). A spell expands to its casting details and description, one at a time, like on the [[Stat Sheet View#Spells|stat sheet]]; a concentration spell's *Concentrate* button sets the member's concentration. Escape or a click outside closes it.
 - **Custom resources** (ki points, rages …) as pips, the same list as in the [[Initiative View#Resource panel]].
 
 Changes to synced members write the stat sheet; copies and ad-hoc members store their values in the party file ([[Party Format#Member]]). Linked sheets are loaded like those of an initiative (`useLinkedSheets()`), so they autosave, follow outside changes and stay in step with open stat sheet tabs.

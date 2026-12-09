@@ -98,10 +98,9 @@ describe('PartyView', () => {
     fireEvent.change(within(mira).getByLabelText('Mira current hit points'), { target: { value: '9' } });
     await waitFor(() => expect(sheetOf(MIRA).hitPoints.current).toBe(9));
     const aria = screen.getByRole('listitem', { name: 'Aria Windrunner' });
-    // Concentration sits with the spell slots.
+    // No concentration line while not concentrating; the slots sit in the spells section.
     const spells = within(aria).getByRole('region', { name: 'Aria Windrunner spells' });
-    fireEvent.change(within(spells).getByLabelText('Aria Windrunner concentrating on'), { target: { value: 'Bless' } });
-    await waitFor(() => expect(sheetOf(ARIA).concentration).toBe('Bless'));
+    expect(within(spells).queryByText(/Concentrating on/)).toBeNull();
     expect(within(spells).getByRole('region', { name: 'Spell slots' })).toBeInTheDocument();
   });
 
@@ -176,6 +175,10 @@ describe('PartyView', () => {
     await waitFor(() => expect(sheetOf(MAGE).concentration).toBe('Bless'));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Mage spell list' })).toBeNull();
+    // While concentrating, one small line with the spell and End.
+    expect(within(spells).getByText(/Concentrating on/)).toHaveTextContent('Concentrating on Bless');
+    fireEvent.click(within(spells).getByRole('button', { name: "End Mage's concentration on Bless" }));
+    await waitFor(() => expect(sheetOf(MAGE).concentration).toBeNull());
   });
 
   it('adds members in view mode too', async () => {

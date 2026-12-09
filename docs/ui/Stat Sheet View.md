@@ -14,7 +14,7 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 │                              12   17   14   10   15   11      │
 ├──────────────────────────────────────────────────────────────┤
 │ AC │ Initiative │ Speed │ Prof. │ Hit Points │ Hit Dice │ XP │  vitals
-│ Concentration [          ]   Status effects [Poisoned ×] [+] │
+│ Concentration [          ]   Status effects [Poisoned ×] [⚗] │
 │ Death saves ○○○ ○○○          Inspiration ☆                   │
 ├───────────────────┬───────────────────┬──────────────────────┤
 │ Saving Throws     │ Attacks           │ Proficiencies        │  body
@@ -101,7 +101,7 @@ A concentration spell shows a small **Concentrate** button next to it: a mana-ri
 
 ## Spell slots and resources
 
-Spell slots are one row per spell level: the level, one pip per slot (filled = used; click to use, click the last used pip to restore) and in edit mode the number of slots and when they come back (*Long rest*, the default, or *Short rest*, e.g. for pact magic; view mode marks short-rest levels with *· Short rest*). In edit mode the level is a drop-down offering the levels no other row has yet, so a character can have, say, only level 4 slots (*Add slot level* adds the lowest free level). Pips take the free width of their row and wrap into more rows when they don't fit.
+Spell slots are one row per spell level: the level, one pip per slot (filled = used; click to use, click the last used pip to restore) and in edit mode the number of slots and when they come back (*Long rest*, the default, or *Short rest*, e.g. for pact magic; view mode marks short-rest levels with *· Short rest*). A thin rule separates the slot levels in edit mode, and the spell list from the slots in both modes. In edit mode the level is a drop-down offering the levels no other row has yet, so a character can have, say, only level 4 slots (*Add slot level* adds the lowest free level). Pips take the free width of their row and wrap into more rows when they don't fit.
 
 The **Resources** card (below Spellcasting, shown in edit mode or when the sheet has resources) tracks custom limited resources such as ki points, rages or channel divinity the same way: name, pips with a "left / max" count, and when they recharge (per turn, short rest, long rest or not automatically; per-turn resources refill when the creature's turn starts in an [[Initiative View#Resource panel]]). Edit mode sets the name, maximum (0–30) and recharge, and adds or removes resources; using and restoring pips works in view mode. Stored in `resources` ([[Stat Sheet Format#Resources]]).
 
@@ -139,7 +139,7 @@ Every portrait in the app, here, in the [[Initiative View]] and in the [[Party V
 | `NumberField` | Number with up/down arrow buttons; typing and the ↑/↓ keys (Shift: ±5) work too. Plain text when locked. `blank` shows an empty field ("—" when locked), e.g. for initiative not rolled yet. |
 | `TextField`, `TextArea` | Inputs in edit mode, plain text otherwise. |
 | `Rollable`, `RollableNotation` | Buttons that open the [[Dice Roller]]. `onRolled` (with a `target` note) receives the total, used by the [[Initiative View#Rolling initiative]]. |
-| `TagList` | Chips with × and an input that adds on Enter (status effects, proficiencies). `renderExtra` and `itemClassName` let the [[Initiative View#Status effect durations]] add a rounds field to each chip. |
+| `TagList` | Chips with × and an input that adds on Enter (status effects, proficiencies). `renderExtra` and `itemClassName` let the [[Initiative View#Status effect durations]] add a rounds field to each chip. With `collapsed` the input hides behind a small icon button that expands it, focused, when pressed and folds back on blur or Escape; status effects use it with the `flask` icon on the stat sheet, in the initiative and in the party. |
 | `DeathSavesTrack` | The death save pips ([[#Death saves and inspiration]]); also used for downed characters in the [[Initiative View#Death saves]]. |
 
 ## Code

@@ -13,6 +13,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Features collapsible in edit mode like spells (shared folding code)
 - [x] Expanded features and spells get a small frame
 - [x] Make spells include a duration, range, components, casting time, concentration; press a spell's *Concentrate* button to concentrate on it
+- [x] Visual separation between spell slot levels (edit mode) and between the slots and the spells
+- [x] *Add a status effect* is a small flask button that expands the input when pressed (stat sheet, initiative, party)
 
 ## Initiative
 
@@ -32,6 +34,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Party view: more spacing in the cards, a spell list dropdown per member, adding members in view mode too; the drop outline goes away after every drag; opening a member's sheet no longer creates a new tile; *Add members* behind a plus button like in the initiative (shared element)
 - [x] Party view cards like the initiative: portrait, health bar, editable HP, status effects and concentration (with the spell slots, hidden without spells); drag single members into other views, reorder and remove them; ad-hoc members and members linked to stat sheets
 - [x] Spell slots of a level can recharge on a short rest instead of a long rest (e.g. pact magic)
+- [x] Party: concentration only as a small line while concentrating (set from the spell list); the spell list unfolds inside the card
 
 ## Dice Roller
 

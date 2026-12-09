@@ -62,7 +62,9 @@ describe('StatSheetView', () => {
     );
     fireEvent.change(screen.getByLabelText('Concentrating on'), { target: { value: 'Hunter’s Mark' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ concentration: 'Hunter’s Mark' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a status effect' }));
     const input = screen.getByLabelText('Add to status effects');
+    expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: 'Poisoned' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ statusEffects: ['Poisoned'] }));
