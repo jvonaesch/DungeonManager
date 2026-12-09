@@ -28,6 +28,10 @@ On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout
 - **No `viewport-fit=cover`.** Some Android browsers report the status bar as `safe-area-inset-top` even below their own address bar, which left an empty strip at the top. Without `viewport-fit=cover` the browser keeps the page out of the notch and home-indicator areas itself and every `env(safe-area-inset-*)` is 0; the `env()` paddings stay in `phone.css` in case `cover` comes back for the installed app.
 - The layout follows the window: rotating a tablet or resizing a desktop window switches between the two layouts (`usePhoneLayout()` keeps `useUi().phone` in sync with `matchMedia`).
 
+## Text size
+
+Text is larger on phones: below 700 px the root font size is 18 px instead of 16 px (`phone.css`, same breakpoint as `PHONE_QUERY`). Because the stylesheets size text in `rem`, every label, value and heading grows by the same factor; spacing in `px` stays as it is.
+
 ## Files popup
 
 The [[Window Layout#Sidebar|sidebar]] (`Sidebar` with `popup`) **fills the whole screen** (the floating buttons stay on top), with bigger text and 44 px touch targets: file tree rows are 1.2 rem with larger chevrons, header buttons are 44 px. It holds everything the sidebar holds (campaign menu, new folder / file, file tree, campaign picker). The header also has a **Settings** icon button (gear, no text; opens [[Settings]]) and *Install app* as an icon while the browser offers it. On the phone, Settings lives only here.

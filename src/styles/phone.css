@@ -3,6 +3,15 @@
  * column, one tab fills the screen, floating buttons at the bottom, the sidebar as a popup.
  * See docs/ui/Phone Layout.md
  */
+/* Larger text on phones: every rem size and the body text scale with the root font size (desktop: 16px).
+   Same breakpoint as PHONE_QUERY. */
+@media (width < 700px) {
+  :root {
+    --font-size: 18px;
+    font-size: 18px;
+  }
+}
+
 .app[data-layout='phone'] {
   --phone-bar-space: calc(96px + env(safe-area-inset-bottom));
   /* Exactly the visible screen, also while the browser's address bar slides in and out. */

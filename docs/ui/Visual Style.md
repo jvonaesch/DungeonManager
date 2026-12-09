@@ -20,7 +20,7 @@ Back to [[index]] · Code: `src/styles/theme.css`, `src/styles/global.css` · Re
 | Body, UI | **Alegreya Sans** (400, 500, 700) | SIL Open Font License 1.1 | `@fontsource/alegreya-sans` |
 | Headings | **Alegreya** (variable weight) | SIL Open Font License 1.1 | `@fontsource-variable/alegreya` |
 
-Alegreya is a calligraphic book serif that hints at fantasy literature without the heavy "medieval" look; Alegreya Sans is its humanist companion and stays unobtrusive in dense UI. The fonts are bundled with the app (no requests to Google Fonts), so they work offline in the PWA. Section labels (`h3`, sidebar title) use small uppercase Alegreya Sans.
+Alegreya is a calligraphic book serif that hints at fantasy literature without the heavy "medieval" look; Alegreya Sans is its humanist companion and stays unobtrusive in dense UI. The fonts are bundled with the app (no requests to Google Fonts), so they work offline in the PWA. Section labels (`h3`, sidebar title) use small uppercase Alegreya Sans. Text sizes are in `rem` against a 16 px root (`--font-size`), which the [[Phone Layout#Text size|phone layout]] raises to 18 px.
 
 ## Theme tokens
 
@@ -60,6 +60,7 @@ Shared tokens: `--font-body`, `--font-heading`, `--radius`, `--stroke` (border w
 - `.segmented` and `.switch`: form controls used in [[Settings]].
 
 ## Related
+- [[Phone Layout]]
 - [[Window Layout]]
 - [[Icons]]
 - [[Settings]]
