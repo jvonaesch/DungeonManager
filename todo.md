@@ -28,6 +28,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
+- [x] Remove a participant's initiative (empty the field); participants without initiative are listed below a small separator and never get a turn (objects, people out of combat)
 - [x] Add a whole party (all its members) from the *From stat sheet* list of *Add participants*
 
 ## Rests & Parties

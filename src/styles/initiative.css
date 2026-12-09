@@ -681,3 +681,24 @@ button.turn-action {
   gap: 4px;
   min-width: 60px;
 }
+
+/* Participants without initiative: below a small separator, without a turn dot (they never get a turn). */
+.combatant__turn--none {
+  visibility: hidden;
+}
+
+.initiative__separator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.initiative__separator::before,
+.initiative__separator::after {
+  content: '';
+  flex: 1;
+  border-top: var(--stroke) solid var(--color-border);
+}
