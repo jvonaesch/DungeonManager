@@ -46,7 +46,7 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 
 - **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it, cleared by any drop or drag end, `useDropHighlight.ts`): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message.
 - **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
-- The **Add members** card at the bottom (edit and view mode, writable campaigns) offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
+- An **Add members** plus button at the bottom (edit and view mode, writable campaigns) unfolds the add card, the same element as *Add participants* in the [[Initiative View#Adding participants|initiative]] (`AddFold.tsx`); it folds back after something was added. The card offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
 - The remove button takes a member out of the party in view and edit mode; the file stays.
 - **Edit mode** (Edit/View toggle in the tile corner) adds *Move up* / *Move down*, a name field for unsynced members, a **Sync** checkbox for members with a sheet and **Unlink**, which turns the member into an ad-hoc one that keeps its current values.
 
