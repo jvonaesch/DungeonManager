@@ -36,7 +36,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `concentration` | string \| null | Spell being concentrated on. Editable in view mode. |
 | `deathSaves` | `{ successes, failures }`? | 0–3 each. Editable in view mode; reset when the character is healed above 0 HP. |
 | `inspiration` | boolean? | Heroic inspiration. Editable in view mode. |
-| `equipment` | `{ name, quantity?, notes? }[]`? | Items. `quantity` is editable in view mode. |
+| `equipment` | `{ name, quantity?, notes?, contents? }[]`? | Items. `quantity` is editable in view mode. `contents` (`{ name, quantity }[]`) lists what an equipment pack holds, so it can be unpacked ([[Stat Sheet View#Equipment]]). |
 | `currency` | `{ cp, sp, ep, gp, pp }`? | Coins. Editable in view mode. |
 | `showUnsetProficiencies` | boolean? | Show saving throws and skills without proficiency in view mode. Absent: the default from [[Settings]] for the sheet's kind (characters show, creatures hide). |
 | `notes` | string? | Free text. |

@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  SRD_API,
   clearSrdCache,
   cleanText,
   describeDoc,
   filterCategory,
+  findPack,
   listCategory,
   listHits,
   searchScope,
   searchRefs,
   srdGet,
   toFeature,
+  toItem,
   toSpell,
   unavailableReason,
   type SrdDoc,
@@ -304,5 +307,178 @@ describe('srdGet', () => {
       .mockResolvedValueOnce(new Response('{"ok":1}'));
     await expect(srdGet('/api/2024/feats', fetchFn)).rejects.toThrow('503');
     expect(await srdGet('/api/2024/feats', fetchFn)).toEqual({ ok: 1 });
+  });
+});
+
+// Shortened equipment answers (SRD 5.1 / 5.2, CC BY 4.0).
+const longsword2024: SrdDoc = {
+  index: 'longsword',
+  name: 'Longsword',
+  url: '/api/2024/equipment/longsword',
+  equipment_categories: [
+    { index: 'martial-melee-weapons', name: 'Martial Melee Weapons' },
+    { index: 'weapons', name: 'Weapons' },
+  ],
+  cost: { quantity: 15, unit: 'gp' },
+  damage: { damage_dice: '1d8', damage_type: { name: 'Slashing' } },
+  weight: 3,
+  properties: [{ index: 'versatile', name: 'Versatile' }],
+  mastery: { name: 'Sap' },
+  two_handed_damage: { damage_dice: '1d10' },
+};
+
+const dagger2014: SrdDoc = {
+  index: 'dagger',
+  name: 'Dagger',
+  url: '/api/2014/equipment/dagger',
+  category_range: 'Simple Melee',
+  cost: { quantity: 2, unit: 'gp' },
+  damage: { damage_dice: '1d4', damage_type: { name: 'Piercing' } },
+  range: { normal: 5 },
+  weight: 1,
+  properties: [
+    { index: 'finesse', name: 'Finesse' },
+    { index: 'thrown', name: 'Thrown' },
+  ],
+  throw_range: { normal: 20, long: 60 },
+};
+
+const scaleMail2014: SrdDoc = {
+  index: 'scale-mail',
+  name: 'Scale Mail',
+  url: '/api/2014/equipment/scale-mail',
+  armor_category: 'Medium',
+  armor_class: { base: 14, dex_bonus: true, max_bonus: 2 },
+  str_minimum: 0,
+  stealth_disadvantage: true,
+  weight: 45,
+  cost: { quantity: 50, unit: 'gp' },
+};
+
+const shield2024: SrdDoc = {
+  index: 'shield',
+  name: 'Shield',
+  url: '/api/2024/equipment/shield',
+  equipment_categories: [
+    { index: 'armor', name: 'Armor' },
+    { index: 'shields', name: 'Shields' },
+  ],
+  armor_class: { base: 2, dex_bonus: false },
+  cost: { quantity: 10, unit: 'gp' },
+  weight: 6,
+};
+
+const explorers2014: SrdDoc = {
+  index: 'explorers-pack',
+  name: "Explorer's Pack",
+  url: '/api/2014/equipment/explorers-pack',
+  gear_category: { index: 'equipment-packs', name: 'Equipment Packs' },
+  cost: { quantity: 10, unit: 'gp' },
+  contents: [
+    { item: { index: 'backpack', name: 'Backpack' }, quantity: 1 },
+    { item: { index: 'torch', name: 'Torch' }, quantity: 10 },
+  ],
+};
+
+const arrows2024: SrdDoc = {
+  index: 'arrows',
+  name: 'Arrows',
+  url: '/api/2024/equipment/arrows',
+  equipment_categories: [{ index: 'ammunition', name: 'Ammunition' }],
+  cost: { quantity: 1, unit: 'gp' },
+  quantity: 20,
+  weight: 1,
+};
+
+const ring2014: SrdDoc = {
+  index: 'ring-of-protection',
+  name: 'Ring of Protection',
+  url: '/api/2014/magic-items/ring-of-protection',
+  rarity: { name: 'Rare' },
+  desc: ['Ring, rare (requires attunement)', 'You gain a +1 bonus to AC and saving throws while wearing this ring.'],
+};
+
+const ring2024: SrdDoc = {
+  index: 'ring-of-protection',
+  name: 'Ring of Protection',
+  url: '/api/2024/magic-items/ring-of-protection',
+  rarity: { name: 'Rare' },
+  attunement: true,
+  desc: 'Ring  \n You gain a +1 bonus to Armor Class and saving throws while wearing this ring.',
+};
+
+describe('SRD equipment', () => {
+  it('turns weapons into items with damage and properties as notes', () => {
+    expect(toItem('2024', 'equipment', longsword2024)).toEqual({
+      name: 'Longsword',
+      quantity: 1,
+      notes: '1d8 slashing · Versatile (1d10) · Mastery: Sap',
+      description: 'Martial Melee Weapons · 15 gp · 3 lb.\n1d8 slashing · Versatile (1d10) · Mastery: Sap',
+    });
+    expect(toItem('2014', 'equipment', dagger2014).notes).toBe('1d4 piercing · Finesse · Thrown (20/60)');
+    expect(describeDoc('2014', 'equipment', dagger2014)).toBe('Simple Melee weapon · 2 gp · 1 lb.');
+  });
+
+  it('describes armor and shields', () => {
+    expect(toItem('2014', 'equipment', scaleMail2014).notes).toBe('AC 14 + Dex (max 2) · Stealth disadvantage');
+    expect(describeDoc('2014', 'equipment', scaleMail2014)).toBe('Medium armor · 50 gp · 45 lb.');
+    expect(toItem('2024', 'equipment', shield2024).notes).toBe('+2 AC');
+    expect(describeDoc('2024', 'equipment', shield2024)).toBe('Shields · 10 gp · 6 lb.');
+  });
+
+  it('keeps the contents of packs and the quantity of ammunition', () => {
+    expect(toItem('2014', 'equipment', explorers2014)).toEqual({
+      name: "Explorer's Pack",
+      quantity: 1,
+      notes: 'Backpack, Torch ×10',
+      contents: [
+        { name: 'Backpack', quantity: 1 },
+        { name: 'Torch', quantity: 10 },
+      ],
+      description: 'Equipment Packs · 10 gp\nContains: Backpack, Torch ×10',
+    });
+    expect(toItem('2024', 'equipment', arrows2024)).toMatchObject({ name: 'Arrows', quantity: 20 });
+  });
+
+  it('turns magic items into items with kind and rarity as notes', () => {
+    expect(toItem('2014', 'magic-items', ring2014)).toEqual({
+      name: 'Ring of Protection',
+      quantity: 1,
+      notes: 'Ring, rare (requires attunement)',
+      description:
+        'Ring, rare (requires attunement)\nYou gain a +1 bonus to AC and saving throws while wearing this ring.',
+    });
+    expect(describeDoc('2024', 'magic-items', ring2024)).toBe('Ring, Rare (requires attunement)');
+  });
+
+  it('searches equipment and magic items of every edition for "all"', () => {
+    expect(searchScope('all', 'all', 'equipment')).toEqual([
+      ['2014', 'equipment'],
+      ['2014', 'magic-items'],
+      ['2024', 'equipment'],
+      ['2024', 'magic-items'],
+    ]);
+  });
+
+  it('looks up a pack by name, 2024 first', async () => {
+    clearSrdCache();
+    const answers: Record<string, unknown> = {
+      '/api/2024/equipment': {
+        results: [{ index: 'backpack', name: 'Backpack', url: '/api/2024/equipment/backpack' }],
+      },
+      '/api/2014/equipment': {
+        results: [{ index: 'explorers-pack', name: "Explorer's Pack", url: '/api/2014/equipment/explorers-pack' }],
+      },
+      '/api/2014/equipment/explorers-pack': explorers2014,
+    };
+    const fetchFn = vi.fn(async (url: string) => new Response(JSON.stringify(answers[url.slice(SRD_API.length)])));
+    expect(await findPack('explorer’s pack', 'all', fetchFn)).toEqual({
+      edition: '2014',
+      contents: [
+        { name: 'Backpack', quantity: 1 },
+        { name: 'Torch', quantity: 10 },
+      ],
+    });
+    expect(await findPack('Mystery Pack', 'all', fetchFn)).toBeNull();
   });
 });

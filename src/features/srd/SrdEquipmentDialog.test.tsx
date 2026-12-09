@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { StatSheetView } from '../stat-sheet/StatSheetView';
+import { SrdEquipmentDialog } from './SrdEquipmentDialog';
+import { newStatSheet, type StatSheet } from '../../types/statSheet';
+import { clearSrdCache } from './srdApi';
+import { useSrdPrefs } from './srdPrefs';
+import { closeSrdEquipment } from './equipmentPicker';
+
+// Shortened answers of the D&D 5e API (SRD 5.1, CC BY 4.0).
+const srd: Record<string, unknown> = {
+  '/api/2014/equipment': {
+    results: [
+      { index: 'explorers-pack', name: "Explorer's Pack", url: '/api/2014/equipment/explorers-pack' },
+      { index: 'torch', name: 'Torch', url: '/api/2014/equipment/torch' },
+    ],
+  },
+  '/api/2014/magic-items': { results: [] },
+  '/api/2014/equipment/explorers-pack': {
+    index: 'explorers-pack',
+    name: "Explorer's Pack",
+    url: '/api/2014/equipment/explorers-pack',
+    gear_category: { index: 'equipment-packs', name: 'Equipment Packs' },
+    cost: { quantity: 10, unit: 'gp' },
+    contents: [
+      { item: { index: 'backpack', name: 'Backpack' }, quantity: 1 },
+      { item: { index: 'torch', name: 'Torch' }, quantity: 10 },
+    ],
+  },
+  '/api/2014/equipment/torch': {
+    index: 'torch',
+    name: 'Torch',
+    url: '/api/2014/equipment/torch',
+    gear_category: { index: 'standard-gear', name: 'Standard Gear' },
+    cost: { quantity: 1, unit: 'cp' },
+    weight: 1,
+  },
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  clearSrdCache();
+  closeSrdEquipment();
+  useSrdPrefs.setState({ edition: '2014' });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const body = srd[url.replace('https://www.dnd5eapi.co', '')];
+      return body ? new Response(JSON.stringify(body)) : new Response('', { status: 404 });
+    }),
+  );
+});
+
+function renderSheet(sheet: StatSheet) {
+  const onChange = vi.fn();
+  const view = render(
+    <>
+      <StatSheetView path="a.json" sheet={sheet} mode="edit" writable onChange={onChange} />
+      <SrdEquipmentDialog />
+    </>,
+  );
+  return { onChange, view };
+}
+
+describe('SRD equipment on the stat sheet', () => {
+  it('adds a pack from the SRD and unpacks it into its contents and a pouch', async () => {
+    const sheet = newStatSheet('Aria');
+    const { onChange, view } = renderSheet(sheet);
+    fireEvent.click(screen.getByRole('button', { name: 'Add from SRD' }));
+    expect(screen.getByRole('heading', { name: 'Add equipment from the SRD', hidden: true })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
+      target: { value: 'explorer' },
+    });
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /^Explorer's Pack.*Equipment · Equipment Packs · 10 gp/,
+        hidden: true,
+      }),
+    );
+    expect(screen.getByText(/Contains: Backpack, Torch ×10/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add to sheet', hidden: true }));
+    const pack = {
+      name: "Explorer's Pack",
+      quantity: 1,
+      notes: 'Backpack, Torch ×10',
+      contents: [
+        { name: 'Backpack', quantity: 1 },
+        { name: 'Torch', quantity: 10 },
+      ],
+    };
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ equipment: [pack] }));
+
+    view.rerender(
+      <>
+        <StatSheetView path="a.json" sheet={{ ...sheet, equipment: [pack] }} mode="edit" writable onChange={onChange} />
+        <SrdEquipmentDialog />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: "Unpack Explorer's Pack" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        equipment: [
+          { name: 'Backpack', quantity: 1 },
+          { name: 'Torch', quantity: 10 },
+          { name: 'Pouch', quantity: 1 },
+        ],
+      }),
+    );
+  });
+
+  it('looks up a hand-typed pack in the SRD to unpack it', async () => {
+    const { onChange } = renderSheet({
+      ...newStatSheet('Aria'),
+      equipment: [{ name: "Explorer's pack", quantity: 1 }],
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: "Unpack Explorer's pack" })));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        equipment: [
+          { name: 'Backpack', quantity: 1 },
+          { name: 'Torch', quantity: 10 },
+          { name: 'Pouch', quantity: 1 },
+        ],
+      }),
+    );
+  });
+
+  it('says when the SRD has no pack with that name', async () => {
+    renderSheet({ ...newStatSheet('Aria'), equipment: [{ name: 'Mystery pack', quantity: 1 }] });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Unpack Mystery pack' })));
+    expect(screen.getByRole('alert')).toHaveTextContent('The SRD has no pack called “Mystery pack”.');
+  });
+});

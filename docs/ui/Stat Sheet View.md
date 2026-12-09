@@ -80,6 +80,10 @@ The **Resources** card (below Spellcasting, shown in edit mode or when the sheet
 
 The Equipment card lists the coins (CP, SP, EP, GP, PP) as number fields and the items with name, quantity and notes. Coins and quantities stay editable in view mode; names, notes and adding or removing items need edit mode.
 
+In edit mode, **Add from SRD** (next to *Add item*) opens a search of the D&D 5e SRD's equipment and magic items and adds the chosen one with its quantity (e.g. 20 arrows) and short notes such as *1d8 slashing · Versatile (1d10)* or *AC 14 + Dex (max 2)* ([[SRD Import#Equipment]]).
+
+**Unpacking packs.** Packs show an **Unpack** button (`unpack` icon) in edit mode. It replaces the pack with the items it holds plus a **Pouch**, where the pack was in the list. Items the sheet already has (same name, ignoring case) get the quantity added instead of a second row, so unpacking next to 2 torches gives 12. Of a pack with a quantity above 1 one is unpacked and the rest stay. A pack counts as such when it has `contents` (packs added from the SRD) or its name ends in "pack" (e.g. a hand-typed *Explorer's pack*); the latter is looked up by name in the SRD (the remembered rules edition; with *All*, 2024 first), and the card says so when no SRD pack has that name or the API cannot be reached. Code: `src/features/stat-sheet/equipment.ts`.
+
 ## Rolling
 
 Every roll value is a button (mana-coloured, underlined in high contrast) that opens the [[Dice Roller]] with that roll and a caption such as "Aria Windrunner · Stealth":

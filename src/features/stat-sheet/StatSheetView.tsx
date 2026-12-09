@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import {
   COIN_KEYS,
@@ -53,6 +53,10 @@ import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useSpellLibrary } from '../library/spellLibrary';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { openSrdEquipment } from '../srd/equipmentPicker';
+import { findPack } from '../srd/srdApi';
+import { useSrdPrefs } from '../srd/srdPrefs';
+import { isPack, unpackItem } from './equipment';
 import '../../styles/stat-sheet.css';
 
 const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -900,7 +904,10 @@ const COIN_NAMES: Record<keyof Currency, string> = {
   pp: 'Platinum',
 };
 
-/** Coins (live values) and the item list (edited in edit mode; quantities stay live). */
+/**
+ * Coins (live values) and the item list (edited in edit mode; quantities stay live). Items can be added from
+ * the SRD, and packs unpacked into their contents plus a pouch (docs/ui/Stat Sheet View.md#Equipment).
+ */
 function EquipmentCard({
   sheet,
   edit,
@@ -916,6 +923,38 @@ function EquipmentCard({
   const currency: Currency = sheet.currency ?? { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
   const setItem = (i: number, patch: Partial<EquipmentItem>) =>
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
+  const [unpacking, setUnpacking] = useState<string | null>(null);
+  const [unpackError, setUnpackError] = useState<string | null>(null);
+  // The SRD lookup is asynchronous: its result is applied to the sheet as it is by then.
+  const latest = useRef({ items, set });
+  useEffect(() => {
+    latest.current = { items, set };
+  });
+
+  async function unpack(i: number) {
+    const pack = items[i];
+    if (!pack) return;
+    setUnpackError(null);
+    if (pack.contents?.length) {
+      set({ equipment: unpackItem(items, i) });
+      return;
+    }
+    setUnpacking(pack.name);
+    try {
+      const found = await findPack(pack.name, useSrdPrefs.getState().edition);
+      if (!found) {
+        setUnpackError(`The SRD has no pack called “${pack.name}”. List its items by hand.`);
+        return;
+      }
+      const now = latest.current;
+      const index = now.items[i] === pack ? i : now.items.findIndex((item) => item.name === pack.name);
+      if (index >= 0) now.set({ equipment: unpackItem(now.items, index, found.contents) });
+    } catch (e) {
+      setUnpackError(`Could not reach the SRD API (${(e as Error).message}) to look up “${pack.name}”.`);
+    } finally {
+      setUnpacking(null);
+    }
+  }
 
   return (
     <Card title="Equipment">
@@ -962,6 +1001,17 @@ function EquipmentCard({
                   onChange={(notes) => setItem(i, { notes: notes || undefined })}
                   className="item__notes"
                 />
+                {isPack(item) && (
+                  <button
+                    type="button"
+                    className="icon-button icon-button--small"
+                    title={`Unpack ${item.name}`}
+                    disabled={unpacking !== null}
+                    onClick={() => void unpack(i)}
+                  >
+                    <Icon name="unpack" size={14} label={`Unpack ${item.name}`} />
+                  </button>
+                )}
                 <RemoveButton
                   label={`Remove ${item.name || 'item'}`}
                   onClick={() => set({ equipment: items.filter((_, j) => j !== i) })}
@@ -989,10 +1039,30 @@ function EquipmentCard({
           )}
         </ul>
       )}
+      {unpacking && (
+        <p className="text-muted sheet__empty" role="status">
+          Looking up {unpacking} in the SRD…
+        </p>
+      )}
+      {unpackError && (
+        <p className="sheet__error" role="alert">
+          {unpackError}
+        </p>
+      )}
       {edit && (
-        <AddButton onClick={() => set({ equipment: [...items, { name: 'New item', quantity: 1 }] })}>
-          Add item
-        </AddButton>
+        <div className="sheet__add-row">
+          <AddButton onClick={() => set({ equipment: [...items, { name: 'New item', quantity: 1 }] })}>
+            Add item
+          </AddButton>
+          <button
+            type="button"
+            className="text-button sheet__add"
+            onClick={() => openSrdEquipment((item) => set({ equipment: [...items, item] }))}
+          >
+            <Icon name="book" size={14} />
+            Add from SRD
+          </button>
+        </div>
       )}
     </Card>
   );

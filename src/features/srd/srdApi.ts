@@ -1,4 +1,4 @@
-import type { Feature } from '../../types/statSheet';
+import type { EquipmentItem, Feature, PackContent } from '../../types/statSheet';
 import { parseNotation } from '../dice/notation';
 import type { LibrarySpell } from '../library/spellLibrary';
 
@@ -9,7 +9,9 @@ import type { LibrarySpell } from '../library/spellLibrary';
 export const SRD_API = 'https://www.dnd5eapi.co';
 
 export type SrdEdition = '2014' | '2024';
-export type SrdCategory = 'feats' | 'class-features' | 'invocations' | 'spells';
+export type SrdCategory = 'feats' | 'class-features' | 'invocations' | 'spells' | 'equipment' | 'magic-items';
+/** What a search looks for; each group has its own categories ('all' covers the categories of the group). */
+export type SrdGroup = 'features' | 'spells' | 'equipment';
 /** What the search filters offer: one edition or category, or all of them (the default). */
 export type SrdEditionChoice = SrdEdition | 'all';
 export type SrdCategoryChoice = SrdCategory | 'all';
@@ -33,6 +35,28 @@ export const FEATURE_CATEGORY_CHOICES: { value: SrdCategoryChoice; label: string
   { value: 'all', label: 'All categories' },
   ...FEATURE_CATEGORIES,
 ];
+
+export const EQUIPMENT_CATEGORIES: { value: SrdCategory; label: string }[] = [
+  { value: 'equipment', label: 'Equipment' },
+  { value: 'magic-items', label: 'Magic items' },
+];
+
+export const EQUIPMENT_CATEGORY_CHOICES: { value: SrdCategoryChoice; label: string }[] = [
+  { value: 'all', label: 'All categories' },
+  ...EQUIPMENT_CATEGORIES,
+];
+
+const GROUP_CATEGORIES: Record<SrdGroup, { value: SrdCategory; label: string }[]> = {
+  features: FEATURE_CATEGORIES,
+  spells: [{ value: 'spells', label: 'Spells' }],
+  equipment: EQUIPMENT_CATEGORIES,
+};
+
+/** Label of a category, e.g. "Magic items". */
+export const categoryLabel = (category: SrdCategory): string =>
+  Object.values(GROUP_CATEGORIES)
+    .flat()
+    .find((c) => c.value === category)?.label ?? '';
 
 /** Where each SRD is published (for the CC BY 4.0 attribution). */
 export const SRD_SOURCES: Record<SrdEdition, string> = {
@@ -127,12 +151,17 @@ export interface SrdHit extends SrdRef {
 }
 
 /**
- * The edition and category pairs a search covers. `category` 'all' means all feature categories (spells are
- * searched on their own). Pairs the API has no data for (2024 invocations) are left out.
+ * The edition and category pairs a search covers. `category` 'all' means all categories of the group (feature
+ * categories by default; spells are searched on their own). Pairs the API has no data for (2024 invocations)
+ * are left out.
  */
-export function searchScope(edition: SrdEditionChoice, category: SrdCategoryChoice): [SrdEdition, SrdCategory][] {
+export function searchScope(
+  edition: SrdEditionChoice,
+  category: SrdCategoryChoice,
+  group: SrdGroup = 'features',
+): [SrdEdition, SrdCategory][] {
   const editions = edition === 'all' ? SRD_EDITIONS.map((e) => e.value) : [edition];
-  const categories = category === 'all' ? FEATURE_CATEGORIES.map((c) => c.value) : [category];
+  const categories = category === 'all' ? GROUP_CATEGORIES[group].map((c) => c.value) : [category];
   return editions.flatMap((e) =>
     categories.filter((c) => !unavailableReason(e, c)).map((c): [SrdEdition, SrdCategory] => [e, c]),
   );
@@ -143,9 +172,10 @@ export async function listHits(
   edition: SrdEditionChoice,
   category: SrdCategoryChoice,
   fetchFn?: Fetch,
+  group: SrdGroup = 'features',
 ): Promise<SrdHit[]> {
   const lists = await Promise.all(
-    searchScope(edition, category).map(async ([e, c]) =>
+    searchScope(edition, category, group).map(async ([e, c]) =>
       (await listCategory(e, c, fetchFn)).map((ref): SrdHit => ({ ...ref, edition: e, category: c })),
     ),
   );
@@ -265,6 +295,10 @@ export function describeDoc(edition: SrdEdition, category: SrdCategory, doc: Srd
       return classFeatureSource(doc);
     case 'spells':
       return spellHeadline(doc);
+    case 'equipment':
+      return [equipmentKind(edition, doc), price(doc)].filter(Boolean).join(' · ');
+    case 'magic-items':
+      return magicItemKind(edition, doc);
   }
 }
 
@@ -341,4 +375,161 @@ export function toSpell(edition: SrdEdition, doc: SrdDoc): LibrarySpell {
   const damage = spellDamage(doc);
   if (damage) spell.damage = damage;
   return spell;
+}
+
+// ── Equipment ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** An SRD item as added to a stat sheet, with its full text for the search panel. */
+export interface SrdItem extends EquipmentItem {
+  name: string;
+  quantity: number;
+  /** Plain text shown when the result is opened: kind, cost and weight, stats, text, pack contents. */
+  description: string;
+}
+
+/** 2024 categories that only group others ("Weapons" next to "Martial Melee Weapons"). */
+const BROAD_CATEGORIES = new Set([
+  'weapons',
+  'melee-weapons',
+  'ranged-weapons',
+  'martial-weapons',
+  'simple-weapons',
+  'armor',
+  'tools',
+  'adventuring-gear',
+]);
+
+/** What kind of item it is, e.g. "Martial Melee weapon", "Heavy armor", "Equipment Packs". */
+function equipmentKind(edition: SrdEdition, doc: SrdDoc): string {
+  if (edition === '2024') {
+    const categories = (doc.equipment_categories as { index?: string; name?: string }[] | undefined) ?? [];
+    const specific = categories.find((c) => !BROAD_CATEGORIES.has(c.index ?? '')) ?? categories[0];
+    return str(specific?.name);
+  }
+  if (str(doc.category_range)) return `${str(doc.category_range)} weapon`;
+  const armor = str(doc.armor_category);
+  if (armor) return armor === 'Shield' ? 'Shield' : `${armor} armor`;
+  return (
+    refName(doc.gear_category) || str(doc.tool_category) || str(doc.vehicle_category) || refName(doc.equipment_category)
+  );
+}
+
+/** "15 gp · 3 lb." */
+function price(doc: SrdDoc): string {
+  const cost = doc.cost as { quantity?: number; unit?: string } | undefined;
+  const parts: string[] = [];
+  if (cost && typeof cost.quantity === 'number') parts.push(`${cost.quantity} ${cost.unit ?? 'gp'}`);
+  if (typeof doc.weight === 'number' && doc.weight > 0) parts.push(`${doc.weight} lb.`);
+  return parts.join(' · ');
+}
+
+const rangeText = (value: unknown): string => {
+  const r = value as { normal?: number; long?: number } | undefined;
+  return r?.normal && r.long ? `${r.normal}/${r.long}` : '';
+};
+
+/** "1d8 slashing · Versatile (1d10) · Mastery: Sap" */
+function weaponStats(doc: SrdDoc): string {
+  const damage = doc.damage as { damage_dice?: string; damage_type?: { name?: string } } | undefined;
+  const parts: string[] = [];
+  if (damage?.damage_dice)
+    parts.push(`${damage.damage_dice} ${str(damage.damage_type?.name).toLocaleLowerCase()}`.trim());
+  const twoHanded = (doc.two_handed_damage as { damage_dice?: string } | undefined)?.damage_dice;
+  for (const p of (doc.properties as { index?: string; name?: string }[] | undefined) ?? []) {
+    const extra =
+      p.index === 'versatile'
+        ? (twoHanded ?? '')
+        : p.index === 'thrown'
+          ? rangeText(doc.throw_range) || rangeText(doc.range)
+          : p.index === 'ammunition'
+            ? rangeText(doc.range)
+            : '';
+    parts.push(extra ? `${str(p.name)} (${extra})` : str(p.name));
+  }
+  const mastery = refName(doc.mastery);
+  if (mastery) parts.push(`Mastery: ${mastery}`);
+  return parts.filter(Boolean).join(' · ');
+}
+
+/** "AC 14 + Dex (max 2) · Stealth disadvantage", "+2 AC" for shields. */
+function armorStats(doc: SrdDoc): string {
+  const ac = doc.armor_class as { base?: number; dex_bonus?: boolean; max_bonus?: number } | undefined;
+  if (!ac || typeof ac.base !== 'number') return '';
+  const shield = /shield/i.test(doc.name) || str(doc.armor_category) === 'Shield';
+  const parts = [
+    shield
+      ? `+${ac.base} AC`
+      : ac.dex_bonus
+        ? `AC ${ac.base} + Dex${ac.max_bonus ? ` (max ${ac.max_bonus})` : ''}`
+        : `AC ${ac.base}`,
+  ];
+  if (typeof doc.str_minimum === 'number' && doc.str_minimum > 0) parts.push(`Str ${doc.str_minimum}`);
+  if (doc.stealth_disadvantage === true) parts.push('Stealth disadvantage');
+  return parts.join(' · ');
+}
+
+/** The items of an equipment pack, or none. */
+export function packContents(doc: SrdDoc): PackContent[] {
+  return ((doc.contents as { item?: { name?: string }; quantity?: number }[] | undefined) ?? [])
+    .map((c) => ({ name: str(c.item?.name).trim(), quantity: typeof c.quantity === 'number' ? c.quantity : 1 }))
+    .filter((c) => c.name);
+}
+
+/** "Backpack, Bedroll, Torch ×10" */
+export function contentsText(contents: readonly PackContent[]): string {
+  return contents.map((c) => (c.quantity > 1 ? `${c.name} ×${c.quantity}` : c.name)).join(', ');
+}
+
+/** 2014: "Ring, rare (requires attunement)" (first paragraph); 2024: "Ring, Rare (requires attunement)". */
+function magicItemKind(edition: SrdEdition, doc: SrdDoc): string {
+  const first = cleanText(doc.desc).split('\n')[0] ?? '';
+  if (edition === '2014') return first;
+  const rarity = refName(doc.rarity);
+  return `${[first, rarity].filter(Boolean).join(', ')}${doc.attunement === true ? ' (requires attunement)' : ''}`;
+}
+
+/** Converts SRD equipment or a magic item into a stat sheet item. Packs keep their contents for unpacking. */
+export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc): SrdItem {
+  const name = doc.name.trim();
+  if (category === 'magic-items') {
+    const kind = magicItemKind(edition, doc);
+    const text = cleanText(doc.desc).split('\n').slice(1).join('\n');
+    return { name, quantity: 1, notes: kind || undefined, description: [kind, text].filter(Boolean).join('\n') };
+  }
+  const contents = packContents(doc);
+  const stats = contents.length ? contentsText(contents) : weaponStats(doc) || armorStats(doc);
+  const extra = cleanText(doc.special ?? doc.notes);
+  const description = [
+    [equipmentKind(edition, doc), price(doc)].filter(Boolean).join(' · '),
+    contents.length ? `Contains: ${stats}` : stats,
+    docText(doc),
+    extra,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const item: SrdItem = { name, quantity: typeof doc.quantity === 'number' ? doc.quantity : 1, description };
+  if (stats) item.notes = stats;
+  if (contents.length) item.contents = contents;
+  return item;
+}
+
+const packKey = (name: string) => name.toLocaleLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Looks up the contents of an equipment pack by name (e.g. a hand-typed "Explorer's pack"). With all editions
+ * the 2024 pack is tried first. Null if no SRD pack has that name.
+ */
+export async function findPack(
+  name: string,
+  edition: SrdEditionChoice,
+  fetchFn?: Fetch,
+): Promise<{ edition: SrdEdition; contents: PackContent[] } | null> {
+  const editions: SrdEdition[] = edition === 'all' ? ['2024', '2014'] : [edition];
+  for (const e of editions) {
+    const ref = (await listCategory(e, 'equipment', fetchFn)).find((r) => packKey(r.name) === packKey(name));
+    if (!ref) continue;
+    const contents = packContents(await getDetail(ref, fetchFn));
+    if (contents.length) return { edition: e, contents };
+  }
+  return null;
 }
