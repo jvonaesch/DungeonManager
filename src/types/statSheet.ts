@@ -43,6 +43,18 @@ export const spellSchema = z.looseObject({
   /** Dice notation for damage or healing, e.g. "8d6". Clickable in the view. */
   damage: z.string().optional(),
   prepared: z.boolean().optional(),
+  /** School of magic, e.g. "Evocation". */
+  school: z.string().optional(),
+  /** E.g. "1 action", "1 bonus action or Ritual". */
+  castingTime: z.string().optional(),
+  /** E.g. "150 feet", "Self (15-foot cone)". */
+  range: z.string().optional(),
+  /** E.g. "V, S, M (a pinch of sulfur)". */
+  components: z.string().optional(),
+  /** Without the concentration part, e.g. "Up to 1 minute". */
+  duration: z.string().optional(),
+  /** Needs concentration; the view can mark the sheet as concentrating on it. */
+  concentration: z.boolean().optional(),
 });
 export type Spell = z.infer<typeof spellSchema>;
 

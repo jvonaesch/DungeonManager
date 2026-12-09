@@ -7,7 +7,15 @@ import type { Feature, StatSheet } from '../../types/statSheet';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
-import { hasSpell, searchSpells, spellLevelLabel, useSpellLibrary, type LibrarySpell } from './spellLibrary';
+import {
+  hasSpell,
+  searchSpells,
+  SPELL_DETAIL_KEYS,
+  SPELL_DETAIL_LABELS,
+  spellLevelLabel,
+  useSpellLibrary,
+  type LibrarySpell,
+} from './spellLibrary';
 import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
 import '../../styles/library.css';
@@ -61,7 +69,8 @@ const spellAdapter: Adapter<LibrarySpell> = {
   has: hasSpell,
   noun: 'spell',
   blank: { name: '', level: 1 },
-  meta: (s) => [spellLevelLabel(s.level), s.source].filter(Boolean).join(' · '),
+  meta: (s) =>
+    [spellLevelLabel(s.level), s.school, s.concentration && 'Concentration', s.source].filter(Boolean).join(' · '),
   editable: true,
   srd: true,
   copiesOnUse: true,
@@ -525,6 +534,28 @@ function EntryEditor<T extends Entry>({
             value={spell.damage ?? ''}
             onChange={(e) => setDraft({ ...draft, damage: e.target.value || undefined })}
           />
+        </div>
+      )}
+      {spell && (
+        <div className="feature-library__editor-row feature-library__editor-row--wrap">
+          {SPELL_DETAIL_KEYS.map((key) => (
+            <input
+              key={key}
+              className="text-input"
+              aria-label={SPELL_DETAIL_LABELS[key]}
+              placeholder={SPELL_DETAIL_LABELS[key]}
+              value={spell[key] ?? ''}
+              onChange={(e) => setDraft({ ...draft, [key]: e.target.value || undefined })}
+            />
+          ))}
+          <label className="sheet__inline">
+            <input
+              type="checkbox"
+              checked={!!spell.concentration}
+              onChange={(e) => setDraft({ ...draft, concentration: e.target.checked || undefined })}
+            />
+            Concentration
+          </label>
         </div>
       )}
       {adapter.editable && (

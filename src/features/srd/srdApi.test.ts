@@ -201,19 +201,33 @@ describe('SRD conversion', () => {
       level: 3,
       damage: '8d6',
       source: 'SRD 5.1',
+      school: 'Evocation',
+      castingTime: '1 action',
+      range: '150 feet',
+      components: 'V, S, M (A tiny ball of bat guano and sulfur.)',
+      duration: 'Instantaneous',
       description:
-        'Level 3 Evocation · 1 action · 150 feet · V, S, M (A tiny ball of bat guano and sulfur.) · Instantaneous\n' +
         'A bright streak flashes…\n' +
         'At higher levels. When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d6.',
     });
     const bolt = toSpell('2024', fireBolt2024);
-    expect(bolt).toMatchObject({ name: 'Fire Bolt', level: 0, damage: '1d10', source: 'SRD 5.2' });
-    expect(bolt.description).toBe(
-      'Evocation cantrip · Action · 120 feet · V, S · Instantaneous\nYou hurl a mote of fire.\nCantrip Upgrade. The damage increases by 1d10…',
-    );
+    expect(bolt).toMatchObject({
+      name: 'Fire Bolt',
+      level: 0,
+      damage: '1d10',
+      source: 'SRD 5.2',
+      castingTime: 'Action',
+      components: 'V, S',
+    });
+    expect(bolt.concentration).toBeUndefined();
+    expect(bolt.description).toBe('You hurl a mote of fire.\nCantrip Upgrade. The damage increases by 1d10…');
     // "1d8 + MOD" is not a roll the dice roller understands.
     expect(toSpell('2014', cureWounds2014).damage).toBeUndefined();
-    expect(toSpell('2024', blessing2024).description).toContain('Concentration, up to 1 minute');
+    expect(toSpell('2024', blessing2024)).toMatchObject({ concentration: true, duration: 'Up to 1 minute' });
+    expect(toSpell('2014', { ...fireball2014, duration: 'Concentration, up to 1 hour' })).toMatchObject({
+      concentration: true,
+      duration: 'Up to 1 hour',
+    });
   });
 
   it('accepts 2014 damage as a list', () => {

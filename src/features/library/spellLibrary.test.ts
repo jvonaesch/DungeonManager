@@ -7,6 +7,7 @@ import {
   parseSpellLibrary,
   searchSpells,
   serializeSpellLibrary,
+  spellDetailRows,
   toLibrarySpell,
   upsertSpell,
   useSpellLibrary,
@@ -49,5 +50,30 @@ describe('spell library', () => {
     expect(useFeatureLibrary.getState().campaign).toEqual([]);
     await useSpellLibrary.getState().save('global', light);
     expect(JSON.parse(localStorage.getItem('dm-spell-library')!).state).toEqual({ global: [light] });
+  });
+});
+
+describe('spell details', () => {
+  it('keeps casting details and lists them with concentration in the duration', () => {
+    const spell = toLibrarySpell({
+      name: ' Bless ',
+      level: 1,
+      castingTime: ' 1 action ',
+      range: '',
+      duration: 'Up to 1 minute',
+      concentration: true,
+    });
+    expect(spell).toEqual({
+      name: 'Bless',
+      level: 1,
+      castingTime: '1 action',
+      duration: 'Up to 1 minute',
+      concentration: true,
+    });
+    expect(spellDetailRows(spell)).toEqual([
+      ['Casting time', '1 action'],
+      ['Duration', 'Concentration, Up to 1 minute'],
+    ]);
+    expect(spellDetailRows({ concentration: true })).toEqual([['Duration', 'Concentration']]);
   });
 });
