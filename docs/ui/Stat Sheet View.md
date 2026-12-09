@@ -90,7 +90,7 @@ Death saves are three success and three failure pips (mana and danger coloured, 
 
 ## Features
 
-In view mode each feature is a collapsed row with a chevron, its name and source. Clicking it expands the description; **only one feature is expanded at a time**, so opening another collapses the first, and clicking the open one collapses it. The open feature is per tab and not saved. Edit mode shows all fields of every feature.
+In view mode each feature is a collapsed row with a chevron, its name and source. Clicking it expands the description; **only one feature is expanded at a time**, so opening another collapses the first, and clicking the open one collapses it. The open feature is per tab and not saved. In edit mode each feature is a row with a chevron, name, source, *Save to library* and *Remove*; the chevron (*Show details of …*) folds out the description. Several features can be folded out at once; new features start folded out. Features and spells share this folding (`useFoldedRows()` in `foldRows.ts`, the chevron button `FoldToggle.tsx`).
 
 ## Spells
 

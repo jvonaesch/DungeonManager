@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
+import { FoldToggle } from './FoldToggle';
+import { useFoldedRows } from './foldRows';
 import {
   COIN_KEYS,
   type AbilityKey,
@@ -118,8 +120,8 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const setFeature = (i: number, patch: Partial<Feature>) =>
     set({ features: sheet.features.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
   const focusNew = useFocusNew();
-  /** The one feature expanded in view mode (features start collapsed). */
-  const [openFeature, setOpenFeature] = useState<number | null>(null);
+  /** Features start collapsed: one open at a time in view mode, each on its own in edit mode. */
+  const featureFolds = useFoldedRows();
 
   return (
     <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>
@@ -622,10 +624,15 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
             <ul className="features">
               {sheet.features.map((feature, i) => (
-                <li key={i} className="feature">
+                <li key={i} className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}`}>
                   {edit ? (
                     <>
                       <div className="feature__head">
+                        <FoldToggle
+                          expanded={featureFolds.isExpanded(i)}
+                          name={feature.name || 'feature'}
+                          onToggle={() => featureFolds.toggle(i)}
+                        />
                         <TextField
                           label="Feature name"
                           value={feature.name}
@@ -644,24 +651,29 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                         <SaveToLibraryButton entry={feature} library={useFeatureLibrary} />
                         <RemoveButton
                           label={`Remove ${feature.name || 'feature'}`}
-                          onClick={() => set({ features: sheet.features.filter((_, j) => j !== i) })}
+                          onClick={() => {
+                            featureFolds.remove(i);
+                            set({ features: sheet.features.filter((_, j) => j !== i) });
+                          }}
                         />
                       </div>
-                      <TextArea
-                        label={`${feature.name} description`}
-                        placeholder="Description"
-                        value={feature.description}
-                        editable
-                        onChange={(description) => setFeature(i, { description })}
-                      />
+                      {featureFolds.isExpanded(i) && (
+                        <TextArea
+                          label={`${feature.name} description`}
+                          placeholder="Description"
+                          value={feature.description}
+                          editable
+                          onChange={(description) => setFeature(i, { description })}
+                        />
+                      )}
                     </>
                   ) : (
-                    <details open={openFeature === i}>
+                    <details open={featureFolds.open === i}>
                       <summary
                         onClick={(e) => {
                           // Controlled: opening one feature closes the others.
                           e.preventDefault();
-                          setOpenFeature(openFeature === i ? null : i);
+                          featureFolds.toggleOpen(i);
                         }}
                       >
                         <Icon name="chevron-right" size={12} className="icon spell__chevron" />
@@ -685,6 +697,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                 <AddButton
                   onClick={() => {
                     focusNew.request(`feature:${sheet.features.length}`);
+                    featureFolds.expand(sheet.features.length);
                     set({ features: [...sheet.features, { name: '', description: '' }] });
                   }}
                 >
@@ -1313,8 +1326,7 @@ function SpellcastingCard({
 }) {
   const focusNew = useFocusNew();
   // View mode: at most one spell open. Edit mode: each spell's details fold on their own (new spells start open).
-  const [openSpell, setOpenSpell] = useState<number | null>(null);
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
+  const folds = useFoldedRows();
   const sc = sheet.spellcasting;
   if (!sc) {
     if (!edit) return null;
@@ -1329,16 +1341,8 @@ function SpellcastingCard({
   const update = (patch: Partial<typeof sc>) => set({ spellcasting: { ...sc, ...patch } });
   const setSpell = (i: number, patch: Partial<Spell>) =>
     update({ spells: sc.spells.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
-  const toggleExpanded = (i: number) =>
-    setExpanded((all) => {
-      const next = new Set(all);
-      if (!next.delete(i)) next.add(i);
-      return next;
-    });
-  /** Removing a spell shifts the indexes of the folded-open spells after it. */
   const removeSpell = (i: number) => {
-    setExpanded((all) => new Set([...all].filter((j) => j !== i).map((j) => (j > i ? j - 1 : j))));
-    setOpenSpell(null);
+    folds.remove(i);
     update({ spells: sc.spells.filter((_, j) => j !== i) });
   };
   const attack = spellAttackBonus(sheet, sc.ability);
@@ -1450,18 +1454,13 @@ function SpellcastingCard({
         {edit ? (
           <ul className="spells__list">
             {sc.spells.map((spell, i) => (
-              <li key={i} className={`spell spell--edit${expanded.has(i) ? ' spell--expanded' : ''}`}>
+              <li key={i} className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}`}>
                 <div className="spell__head">
-                  <button
-                    type="button"
-                    className="icon-button spell__toggle"
-                    aria-expanded={expanded.has(i)}
-                    aria-label={`${expanded.has(i) ? 'Hide' : 'Show'} details of ${spell.name || 'spell'}`}
-                    title={expanded.has(i) ? 'Hide details' : 'Show details'}
-                    onClick={() => toggleExpanded(i)}
-                  >
-                    <Icon name="chevron-right" size={12} className="icon spell__chevron" />
-                  </button>
+                  <FoldToggle
+                    expanded={folds.isExpanded(i)}
+                    name={spell.name || 'spell'}
+                    onToggle={() => folds.toggle(i)}
+                  />
                   <TextField
                     label="Spell name"
                     value={spell.name}
@@ -1492,7 +1491,7 @@ function SpellcastingCard({
                   <SaveToLibraryButton entry={spell} library={useSpellLibrary} noun="spell" />
                   <RemoveButton label={`Remove ${spell.name || 'spell'}`} onClick={() => removeSpell(i)} />
                 </div>
-                {expanded.has(i) && (
+                {folds.isExpanded(i) && (
                   <>
                     <div className="spell__details-edit">
                       {SPELL_DETAIL_KEYS.map((key) => (
@@ -1536,12 +1535,12 @@ function SpellcastingCard({
                   .filter(({ spell }) => spell.level === level)
                   .map(({ spell, i }) => (
                     <li key={i} className="spell">
-                      <details open={openSpell === i}>
+                      <details open={folds.open === i}>
                         <summary
                           onClick={(e) => {
                             // Controlled: opening one spell closes the others.
                             e.preventDefault();
-                            setOpenSpell(openSpell === i ? null : i);
+                            folds.toggleOpen(i);
                           }}
                         >
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
@@ -1586,7 +1585,7 @@ function SpellcastingCard({
             <AddButton
               onClick={() => {
                 focusNew.request(`spell:${sc.spells.length}`);
-                setExpanded((all) => new Set(all).add(sc.spells.length));
+                folds.expand(sc.spells.length);
                 update({ spells: [...sc.spells, { name: '', level: 1 }] });
               }}
             >
