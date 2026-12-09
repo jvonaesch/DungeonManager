@@ -57,10 +57,17 @@ The `<dialog>` itself is invisible and spans the window width as a three-column 
 | `4d6kh3`, `2d20kl1`, `2d20k` | Keep the highest / lowest *n* dice (`k` = `kh`, no number = 1) |
 | `4d6dl1`, `5d10dh2` | Drop the lowest / highest *n* dice |
 | `adv`, `dis`, `d20 adv`, `1d20 disadvantage` | Advantage / disadvantage: `2d20kh1` / `2d20kl1` |
+| `2d20kh1 + x`, `adv + x`, `1d20 − x + 2` | `x` is the modifier of the previous roll (see [[#Carrying the bonus over]]) |
 | `d%` | `1d100` |
 | `2d7`, `d3`, `1d1000` | Any die size from d2 to d1000 |
 
-Limits: dice with 2 to 1000 sides (`MIN_SIDES`, `MAX_SIDES`); 1–20 dice per group; up to 6 groups; modifier −99 to +99. Dice cannot be subtracted. `formatNotation()` writes rolls back in the same notation (`1d8 + 4d6kh3 − 1`, with a typographic minus).
+Limits: dice with 2 to 1000 sides (`MIN_SIDES`, `MAX_SIDES`); 1–20 dice per group; up to 6 groups; modifier −99 to +99 (after `x` is filled in); `x` at most once. Dice cannot be subtracted. `formatNotation()` writes rolls back in the same notation (`1d8 + 4d6kh3 − 1`, with a typographic minus).
+
+### Carrying the bonus over
+
+The token `x` stands for the **sum of all flat bonuses of the previous roll**, i.e. the modifier of the roll the popup currently shows (including a change made with the *Modifier* stepper). It is mainly for advantage and disadvantage: a skill check of `1d20 + 5` from a [[Stat Sheet View]], followed by `2d20kh1 + x`, rolls with advantage and keeps the +5. The roll is stored with the number filled in, so the notation, the Roll field and the history show `2d20kh1 + 5`, and rolling `x` again keeps the same bonus.
+
+`parseNotation(text, { previousModifier })` fills it in; the store passes the current modifier for typed rolls and [[#Common rolls]]. Without a previous modifier (e.g. when common rolls are checked in the editor) `x` counts as 0. It may be added or subtracted, but only once per roll.
 
 ## Mixed dice
 
@@ -83,7 +90,7 @@ The die type picker only holds the standard dice. Any other size is an advanced 
 
 ## Common rolls
 
-The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`2d20kh1`) and *Disadvantage* (`2d20kl1`); more show up once they are added in the editor. The buttons only show the name; the notation appears as a tooltip and in the editor.
+The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`2d20kh1 + x`) and *Disadvantage* (`2d20kl1 + x`), which keep the bonus of the roll before ([[#Carrying the bonus over]]); more show up once they are added in the editor. The buttons only show the name; the notation appears as a tooltip and in the editor.
 
 Each entry is plain dice notation and is rolled exactly like typed notation: it replaces the current roll, is captioned with its name and no longer reports to a caller (e.g. the [[Initiative View]]). There are no special cases.
 
@@ -97,7 +104,7 @@ The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see 
 {
   "version": 1,
   "rolls": [
-    { "label": "Advantage", "notation": "2d20kh1" },
+    { "label": "Advantage", "notation": "2d20kh1 + x" },
     { "label": "Fireball", "notation": "8d6" }
   ]
 }

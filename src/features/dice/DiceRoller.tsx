@@ -415,7 +415,7 @@ function NotationField({ notation }: { notation: string }) {
         spellCheck={false}
         aria-invalid={!!error}
         aria-describedby={error ? 'dice-roller-notation-error' : undefined}
-        placeholder="e.g. 2d6+3, 1d8+2d6, 4d6kh3, adv+5"
+        placeholder="e.g. 2d6+3, 1d8+2d6, 4d6kh3, adv+x"
       />
       {error && (
         <p id="dice-roller-notation-error" className="dice-roller__error" role="alert">

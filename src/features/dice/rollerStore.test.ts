@@ -165,6 +165,20 @@ describe('common rolls', () => {
     expect(onResult).not.toHaveBeenCalled();
     expect(useRoller.getState().rollCommon('nonsense', 'Bad')).not.toBeNull();
   });
+
+  it('keeps the modifier of the previous roll with x', () => {
+    useRoller.getState().openRoller(dice(1, 20, 5), 'Aria · Stealth');
+    expect(useRoller.getState().rollCommon('2d20kh1 + x', 'Advantage')).toBeNull();
+    expect(useRoller.getState().dice).toEqual({
+      groups: [{ count: 2, sides: 20, keep: { mode: 'highest', count: 1 } }],
+      modifier: 5,
+    });
+    // x refers to the roll just made, so rolling it again keeps the same bonus.
+    useRoller.getState().rollNotation('2d20kl1 + x');
+    expect(useRoller.getState().dice.modifier).toBe(5);
+    useRoller.getState().rollNotation('1d20 + x + 1');
+    expect(useRoller.getState().dice.modifier).toBe(6);
+  });
 });
 
 describe('history across reloads', () => {

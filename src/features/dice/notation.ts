@@ -37,14 +37,23 @@ export function describeKeep(group: DiceGroup): string | null {
 
 export type ParseResult = { ok: true; dice: DiceRoll } | { ok: false; error: string };
 
+export interface ParseOptions {
+  /**
+   * The modifier of the previous roll, which `x` stands for (e.g. `2d20kh1 + x` rerolls with advantage and keeps
+   * the bonus). Without it, `x` is accepted as 0, so saved notation such as common rolls can be checked.
+   */
+  previousModifier?: number;
+}
+
 const TERM = /^(\d*)d(\d+|%)(?:(kh|kl|k|dh|dl|adv|dis)(\d*))?$/;
 
 /**
  * Parses dice notation. Accepts groups and numbers joined by `+` and `-`:
  * `2d6+3`, `d20 - 1`, `1d8 + 2d6`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest),
- * `4d6dl1` (drop lowest), `d%` (= d100) and `adv` / `dis` (= `2d20kh1` / `2d20kl1`, also as `d20adv`).
+ * `4d6dl1` (drop lowest), `d%` (= d100), `adv` / `dis` (= `2d20kh1` / `2d20kl1`, also as `d20adv`) and `x`
+ * (= the sum of the flat modifiers of the previous roll, see `ParseOptions`).
  */
-export function parseNotation(text: string): ParseResult {
+export function parseNotation(text: string, { previousModifier = 0 }: ParseOptions = {}): ParseResult {
   const input = text
     .toLowerCase()
     .replace(/[−–]/g, '-')
@@ -56,6 +65,7 @@ export function parseNotation(text: string): ParseResult {
 
   const groups: DiceGroup[] = [];
   let modifier = 0;
+  let usedX = false;
   const parts = input.match(/[+-]?[^+-]+/g) ?? [];
   if (parts.join('') !== input) return { ok: false, error: `Could not read "${text.trim()}".` };
 
@@ -66,13 +76,19 @@ export function parseNotation(text: string): ParseResult {
       modifier += (negative ? -1 : 1) * Number(term);
       continue;
     }
+    if (term === 'x') {
+      if (usedX) return { ok: false, error: 'Use x at most once.' };
+      usedX = true;
+      modifier += (negative ? -1 : 1) * previousModifier;
+      continue;
+    }
     if (term === 'adv' || term === 'dis') {
       if (negative) return { ok: false, error: 'Dice cannot be subtracted.' };
       groups.push({ count: 2, sides: 20, keep: { mode: term === 'adv' ? 'highest' : 'lowest', count: 1 } });
       continue;
     }
     const match = TERM.exec(term);
-    if (!match) return { ok: false, error: `"${term}" is not a roll. Use e.g. 2d6, 4d6kh3 or +3.` };
+    if (!match) return { ok: false, error: `"${term}" is not a roll. Use e.g. 2d6, 4d6kh3, +3 or +x.` };
     if (negative) return { ok: false, error: 'Dice cannot be subtracted.' };
     const [, countText, sidesText, keepCode, keepText] = match;
     let count = countText ? Number(countText) : 1;

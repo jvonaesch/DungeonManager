@@ -79,7 +79,7 @@ interface RollerState {
   selectGroup: (index: number) => void;
   /** Changes the modifier; only the total is updated. */
   setModifier: (modifier: number) => void;
-  /** Rolls typed notation. Returns an error message if it cannot be read. */
+  /** Rolls typed notation; `x` is the modifier of the current roll. Returns an error message if it cannot be read. */
   rollNotation: (text: string) => string | null;
   /** Rolls an entry of the common rolls panel: its notation, captioned with its name. Returns an error if unreadable. */
   rollCommon: (notation: string, label: string) => string | null;
@@ -245,7 +245,7 @@ export const useRoller = create<RollerState>()(
           if (nextResult && !get().shuffling) resultCallback?.(nextResult.total);
         },
         rollNotation: (text) => {
-          const parsed = parseNotation(text);
+          const parsed = parseNotation(text, { previousModifier: get().dice.modifier });
           if (!parsed.ok) return parsed.error;
           resultCallback = undefined;
           set({ label: undefined, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
@@ -253,7 +253,7 @@ export const useRoller = create<RollerState>()(
           return null;
         },
         rollCommon: (notation, label) => {
-          const parsed = parseNotation(notation);
+          const parsed = parseNotation(notation, { previousModifier: get().dice.modifier });
           if (!parsed.ok) return parsed.error;
           resultCallback = undefined;
           set({ label, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
