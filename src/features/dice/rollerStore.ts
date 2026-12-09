@@ -50,6 +50,10 @@ interface RollerState {
   active: number;
   /** Optional caption, e.g. "Goblin · Stealth". */
   label?: string;
+  /** Name of a common roll that replaced the caption; shown as the popup's title instead of the notation. */
+  title?: string;
+  /** Name of a common roll that kept the caption of the roll before, added to it (e.g. "Aria · Stealth · Bless"). */
+  extra?: string;
   /** The final result. It is decided as soon as a roll starts; the shuffle is only for show. */
   result: DiceResult | null;
   /** Random faces shown while shuffling, one array per group. */
@@ -81,8 +85,11 @@ interface RollerState {
   setModifier: (modifier: number) => void;
   /** Rolls typed notation; `x` is the modifier of the current roll. Returns an error message if it cannot be read. */
   rollNotation: (text: string) => string | null;
-  /** Rolls an entry of the common rolls panel: its notation, captioned with its name. Returns an error if unreadable. */
-  rollCommon: (notation: string, label: string) => string | null;
+  /**
+   * Rolls an entry of the common rolls panel. Its name becomes the title, or with `keepName` is added to the caption
+   * of the roll before, which stays. Returns an error if the notation is unreadable.
+   */
+  rollCommon: (notation: string, label: string, keepName?: boolean) => string | null;
   clearHistory: () => void;
 }
 
@@ -144,6 +151,23 @@ function historyEntry(id: number, result: DiceResult, label?: string): HistoryEn
   };
 }
 
+/**
+ * Caption parts without empty ones and without repeats (ignoring case): "Advantage · Advantage" shows once.
+ * Parts that are themselves joined with " · " are split first, so "Aria · Stealth" and "Stealth" overlap too.
+ */
+export function captionParts(parts: (string | null | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const part of parts.flatMap((p) => (p ? p.split(' · ') : []))) {
+    const text = part.trim();
+    const key = text.toLowerCase();
+    if (!text || seen.has(key)) continue;
+    seen.add(key);
+    result.push(text);
+  }
+  return result;
+}
+
 export const HISTORY_STORAGE_KEY = 'dm-roll-history';
 
 export const useRoller = create<RollerState>()(
@@ -151,10 +175,11 @@ export const useRoller = create<RollerState>()(
     (set, get) => {
       /** Reports the revealed roll to the caller and adds it to the history. */
       function record() {
-        const { result, rollId, label, history } = get();
+        const { result, rollId, label, title, extra, history } = get();
         if (result) resultCallback?.(result.total);
         if (!result || !useSettings.getState().rollHistory || history[0]?.id === rollId) return;
-        set({ history: [historyEntry(rollId, result, label), ...history].slice(0, HISTORY_SIZE) });
+        const caption = captionParts([title, label, extra]).join(' · ') || undefined;
+        set({ history: [historyEntry(rollId, result, caption), ...history].slice(0, HISTORY_SIZE) });
       }
 
       function start(dice: DiceRoll) {
@@ -190,6 +215,8 @@ export const useRoller = create<RollerState>()(
           set({
             open: true,
             label,
+            title: undefined,
+            extra: undefined,
             resultTarget: onResult?.target,
             ...(dice ? { active: dice.groups.length - 1 } : {}),
           });
@@ -248,15 +275,25 @@ export const useRoller = create<RollerState>()(
           const parsed = parseNotation(text, { previousModifier: get().dice.modifier });
           if (!parsed.ok) return parsed.error;
           resultCallback = undefined;
-          set({ label: undefined, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
+          set({
+            label: undefined,
+            title: undefined,
+            extra: undefined,
+            resultTarget: undefined,
+            active: parsed.dice.groups.length - 1,
+          });
           start(parsed.dice);
           return null;
         },
-        rollCommon: (notation, label) => {
+        rollCommon: (notation, name, keepName = false) => {
           const parsed = parseNotation(notation, { previousModifier: get().dice.modifier });
           if (!parsed.ok) return parsed.error;
           resultCallback = undefined;
-          set({ label, resultTarget: undefined, active: parsed.dice.groups.length - 1 });
+          set({
+            ...(keepName ? { extra: name } : { label: undefined, title: name, extra: undefined }),
+            resultTarget: undefined,
+            active: parsed.dice.groups.length - 1,
+          });
           start(parsed.dice);
           return null;
         },

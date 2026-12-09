@@ -82,3 +82,20 @@ describe('common rolls per campaign', () => {
     expect(useCommonRolls.getState().rolls).toEqual([{ label: 'Bardic', notation: 'd8' }]);
   });
 });
+
+describe('keep previous name', () => {
+  it('stores keepName only when set and reads it back', () => {
+    const text = serializeCommonRolls([
+      { label: ' Advantage ', notation: '2d20kh1 + x', keepName: true },
+      { label: 'Fireball', notation: '8d6', keepName: false },
+    ]);
+    expect(JSON.parse(text).rolls).toEqual([
+      { label: 'Advantage', notation: '2d20kh1 + x', keepName: true },
+      { label: 'Fireball', notation: '8d6' },
+    ]);
+    expect(parseCommonRolls(text)).toEqual([
+      { label: 'Advantage', notation: '2d20kh1 + x', keepName: true },
+      { label: 'Fireball', notation: '8d6' },
+    ]);
+  });
+});
