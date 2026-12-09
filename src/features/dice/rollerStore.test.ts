@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HISTORY_STORAGE_KEY, SHUFFLE_MS, useRoller } from './rollerStore';
+import { captionParts, HISTORY_STORAGE_KEY, SHUFFLE_MS, useRoller } from './rollerStore';
 import { dice } from './dice';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 
@@ -159,11 +159,34 @@ describe('common rolls', () => {
       groups: [{ count: 2, sides: 20, keep: { mode: 'highest', count: 1 } }],
       modifier: 0,
     });
-    expect(useRoller.getState().label).toBe('Advantage');
+    expect(useRoller.getState()).toMatchObject({ title: 'Advantage', label: undefined });
     useRoller.getState().rollCommon('1d8 + 3', 'Longsword');
     expect(useRoller.getState().dice).toEqual(dice(1, 8, 3));
     expect(onResult).not.toHaveBeenCalled();
     expect(useRoller.getState().rollCommon('nonsense', 'Bad')).not.toBeNull();
+  });
+
+  it('keeps the caption of the roll before when the common roll keeps the name', () => {
+    useSettings.setState({ rollHistory: true });
+    useRoller.getState().openRoller(dice(1, 20, 5), 'Aria · Stealth');
+    useRoller.getState().rollCommon('2d20kh1 + x', 'Advantage', true);
+    expect(useRoller.getState()).toMatchObject({ label: 'Aria · Stealth', extra: 'Advantage', title: undefined });
+    expect(useRoller.getState().history[0].label).toBe('Aria · Stealth · Advantage');
+    // Another one replaces the added name instead of piling up.
+    useRoller.getState().rollCommon('2d20kl1 + x', 'Disadvantage', true);
+    expect(useRoller.getState().history[0].label).toBe('Aria · Stealth · Disadvantage');
+    // One that doesn't keep the name becomes the title.
+    useRoller.getState().rollCommon('8d6', 'Fireball');
+    expect(useRoller.getState()).toMatchObject({ label: undefined, extra: undefined, title: 'Fireball' });
+    expect(useRoller.getState().history[0].label).toBe('Fireball');
+  });
+
+  it('leaves repeated caption parts out', () => {
+    expect(captionParts(['Advantage', null, 'Aria · Stealth', 'advantage', '', 'Stealth'])).toEqual([
+      'Advantage',
+      'Aria',
+      'Stealth',
+    ]);
   });
 
   it('keeps the modifier of the previous roll with x', () => {

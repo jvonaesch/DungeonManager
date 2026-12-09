@@ -6,6 +6,7 @@ import {
   MAX_COMMON_ROLLS,
   MAX_LABEL_LENGTH,
   useCommonRolls,
+  toCommonRoll,
   validateCommonRoll,
   type CommonRoll,
 } from './commonRolls';
@@ -46,8 +47,8 @@ export function CommonRollsPanel() {
               <button
                 type="button"
                 className="common-rolls__roll"
-                onClick={() => rollCommon(r.notation, r.label)}
-                title={r.notation}
+                onClick={() => rollCommon(r.notation, r.label, r.keepName)}
+                title={r.keepName ? `${r.notation} (keeps the name of the roll before)` : r.notation}
               >
                 <span className="common-rolls__label">{r.label}</span>
               </button>
@@ -87,7 +88,7 @@ function CommonRollsEditor({
 
   async function onSave() {
     if (errors.some(Boolean)) return setShowErrors(true);
-    const rolls = draft.map((r) => ({ label: r.label.trim(), notation: r.notation.trim() }));
+    const rolls = draft.map(toCommonRoll);
     if (await save(rolls)) setDraft(null);
   }
 
@@ -99,7 +100,8 @@ function CommonRollsEditor({
       <p className="common-rolls__hint text-muted">
         {hasCampaign ? 'Saved with this campaign.' : 'Saved in this browser until a campaign is open.'} Each roll is
         dice notation, e.g. <code>8d6</code> or <code>2d20kh1 + x</code> (<code>x</code> keeps the modifier of the
-        previous roll).
+        previous roll). <em>Keep previous name</em> adds the roll's name to the caption of the roll before (e.g. “Aria ·
+        Stealth · Advantage”); otherwise the name becomes the title.
       </p>
       <ol className="common-rolls__edit-list">
         {draft.map((r, i) => {
@@ -126,6 +128,18 @@ function CommonRollsEditor({
                 aria-invalid={!!error}
                 aria-describedby={error ? `common-roll-error-${i}` : undefined}
               />
+              <label
+                className="common-rolls__keep-name"
+                title="Keep the name of the roll before and add this one to it"
+              >
+                <input
+                  type="checkbox"
+                  checked={!!r.keepName}
+                  onChange={(e) => update(i, { keepName: e.target.checked || undefined })}
+                  aria-label={`Roll ${i + 1} keeps the name of the previous roll`}
+                />
+                Keep previous name
+              </label>
               <span className="common-rolls__row-actions">
                 <button
                   type="button"

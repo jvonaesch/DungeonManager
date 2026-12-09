@@ -95,12 +95,24 @@ describe('dice roller additions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     fireEvent.click(screen.getByRole('button', { name: /^Advantage/, hidden: true }));
     expect(screen.getByRole('heading', { name: '2d20kh1', hidden: true })).toBeInTheDocument();
+    // The default Advantage keeps the name of the roll before; "Advantage" shows once, not twice.
+    expect(document.querySelector('.dice-roller__label')).toHaveTextContent(/^Advantage$/);
+  });
+
+  it('adds a kept-name common roll to the caption of the roll before', () => {
+    render(<App />);
+    act(() => useRoller.getState().openRoller({ groups: [{ count: 1, sides: 20 }], modifier: 5 }, 'Aria · Stealth'));
+    fireEvent.click(screen.getByRole('button', { name: /^Advantage/, hidden: true }));
+    expect(document.querySelector('.dice-roller__label')).toHaveTextContent(/^Aria · Stealth · Advantage$/);
   });
 
   it('edits the common rolls', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit common rolls', hidden: true }));
+    expect(
+      screen.getByRole('checkbox', { name: 'Roll 1 keeps the name of the previous roll', hidden: true }),
+    ).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Add roll', hidden: true }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of roll 3', hidden: true }), {
       target: { value: 'Fireball' },
@@ -112,7 +124,9 @@ describe('dice roller additions', () => {
     fireEvent.change(notation, { target: { value: '8d6' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
     fireEvent.click(screen.getByRole('button', { name: /^Fireball/, hidden: true }));
-    expect(screen.getByRole('heading', { name: '8d6', hidden: true })).toBeInTheDocument();
+    // A common roll that doesn't keep the previous name is the title; the notation moves below it.
+    expect(screen.getByRole('heading', { name: 'Fireball', hidden: true })).toBeInTheDocument();
+    expect(document.querySelector('.dice-roller__label')).toHaveTextContent(/^8d6$/);
   });
 
   it('always opens with the common rolls editor closed', () => {

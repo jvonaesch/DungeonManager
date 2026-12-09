@@ -14,7 +14,7 @@ import {
 } from './dice';
 import { DieFace } from './DieFace';
 import { DIE_SIDES, describeKeep, formatGroup, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
-import { MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
+import { captionParts, MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
 import '../../styles/dice-roller.css';
 
 /**
@@ -23,7 +23,7 @@ import '../../styles/dice-roller.css';
  */
 export function DiceRoller() {
   const state = useRoller();
-  const { open, dice, active, label, result, faces, shuffling, rollId, history, resultTarget } = state;
+  const { open, dice, active, label, title, extra, result, faces, shuffling, rollId, history, resultTarget } = state;
   const { close, reroll, stop, setGroup, addGroup, removeGroup, selectGroup, setModifier } = state;
   const keepRolling = useSettings((s) => s.keepRolling);
   const showHistory = useSettings((s) => s.rollHistory);
@@ -55,7 +55,10 @@ export function DiceRoller() {
   const showAdvanced = advancedOpen ?? (!!keep || customDie);
   const waitingForStop = shuffling && keepRolling;
   const notation = formatNotation(dice);
-  const caption = [label, ...dice.groups.map(describeKeep)].filter(Boolean).join(' · ');
+  // A common roll's name replaces the notation as the title; the notation then leads the caption. Repeats are left out.
+  const caption = captionParts([title, title ? notation : null, label, extra, ...dice.groups.map(describeKeep)])
+    .slice(title ? 1 : 0)
+    .join(' · ');
 
   // While shuffling, the running total follows the same keep rules as the real result.
   const shownTotal = shuffling
@@ -97,7 +100,7 @@ export function DiceRoller() {
       <div className="dice-roller__frame">
         <header className="dice-roller__header">
           <div>
-            <h2 id="dice-roller-title">{notation}</h2>
+            <h2 id="dice-roller-title">{title ?? notation}</h2>
             {caption && <p className="dice-roller__label">{caption}</p>}
             {resultTarget && <p className="dice-roller__target">{resultTarget}</p>}
           </div>
