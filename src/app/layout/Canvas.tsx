@@ -4,6 +4,7 @@ import 'dockview-react/dist/styles/dockview.css';
 import { DocumentPanel } from '../../features/documents/DocumentPanel';
 import { Tab } from '../../features/workspace/Tab';
 import { TileMenu } from '../../features/workspace/TileMenu';
+import { PhoneTileMenu } from '../../features/workspace/PhoneTileMenu';
 import { useWorkspace } from '../../features/workspace/workspaceStore';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import { CampaignPicker } from '../../features/campaign/CampaignPicker';
@@ -56,6 +57,7 @@ export function Canvas() {
         onReady={(e) => setApi(e.api)}
         disableDnd={phone}
       />
+      {phone && <PhoneTileMenu />}
     </main>
   );
 }

@@ -36,7 +36,7 @@ There is one data file type per kind of content:
 - **Toolbar** (far left): button to expand/collapse the sidebar, the dice roller and the library, below them a settings button.
 - **Sidebar**: by default shows the campaign's file tree (without file extensions) with expandable directories. Buttons at the top add a folder or file to the current folder.
 - **Canvas** (right of the sidebar): like VS Code or Obsidian, users can split the canvas into several **tiles**; each tile holds **tabs**. Tabs are closeable (× button or middle click) and have both top corners rounded. Each data file type has a default tab view.
-- **Phone layout** (small screens): no toolbar or sidebar column; one tab fills the screen. Floating buttons hover at the bottom: the library on the left, a big, colourful dice button in the centre, and a files button on the right that opens the sidebar as a popup, which also holds the settings.
+- **Phone layout** (small screens): no toolbar or sidebar column; one tab fills the screen. Floating buttons hover at the bottom: the library on the left, a big, colourful dice button in the centre, and a files button on the right that opens the sidebar as a popup, which also holds the settings. There is no tab bar; a floating ⋯ button in the top-right corner holds the tile menu, including the switch between edit and view mode.
 
 ### 2.1 Stat Sheet View
 
