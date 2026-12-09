@@ -46,6 +46,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Windows setup wizard (Setup.exe, Inno Setup) with uninstaller, shortcuts and in-place updates
 - [x] Separate Release workflow: builds via the Desktop workflow and publishes a release by hand (tag, title, pre-release, notes file) or on version tags; first release v0.1.0 alpha
 - [x] Check the Windows setup wizard by hand on a real machine (install and reinstall work)
+- [x] Faster releases: the Release workflow skips the per-package tests and installer smoke tests (they run on PRs and by hand); the setup wizard test has time limits instead of hanging
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
 - [x] Store which campaign vault is currently open (reopened on start; folders that need a click show *Continue with …*)
@@ -116,6 +117,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: check for a new version on GitHub releases and offer the download
 - [ ] Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
 - [ ] Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)
+- [ ] Desktop: find out why the setup wizard test sometimes never returns on the runner (update with the app running?) once a timed-out run prints its Inno Setup log
+- [ ] Desktop: cache the Electron download in the Desktop workflow (`actions/cache` on the Electron cache folder)
 - [ ] Mobile: full-screen dialogs (settings, library, dice roller with its common rolls panel) on phones
 - [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
 - [ ] Mobile: verify read/write campaign folders in Chrome on Android (132+) and poll for outside changes less often on mobile

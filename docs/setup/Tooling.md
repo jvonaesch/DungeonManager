@@ -40,7 +40,7 @@ Current tests cover dice rolling ([[Dice Roller]]), ability modifiers ([[Stat Sh
 
 The workflows use the Node 24 versions of the GitHub actions (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`); the Node 20 ones are deprecated on GitHub's runners.
 
-`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop workflow to build, then attaches the packages.
+`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop and Android workflows to build (without their tests, `skip-tests: true`), runs lint and the unit tests once beside them, then attaches the packages.
 
 ## Editor
 

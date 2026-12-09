@@ -41,7 +41,7 @@ System bars: the WebView is laid out between the status and navigation bars (Cap
 
 ## Building
 
-CI builds the APK: **Actions → Android → Run workflow**, on pull requests that touch the Android project, and as part of the Release workflow, which attaches it to the release ([[Desktop App#Releasing]]).
+CI builds the APK: **Actions → Android → Run workflow**, on pull requests that touch the Android project, and as part of the Release workflow, which attaches it to the release ([[Desktop App#Releasing]]); there it skips `npm test`, which the Release workflow runs once for all packages.
 
 Locally you need JDK 21 and the Android SDK (Android Studio installs both):
 

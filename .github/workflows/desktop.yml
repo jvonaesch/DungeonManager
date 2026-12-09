@@ -1,12 +1,19 @@
 # Builds the portable desktop app (Electron) for Windows, Linux and macOS. See docs/setup/Desktop App.md#Releasing
 # Run it by hand (Actions → Desktop → Run workflow) and download the packages from the run's artifacts.
 # Pull requests that change the desktop shell or its packaging build it too, as a check.
-# Publishing a GitHub release is a separate workflow, release.yml, which calls this one to build.
+# Publishing a GitHub release is a separate workflow, release.yml, which calls this one to build with skip-tests:
+# the release then only builds and packages, and the tests and installer smoke tests (including the slow Windows
+# setup wizard test) run here on pull requests and on runs by hand.
 name: Desktop
 
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      skip-tests:
+        description: 'Only build and package: skip npm test and the installer smoke tests'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'desktop/**'
@@ -29,6 +36,8 @@ jobs:
           - { os: macos-latest, platform: darwin, arch: arm64 }
           - { os: macos-latest, platform: darwin, arch: x64 }
     runs-on: ${{ matrix.os }}
+    # A normal run takes about 4 minutes; never hold a runner for hours if something hangs.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,6 +46,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+        if: ${{ !inputs.skip-tests }}
       - run: npm run build
       # The Windows setup wizard needs the Inno Setup compiler; install it unless the runner image has it.
       - name: Install Inno Setup (Windows)
@@ -48,14 +58,17 @@ jobs:
       - run: node scripts/package-desktop.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
       # Install, update and uninstall the package with its own scripts in a throw-away location.
       - name: Test installer (Windows)
-        if: matrix.platform == 'win32'
+        if: ${{ !inputs.skip-tests && matrix.platform == 'win32' }}
+        timeout-minutes: 5
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/installer/windows/test-installer.ps1 "release/Dungeon Manager-win32-x64"
       - name: Test setup wizard (Windows)
-        if: matrix.platform == 'win32'
+        if: ${{ !inputs.skip-tests && matrix.platform == 'win32' }}
+        timeout-minutes: 10
         shell: pwsh
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/installer/windows/test-setup.ps1 (Get-Item release/*-setup.exe).FullName
       - name: Test installer (Linux, macOS)
-        if: matrix.platform != 'win32'
+        if: ${{ !inputs.skip-tests && matrix.platform != 'win32' }}
+        timeout-minutes: 5
         run: sh desktop/installer/unix/test-installer.sh "release/Dungeon Manager-${{ matrix.platform }}-${{ matrix.arch }}"
       # Each download is one plain file (archive: false), not a zip around the zip; the artifact takes the file's name.
       - name: Find the package files

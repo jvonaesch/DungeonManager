@@ -1,5 +1,6 @@
 # Smoke test for the setup wizard (Setup.exe, Inno Setup) in silent mode: install, update with the app
-# running, uninstall. Used by .github/workflows/desktop.yml; run locally with
+# running, uninstall. Every wait has a time limit: a Setup that never returns fails the test with its log
+# instead of holding the runner for hours. Used by .github/workflows/desktop.yml; run locally with
 #   powershell -File desktop\installer\windows\test-setup.ps1 "release\DungeonManager-<version>-win32-x64-setup.exe"
 param([Parameter(Mandatory = $true)][string]$Setup)
 $ErrorActionPreference = 'Stop'
@@ -22,13 +23,32 @@ function Get-ShortcutTarget([string]$Path) {
   return $target
 }
 function Check([string]$Name, [scriptblock]$Test) {
-  if (& $Test) { Write-Host "ok   $Name" } else { Write-Host "FAIL $Name" -ForegroundColor Red; exit 1 }
+  if (& $Test) { Write-Host "ok   $Name" } else { Write-Host "FAIL $Name" -ForegroundColor Red; Stop-SetupProcesses; exit 1 }
+}
+# Stops Setup, the uninstaller and their temporary copies (Setup.tmp in %TEMP%\is-*, _iu*.tmp) and the app.
+function Stop-SetupProcesses {
+  $temp = [IO.Path]::GetTempPath()
+  Get-Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and ($_.Path -eq $Setup -or $_.Path -like "$Dir\*" -or $_.Path -like "$temp*.tmp") } |
+    Stop-Process -Force -ErrorAction SilentlyContinue
+}
+# Starts a program and waits at most $Seconds. Returns its exit code, or -1 after stopping it on time-out.
+# (Not Start-Process -Wait: that has no time limit and also waits for every process the program starts.)
+function Run-Limited([string]$File, [string[]]$Arguments, [int]$Seconds) {
+  $p = Start-Process -FilePath $File -ArgumentList $Arguments -PassThru
+  $null = $p.Handle # keeps the handle, so ExitCode is readable after the process ends
+  if (-not $p.WaitForExit($Seconds * 1000)) {
+    Write-Host "TIMEOUT $(Split-Path -Leaf $File) still running after $Seconds s, stopping it" -ForegroundColor Red
+    Stop-SetupProcesses
+    return -1
+  }
+  return $p.ExitCode
 }
 function Run-Setup([string[]]$Arguments, [string]$Log) {
   $all = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$Log`"") + $Arguments
-  $p = Start-Process -FilePath $Setup -ArgumentList $all -Wait -PassThru
-  if ($p.ExitCode -ne 0) { Get-Content -LiteralPath $Log | Write-Host }
-  return $p.ExitCode
+  $code = Run-Limited $Setup $all 180
+  if ($code -ne 0 -and (Test-Path -LiteralPath $Log)) { Get-Content -LiteralPath $Log | Write-Host }
+  return $code
 }
 
 New-Item -ItemType Directory -Path $Root | Out-Null
@@ -56,7 +76,8 @@ Check 'app still installed' { Test-Path -LiteralPath $Exe }
 Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force
 
 # Uninstall. The uninstaller hands over to a copy of itself in %TEMP% and returns at once: wait for the folder.
-Start-Process -FilePath (Join-Path $Dir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+$code = Run-Limited (Join-Path $Dir 'unins000.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') 120
+Check 'uninstaller finished' { $code -ne -1 }
 for ($i = 0; $i -lt 60 -and (Test-Path -LiteralPath $Exe); $i++) { Start-Sleep -Seconds 1 }
 Start-Sleep -Seconds 2
 Check 'app removed' { -not (Test-Path -LiteralPath $Exe) }
