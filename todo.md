@@ -2,7 +2,7 @@
 
 Work items that build up to the standard described in [project.md](project.md). Phases are roughly ordered; tick items off and keep the docs in sync (see [Documentation Guidelines](docs/conventions/Documentation%20Guidelines.md)).
 
-- [ ] Update the readme
+- [x] Update the readme
 
 ## Stat Sheet
 
