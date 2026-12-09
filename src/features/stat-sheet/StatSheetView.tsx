@@ -1039,7 +1039,7 @@ function ProficiencyMark({
   );
 }
 
-const RECHARGE_LABELS = { short: 'Short rest', long: 'Long rest' } as const;
+const RECHARGE_LABELS = { turn: 'Per turn', short: 'Short rest', long: 'Long rest' } as const;
 
 /** Custom resources such as ki points: name, pips like spell slots, and when they recharge. */
 function ResourcesCard({
@@ -1087,6 +1087,7 @@ function ResourcesCard({
                   onChange={(e) => setResource(i, { recharge: (e.target.value || undefined) as Resource['recharge'] })}
                 >
                   <option value="">No recharge</option>
+                  <option value="turn">Per turn</option>
                   <option value="short">Short rest</option>
                   <option value="long">Long rest</option>
                 </select>

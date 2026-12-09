@@ -17,7 +17,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] If the spell slots become wider than their UI element, display them in multiple rows for now. 
 - [x] Add another field for custom resources (such as ki points) which work similar to spell slots. 
 - [x] When entering custom values, a remove button appears to the right of the proficiency, awkwardly moving the ui element. Move that x to the left. 
-- [ ] Add the 'per turn' option to recharge for resources
+- [x] Add the 'per turn' option to recharge for resources
 
 ## Initiative
 

@@ -43,17 +43,35 @@ export function movementUsedFor(left: number, speed: number): number {
   return Math.max(0, speed - Math.min(speed, Math.max(0, left)));
 }
 
+/** The participant whose turn it is, if any. */
+export function activeParticipant(init: Initiative): Participant | undefined {
+  return init.participants[Math.min(init.currentTurn, init.participants.length - 1)];
+}
+
 /**
- * Starts the turn of the active participant: their actions, reaction and movement are available again.
+ * Starts the turn of the active participant: their actions, reaction and movement are available again, and so
+ * are per-turn custom resources of a template copy (`resourcesUsed`; synced sheets are reset with
+ * {@link sheetWithTurnStarted}). `sheet` is the participant's linked sheet, if any.
  * Called whenever a turn begins (Next turn, or a click on a participant's turn dot), not on Previous.
  */
-export function startTurn(init: Initiative): Initiative {
-  const active = init.participants[Math.min(init.currentTurn, init.participants.length - 1)];
-  if (!active?.turnUsed) return init;
+export function startTurn(init: Initiative, sheet?: StatSheet): Initiative {
+  const active = activeParticipant(init);
+  if (!active) return init;
+  const perTurn = sheet && !active.sync ? sheetResources(sheet).filter((r) => r.perTurn) : [];
+  let resourcesUsed = active.resourcesUsed;
+  for (const r of perTurn) if (resourcesUsed?.[r.key]) resourcesUsed = withResourceUsed({ resourcesUsed }, r.key, 0);
+  if (!active.turnUsed && resourcesUsed === active.resourcesUsed) return init;
   return {
     ...init,
-    participants: init.participants.map((p) => (p === active ? { ...p, turnUsed: undefined } : p)),
+    participants: init.participants.map((p) => (p === active ? { ...p, turnUsed: undefined, resourcesUsed } : p)),
   };
+}
+
+/** The sheet with its per-turn resources full again; the same object when nothing was used. */
+export function sheetWithTurnStarted(sheet: StatSheet): StatSheet {
+  return sheetResources(sheet)
+    .filter((r) => r.perTurn && r.used > 0)
+    .reduce((next, r) => sheetWithResourceUsed(next, r.key, 0), sheet);
 }
 
 /** A countable resource of a sheet: a spell slot level or a custom resource such as ki points. */
@@ -66,6 +84,8 @@ export interface SheetResource {
   group: 'slot' | 'custom';
   max: number;
   used: number;
+  /** Comes back at the start of the participant's turn (custom resources with `recharge: "turn"`). */
+  perTurn?: true;
 }
 
 /**
@@ -73,9 +93,14 @@ export interface SheetResource {
  * a malformed one, simply show none.
  */
 const customResourcesSchema = z.array(
-  z.looseObject({ name: z.string(), max: z.number().int().min(0), used: z.number().int().min(0) }),
+  z.looseObject({
+    name: z.string(),
+    max: z.number().int().min(0),
+    used: z.number().int().min(0),
+    recharge: z.unknown().optional(),
+  }),
 );
-function customResources(sheet: StatSheet): { name: string; max: number; used: number }[] {
+function customResources(sheet: StatSheet): { name: string; max: number; used: number; recharge?: unknown }[] {
   const parsed = customResourcesSchema.safeParse((sheet as Record<string, unknown>).resources);
   return parsed.success ? parsed.data : [];
 }
@@ -108,6 +133,7 @@ export function sheetResources(sheet: StatSheet): SheetResource[] {
       group: 'custom',
       max: r.max,
       used: Math.min(r.used, r.max),
+      ...(r.recharge === 'turn' ? { perTurn: true as const } : {}),
     }));
   return [...slots, ...custom];
 }
@@ -145,7 +171,11 @@ export function sheetWithResourceUsed(sheet: StatSheet, key: string, used: numbe
 }
 
 /** `resourcesUsed` of a template copy with one amount changed; undefined once nothing is used. */
-export function withResourceUsed(p: Participant, key: string, used: number): Record<string, number> | undefined {
+export function withResourceUsed(
+  p: Pick<Participant, 'resourcesUsed'>,
+  key: string,
+  used: number,
+): Record<string, number> | undefined {
   const next = { ...p.resourcesUsed };
   if (used > 0) next[key] = used;
   else delete next[key];

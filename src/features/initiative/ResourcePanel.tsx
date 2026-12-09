@@ -163,7 +163,10 @@ function ResourceList({
       <ul className="slots__list">
         {items.map((r) => (
           <li key={r.key} className="slot">
-            <span className="slot__level">{r.label}</span>
+            <span className="slot__level" title={r.perTurn ? 'Comes back at the start of each turn' : undefined}>
+              {r.label}
+              {r.perTurn && <span className="text-muted"> · turn</span>}
+            </span>
             <span
               className="slot__pips"
               role="group"

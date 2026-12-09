@@ -8,6 +8,7 @@ import {
   sheetResources,
   sheetWithResourceUsed,
   speedOf,
+  sheetWithTurnStarted,
   startTurn,
   withResourceUsed,
   withTurnUsed,
@@ -80,6 +81,43 @@ describe('per-turn resources', () => {
     expect(next.participants[0].turnUsed).toEqual({ action: true });
     expect(next.participants[1].turnUsed).toBeUndefined();
     expect(startTurn(next)).toBe(next);
+  });
+
+  it('restores per-turn resources of a template copy when its turn starts', () => {
+    const sheet = {
+      ...caster(),
+      resources: [
+        { name: 'Sneak attack', max: 1, used: 0, recharge: 'turn' },
+        { name: 'Ki points', max: 5, used: 0, recharge: 'short' },
+      ],
+    } as StatSheet;
+    const used = { 'resource:Sneak attack': 1, 'resource:Ki points': 2 };
+    const init: Initiative = {
+      type: 'initiative',
+      version: 1,
+      name: 'E',
+      round: 1,
+      currentTurn: 0,
+      participants: [participant({ id: 'a', resourcesUsed: used })],
+    };
+    expect(startTurn(init, sheet).participants[0].resourcesUsed).toEqual({ 'resource:Ki points': 2 });
+    expect(startTurn(init).participants[0].resourcesUsed).toEqual(used);
+    const synced = { ...init, participants: [participant({ id: 'a', sync: true, resourcesUsed: used })] };
+    expect(startTurn(synced, sheet)).toBe(synced);
+  });
+
+  it('refills per-turn resources on a synced sheet', () => {
+    const sheet = {
+      ...caster(),
+      resources: [
+        { name: 'Sneak attack', max: 1, used: 1, recharge: 'turn' },
+        { name: 'Ki points', max: 5, used: 2, recharge: 'short' },
+      ],
+    } as StatSheet;
+    const next = sheetWithTurnStarted(sheet).resources as { used: number }[];
+    expect(next.map((r) => r.used)).toEqual([0, 2]);
+    const fresh = { ...sheet, resources: [{ name: 'Sneak attack', max: 1, used: 0, recharge: 'turn' }] } as StatSheet;
+    expect(sheetWithTurnStarted(fresh)).toBe(fresh);
   });
 });
 

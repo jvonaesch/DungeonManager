@@ -66,8 +66,11 @@ export const resourceSchema = z.looseObject({
   name: z.string(),
   max: z.number().int().min(0),
   used: z.number().int().min(0),
-  /** When it comes back: after a short or a long rest. Absent: no automatic recharge. */
-  recharge: z.enum(['short', 'long']).optional(),
+  /**
+   * When it comes back: at the start of the creature's turn in an initiative, or after a short or a long rest.
+   * Absent: no automatic recharge.
+   */
+  recharge: z.enum(['turn', 'short', 'long']).optional(),
 });
 export type Resource = z.infer<typeof resourceSchema>;
 
