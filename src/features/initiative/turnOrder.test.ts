@@ -199,3 +199,39 @@ describe('hit points', () => {
     expect(copies[0].statSheet).toBeUndefined();
   });
 });
+
+describe('participantsFromTemplate', () => {
+  const goblin = {
+    ...newStatSheet('Goblin'),
+    kind: 'creature' as const,
+    armorClass: 15,
+    speed: 30,
+    initiativeBonus: 1,
+    abilities: { str: 8, dex: 14, con: 10, int: 10, wis: 8, cha: 8 },
+    hitPoints: { current: 2, max: 7, temp: 3 },
+  };
+
+  it('adds unlinked, numbered copies of a creature with the sheet values', () => {
+    const init = { ...newInitiative('Test'), participants: [] };
+    const added = participantsFromTemplate(init, goblin, 2);
+    expect(added.map((p) => p.name)).toEqual(['Goblin 1', 'Goblin 2']);
+    expect(added[0]).toEqual({
+      id: 'goblin-1',
+      name: 'Goblin 1',
+      initiative: null,
+      dexModifier: 3,
+      armorClass: 15,
+      speed: 30,
+      hp: { current: 7, max: 7, temp: 0 },
+      statusEffects: [],
+      concentration: null,
+    });
+    expect(added[0]).not.toHaveProperty('statSheet');
+  });
+
+  it('adds a character once', () => {
+    const init = addParticipants(newInitiative('Test'), [adHocParticipant(newInitiative('Test'), 'Aria')]);
+    const added = participantsFromTemplate(init, newStatSheet('Aria'), 3);
+    expect(added.map((p) => p.name)).toEqual(['Aria 2']);
+  });
+});

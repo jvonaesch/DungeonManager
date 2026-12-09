@@ -5,15 +5,23 @@ import { useTreeUi } from './treeUi';
 import { basename, displayName } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
+import { openSheetLibrary } from '../library/libraryPicker';
+import type { StatSheet } from '../../types/statSheet';
 import { openSrdCreatures } from '../srd/creaturePicker';
 
 /** Shared file actions for the sidebar buttons, the context menu and keyboard shortcuts. */
 export function startCreate(
   kind: 'folder' | 'statSheet' | 'initiative',
   parent = useCampaign.getState().currentFolder(),
+  template?: StatSheet,
 ) {
   if (parent) useCampaign.getState().toggleExpanded(parent, true);
-  useTreeUi.getState().setEdit({ mode: 'create', parent, kind });
+  useTreeUi.getState().setEdit({ mode: 'create', parent, kind, template });
+}
+
+/** Picks a stat sheet from the library, then asks for the name of the new file (the sheet's name to start with). */
+export function startCreateFromLibrary(parent?: string) {
+  openSheetLibrary((template) => startCreate('statSheet', parent, template), 'New stat sheet from library');
 }
 
 export async function deleteWithConfirm(node: TreeNode): Promise<void> {
@@ -31,6 +39,7 @@ export async function deleteWithConfirm(node: TreeNode): Promise<void> {
 export function newFileMenu(parent?: string): MenuEntry[] {
   return [
     { label: 'New Stat Sheet', icon: 'user', onSelect: () => startCreate('statSheet', parent) },
+    { label: 'New Stat Sheet from library…', icon: 'book', onSelect: () => startCreateFromLibrary(parent) },
     {
       label: 'New Stat Sheet from SRD…',
       icon: 'book',

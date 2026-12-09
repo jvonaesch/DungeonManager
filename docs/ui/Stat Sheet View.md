@@ -48,7 +48,7 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | Used spell slots and resources | Click the pips | **Click the pips** |
 | Slot levels, resource names, maximums and recharge | Editable | Locked |
 
-In edit mode, features and spells can be saved to and added from the [[Library]] (bookmark button on each feature or spell, *Add from library* below the features, *Add spell from library* below the spells). The library dialog can also search the SRD ([[SRD Import]]).
+The **bookmark** button next to the name saves the whole sheet to the campaign or global [[Library]] as a template (view and edit mode, see [[Library#Stat sheets]]). In edit mode, features and spells can be saved to and added from the [[Library]] (bookmark button on each feature or spell, *Add from library* below the features, *Add spell from library* below the spells). The library dialog can also search the SRD ([[SRD Import]]).
 
 Spell slots, resources, death saves, inspiration, coins and item quantities are live play values like HP, so they stay usable in view mode. In a read-only campaign ([[Campaign Vault#Browsers without folder access]]) nothing is editable and the toggle is hidden.
 

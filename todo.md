@@ -79,6 +79,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] SRD search for equipment and magic items on the stat sheet's Equipment card; packs unpack into their contents
 - [x] Add, remove and unpack items in view mode (campaign-time actions) from a per-item ⋯ menu; no extra pouch when unpacking
 - [x] Import SRD creatures (2014 and 2024): *New Stat Sheet from SRD…* when creating a file, and *From SRD…* for initiative participants (ad hoc or with a saved sheet)
+- [x] Save whole stat sheets to the campaign or global library as templates; create new stat sheet files and initiative participants from them
 - [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist (checked 2026-12-08: still only the warlock's *Eldritch Invocations* feature, no options)
 
 ## Editing
@@ -129,4 +130,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] SRD: keep SRD lists cached offline (IndexedDB) so search works without a connection
 - [ ] SRD: join 2024 words split by the PDF's line breaks ("ex- pended")
 - [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)
+- [ ] Library: search SRD monsters in the stat sheet library (once SRD creature import exists)
+- [ ] Initiative: add a library sheet as a linked participant (save it as a file in a chosen folder first) so its resources show in the resource panel
+- [ ] Library: show a stat sheet from the library read-only (preview) before using it
 - [ ] Stat Sheet: short rest / long rest buttons that restore resources and spell slots by their recharge

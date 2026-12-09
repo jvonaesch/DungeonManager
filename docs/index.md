@@ -71,7 +71,7 @@ flowchart LR
 - [[Stat Sheet View]]
 - [[Initiative View]]
 - [[Dice Roller]]
-- [[Library]]: re-usable features and spells, campaign and global
+- [[Library]]: re-usable features, spells and stat sheets, campaign and global
 - [[SRD Import]]: search the D&D 5e SRD API (2014 and 2024) and import feats, class features, invocations, spells, equipment, magic items and creatures
 - [[Settings]]
 - [[Visual Style]]

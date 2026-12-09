@@ -152,7 +152,8 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
     <li className="file-tree__item">
       <NameInput
         depth={depth}
-        initial=""
+        initial={edit.template?.name ?? ''}
+        submitUnchanged
         placeholder={placeholder}
         icon={edit.kind === 'folder' ? 'folder-plus' : edit.kind === 'statSheet' ? 'user' : 'hourglass'}
         onSubmit={async (name) => {
@@ -160,7 +161,7 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
           const path =
             edit.kind === 'folder'
               ? await c.createFolder(edit.parent, name)
-              : await c.createFile(edit.parent, name, edit.kind);
+              : await c.createFile(edit.parent, name, edit.kind, edit.template);
           if (path && edit.kind !== 'folder')
             // New stat sheets start in edit mode, whatever the default mode in Settings is.
             useWorkspace.getState().openFile(path, edit.kind === 'statSheet' ? { mode: 'edit' } : undefined);
@@ -176,10 +177,13 @@ function NameInput({
   initial,
   placeholder,
   icon,
+  submitUnchanged = false,
   onSubmit,
 }: {
   depth: number;
   initial: string;
+  /** Submit the initial value as it is (a name proposed for a new file); otherwise unchanged means cancel. */
+  submitUnchanged?: boolean;
   placeholder?: string;
   icon?: 'folder-plus' | 'user' | 'hourglass';
   onSubmit: (name: string) => Promise<boolean>;
@@ -196,7 +200,7 @@ function NameInput({
 
   const submit = async () => {
     if (done.current) return;
-    if (!value.trim() || value === initial) return cancel();
+    if (!value.trim() || (value === initial && !submitUnchanged)) return cancel();
     done.current = true;
     if (await onSubmit(value)) cancel();
     else {

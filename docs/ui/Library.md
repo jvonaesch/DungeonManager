@@ -5,16 +5,16 @@ tags: [ui, data]
 
 Back to [[index]] · Code: `src/features/library/` · Styles: `src/styles/library.css` · Used by the [[Stat Sheet View]] · SRD search: [[SRD Import]]
 
-Features and traits (Darkvision, Rage, Pack Tactics, …) and spells (Fireball, Shield, …) often appear on many stat sheets. The library keeps them for re-use, so they are typed (or imported from the SRD) once. There is a library for **features** and one for **spells**; both work the same way.
+Features and traits (Darkvision, Rage, Pack Tactics, …) and spells (Fireball, Shield, …) often appear on many stat sheets, and the same creatures (a goblin, a bandit captain) appear in many encounters. The library keeps them for re-use, so they are typed (or imported from the SRD) once. There is a library for **features**, one for **spells** and one for whole **stat sheets** ([[#Stat sheets]]); they work the same way.
 
 ## Two libraries per kind
 
 | Library | Where it is kept | Shared by |
 | --- | --- | --- |
-| **Campaign library** | `.dungeon-manager/feature-library.json` and `.dungeon-manager/spell-library.json` in the campaign folder (see [[Campaign Vault]]), so it travels with the campaign | All sheets of this campaign |
-| **Global library** | This browser (`localStorage`, keys `dm-feature-library` and `dm-spell-library`) | All campaigns opened in this browser or [[Desktop App]] |
+| **Campaign library** | `.dungeon-manager/feature-library.json`, `.dungeon-manager/spell-library.json` and `.dungeon-manager/sheet-library.json` in the campaign folder (see [[Campaign Vault]]), so it travels with the campaign | All sheets of this campaign |
+| **Global library** | This browser (`localStorage`, keys `dm-feature-library`, `dm-spell-library` and `dm-sheet-library`) | All campaigns opened in this browser or [[Desktop App]] |
 
-Using an entry from the global library copies it into the campaign library first (unless the campaign already has an entry with that name, which then wins), so a campaign folder has every library entry it uses, also on another device. Read-only snapshots keep their campaign library in `localStorage` (`dm-feature-library:<folder name>`, `dm-spell-library:<folder name>`), like the [[Dice Roller#Common rolls|common rolls]].
+Using a feature or spell from the global library copies it into the campaign library first (unless the campaign already has an entry with that name, which then wins), so a campaign folder has every library entry it uses, also on another device. Stat sheets are not copied: the new file or the initiative participants hold everything they need. Read-only snapshots keep their campaign library in `localStorage` (`dm-feature-library:<folder name>`, `dm-spell-library:<folder name>`), like the [[Dice Roller#Common rolls|common rolls]].
 
 ## Using it on a stat sheet
 
@@ -28,9 +28,19 @@ The pick dialog (title *Add from library*) has two views:
 - **Saved** lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (for spells also the level, e.g. "cantrip" or "level 3"); all words must match. Clicking an entry adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again.
 - **Search the SRD** searches the D&D 5e SRD ([[SRD Import]]). *Add to sheet* on a result adds it and saves it to the campaign library (unless the campaign has an entry with that name).
 
+## Stat sheets
+
+A whole stat sheet can be kept in the library as a **template**, to start new sheets or initiative participants from it.
+
+- **Saving**: the **bookmark** button next to the name of an open stat sheet, in view and edit mode (also in read-only campaigns for the global library), has *Save to campaign library* and *Save to global library* (*Update in …* when the library already has a sheet with that name). The sheet is stored without its play state: hit points full, no temporary hit points, status effects, concentration, death saves or inspiration, all spell slots and resources unused. The portrait is dropped, since it is an image of one campaign folder. Sheets without a name cannot be saved.
+- **New file**: *New Stat Sheet from library…* in the sidebar's new-file menu and the folder context menu (see [[Campaign Vault#File operations]]) opens the dialog (title *New stat sheet from library*). Picking a sheet shows the usual name field in the file tree with the sheet's name proposed; Enter creates the file (its `name` is the file name, like any new file) and opens it in edit mode.
+- **Initiative**: *From library* in the *Add participants* card of the [[Initiative View#Adding participants|Initiative View]] (title *Add from library*). A library sheet has no file, so it is added as unlinked copies with its hit points, armor class, speed and initiative bonus; the **Count** next to it adds several numbered creatures, characters are added once.
+
+In the library editor, *Stat sheets* lists both libraries with kind, challenge rating or level and race. Clicking a sheet renames it; to change anything else, create a file from it, change that and save it again. There is no *New stat sheet* button and no SRD search for stat sheets (yet).
+
 ## Editing the libraries
 
-The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* at the top switch the kind, *Saved* / *Search the SRD* the view.
+The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* / *Stat sheets* at the top switch the kind, *Saved* / *Search the SRD* the view.
 
 - **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9 and damage or healing dice such as `8d6`).
 - Clicking an entry opens it in an inline editor; *Save* writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
@@ -59,7 +69,14 @@ Without an open campaign only the global library is shown. Edits never change st
 }
 ```
 
-Feature entries use the fields of a stat sheet feature (`name`, `description`, `source?`); spell entries the fields of a stat sheet spell without `prepared` (`name`, `level` 0–9, `description?`, `damage?`) plus `source?` (see [[Stat Sheet Format]]). Other fields are not stored. Names are unique regardless of case. Entries that are not valid are skipped; a missing or broken file means an empty library.
+```json
+{
+  "version": 1,
+  "sheets": [{ "type": "statSheet", "version": 1, "kind": "creature", "name": "Goblin", "challengeRating": "1/4", "…": "…" }]
+}
+```
+
+Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates (see [[#Stat sheets]]). Feature entries use the fields of a stat sheet feature (`name`, `description`, `source?`); spell entries the fields of a stat sheet spell without `prepared` (`name`, `level` 0–9, `description?`, `damage?`) plus `source?` (see [[Stat Sheet Format]]). Other fields are not stored. Names are unique regardless of case. Entries that are not valid are skipped; a missing or broken file means an empty library.
 
 ## Code
 
@@ -68,13 +85,15 @@ Feature entries use the fields of a stat sheet feature (`name`, `description`, `
 | `libraryStore.ts` | Shared machinery: `libraryHelpers(config)` (upsert, remove, has, search, parse, serialize) and `createLibraryStore(config)`, a zustand store with `campaign`, `global` (persisted), `load()`, `save(scope, entry)`, `remove(scope, name)`, `update(scope, oldName, entry)`, `use(scope, entry)`. Reloads when another campaign opens. |
 | `featureLibrary.ts` | The feature library (`useFeatureLibrary`, `upsertFeature`, `searchFeatures`, …) |
 | `spellLibrary.ts` | The spell library (`useSpellLibrary`, `LibrarySpell`, `toLibrarySpell`, `spellLevelLabel`, …) |
-| `libraryPicker.ts` | Dialog state: `openFeatureLibrary(onPick)` / `openSpellLibrary(onPick)` (pick for a sheet), `manageLibrary()` (toolbar, edit mode), `closeLibrary()` |
+| `sheetLibrary.ts` | The stat sheet library (`useSheetLibrary`, `toLibrarySheet` (template without play state), `sheetSummary`, …); its config sets `copyOnUse: false` |
+| `libraryPicker.ts` | Dialog state: `openFeatureLibrary(onPick)` / `openSpellLibrary(onPick)` (pick for a sheet), `openSheetLibrary(onPick, title)` (pick a stat sheet template), `manageLibrary()` (toolbar, edit mode), `closeLibrary()` |
 | `LibraryDialog.tsx` | The dialog (kind and view switches, pick and edit mode, inline entry editor), mounted once in `App.tsx` |
-| `SaveToLibraryButton.tsx` | The bookmark button on features and spells in the sheet editor |
+| `SaveToLibraryButton.tsx` | The bookmark button on features and spells in the sheet editor, and next to the sheet's name |
 
 ## Related
 - [[SRD Import]]
 - [[Stat Sheet View]]
 - [[Stat Sheet Format]]
 - [[Campaign Vault]]
+- [[Initiative View]]
 - [[Icons]]

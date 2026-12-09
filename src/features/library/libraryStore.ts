@@ -5,9 +5,9 @@ import { useCampaign } from '../campaign/campaignStore';
 import type { CampaignFs } from '../campaign/fs/types';
 
 /**
- * Shared machinery of the libraries (features, spells): each kind has a campaign library (a file in the
+ * Shared machinery of the libraries (features, spells, stat sheets): each kind has a campaign library (a file in the
  * campaign folder) and a global library kept in this browser. Using a global entry copies it into the
- * campaign library. See docs/ui/Feature Library.md
+ * campaign library. See docs/ui/Library.md
  */
 export type LibraryScope = 'campaign' | 'global';
 
@@ -26,6 +26,8 @@ export interface LibraryConfig<T extends { name: string }> {
   normalize: (entry: T) => T;
   /** Text the search looks through. */
   searchText: (entry: T) => string;
+  /** Whether using a global entry copies it into the campaign library (default true). */
+  copyOnUse?: boolean;
 }
 
 const LIBRARY_VERSION = 1;
@@ -184,7 +186,12 @@ export function createLibraryStore<T extends { name: string }>(config: LibraryCo
           },
 
           use: async (scope, entry) => {
-            if (scope === 'global' && useCampaign.getState().fs && !h.has(get().campaign, entry.name))
+            if (
+              scope === 'global' &&
+              config.copyOnUse !== false &&
+              useCampaign.getState().fs &&
+              !h.has(get().campaign, entry.name)
+            )
               await writeCampaign(h.upsert(get().campaign, entry));
             return { ...config.normalize(entry) };
           },

@@ -75,7 +75,8 @@ interface CampaignState {
   /** Folder that "new file / new folder" act on. */
   currentFolder: () => string;
   createFolder: (parent: string, name: string) => Promise<string | null>;
-  createFile: (parent: string, name: string, type: DataFileType) => Promise<string | null>;
+  /** Creates a data file; `content` replaces the empty file of that type (its `name` is set to the file name). */
+  createFile: (parent: string, name: string, type: DataFileType, content?: DataFile) => Promise<string | null>;
   /**
    * Writes a new data file with the given content (e.g. an SRD import). The name gets a number if taken:
    * "Goblin.json", "Goblin 2.json", …
@@ -295,14 +296,15 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       });
     },
 
-    createFile: async (parent, name, type) => {
+    createFile: async (parent, name, type, content) => {
       const problem = validateName(name);
       if (problem) return (set({ error: problem }), null);
       const fileName = name.trim().toLowerCase().endsWith('.json') ? name.trim() : `${name.trim()}.json`;
       const path = joinPath(parent, fileName);
       return run(async (fs) => {
         if (await fs.exists(path)) throw new Error(`"${fileName}" already exists.`);
-        await fs.writeText(path, serializeDataFile(newDataFile(type, name.trim().replace(/\.json$/i, ''))));
+        const title = name.trim().replace(/\.json$/i, '');
+        await fs.writeText(path, serializeDataFile(content ? { ...content, name: title } : newDataFile(type, title)));
         expandTo(path);
         set({ selected: path });
         return path;

@@ -41,6 +41,7 @@ import {
   type LiveValues,
 } from './linkedSheets';
 import { useStatSheetFiles } from './sheetFiles';
+import { openSheetLibrary } from '../library/libraryPicker';
 import { ResourcePanel } from './ResourcePanel';
 import {
   activeParticipant,
@@ -52,7 +53,6 @@ import {
 import { useDocuments } from '../documents/documentStore';
 import {
   adHocParticipant,
-  participantsFromTemplate,
   addParticipants,
   applyDamage,
   applyHealing,
@@ -62,6 +62,7 @@ import {
   moveParticipant,
   nextTurn,
   participantsFromSheet,
+  participantsFromTemplate,
   previousTurn,
   pruneEffectEnds,
   removeParticipant,
@@ -1026,6 +1027,7 @@ function AddParticipantsCard({
   const [selected, setSelected] = useState('');
   const [count, setCount] = useState(1);
   const [name, setName] = useState('');
+  const [libraryCount, setLibraryCount] = useState(1);
   const chosen = files?.find((f) => f.path === selected);
 
   const addFromSheet = () => {
@@ -1038,6 +1040,12 @@ function AddParticipantsCard({
     );
     setCount(1);
   };
+  const addFromLibrary = () =>
+    openSheetLibrary((sheet) => {
+      const current = latest();
+      onChange(addParticipants(current, participantsFromTemplate(current, sheet, libraryCount)));
+      setLibraryCount(1);
+    }, 'Add from library');
   const addAdHoc = () => {
     if (!name.trim()) return;
     onChange(addParticipants(initiative, [adHocParticipant(initiative, name)]));
@@ -1117,9 +1125,28 @@ function AddParticipantsCard({
           From SRD…
         </button>
       </div>
+      <div className="initiative__add-row">
+        <span className="text-muted">From library</span>
+        <span className="stat__inline">
+          <span className="text-muted">Count</span>
+          <NumberField
+            label="Number of creatures from the library"
+            value={libraryCount}
+            min={1}
+            max={20}
+            editable
+            onChange={setLibraryCount}
+          />
+        </span>
+        <button type="button" className="secondary-button" onClick={addFromLibrary}>
+          <Icon name="book" size={14} />
+          Choose…
+        </button>
+      </div>
       <p className="text-muted initiative__hint">
         Characters stay synced with their stat sheet (HP, status effects, concentration). Creatures use their sheet as a
-        template, so each copy tracks its own hit points.
+        template, so each copy tracks its own hit points. Stat sheets from the library are added as unlinked copies (hit
+        points, armor class, speed and initiative bonus); the count applies to creatures.
       </p>
     </section>
   );
