@@ -7,6 +7,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] When adding an item, don't insert default text. The text box may show grayed out _item name_. The cursor should focus on the name input, so users can type right away. 
 - [ ] Make features expandable and default to collapsed. 
 - [ ] Expand at most one feature, collapse all others. 
+- [ ] Make spells include a duration, range, components, casting time, concentration
+- [ ]
 
 ## Initiative
 
