@@ -61,7 +61,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
-| `list-sparkle`, `scroll` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]) |
+| `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]) |
 | `book`, `bookmark` | Toolbar **Library** button, *Add from library* and *Save to library* on stat sheet features and spells, copying entries between the libraries, saving SRD results ([[Library]], [[SRD Import]]) |
 
 ## Adding an icon

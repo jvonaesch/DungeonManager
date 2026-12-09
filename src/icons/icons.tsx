@@ -132,11 +132,10 @@ export const icons = {
       <path d="M7.6 14.75h8.8" />
     </>
   ),
-  'list-sparkle': (
+  list: (
     <>
-      <path d="M9.5 6.5h5M9.5 12h10M9.5 17.5h10" />
+      <path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10" />
       <path d="M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01" strokeWidth={3.25} />
-      <path d="M19 2.75v5M16.5 5.25h5" />
     </>
   ),
   scroll: (
