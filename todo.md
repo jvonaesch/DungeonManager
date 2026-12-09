@@ -11,6 +11,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Spells collapsible in edit mode too (a chevron folds out the details); in view mode at most one spell is open 
 - [x] Expand at most one feature, collapse all others. 
 - [x] Features collapsible in edit mode like spells (shared folding code)
+- [x] Expanded features and spells get a small frame
 - [x] Make spells include a duration, range, components, casting time, concentration; press a spell's *Concentrate* button to concentrate on it
 
 ## Initiative
@@ -28,6 +29,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Short rest and long rest buttons on stat sheets (resources by their recharge; a long rest also restores spell slots and hit points)
 - [x] Keyboard shortcuts: N / P for next / previous turn, Shift+S / Shift+L for short / long rest in the focused tab
 - [x] Party document type: member stat sheets with HP and resources, group rests; parties can be dropped whole into an initiative or into another party
+- [x] Party view: more spacing in the cards, a spell list dropdown per member, adding members in view mode too; the drop outline goes away after every drag
 - [x] Party view cards like the initiative: portrait, health bar, editable HP, status effects and concentration (with the spell slots, hidden without spells); drag single members into other views, reorder and remove them; ad-hoc members and members linked to stat sheets
 
 ## Dice Roller

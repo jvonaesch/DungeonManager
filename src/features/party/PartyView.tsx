@@ -27,6 +27,8 @@ import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
+import { SpellListButton } from './SpellListButton';
+import { useDropHighlight } from './useDropHighlight';
 import {
   MEMBER_DRAG_TYPE,
   addMembers,
@@ -72,7 +74,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
   const live = writable;
   const sheets = useLinkedSheets(memberSheets(party));
   const [note, setNote] = useTimedNote();
-  const [dropping, setDropping] = useState(false);
+  const [dropping, setDropping] = useDropHighlight();
 
   const rest = (kind: 'short' | 'long') => {
     const loaded = Object.fromEntries(
@@ -199,7 +201,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
         </ul>
       )}
 
-      {edit && <AddMember party={party} onChange={onChange} />}
+      {live && <AddMember party={party} onChange={onChange} />}
     </div>
   );
 }
@@ -237,7 +239,7 @@ function MemberCard({
   onDropBefore: (data: DataTransfer) => void;
   acceptsDrag: (e: DragEvent) => boolean;
 }) {
-  const [target, setTarget] = useState(false);
+  const [target, setTarget] = useDropHighlight();
   const p = memberAsParticipant(member);
   const linked = member.statSheet ? sheets[member.statSheet] : undefined;
   const sheet = linkedSheetOf(p, sheets);
@@ -248,8 +250,9 @@ function MemberCard({
   const slots = resources.filter((r) => r.group === 'slot');
   const custom = resources.filter((r) => r.group === 'custom');
   const armorClass = sheet ? sheet.armorClass : member.armorClass;
-  // Spells: concentration with the spell slots; nothing for members without spell slots (unless concentrating).
-  const casts = slots.length > 0 || !!values.concentration;
+  // Spells: concentration, the spell list and the slots; nothing for members without spells (unless concentrating).
+  const spells = sheet?.spellcasting?.spells ?? [];
+  const casts = slots.length > 0 || spells.length > 0 || !!values.concentration;
 
   return (
     <li
@@ -419,7 +422,18 @@ function MemberCard({
           )}
           {casts && (
             <section className="party__spells" aria-label={`${name} spells`}>
-              <h4 className="sheet__subhead">Spells</h4>
+              <div className="party__spells-head">
+                <h4 className="sheet__subhead">Spells</h4>
+                {spells.length > 0 && (
+                  <SpellListButton
+                    name={name}
+                    spells={spells}
+                    concentration={values.concentration}
+                    live={live}
+                    onConcentrate={(concentration) => onLive({ concentration })}
+                  />
+                )}
+              </div>
               <span className="concentration">
                 <span className="text-muted">Concentration</span>
                 {live ? (
@@ -476,6 +490,7 @@ function AddMember({ party, onChange }: { party: Party; onChange: (next: Party) 
   };
   return (
     <section className="card party__add" aria-label="Add members">
+      <h3 className="card__title">Add members</h3>
       <span className="party__add-row">
         <label className="sheet__inline">
           <span className="text-muted">From stat sheet</span>

@@ -126,6 +126,12 @@ export const icons = {
       <path d="M12 6.5v13" />
     </>
   ),
+  list: (
+    <>
+      <path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10" />
+      <path d="M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01" strokeWidth={3.25} />
+    </>
+  ),
   bookmark: <path d="M7 3.75h10a1 1 0 0 1 1 1V20.5l-6-4-6 4V4.75a1 1 0 0 1 1-1Z" />,
   trash: (
     <>

@@ -748,6 +748,18 @@ button.pip {
   padding: 2px 0 4px 16px;
 }
 
+/* An expanded feature or spell gets a small frame so it stands apart from the folded rows around it. */
+.feature:has(> details[open]),
+.spell:has(> details[open]),
+.feature--expanded,
+.spell--expanded {
+  margin-inline: -6px;
+  padding: 4px 6px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+
 /* Casting details of an expanded spell: label and value in two columns. */
 .spell__details {
   display: grid;
