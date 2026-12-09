@@ -355,6 +355,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             items={sheet.statusEffects}
             editable={live}
             placeholder="Add a status effect…"
+            collapsed={{ icon: 'flask', title: 'Add a status effect' }}
             empty="None"
             onChange={(statusEffects) => set({ statusEffects })}
           />

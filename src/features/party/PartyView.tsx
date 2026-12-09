@@ -268,7 +268,8 @@ function MemberCard({
   const slots = resources.filter((r) => r.group === 'slot');
   const custom = resources.filter((r) => r.group === 'custom');
   const armorClass = sheet ? sheet.armorClass : member.armorClass;
-  // Spells: concentration, the spell list and the slots; nothing for members without spells (unless concentrating).
+  // Spells: the spell list (where concentration starts), a concentration line while concentrating, and the slots;
+  // nothing for members without spells (unless concentrating).
   const spells = sheet?.spellcasting?.spells ?? [];
   const casts = slots.length > 0 || spells.length > 0 || !!values.concentration;
 
@@ -434,6 +435,7 @@ function MemberCard({
               items={values.statusEffects}
               editable={live}
               placeholder="Add a status effect…"
+              collapsed={{ icon: 'flask', title: 'Add a status effect' }}
               empty="No status effects"
               onChange={(statusEffects) => onLive({ statusEffects })}
             />
@@ -452,27 +454,24 @@ function MemberCard({
                   />
                 )}
               </div>
-              <span className="concentration">
-                <span className="text-muted">Concentration</span>
-                {live ? (
-                  <>
-                    <input
-                      className="text-input"
-                      aria-label={`${name} concentrating on`}
-                      placeholder="None"
-                      value={values.concentration ?? ''}
-                      onChange={(e) => onLive({ concentration: e.target.value || null })}
-                    />
-                    {values.concentration && (
-                      <button type="button" className="text-button" onClick={() => onLive({ concentration: null })}>
-                        End
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <span className={values.concentration ? '' : 'text-muted'}>{values.concentration ?? 'None'}</span>
-                )}
-              </span>
+              {values.concentration && (
+                <p className="party__concentration">
+                  <span className="spell__conc-dot party__concentration-dot" aria-hidden="true" />
+                  <span>
+                    Concentrating on <strong>{values.concentration}</strong>
+                  </span>
+                  {live && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      aria-label={`End ${name}'s concentration on ${values.concentration}`}
+                      onClick={() => onLive({ concentration: null })}
+                    >
+                      End
+                    </button>
+                  )}
+                </p>
+              )}
               {slots.length > 0 && (
                 <ResourceList
                   title="Spell slots"

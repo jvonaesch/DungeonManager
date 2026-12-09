@@ -59,6 +59,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
+| `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `list` | Spell list of a member in the [[Party View]] |
 | `book`, `bookmark` | Toolbar **Library** button, *Add from library* and *Save to library* on stat sheet features and spells, copying entries between the libraries, saving SRD results ([[Library]], [[SRD Import]]) |
 

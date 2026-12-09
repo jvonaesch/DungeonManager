@@ -407,6 +407,9 @@ describe('InitiativeView', () => {
   it('counts status effect durations down with each round', async () => {
     await renderView();
     const wolf = () => row('Wolf');
+    // The input hides behind the flask button until pressed.
+    expect(within(wolf()).queryByLabelText('Add to wolf status effects')).toBeNull();
+    fireEvent.click(within(wolf()).getByRole('button', { name: 'Add a status effect' }));
     fireEvent.change(within(wolf()).getByLabelText('Add to wolf status effects'), { target: { value: 'Bless' } });
     fireEvent.keyDown(within(wolf()).getByLabelText('Add to wolf status effects'), { key: 'Enter' });
     const rounds = () => within(wolf()).getByLabelText('Wolf Bless rounds left');

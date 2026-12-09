@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { Icon } from '../../icons/Icon';
+import type { IconName } from '../../icons/icons';
 import { useRoller } from '../dice/rollerStore';
 import { formatNotation, parseNotation } from '../dice/notation';
 import type { DiceRoll } from '../dice/dice';
@@ -216,6 +217,7 @@ export function TagList({
   empty,
   renderExtra,
   itemClassName,
+  collapsed,
 }: {
   label: string;
   items: string[];
@@ -227,13 +229,20 @@ export function TagList({
   renderExtra?: (item: string) => ReactNode;
   /** Extra class names for a chip, e.g. for an expired status effect. */
   itemClassName?: (item: string) => string;
+  /**
+   * Hide the input behind a small icon button that expands it when pressed (status effects use a flask). The input
+   * folds back once it loses focus or Escape is pressed.
+   */
+  collapsed?: { icon: IconName; title: string };
 }) {
   const [text, setText] = useState('');
+  const [open, setOpen] = useState(false);
   const add = () => {
     const value = text.trim();
     if (value && !items.includes(value)) onChange([...items, value]);
     setText('');
   };
+  const showInput = editable && (!collapsed || open);
 
   return (
     <div className="tags">
@@ -259,20 +268,38 @@ export function TagList({
       ) : (
         !editable && empty && <p className="text-muted sheet__empty">{empty}</p>
       )}
-      {editable && (
+      {editable && collapsed && !open && (
+        <button
+          type="button"
+          className="icon-button icon-button--small tags__expand"
+          title={collapsed.title}
+          onClick={() => setOpen(true)}
+        >
+          <Icon name={collapsed.icon} size={16} label={collapsed.title} />
+        </button>
+      )}
+      {showInput && (
         <input
           className="text-input tags__input"
           aria-label={`Add to ${label.toLowerCase()}`}
           placeholder={placeholder}
           value={text}
+          autoFocus={!!collapsed}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
               add();
             }
+            if (e.key === 'Escape' && collapsed) {
+              setText('');
+              setOpen(false);
+            }
           }}
-          onBlur={add}
+          onBlur={() => {
+            add();
+            setOpen(false);
+          }}
         />
       )}
     </div>

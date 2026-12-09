@@ -841,6 +841,7 @@ function ParticipantRow({
             items={values.statusEffects}
             editable={live}
             placeholder="Add a status effect…"
+            collapsed={{ icon: 'flask', title: 'Add a status effect' }}
             empty="No status effects"
             onChange={(statusEffects) => onLive({ statusEffects })}
             itemClassName={(effect) => (effectRoundsLeft(p, effect, round) === 0 ? 'tag--expired' : '')}
