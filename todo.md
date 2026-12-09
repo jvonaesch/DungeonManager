@@ -5,7 +5,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Stat Sheet
 
 - [ ] When adding an item, don't insert default text. The text box may show grayed out _item name_. The cursor should focus on the name input, so users can type right away. 
-- [ ] Make features expandable and default to closed if a feature is more than one line. 
+- [ ] Make features expandable and default to collapsed. 
+- [ ] Expand at most one feature, collapse all others. 
 
 ## Initiative
 
@@ -54,6 +55,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Library
 
 - [x] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
+- [ ] Add srd support for background features. 
 
 ## Mobile
 
