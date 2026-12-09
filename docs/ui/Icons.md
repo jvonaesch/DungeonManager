@@ -47,6 +47,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `sort` | *Sort* turn order in the [[Initiative View]] |
 | `link` | Participants linked to a stat sheet, *Add from stat sheet* |
 | `shield` | Armor Class in the [[Initiative View]] |
+| `sword`, `heal` | Damage and heal tools next to the AC in the [[Initiative View#Damage and heal tools]] (sword, healing cross) |
 | `heart` | Hit points in the [[Initiative View]] |
 | `download` | **Install app** button ([[PWA and Release#Install]]), *Export as .zip* in the campaign menu |
 | `unpack` | *Unpack* in the ⋯ menu of an equipment pack in the [[Stat Sheet View#Equipment]] (open box with an arrow out) |

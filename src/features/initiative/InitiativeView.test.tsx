@@ -139,6 +139,70 @@ describe('InitiativeView', () => {
     expect(row('Goblin 1')).toHaveAccessibleName('Goblin 1, down');
   });
 
+  describe('damage and heal tools', () => {
+    /** Drags a tool with pointer events onto a row (jsdom has no layout, so the row under the pointer is stubbed). */
+    const dragOnto = (tool: HTMLElement, target: HTMLElement) => {
+      const original = document.elementFromPoint;
+      document.elementFromPoint = () => target;
+      try {
+        fireEvent.pointerDown(tool, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+        fireEvent.pointerMove(tool, { pointerId: 1, clientX: 40, clientY: 60 });
+        expect(target).toHaveClass('combatant--strike-target');
+        fireEvent.pointerUp(tool, { pointerId: 1, clientX: 40, clientY: 60 });
+        fireEvent.click(tool);
+      } finally {
+        document.elementFromPoint = original;
+      }
+    };
+    const hp = (i: number) => latest.participants[i].hp.current;
+
+    it('drag first, then the amount: Enter deals the damage', async () => {
+      await renderView();
+      const before = hp(1);
+      dragOnto(within(row('Wolf')).getByRole('button', { name: 'Damage tool of Wolf' }), row('Goblin 1'));
+      expect(row('Goblin 1')).not.toHaveClass('combatant--strike-target');
+      const field = within(row('Wolf')).getByLabelText('Damage for Goblin 1');
+      expect(field).toHaveFocus();
+      fireEvent.change(field, { target: { value: '2' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(hp(1)).toBe(before - 2);
+      expect(within(row('Wolf')).queryByLabelText('Damage for Goblin 1')).not.toBeInTheDocument();
+    });
+
+    it('amount first, then the drag: heals the participant it is dropped on', async () => {
+      await renderView();
+      const aria = row('Aria Windrunner');
+      fireEvent.change(within(aria).getByLabelText('Damage or healing for Aria Windrunner'), {
+        target: { value: '5' },
+      });
+      fireEvent.click(within(aria).getByRole('button', { name: 'Damage' }));
+      expect(ariaSheet().data.hitPoints.current).toBe(19);
+
+      const cross = within(row('Goblin 2')).getByRole('button', { name: 'Heal tool of Goblin 2' });
+      fireEvent.click(cross);
+      expect(cross).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.change(within(row('Goblin 2')).getByLabelText(/Heal amount/), { target: { value: '3' } });
+      dragOnto(cross, row('Aria Windrunner'));
+      expect(ariaSheet().data.hitPoints.current).toBe(22);
+      expect(cross).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('keeps at most one amount field open', async () => {
+      await renderView();
+      fireEvent.click(within(row('Goblin 1')).getByRole('button', { name: 'Damage tool of Goblin 1' }));
+      fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Heal tool of Wolf' }));
+      expect(screen.queryByLabelText(/Damage amount/)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/Heal amount/)).toBeInTheDocument();
+      fireEvent.keyDown(screen.getByLabelText(/Heal amount/), { key: 'Escape' });
+      expect(screen.queryByLabelText(/Heal amount/)).not.toBeInTheDocument();
+    });
+
+    it('is hidden in read-only campaigns', async () => {
+      await renderView('view', false);
+      expect(screen.queryByRole('button', { name: /Damage tool/ })).not.toBeInTheDocument();
+    });
+  });
+
   it('writes live values of synced characters to their stat sheet', async () => {
     await renderView();
     const aria = row('Aria Windrunner');
