@@ -31,6 +31,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Party document type: member stat sheets with HP and resources, group rests; parties can be dropped whole into an initiative or into another party
 - [x] Party view: more spacing in the cards, a spell list dropdown per member, adding members in view mode too; the drop outline goes away after every drag; opening a member's sheet no longer creates a new tile; *Add members* behind a plus button like in the initiative (shared element)
 - [x] Party view cards like the initiative: portrait, health bar, editable HP, status effects and concentration (with the spell slots, hidden without spells); drag single members into other views, reorder and remove them; ad-hoc members and members linked to stat sheets
+- [x] Spell slots of a level can recharge on a short rest instead of a long rest (e.g. pact magic)
 
 ## Dice Roller
 

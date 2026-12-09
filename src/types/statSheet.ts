@@ -62,6 +62,8 @@ export const spellSlotSchema = z.object({
   level: z.number().int().min(1).max(9),
   max: z.number().int().min(0),
   used: z.number().int().min(0),
+  /** When the slots of this level come back. Absent: on a long rest (the default for spell slots). */
+  recharge: z.enum(['short', 'long']).optional(),
 });
 export type SpellSlot = z.infer<typeof spellSlotSchema>;
 

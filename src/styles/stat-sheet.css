@@ -678,9 +678,14 @@
   min-width: 60px;
 }
 
-select.slot__level {
+select.slot__level,
+select.slot__recharge-select {
   min-width: 0;
   padding-block: 2px;
+}
+
+.slot__recharge {
+  font-size: 0.8rem;
 }
 
 .pip {

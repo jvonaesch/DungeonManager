@@ -48,7 +48,7 @@ All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathS
 | Field | Type | Notes |
 | --- | --- | --- |
 | `ability` | ability key | Spellcasting ability, e.g. `"wis"`. |
-| `slots` | `{ level, max, used }[]` | At most one entry per spell level 1–9; any levels may be present (e.g. only level 4). `used` is editable in view mode. |
+| `slots` | `{ level, max, used, recharge? }[]` | At most one entry per spell level 1–9; any levels may be present (e.g. only level 4). `used` is editable in view mode. `recharge` is `"short"` for slots that come back on a short rest (e.g. pact magic); absent or `"long"`: on a long rest. |
 | `spells` | `{ name, level, description?, damage?, prepared?, school?, castingTime?, range?, components?, duration?, concentration? }[]` | `level` 0 = cantrip. `damage` is dice notation (damage or healing), clickable. The casting details are free text (e.g. `"1 action"`, `"150 feet"`, `"V, S, M (bat guano)"`, `"Up to 1 minute"`); `duration` leaves out the concentration part, which is the boolean `concentration`. |
 
 ### Resources

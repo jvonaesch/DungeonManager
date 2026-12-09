@@ -377,6 +377,18 @@ describe('adding rows, features and spells', () => {
     expect(screen.queryByLabelText('Bless description')).toBeNull();
   });
 
+  it('sets spell slots of a level to recharge on a short rest', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      spellcasting: { ability: 'cha', slots: [{ level: 1, max: 2, used: 0 }], spells: [] },
+    };
+    const onChange = renderSheet('edit', sheet);
+    const select = screen.getByLabelText('Level 1 slots recharge');
+    expect(select).toHaveValue('long');
+    fireEvent.change(select, { target: { value: 'short' } });
+    expect(onChange.mock.lastCall![0].spellcasting.slots[0].recharge).toBe('short');
+  });
+
   it('folds features in edit mode, new ones start unfolded', () => {
     const sheet: StatSheet = { ...aria, features: [{ name: 'Darkvision', description: 'See in the dark.' }] };
     const onChange = renderSheet('edit', sheet);

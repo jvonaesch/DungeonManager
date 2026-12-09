@@ -1371,7 +1371,15 @@ function SpellcastingCard({
                       ))}
                     </select>
                   ) : (
-                    <span className="slot__level">Level {slot.level}</span>
+                    <span className="slot__level">
+                      Level {slot.level}
+                      {slot.recharge === 'short' && (
+                        <span className="text-muted slot__recharge" title="Comes back on a short rest">
+                          {' '}
+                          · Short rest
+                        </span>
+                      )}
+                    </span>
                   )}
                   <Pips
                     max={slot.max}
@@ -1391,6 +1399,15 @@ function SpellcastingCard({
                         editable
                         onChange={(max) => setSlot({ max, used: Math.min(slot.used, max) })}
                       />
+                      <select
+                        className="text-input slot__recharge-select"
+                        aria-label={`Level ${slot.level} slots recharge`}
+                        value={slot.recharge ?? 'long'}
+                        onChange={(e) => setSlot({ recharge: e.target.value === 'short' ? 'short' : undefined })}
+                      >
+                        <option value="long">Long rest</option>
+                        <option value="short">Short rest</option>
+                      </select>
                       <RemoveButton
                         label={`Remove level ${slot.level} slots`}
                         onClick={() => update({ slots: sc.slots.filter((s) => s.level !== slot.level) })}

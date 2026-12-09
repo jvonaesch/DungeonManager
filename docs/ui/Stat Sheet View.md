@@ -74,7 +74,8 @@ Each skill row in edit mode (characters and creatures alike) has a small number 
 | --- | --- | --- |
 | Custom resources recharging per turn or on a short rest | Back | Back |
 | Custom resources recharging on a long rest | | Back |
-| Spell slots | | Back |
+| Spell slots set to recharge on a short rest | Back | Back |
+| Other spell slots | | Back |
 | Hit points | | Current to the maximum, temporary hit points to 0 |
 | Death saves | | Cleared |
 
@@ -100,7 +101,7 @@ A concentration spell shows a small **Concentrate** button next to it: a mana-ri
 
 ## Spell slots and resources
 
-Spell slots are one row per spell level: the level, one pip per slot (filled = used; click to use, click the last used pip to restore) and in edit mode the number of slots. In edit mode the level is a drop-down offering the levels no other row has yet, so a character can have, say, only level 4 slots (*Add slot level* adds the lowest free level). Pips take the free width of their row and wrap into more rows when they don't fit.
+Spell slots are one row per spell level: the level, one pip per slot (filled = used; click to use, click the last used pip to restore) and in edit mode the number of slots and when they come back (*Long rest*, the default, or *Short rest*, e.g. for pact magic; view mode marks short-rest levels with *· Short rest*). In edit mode the level is a drop-down offering the levels no other row has yet, so a character can have, say, only level 4 slots (*Add slot level* adds the lowest free level). Pips take the free width of their row and wrap into more rows when they don't fit.
 
 The **Resources** card (below Spellcasting, shown in edit mode or when the sheet has resources) tracks custom limited resources such as ki points, rages or channel divinity the same way: name, pips with a "left / max" count, and when they recharge (per turn, short rest, long rest or not automatically; per-turn resources refill when the creature's turn starts in an [[Initiative View#Resource panel]]). Edit mode sets the name, maximum (0–30) and recharge, and adds or removes resources; using and restoring pips works in view mode. Stored in `resources` ([[Stat Sheet Format#Resources]]).
 
