@@ -8,6 +8,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
+import { AddFold } from '../initiative/AddFold';
 import { Avatar, HitPointsBlock } from '../initiative/CombatantParts';
 import {
   isSynced,
@@ -205,7 +206,20 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
         </ul>
       )}
 
-      {live && <AddMember party={party} onChange={onChange} />}
+      {live && (
+        <AddFold label="Add members">
+          {({ open, close }) => (
+            <AddMember
+              party={party}
+              enabled={open}
+              onChange={(next) => {
+                onChange(next);
+                close();
+              }}
+            />
+          )}
+        </AddFold>
+      )}
     </div>
   );
 }
@@ -480,9 +494,9 @@ function MemberCard({
   );
 }
 
-/** Edit mode: add a stat sheet of the campaign, or an ad-hoc member by name. */
-function AddMember({ party, onChange }: { party: Party; onChange: (next: Party) => void }) {
-  const files = useStatSheetFiles(true);
+/** The card behind the *Add members* plus button: a stat sheet of the campaign, or an ad-hoc member by name. */
+function AddMember({ party, enabled, onChange }: { party: Party; enabled: boolean; onChange: (next: Party) => void }) {
+  const files = useStatSheetFiles(enabled);
   const [selected, setSelected] = useState('');
   const [adHoc, setAdHoc] = useState('');
   const synced = new Set(party.members.flatMap((m) => (m.sync && m.statSheet ? [m.statSheet] : [])));

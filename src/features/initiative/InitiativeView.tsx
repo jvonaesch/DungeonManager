@@ -44,6 +44,7 @@ import { readDroppedFiles, type DroppedEntry } from '../party/partyFiles';
 import { MEMBER_DRAG_TYPE, memberAsParticipant, participantFromMember, readMemberDrag } from '../party/partyMembers';
 import { openSheetLibrary } from '../library/libraryPicker';
 import { ResourcePanel } from './ResourcePanel';
+import { AddFold } from './AddFold';
 import { Avatar, HitPointsBlock } from './CombatantParts';
 import {
   activeParticipant,
@@ -881,30 +882,21 @@ function AddParticipants({
   /** The current file, for participants added after an await (SRD creatures saved as a sheet first). */
   latest: () => Initiative;
 }) {
-  const [open, setOpen] = useState(false);
-  const add = (next: Initiative) => {
-    onChange(next);
-    setOpen(false);
-  };
   return (
-    <div className={`initiative__adder${open ? ' initiative__adder--open' : ''}`}>
-      <button
-        type="button"
-        className="secondary-button initiative__add-toggle"
-        aria-expanded={open}
-        aria-label={open ? 'Close add participants' : 'Add participants'}
-        title={open ? 'Close' : 'Add participants'}
-        onClick={() => setOpen(!open)}
-      >
-        <Icon name={open ? 'close' : 'plus'} size={16} />
-        {!open && 'Add participants'}
-      </button>
-      <div className="initiative__add-fold" aria-hidden={!open} inert={!open}>
-        <div className="initiative__add-inner">
-          <AddParticipantsCard initiative={initiative} onAdd={add} enabled={open} path={path} latest={latest} />
-        </div>
-      </div>
-    </div>
+    <AddFold label="Add participants">
+      {({ open, close }) => (
+        <AddParticipantsCard
+          initiative={initiative}
+          onAdd={(next) => {
+            onChange(next);
+            close();
+          }}
+          enabled={open}
+          path={path}
+          latest={latest}
+        />
+      )}
+    </AddFold>
   );
 }
 
