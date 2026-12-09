@@ -126,7 +126,7 @@ Each status effect chip has a small **rounds left** field (empty, shown as ∞, 
 
 Below each card's main line sits the **button bar** (`CombatantBar.tsx`), the same widget as on [[Party View]] cards:
 
-- Left: the **flask** (*Add a status effect*: unfolds the status effect input below the bar, focused; it folds back on blur or Escape), the **spell list** (list with a sparkle) and the **feature list** (scroll), shown when the linked sheet has spells or features.
+- Left: the **flask** (*Add a status effect*: unfolds the status effect input below the bar, focused; it folds back on blur or Escape), the **spell list** (scroll) and the **feature list** (list), shown when the linked sheet has spells or features.
 - Right: **remove** and, rightmost, the **expand arrow** (›) for the [[#Resource panel]].
 - The spell list, the feature list and the resources unfold below the bar inside the card, one at a time. A list row expands to its details, one at a time; a concentration spell's *Concentrate* button sets the participant's concentration.
 - Status effect chips follow below.
