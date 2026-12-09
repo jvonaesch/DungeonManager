@@ -36,7 +36,7 @@ Current tests cover dice rolling ([[Dice Roller]]), ability modifiers ([[Stat Sh
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `main` and on pull requests: `npm ci`, lint, format check, tests, build. `npm ci` needs a `package-lock.json` that matches `package.json`, so commit the lock file after every `npm install`.
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests: `npm ci`, `npm audit --audit-level=high` (fails on high or critical vulnerabilities in the dependencies), lint, format check, tests, build. When the audit step fails, try `npm audit fix`; if a package pins a vulnerable range, add an `overrides` entry in `package.json` and document it in [[Tech Stack]]. `npm ci` needs a `package-lock.json` that matches `package.json`, so commit the lock file after every `npm install`.
 
 The workflows use the Node 24 versions of the GitHub actions (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`); the Node 20 ones are deprecated on GitHub's runners.
 

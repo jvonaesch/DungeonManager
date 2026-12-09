@@ -134,7 +134,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
 - [ ] Mobile: Play Store release of the Android app (upload key, .aab, listing); iOS app with security-scoped bookmarks
 - [ ] Mobile: Android app: system bar colours that follow the light/dark theme
-- [ ] Mobile: Android app: move to Capacitor 9 together with Node 24 in CI
+- [ ] Mobile: Android app: move to Capacitor 9 together with Node 24 in CI (keep the `tar` override for `@capacitor/cli` until it depends on `tar` 8)
 - [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
 - [ ] Editing: show the undo history of a file as a list (what changed, when) to jump back several steps
 - [ ] Library: the same library for attacks and equipment
