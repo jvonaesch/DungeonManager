@@ -61,7 +61,7 @@ Answer to the former open question *"should HP be stored here, on the linked sta
 - `sync: true` (default for **characters**): the view reads HP, status effects, concentration and death saves from the sheet and writes changes to the sheet *and* to the copy in this file. The copy is a fallback if the sheet is missing; changes made on the sheet itself show up in the view right away but only reach the copy with the next change made in the view.
 - `sync: false` (default for **creatures**): the sheet is a template. Each copy tracks its own HP and conditions here; the sheet only provides the name, AC, portrait and initiative bonus.
 
-Links are rewritten when a sheet or a folder with sheets is renamed or moved in the app's sidebar ([[Initiative View#Linked stat sheets]]). Changes made outside the app (another file manager) are not followed; the view then shows *Sheet not found* and falls back to the copy.
+Links are rewritten when a sheet or a folder with sheets is renamed or moved in the app's sidebar ([[Documents#Renames and deletions]]). Changes made outside the app (another file manager) are not followed; the view then shows *Sheet not found* and falls back to the copy.
 
 ## Example
 

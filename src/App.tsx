@@ -19,7 +19,7 @@ import { LibraryDialog } from './features/library/LibraryDialog';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
 import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
-import './features/initiative/relink';
+import './features/documents/references';
 
 /**
  * Root component: the three-column window layout, or on small screens the phone layout

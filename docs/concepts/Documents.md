@@ -63,6 +63,8 @@ After every folder check (see [[Campaign Vault#Outside changes]]) `syncWithDisk(
 
 Documents listen to the campaign's path events: moved files keep their state under the new path (a pending autosave goes to the new location), deleted files are dropped.
 
+**References follow moves.** Renaming or moving a file or folder in the sidebar rewrites every reference to it in every JSON file of the campaign (`src/features/documents/references.ts`): stat sheets in [[Initiative Format|initiatives]] and [[Party Format|parties]], [[Stat Sheet Format|portraits]], and whatever future file types store. It does not depend on the file type: any string value that is the path of a file (it has an extension) inside the moved file or folder is rewritten, object keys and other text are left alone. Open files are changed through the document store, so they autosave and the change can be undone; the file's indentation is kept. Files that cannot be read or parsed keep their old references. Changes made outside the app (another file manager) are not followed.
+
 ## Document panel
 
 `DocumentPanel.tsx` is the tab content for every file. It always shows the detected type, the save status and the outside-change banner, and below that:
