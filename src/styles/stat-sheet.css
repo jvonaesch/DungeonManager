@@ -882,8 +882,6 @@ button.pip {
   align-items: center;
   gap: 2px;
   align-self: center;
-  /* Room for Unpack and Remove, so the quantities line up whether an item is a pack or not. */
-  min-width: calc(2 * 28px + 2px);
 }
 
 .item-add {

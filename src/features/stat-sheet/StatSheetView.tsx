@@ -54,6 +54,7 @@ import { useFeatureLibrary } from '../library/featureLibrary';
 import { useSpellLibrary } from '../library/spellLibrary';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openSrdEquipment } from '../srd/equipmentPicker';
+import { openMenu } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
 import { isPack, unpackItem } from './equipment';
@@ -928,22 +929,39 @@ function EquipmentCard({
   const [newItem, setNewItem] = useState('');
   const removeItem = (i: number) => set({ equipment: items.filter((_, j) => j !== i) });
   const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
-  const itemActions = (item: EquipmentItem, i: number) => (
-    <>
-      {isPack(item) && (
-        <button
-          type="button"
-          className="icon-button icon-button--small"
-          title={`Unpack ${item.name}`}
-          disabled={unpacking !== null}
-          onClick={() => void unpack(i)}
-        >
-          <Icon name="unpack" size={14} label={`Unpack ${item.name}`} />
-        </button>
-      )}
-      <RemoveButton label={`Remove ${item.name || 'item'}`} onClick={() => removeItem(i)} />
-    </>
-  );
+  // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
+  const itemActions = (item: EquipmentItem, i: number) => {
+    const name = item.name || 'item';
+    return (
+      <button
+        type="button"
+        className="icon-button icon-button--small"
+        title={`${name} actions`}
+        aria-haspopup="menu"
+        onClick={(e) =>
+          openMenu(
+            e.currentTarget,
+            [
+              ...(isPack(item)
+                ? [
+                    {
+                      label: 'Unpack',
+                      icon: 'unpack' as const,
+                      disabled: unpacking !== null,
+                      onSelect: () => void unpack(i),
+                    },
+                  ]
+                : []),
+              { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
+            ],
+            `${name} actions`,
+          )
+        }
+      >
+        <Icon name="more" size={14} label={`${name} actions`} />
+      </button>
+    );
+  };
   const [unpackError, setUnpackError] = useState<string | null>(null);
   // The SRD lookup is asynchronous: its result is applied to the sheet as it is by then.
   const latest = useRef({ items, set });

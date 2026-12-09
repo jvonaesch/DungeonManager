@@ -6,6 +6,13 @@ import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import { clearSrdCache } from './srdApi';
 import { useSrdPrefs } from './srdPrefs';
 import { closeSrdEquipment } from './equipmentPicker';
+import { MenuHost } from '../../app/menu/MenuHost';
+
+/** Picks an entry of an item's ⋯ menu. */
+function itemAction(item: string, action: string) {
+  fireEvent.click(screen.getByRole('button', { name: `${item} actions` }));
+  fireEvent.click(screen.getByRole('menuitem', { name: action }));
+}
 
 // Shortened answers of the D&D 5e API (SRD 5.1, CC BY 4.0).
 const srd: Record<string, unknown> = {
@@ -57,6 +64,7 @@ function renderSheet(sheet: StatSheet) {
     <>
       <StatSheetView path="a.json" sheet={sheet} mode="edit" writable onChange={onChange} />
       <SrdEquipmentDialog />
+      <MenuHost />
     </>,
   );
   return { onChange, view };
@@ -94,9 +102,10 @@ describe('SRD equipment on the stat sheet', () => {
       <>
         <StatSheetView path="a.json" sheet={{ ...sheet, equipment: [pack] }} mode="edit" writable onChange={onChange} />
         <SrdEquipmentDialog />
+        <MenuHost />
       </>,
     );
-    fireEvent.click(screen.getByRole('button', { name: "Unpack Explorer's Pack" }));
+    itemAction("Explorer's Pack", 'Unpack');
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         equipment: [
@@ -112,7 +121,8 @@ describe('SRD equipment on the stat sheet', () => {
       ...newStatSheet('Aria'),
       equipment: [{ name: "Explorer's pack", quantity: 1 }],
     });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: "Unpack Explorer's pack" })));
+    fireEvent.click(screen.getByRole('button', { name: "Explorer's pack actions" }));
+    await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Unpack' })));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         equipment: [
@@ -125,7 +135,8 @@ describe('SRD equipment on the stat sheet', () => {
 
   it('says when the SRD has no pack with that name', async () => {
     renderSheet({ ...newStatSheet('Aria'), equipment: [{ name: 'Mystery pack', quantity: 1 }] });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Unpack Mystery pack' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Mystery pack actions' }));
+    await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Unpack' })));
     expect(screen.getByRole('alert')).toHaveTextContent('The SRD has no pack called “Mystery pack”.');
   });
 
@@ -137,6 +148,7 @@ describe('SRD equipment on the stat sheet', () => {
       <>
         <StatSheetView path="a.json" sheet={sheet} mode="view" writable onChange={onChange} />
         <SrdEquipmentDialog />
+        <MenuHost />
       </>,
     );
     fireEvent.change(screen.getByRole('textbox', { name: 'New item name' }), { target: { value: 'Lantern' } });
@@ -144,9 +156,11 @@ describe('SRD equipment on the stat sheet', () => {
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ equipment: [...sheet.equipment, { name: 'Lantern', quantity: 1 }] }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Torch' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Torch actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Unpack' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ equipment: [pack] }));
-    fireEvent.click(screen.getByRole('button', { name: 'Unpack Kit Pack' }));
+    itemAction('Kit Pack', 'Unpack');
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         equipment: [
@@ -168,7 +182,7 @@ describe('SRD equipment on the stat sheet', () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Remove Torch' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Torch actions' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'New item name' })).toBeNull();
   });
 });
