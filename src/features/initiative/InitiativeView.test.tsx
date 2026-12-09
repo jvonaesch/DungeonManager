@@ -13,6 +13,9 @@ import { useRoller } from '../dice/rollerStore';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { DRAG_TYPE } from '../campaign/actions';
+import { scrollIntoTop } from './scrollIntoTop';
+
+vi.mock('./scrollIntoTop', () => ({ scrollIntoTop: vi.fn() }));
 
 const ENCOUNTER = 'encounters/goblin-ambush.json';
 const ARIA = 'characters/aria-windrunner.json';
@@ -70,8 +73,11 @@ describe('InitiativeView', () => {
       'Aria Windrunner, current turn',
       'Goblin 1',
       'Goblin 2',
+      null, // separator: the wolf has no initiative
       'Wolf',
     ]);
+    expect(items[3]).toHaveAttribute('role', 'separator');
+    expect(within(row('Wolf')).queryByRole('button', { name: /Make it Wolf's turn/ })).toBeNull();
     expect(items[0]).toHaveAttribute('aria-current', 'step');
     expect(screen.getByText('Synced with sheet')).toBeInTheDocument();
     expect(screen.getAllByText('From sheet')).toHaveLength(2);
@@ -80,11 +86,48 @@ describe('InitiativeView', () => {
   it('advances turns and rounds', async () => {
     await renderView();
     const next = screen.getByRole('button', { name: /Next turn/ });
-    for (let i = 0; i < 4; i++) fireEvent.click(next);
+    // The wolf has no initiative and never gets a turn: a round is Aria and the two goblins.
+    for (let i = 0; i < 3; i++) fireEvent.click(next);
     expect(latest.round).toBe(2);
     expect(latest.currentTurn).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
-    expect([latest.round, latest.currentTurn]).toEqual([1, 3]);
+    expect([latest.round, latest.currentTurn]).toEqual([1, 2]);
+  });
+
+  it('clears an initiative so the participant moves below the separator and gets no turn', async () => {
+    await renderView();
+    fireEvent.change(screen.getByLabelText('Goblin 2 initiative'), { target: { value: '' } });
+    expect(latest.participants[2].initiative).toBeNull();
+    const items = [...screen.getByRole('list', { name: 'Turn order' }).children];
+    expect(items.map((li) => li.getAttribute('aria-label'))).toEqual([
+      'Aria Windrunner, current turn',
+      'Goblin 1',
+      null,
+      'Goblin 2',
+      'Wolf',
+    ]);
+    const next = screen.getByRole('button', { name: /Next turn/ });
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect([latest.round, latest.currentTurn]).toEqual([2, 0]);
+
+    // Typing a value brings the wolf back into the turn order.
+    fireEvent.change(screen.getByLabelText('Wolf initiative'), { target: { value: '5' } });
+    expect(latest.participants[3].initiative).toBe(5);
+    expect(row('Wolf')).toBeInTheDocument();
+    expect(within(row('Wolf')).getByRole('button', { name: /Make it Wolf's turn/ })).toBeInTheDocument();
+  });
+
+  it('scrolls the new active participant into view on a turn change', async () => {
+    await renderView();
+    const scroll = vi.mocked(scrollIntoTop);
+    scroll.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /Next turn/ }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.calls[0][0]).toHaveAttribute('aria-current', 'step');
+    expect(scroll.mock.calls[0][0]).toBe(screen.getByRole('list', { name: 'Turn order' }).children[1]);
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
+    expect(scroll).toHaveBeenCalledTimes(2);
   });
 
   it('applies damage to a creature copy without touching its sheet', async () => {
@@ -386,7 +429,7 @@ describe('InitiativeView', () => {
   it('asks a dying character for a death save on their turn', async () => {
     await renderView();
     damage('Aria Windrunner', '24');
-    nextTurns(4);
+    nextTurns(3);
     const hint = within(row('Aria Windrunner')).getByRole('status', { name: 'Aria Windrunner death save' });
     expect(hint).toHaveClass('concentration-check--flashy');
     expect(useRoller.getState().open).toBe(false);
@@ -409,11 +452,11 @@ describe('InitiativeView', () => {
     useSettings.setState({ deathSavePrompt: 'popup' });
     await renderView();
     damage('Aria Windrunner', '24');
-    nextTurns(4);
+    nextTurns(3);
     expect(useRoller.getState()).toMatchObject({ open: true, label: 'Aria Windrunner · Death save' });
     act(() => useRoller.getState().close());
     act(() => useSettings.setState({ deathSavePrompt: 'off' }));
-    nextTurns(4);
+    nextTurns(3);
     expect(useRoller.getState().open).toBe(false);
     expect(within(row('Aria Windrunner')).queryByRole('status', { name: /death save/ })).not.toBeInTheDocument();
   });
@@ -480,7 +523,7 @@ describe('InitiativeView', () => {
     expect(rounds()).toHaveValue('');
     fireEvent.change(rounds(), { target: { value: '1' } });
     expect(latest.participants.at(-1)?.effectEnds).toEqual({ Bless: 2 });
-    nextTurns(4);
+    nextTurns(3);
     expect(rounds()).toHaveValue('0');
     expect(within(wolf()).getByText('expired')).toBeInTheDocument();
     fireEvent.click(within(wolf()).getByRole('button', { name: 'Remove Bless' }));
@@ -583,7 +626,7 @@ describe('InitiativeView', () => {
 
       // Other participants' turns leave Aria's resources alone; her own turn brings them back.
       const next = screen.getByRole('button', { name: /Next turn/ });
-      for (let i = 0; i < 3; i++) fireEvent.click(next);
+      for (let i = 0; i < 2; i++) fireEvent.click(next);
       expect(latest.participants[0].turnUsed).toBeDefined();
       fireEvent.click(next);
       expect(latest.participants[0].turnUsed).toBeUndefined();

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Initiative, Participant, TurnUsed } from '../../types/initiative';
 import type { StatSheet } from '../../types/statSheet';
+import { activeParticipant } from './turnOrder';
 
 /**
  * Resources shown in the initiative resource panel: per-turn actions and movement (reset on the participant's
@@ -41,11 +42,6 @@ export function withTurnUsed(p: Participant, patch: Partial<TurnUsed>): TurnUsed
 /** Movement spent so that `left` feet remain (clamped to 0…speed). */
 export function movementUsedFor(left: number, speed: number): number {
   return Math.max(0, speed - Math.min(speed, Math.max(0, left)));
-}
-
-/** The participant whose turn it is, if any. */
-export function activeParticipant(init: Initiative): Participant | undefined {
-  return init.participants[Math.min(init.currentTurn, init.participants.length - 1)];
 }
 
 /**

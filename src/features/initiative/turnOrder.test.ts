@@ -9,6 +9,7 @@ import {
   applyHealing,
   creatureNames,
   effectRoundsLeft,
+  hasPreviousTurn,
   isSorted,
   moveParticipant,
   nextTurn,
@@ -21,6 +22,8 @@ import {
   resetEncounter,
   sortByInitiative,
   sortTurnOrder,
+  splitByInitiative,
+  turnIndex,
   uniqueId,
   uniqueName,
 } from './turnOrder';
@@ -111,6 +114,58 @@ describe('turns and rounds', () => {
     const reset = resetEncounter(encounter(['a', 'b'], 1, 4));
     expect([reset.currentTurn, reset.round]).toEqual([0, 1]);
     expect(reset.participants.every((p) => p.initiative === null)).toBe(true);
+  });
+});
+
+describe('participants without initiative', () => {
+  /** a (20), b (none), c (18), d (none): b and d never get a turn. */
+  const mixed = (currentTurn = 0, round = 1): Initiative => ({
+    ...encounter(['a', 'b', 'c', 'd'], currentTurn, round),
+    participants: [participant('a', 20), participant('b', null), participant('c', 18), participant('d', null)],
+  });
+
+  it('splits the participants and keeps the stored order', () => {
+    const { ranked, unranked } = splitByInitiative(mixed().participants);
+    expect(ranked.map((p) => p.id)).toEqual(['a', 'c']);
+    expect(unranked.map((p) => p.id)).toEqual(['b', 'd']);
+  });
+
+  it('skips them when turns move forwards and backwards', () => {
+    let init = nextTurn(mixed());
+    expect([init.currentTurn, init.round]).toEqual([2, 1]);
+    init = nextTurn(init);
+    expect([init.currentTurn, init.round]).toEqual([0, 2]);
+    init = previousTurn(init);
+    expect([init.currentTurn, init.round]).toEqual([2, 1]);
+    init = previousTurn(init);
+    expect([init.currentTurn, init.round]).toEqual([0, 1]);
+    expect(hasPreviousTurn(init)).toBe(false);
+    expect(previousTurn(init).currentTurn).toBe(0);
+  });
+
+  it('passes the turn on when the active participant loses their initiative', () => {
+    // Pointing at b (cleared): the turn is with c, the next one with initiative; after d it wraps to a.
+    expect(activeParticipant(mixed(1))?.id).toBe('c');
+    expect(turnIndex(mixed(3))).toBe(0);
+    expect(nextTurn(mixed(1)).currentTurn).toBe(0);
+  });
+
+  it('has no turn while nobody has initiative', () => {
+    const init = { ...mixed(), participants: [participant('b', null), participant('d', null)] };
+    expect(turnIndex(init)).toBe(-1);
+    expect(activeParticipant(init)).toBeUndefined();
+    expect(nextTurn(init)).toBe(init);
+    expect(previousTurn(init)).toBe(init);
+    expect(hasPreviousTurn(init)).toBe(false);
+  });
+
+  it('moves participants only within their own group', () => {
+    const init = moveParticipant(mixed(), 'c', -1);
+    expect(ids(init)).toEqual(['c', 'b', 'a', 'd']);
+    expect(activeParticipant(init)?.id).toBe('a');
+    expect(ids(moveParticipant(mixed(), 'b', 1))).toEqual(['a', 'd', 'c', 'b']);
+    const top = moveParticipant(mixed(), 'b', -1);
+    expect(top.participants).toEqual(mixed().participants);
   });
 });
 

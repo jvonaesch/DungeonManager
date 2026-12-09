@@ -19,14 +19,32 @@ export function isSorted(participants: Participant[]): boolean {
   return sortByInitiative(participants).every((p, i) => p === participants[i]);
 }
 
-/** Keeps `currentTurn` in range (0 for an empty list). */
-function clampTurn(init: Initiative, currentTurn: number): number {
-  return Math.min(Math.max(0, currentTurn), Math.max(0, init.participants.length - 1));
+/** Whether the participant takes part in the turn order. Participants without initiative never get a turn. */
+export function hasInitiative(p: Participant): boolean {
+  return p.initiative !== null;
 }
 
-/** The participant whose turn it is, if any. */
+/** Splits the participants into those with initiative (in turn order) and those without, keeping the stored order. */
+export function splitByInitiative(participants: Participant[]): { ranked: Participant[]; unranked: Participant[] } {
+  return { ranked: participants.filter(hasInitiative), unranked: participants.filter((p) => !hasInitiative(p)) };
+}
+
+/**
+ * Index of the participant whose turn it is, or -1 when nobody has initiative. When `currentTurn` points at a
+ * participant without initiative (theirs was cleared, or they were never rolled), the turn is with the next
+ * participant who has one, wrapping around to the first.
+ */
+export function turnIndex(init: Initiative): number {
+  const { participants } = init;
+  const from = Math.max(0, init.currentTurn);
+  for (let i = from; i < participants.length; i++) if (hasInitiative(participants[i])) return i;
+  for (let i = 0; i < Math.min(from, participants.length); i++) if (hasInitiative(participants[i])) return i;
+  return -1;
+}
+
+/** The participant whose turn it is, if any (never one without initiative). */
 export function activeParticipant(init: Initiative): Participant | undefined {
-  return init.participants[clampTurn(init, init.currentTurn)];
+  return init.participants[turnIndex(init)];
 }
 
 /** Sorts the participants into turn order; the active participant stays active. */
@@ -37,13 +55,20 @@ export function sortTurnOrder(init: Initiative): Initiative {
   return { ...init, participants, currentTurn: Math.max(0, index) };
 }
 
-/** Advances to the next participant; after the last one a new round starts. */
+/** Advances to the next participant with initiative; after the last one a new round starts. */
 export function nextTurn(init: Initiative): Initiative {
-  if (init.participants.length === 0) return init;
-  const turn = clampTurn(init, init.currentTurn) + 1;
-  return turn >= init.participants.length
-    ? { ...init, currentTurn: 0, round: init.round + 1 }
-    : { ...init, currentTurn: turn };
+  const current = turnIndex(init);
+  if (current < 0) return init;
+  const next = init.participants.findIndex((p, i) => i > current && hasInitiative(p));
+  return next < 0
+    ? { ...init, currentTurn: turnIndex({ ...init, currentTurn: 0 }), round: init.round + 1 }
+    : { ...init, currentTurn: next };
+}
+
+/** Whether there is a turn to go back to (not on the first turn of round 1, nor without anyone in the order). */
+export function hasPreviousTurn(init: Initiative): boolean {
+  const current = turnIndex(init);
+  return current >= 0 && (init.round > 1 || init.participants.slice(0, current).some(hasInitiative));
 }
 
 /** Rounds left of a status effect with a duration (0 = expired), or null for effects without one. */
@@ -75,13 +100,21 @@ export function pruneEffectEnds(
   return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 }
 
-/** Goes back one participant; before the first one the previous round's last turn (never below round 1). */
+/** Index of the last participant with initiative before `end`, or -1. */
+function lastRankedBefore(participants: Participant[], end: number): number {
+  for (let i = end - 1; i >= 0; i--) if (hasInitiative(participants[i])) return i;
+  return -1;
+}
+
+/** Goes back one participant with initiative; before the first one the previous round's last turn (never below round 1). */
 export function previousTurn(init: Initiative): Initiative {
-  if (init.participants.length === 0) return init;
-  const turn = clampTurn(init, init.currentTurn) - 1;
-  if (turn >= 0) return { ...init, currentTurn: turn };
-  if (init.round <= 1) return { ...init, currentTurn: 0 };
-  return { ...init, currentTurn: init.participants.length - 1, round: init.round - 1 };
+  const current = turnIndex(init);
+  if (current < 0) return init;
+  const before = lastRankedBefore(init.participants, current);
+  if (before >= 0) return { ...init, currentTurn: before };
+  if (init.round <= 1) return { ...init, currentTurn: current };
+  const last = lastRankedBefore(init.participants, init.participants.length);
+  return { ...init, currentTurn: last, round: init.round - 1 };
 }
 
 /** Back to round 1, first turn; initiative values are cleared so they can be rolled again. */
@@ -114,11 +147,17 @@ export function removeParticipant(init: Initiative, id: string): Initiative {
   return { ...init, participants, currentTurn: Math.max(0, currentTurn) };
 }
 
-/** Moves a participant one place up (-1) or down (+1), e.g. to settle a tie by hand. */
+/**
+ * Moves a participant one place up (-1) or down (+1) among the participants on the same side of the separator
+ * (with or without initiative), e.g. to settle a tie by hand.
+ */
 export function moveParticipant(init: Initiative, id: string, delta: -1 | 1): Initiative {
   const from = init.participants.findIndex((p) => p.id === id);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= init.participants.length) return init;
+  if (from < 0) return init;
+  const ranked = hasInitiative(init.participants[from]);
+  let to = from + delta;
+  while (to >= 0 && to < init.participants.length && hasInitiative(init.participants[to]) !== ranked) to += delta;
+  if (to < 0 || to >= init.participants.length) return init;
   const participants = [...init.participants];
   [participants[from], participants[to]] = [participants[to], participants[from]];
   const active = activeParticipant(init);

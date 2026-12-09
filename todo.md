@@ -28,9 +28,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
-- [x] Button bar: the spell list button is a scroll, the feature list button a plain list
+- [x] Remove a participant's initiative (empty the field); participants without initiative are listed below a small separator and never get a turn (objects, people out of combat)
 - [x] Sword and healing cross next to each participant's AC: drag one onto someone and type the amount (Enter applies), or click it, type the amount and then drag it onto anyone
 - [x] Add a whole party (all its members) from the *From stat sheet* list of *Add participants*
+- [x] On a turn change the new active participant scrolls to the top of the view (or the view scrolls all the way down near the end)
 
 ## Rests & Parties
 
@@ -41,7 +42,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Party view cards like the initiative: portrait, health bar, editable HP, status effects and concentration (with the spell slots, hidden without spells); drag single members into other views, reorder and remove them; ad-hoc members and members linked to stat sheets
 - [x] Spell slots of a level can recharge on a short rest instead of a long rest (e.g. pact magic)
 - [x] Party: concentration only as a small line while concentrating (set from the spell list); the spell list unfolds inside the card
-- [x] Shared button bar on initiative and party cards: status effect flask, spell list (list with sparkle), feature list, remove on the right and the resources (action economy) as a dropdown from the rightmost arrow
+- [x] Shared button bar on initiative and party cards: status effect flask, spell list (scroll), feature list (list), remove on the right and the resources (action economy) as a dropdown from the rightmost arrow
 
 ## Dice Roller
 
