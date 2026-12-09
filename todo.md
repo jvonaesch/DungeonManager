@@ -25,6 +25,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
+- [x] Add a whole party (all its members) from the *From stat sheet* list of *Add participants*
 
 ## Rests & Parties
 
@@ -169,5 +170,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Browser: import a .zip into a new browser campaign (the counterpart of *Export as .zip*)
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
-- [ ] Party: add a whole party from the initiative's *Add participants* panel (today: drag and drop)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)

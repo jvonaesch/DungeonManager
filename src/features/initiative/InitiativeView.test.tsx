@@ -169,7 +169,7 @@ describe('InitiativeView', () => {
 
     open();
     const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
-    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(3));
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(4));
     fireEvent.change(select, { target: { value: 'creatures/goblin.json' } });
     fireEvent.change(screen.getByLabelText('Number of creatures'), { target: { value: '2' } });
     fireEvent.click(
@@ -447,6 +447,28 @@ describe('InitiativeView', () => {
     fireEvent.drop(view, { dataTransfer: { types: [DRAG_TYPE], getData: () => 'parties/p.json', dropEffect: 'none' } });
     await waitFor(() => expect(latest.participants.length).toBe(before + 2));
     expect(latest.participants.at(-1)?.name).toBe('Goblin 3');
+  });
+
+  it('adds a whole party from the stat sheet list', async () => {
+    const party = { type: 'party', version: 1, name: 'Heroes', members: [ARIA, 'creatures/goblin.json'] };
+    await useCampaign
+      .getState()
+      .openFs(new MemoryFs('Test', { ...exampleFiles, 'parties/heroes.json': JSON.stringify(party) }), 'folder');
+    await renderView('view');
+    const before = latest.participants.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
+    const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
+    await waitFor(() =>
+      expect(within(select).getByRole('group', { name: 'Parties (all members)' })).toBeInTheDocument(),
+    );
+    expect(within(select).getByRole('group', { name: 'Stat sheets' })).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'parties/heroes.json' } });
+    expect(screen.queryByLabelText('Number of creatures')).not.toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[0],
+    );
+    await waitFor(() => expect(latest.participants.length).toBe(before + 2));
+    expect(latest.participants.slice(-2).map((p) => p.name)).toEqual(['Aria Windrunner 2', 'Goblin 3']);
   });
 
   it('marks Next turn with its N shortcut', async () => {

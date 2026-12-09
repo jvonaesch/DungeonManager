@@ -109,7 +109,7 @@ When a **character** drops to 0 HP, a *Death saves* row appears below its main l
 
 A **plus button** (*Add participants*) at the bottom, in edit and view mode, unfolds the **Add participants** card (a height and fade transition using `var(--duration)`, so it is instant with reduced motion); the button turns into × to fold it again, and the card folds back by itself once something was added. The fold is `AddFold.tsx`, shared with *Add members* in the [[Party View]]. The card offers:
 
-- **From stat sheet**: a list of all valid stat sheets in the campaign (`sheetFiles.ts` reads every `.json` file once per modification time). Characters are added once and synced; for creatures a **Count** field adds several numbered copies ("Goblin 1", "Goblin 2", continuing after existing ones) that each track their own HP.
+- **From stat sheet**: a list of all valid stat sheets in the campaign (`sheetFiles.ts` reads every `.json` file once per modification time). Characters are added once and synced; for creatures a **Count** field adds several numbered copies ("Goblin 1", "Goblin 2", continuing after existing ones) that each track their own HP. The same list also offers the campaign's **parties** ([[Party View]]) in a *Parties (all members)* group above the *Stat sheets* group: choosing one and pressing *Add* adds all its members at once, exactly like dropping the party file (see below; `addDroppedEntries()` in `droppedEntries.ts`).
 - **Ad hoc**: just a name, for minor enemies without a sheet. They start with 10 HP, AC and Dex can be set in edit mode.
 - **From SRD…** (next to the ad-hoc *Add*, `book` icon): searches the creatures of the D&D 5e SRD (2014 and 2024) in a dialog ([[SRD Import#Creatures]]). A result has a **Count** field and two buttons:
   - **Add to initiative** adds that many ad-hoc copies ("Goblin 1", "Goblin 2", numbered like creatures from a sheet) with the creature's max HP, AC, Dex modifier and speed, but no sheet (`participantsFromTemplate()` in `turnOrder.ts`).
@@ -170,7 +170,8 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | `ResourcePanel.tsx` | The [[#Resource panel]] |
 | `resources.ts` | Per-turn resources, speed and movement, `startTurn`, reading and writing spell slots and custom resources ([[#Resource panel]]) |
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
-| `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |
+| `sheetFiles.ts` | Finding the campaign's stat sheets and parties for the add picker (`useCampaignFiles`) |
+| `droppedEntries.ts` | Adding dropped or chosen sheets and party members in order (`addDroppedEntries`) |
 
 Controls (`NumberField`, `TagList`, `Rollable`, …) are shared with the stat sheet, see [[Stat Sheet View#Controls]].
 
