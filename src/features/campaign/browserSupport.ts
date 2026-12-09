@@ -2,6 +2,7 @@
  * What this browser can do with campaign folders, and a precise explanation when it cannot write to them.
  * See docs/concepts/Browser Support.md
  */
+import { isNativeApp } from '../../app/pwa/native';
 
 /** How a picked campaign folder is opened. */
 export type FolderSupport =
@@ -22,6 +23,8 @@ export interface BrowserEnv {
   brave: boolean;
   /** Private storage (OPFS) with writable files (`createWritable`). */
   browserStorage: boolean;
+  /** The Android app, which picks folders through the system folder picker (see docs/setup/Android App.md). */
+  native?: boolean;
 }
 
 export function currentEnv(): BrowserEnv {
@@ -33,6 +36,7 @@ export function currentEnv(): BrowserEnv {
     folderPicker: !!w && 'showDirectoryPicker' in w,
     brave: !!nav && 'brave' in nav,
     browserStorage: browserStorageWritable(),
+    native: isNativeApp(),
   };
 }
 
@@ -47,7 +51,7 @@ export function browserStorageWritable(): boolean {
 }
 
 export function folderSupport(env: BrowserEnv = currentEnv()): FolderSupport {
-  if (env.folderPicker) return 'folder';
+  if (env.folderPicker || env.native) return 'folder';
   return env.browserStorage ? 'browser-copy' : 'snapshot';
 }
 
@@ -75,7 +79,7 @@ export function isAndroid(env: BrowserEnv): boolean {
 
 /** Why folders cannot be edited in place in this browser; null when they can. */
 export function folderLimitReason(env: BrowserEnv = currentEnv()): string | null {
-  if (env.folderPicker) return null;
+  if (env.folderPicker || env.native) return null;
   if (!env.secure)
     return 'Folder access needs a secure connection: this page was opened over plain http. Open it over https (or on localhost).';
   if (isAppleMobile(env))

@@ -3,6 +3,10 @@ import { directoryOpen, supported as fsAccessSupported } from 'browser-fs-access
 import type { CampaignFs, TreeNode } from './fs/types';
 import { HandleFs } from './fs/handleFs';
 import { MemoryFs } from './fs/memoryFs';
+import { NativeFs, type NativeFolder } from './fs/nativeFs';
+import { CampaignFolder, isCancelled } from './fs/nativeFolder';
+import { forgetNativeRecent, listNativeRecent, rememberNativeRecent, type NativeRecent } from './nativeRecent';
+import { isNativeApp } from '../../app/pwa/native';
 import { basename, dirname, isInside, joinPath, rebasePath, validateName } from './fs/paths';
 import { emitPathEvent } from './events';
 import {
@@ -20,6 +24,7 @@ import { exampleFolder } from './example';
 import { fallbackHint, folderLimitReason, folderSupport } from './browserSupport';
 import {
   browserCopy,
+  copyCampaign,
   copyFiles,
   createBrowserCampaign,
   createBrowserCopy,
@@ -28,6 +33,7 @@ import {
   listBrowserCopies,
   readPickedFolder,
   saveCampaignTo,
+  saveFolderName,
 } from './browserCopies';
 import { newDataFile, serializeDataFile, type DataFile, type DataFileType } from '../../types/dataFile';
 
@@ -46,6 +52,8 @@ interface CampaignState {
   selected: string | null;
   expanded: Record<string, true>;
   recent: RecentCampaign[];
+  /** Recent campaign folders in the Android app (see nativeRecent.ts). */
+  nativeRecent: NativeRecent[];
   /** Campaigns copied into this browser's storage (see browserCopies.ts). */
   browserCopies: string[];
   /**
@@ -59,6 +67,10 @@ interface CampaignState {
   openFolder: () => Promise<void>;
   openRecent: (item: RecentCampaign) => Promise<void>;
   forget: (id: string) => Promise<void>;
+  /** Android app: opens a recent folder again (access is kept, no prompt). */
+  openNativeRecent: (item: NativeRecent) => Promise<void>;
+  /** Android app: removes a folder from Recent and gives up the kept access to it. */
+  forgetNative: (id: string) => Promise<void>;
   openBrowserCopy: (name: string) => Promise<void>;
   deleteBrowserCopy: (name: string) => Promise<void>;
   /** Creates a new, empty campaign in this browser's storage and opens it. Returns false if the name is invalid. */
@@ -125,6 +137,16 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     }
   }
 
+  /** Opens a folder picked in the Android app and remembers it in Recent. */
+  async function openNative(folder: NativeFolder) {
+    const fs = new NativeFs(CampaignFolder, folder);
+    set({ nativeRecent: await rememberNativeRecent(fs.folder) });
+    await get().openFs(fs, 'folder', {
+      kind: 'native',
+      folder: { uri: folder.uri, name: folder.name, base: folder.base ?? '' },
+    });
+  }
+
   function expandTo(path: string) {
     const expanded = { ...get().expanded };
     for (let d = dirname(path); d; d = dirname(d)) expanded[d] = true;
@@ -138,17 +160,27 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     selected: null,
     expanded: {},
     recent: [],
+    nativeRecent: [],
     browserCopies: [],
     resume: null,
     error: null,
 
     loadRecent: async () => {
-      const [recent, browserCopies] = await Promise.all([listRecent(), listBrowserCopies()]);
-      set({ recent, browserCopies });
+      const [recent, browserCopies, nativeRecent] = await Promise.all([
+        listRecent(),
+        listBrowserCopies(),
+        isNativeApp() ? listNativeRecent() : [],
+      ]);
+      set({ recent, browserCopies, nativeRecent });
     },
 
     openFolder: async () => {
       try {
+        if (isNativeApp()) {
+          // Android app: the system folder picker (Storage Access Framework), see nativeFolder.ts.
+          await openNative(await CampaignFolder.pickFolder());
+          return;
+        }
         const support = folderSupport();
         if (fsAccessSupported && support === 'folder') {
           const picker = (
@@ -172,7 +204,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
           }
         }
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') set({ error: (e as Error).message });
+        if ((e as Error).name !== 'AbortError' && !isCancelled(e)) set({ error: (e as Error).message });
       }
     },
 
@@ -190,6 +222,28 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     },
 
     forget: async (id) => set({ recent: await forgetRecent(id) }),
+
+    openNativeRecent: async (item) => {
+      try {
+        if (!(await CampaignFolder.hasAccess({ uri: item.uri })).granted) {
+          set({
+            error: `"${item.name}" is no longer available (moved, deleted or access removed). Open the folder again.`,
+          });
+          return;
+        }
+        await openNative(item);
+      } catch (e) {
+        set({ error: `Could not open "${item.name}": ${(e as Error).message}` });
+      }
+    },
+
+    forgetNative: async (id) => {
+      const { list, uri, shared } = await forgetNativeRecent(id);
+      const open = get().fs;
+      const inUse = open instanceof NativeFs && open.folder.uri === uri;
+      if (uri && !shared && !inUse) await CampaignFolder.release({ uri }).catch(() => undefined);
+      set({ nativeRecent: list });
+    },
 
     openBrowserCopy: async (name) => {
       try {
@@ -232,6 +286,19 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       const { fs, kind } = get();
       if (!fs || !kind || !get().canSaveAs()) return null;
       try {
+        if (isNativeApp()) {
+          const picked = await CampaignFolder.pickFolder();
+          const { entries } = await CampaignFolder.readTree({ uri: picked.uri, path: '' });
+          const base =
+            saveFolderName(
+              fs.name,
+              entries.map((e) => e.name),
+            ) ?? '';
+          const target = new NativeFs(CampaignFolder, { ...picked, base });
+          await copyCampaign(fs, target);
+          await openNative(target.folder);
+          return { name: fs.name, kind };
+        }
         const picker = (window as unknown as { showDirectoryPicker: (o: object) => Promise<FileSystemDirectoryHandle> })
           .showDirectoryPicker;
         const picked = await picker({ id: 'campaign-save', mode: 'readwrite', startIn: 'documents' });
@@ -240,7 +307,8 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         await get().openFs(new HandleFs(handle), 'folder', { kind: 'folder', handle });
         return { name: fs.name, kind };
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') set({ error: `Save as failed: ${(e as Error).message}` });
+        if ((e as Error).name !== 'AbortError' && !isCancelled(e))
+          set({ error: `Save as failed: ${(e as Error).message}` });
         return null;
       }
     },
@@ -251,7 +319,8 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       try {
         await exportCampaign(fs);
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') set({ error: `Export failed: ${(e as Error).message}` });
+        if ((e as Error).name !== 'AbortError' && !isCancelled(e))
+          set({ error: `Export failed: ${(e as Error).message}` });
       }
     },
 
@@ -276,12 +345,26 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         if (last.kind === 'folder') {
           if (!(await hasPermission(last.handle))) return set({ resume: last.handle });
           fs = new HandleFs(last.handle);
+        } else if (last.kind === 'native') {
+          if (!isNativeApp() || !(await CampaignFolder.hasAccess({ uri: last.folder.uri })).granted) {
+            await rememberOpenCampaign(null);
+            return;
+          }
+          fs = new NativeFs(CampaignFolder, last.folder);
         } else if (last.kind === 'browser') fs = new HandleFs(await browserCopy(last.name));
         else fs = new HandleFs(await exampleFolder());
         const tree = await fs.readTree();
         // Something else was opened meanwhile (e.g. a click while this was loading): leave it.
         if (get().fs) return;
-        set({ fs, kind: last.kind, tree, selected: null, expanded: {}, resume: null, error: null });
+        set({
+          fs,
+          kind: last.kind === 'native' ? 'folder' : last.kind,
+          tree,
+          selected: null,
+          expanded: {},
+          resume: null,
+          error: null,
+        });
       } catch {
         // Moved, deleted or no longer accessible: start with the picker as usual.
         await rememberOpenCampaign(null);

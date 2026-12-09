@@ -3,7 +3,7 @@ import { Icon } from '../../icons/Icon';
 import { useCampaign } from './campaignStore';
 import { browserStorageWritable, fallbackHint, folderLimitReason } from './browserSupport';
 import { confirm } from '../../app/dialogs/confirmStore';
-import { validateName } from './fs/paths';
+import { basename, validateName } from './fs/paths';
 
 /** Name field for "Create a campaign": a new, empty campaign stored in this browser. */
 function CreateCampaignForm({ onDone }: { onDone: () => void }) {
@@ -60,10 +60,21 @@ function CreateCampaignForm({ onDone }: { onDone: () => void }) {
 /** Open a folder, create a campaign in the browser, the example campaign or a recent campaign. See docs/concepts/Campaign Vault.md#Opening a campaign */
 export function CampaignPicker({ compact = false }: { compact?: boolean }) {
   const recent = useCampaign((s) => s.recent);
+  const nativeRecent = useCampaign((s) => s.nativeRecent);
   const copies = useCampaign((s) => s.browserCopies);
   const resume = useCampaign((s) => s.resume);
-  const { resumeLast, openFolder, openExample, openRecent, forget, loadRecent, openBrowserCopy, deleteBrowserCopy } =
-    useCampaign.getState();
+  const {
+    resumeLast,
+    openFolder,
+    openExample,
+    openRecent,
+    forget,
+    openNativeRecent,
+    forgetNative,
+    loadRecent,
+    openBrowserCopy,
+    deleteBrowserCopy,
+  } = useCampaign.getState();
   const limit = folderLimitReason();
   const [creating, setCreating] = useState(false);
 
@@ -144,10 +155,32 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
           </ul>
         </section>
       )}
-      {recent.length > 0 && (
+      {recent.length + nativeRecent.length > 0 && (
         <section className="campaign-picker__recent">
           <h3>Recent</h3>
           <ul>
+            {nativeRecent
+              .map((r) => ({ ...r, label: r.base ? basename(r.base) : r.name }))
+              .map((r) => (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    className="campaign-picker__recent-item"
+                    onClick={() => void openNativeRecent(r)}
+                  >
+                    <Icon name="folder-open" size={16} />
+                    <span>{r.label}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button icon-button--small"
+                    title={`Remove ${r.label} from recent`}
+                    onClick={() => void forgetNative(r.id)}
+                  >
+                    <Icon name="close" size={14} label={`Remove ${r.label} from recent`} />
+                  </button>
+                </li>
+              ))}
             {recent.map((r) => (
               <li key={r.id}>
                 <button type="button" className="campaign-picker__recent-item" onClick={() => void openRecent(r)}>

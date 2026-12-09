@@ -1,4 +1,5 @@
 import { createStore, del, get, set } from 'idb-keyval';
+import type { NativeFolder } from './fs/nativeFs';
 
 /**
  * Recently opened campaign folders. Folder handles can only be stored in IndexedDB (not localStorage).
@@ -48,7 +49,11 @@ export async function forgetRecent(id: string): Promise<RecentCampaign[]> {
  * See docs/concepts/Campaign Vault.md#Reopening on start
  */
 export type OpenCampaign =
-  { kind: 'folder'; handle: FileSystemDirectoryHandle } | { kind: 'browser'; name: string } | { kind: 'example' };
+  | { kind: 'folder'; handle: FileSystemDirectoryHandle }
+  /** A folder picked in the Android app (see nativeRecent.ts). */
+  | { kind: 'native'; folder: NativeFolder }
+  | { kind: 'browser'; name: string }
+  | { kind: 'example' };
 
 const OPEN_KEY = 'open';
 

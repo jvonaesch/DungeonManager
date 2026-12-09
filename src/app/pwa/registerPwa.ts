@@ -3,6 +3,7 @@ import { flushAll, hasUnsaved } from '../../features/documents/documentStore';
 import { useSettings } from '../../features/settings/settingsStore';
 import { confirm } from '../dialogs/confirmStore';
 import { isDesktopApp } from './desktop';
+import { isNativeApp } from './native';
 import { usePwa, type InstallPromptEvent } from './pwaStore';
 
 /**
@@ -14,6 +15,11 @@ export function registerPwa(): void {
   // The desktop app ships its files and updates by download: no service worker, no install prompt.
   if (isDesktopApp()) {
     usePwa.setState({ installed: true, desktop: true });
+    return;
+  }
+  // The Android app ships its files inside the APK and updates by installing a new APK.
+  if (isNativeApp()) {
+    usePwa.setState({ installed: true, android: true });
     return;
   }
   const updateSW = registerSW({

@@ -46,6 +46,10 @@ Not used: a router (the app is a single window; add `react-router` only if neede
 
 `electron` and `@electron/packager` are dev dependencies: they never end up in `dist/`, so the website and PWA are unchanged. `package.json` has `"main": "desktop/main.cjs"` for Electron. The packaged app contains only `dist/` and `desktop/`. Details, the comparison with Tauri and the release workflow: [[Desktop App]].
 
+## Android app
+
+`@capacitor/core` is a dependency (it detects the native app and talks to the folder plugin; in the browser it does nothing). `@capacitor/cli` and `@capacitor/android` are dev dependencies used to build the APK. The folder picker is an own plugin inside `android/`, so no third-party Capacitor plugin is needed. Capacitor 8 rather than 9, because Capacitor 9's CLI needs Node 24. Details: [[Android App]].
+
 ## Adding a dependency
 
 Propose it here first (area, library, why, alternatives), get approval, then install and move it to the table above.

@@ -22,6 +22,8 @@ interface PwaState {
   installed: boolean;
   /** Running as the packaged desktop app (docs/setup/Desktop App.md). */
   desktop: boolean;
+  /** Running as the Android app (docs/setup/Android App.md). */
+  android: boolean;
   /** Activates the waiting service worker and reloads. Set by registerPwa.ts. */
   applyUpdate: () => Promise<void>;
   dismiss: () => void;
@@ -35,6 +37,7 @@ export const usePwa = create<PwaState>()((set, get) => ({
   installEvent: null,
   installed: false,
   desktop: false,
+  android: false,
   applyUpdate: async () => undefined,
   dismiss: () => set({ needRefresh: false, offlineReady: false }),
   install: async () => {
