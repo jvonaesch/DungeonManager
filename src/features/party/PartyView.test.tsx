@@ -31,6 +31,7 @@ const mage: StatSheet = {
       { name: 'Bless', level: 1, concentration: true, duration: 'Up to 1 minute' },
     ],
   },
+  features: [{ name: 'Arcane Recovery', description: 'Recover slots on a short rest.' }],
 };
 /** A party whose members are the given sheets, synced (the first party format). */
 const partyOf = (...paths: string[]): Party => partySchema.parse({ ...newParty('Heroes'), members: paths });
@@ -159,13 +160,13 @@ describe('PartyView', () => {
     expect(latest.members.map((m) => m.statSheet ?? m.name)).toEqual(['Torch bearer', ARIA]);
   });
 
-  it('inspects spells in the spell list and concentrates from there', async () => {
+  it('inspects spells and features from the button bar and concentrates from there', async () => {
     render(<Harness initial={partyOf(MAGE)} />);
     const card = await screen.findByRole('listitem', { name: 'Mage' });
-    const spells = within(card).getByRole('region', { name: 'Mage spells' });
-    expect(screen.queryByRole('dialog', { name: 'Mage spell list' })).toBeNull();
-    fireEvent.click(within(spells).getByRole('button', { name: 'Mage spell list' }));
-    const list = screen.getByRole('dialog', { name: 'Mage spell list' });
+    const bar = within(card).getByRole('toolbar', { name: 'Mage tools' });
+    expect(within(card).queryByRole('region', { name: 'Mage spell list' })).toBeNull();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Mage spell list' }));
+    const list = within(card).getByRole('region', { name: 'Mage spell list' });
     expect(within(list).getByText('Cantrips')).toBeInTheDocument();
     const fireBolt = within(list).getByText('Fire Bolt').closest('details')!;
     fireEvent.click(within(fireBolt).getByText('Fire Bolt'));
@@ -173,12 +174,18 @@ describe('PartyView', () => {
     expect(within(fireBolt).getByText('A mote of fire.')).toBeInTheDocument();
     fireEvent.click(within(list).getByRole('button', { name: 'Concentrate on Bless' }));
     await waitFor(() => expect(sheetOf(MAGE).concentration).toBe('Bless'));
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Mage spell list' })).toBeNull();
     // While concentrating, one small line with the spell and End.
-    expect(within(spells).getByText(/Concentrating on/)).toHaveTextContent('Concentrating on Bless');
-    fireEvent.click(within(spells).getByRole('button', { name: "End Mage's concentration on Bless" }));
+    const line = within(card).getByText(/Concentrating on/);
+    expect(line).toHaveTextContent('Concentrating on Bless');
+    fireEvent.click(within(card).getByRole('button', { name: "End Mage's concentration on Bless" }));
     await waitFor(() => expect(sheetOf(MAGE).concentration).toBeNull());
+    // One panel at a time: the feature list replaces the spell list.
+    fireEvent.click(within(bar).getByRole('button', { name: 'Mage feature list' }));
+    expect(within(card).queryByRole('region', { name: 'Mage spell list' })).toBeNull();
+    expect(within(card).getByRole('region', { name: 'Mage feature list' })).toHaveTextContent('Arcane Recovery');
+    // The resources (action economy) unfold from the rightmost arrow.
+    fireEvent.click(within(bar).getByRole('button', { name: 'Show Mage resources' }));
+    expect(within(card).getByRole('region', { name: 'Mage resources' })).toHaveTextContent('Reaction');
   });
 
   it('adds members in view mode too', async () => {

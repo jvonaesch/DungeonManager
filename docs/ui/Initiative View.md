@@ -32,7 +32,7 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - Each card's main line: turn dot, **initiative** (large number, blank until rolled) with the clickable roll bonus, the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]), the name with its link state, **AC**, and **hit points** (current / max, temp, a small HP bar, and an amount field with *Damage* and *Heal*).
 - Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
 - Participants at 0 HP have their main line dimmed and struck through and are marked *Down*; characters show their [[#Death saves]] below it and are marked *Dead* after three failures.
-- At the right end of each card's main line an **expand button** (›) opens the participant's [[#Resource panel]] next to the turn order.
+- Below the main line, the [[#Button bar]] with the status effect flask, the spell and feature lists, remove and the expand arrow for the [[#Resource panel]].
 - On tiles narrower than 640 px (container query) the HP block and conditions take full rows.
 
 ## Modes
@@ -51,7 +51,7 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | [[#Resource panel]]: per-turn actions and movement, spell slots, custom resources | Yes | **Yes** |
 | Speed of participants without a sheet (in the resource panel) | Editable | Locked |
 
-Like on the sheet, everything needed during play stays usable in view mode, including adding and removing participants (each row has a remove ×); edit mode is mainly for renaming, linking and unlinking sheets, ad-hoc values and the order. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
+Like on the sheet, everything needed during play stays usable in view mode, including adding and removing participants (remove sits in each card's [[#Button bar]]); edit mode is mainly for renaming, linking and unlinking sheets, ad-hoc values and the order. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
 
 ## Rolling initiative
 
@@ -122,12 +122,21 @@ Stat sheets can also be **dragged from the sidebar** onto the view, in edit and 
 
 Each status effect chip has a small **rounds left** field (empty, shown as ∞, means no duration). Typing e.g. `10` for *Bless* stores the round in which it ends (`effectEnds`, see [[Initiative Format#Participant]]), so the count goes down by one with every new round and back up when *Previous* goes back a round, or when the round number is changed by hand. At 0 the chip gets a dashed danger border and the word *expired*; it stays until removed, so going back a round restores it. Removing an effect drops its duration. Durations belong to the encounter, also for synced participants whose effects live on the sheet. In a read-only campaign the chip shows e.g. *3 rnd*.
 
+## Button bar
+
+Below each card's main line sits the **button bar** (`CombatantBar.tsx`), the same widget as on [[Party View]] cards:
+
+- Left: the **flask** (*Add a status effect*: unfolds the status effect input below the bar, focused; it folds back on blur or Escape), the **spell list** (list with a sparkle) and the **feature list** (scroll), shown when the linked sheet has spells or features.
+- Right: **remove** and, rightmost, the **expand arrow** (›) for the [[#Resource panel]].
+- The spell list, the feature list and the resources unfold below the bar inside the card, one at a time. A list row expands to its details, one at a time; a concentration spell's *Concentrate* button sets the participant's concentration.
+- Status effect chips follow below.
+
 ## Resource panel
 
-The **expand button** (›, at the right end of each card) opens a narrower panel to the right of the turn order with that participant's resources; the button turns mana-coloured and points back (‹). Only **one** panel is open at a time: expanding another participant switches it, the button again or the panel's × closes it. The panel stays in view while the turn order scrolls (sticky), fades in with `var(--duration)`, and on tiles narrower than 640 px sits full width above the turn order. Which participant is expanded belongs to the tab and is not saved.
+The **expand arrow** at the right end of the button bar unfolds the participant's resources below the bar (the arrow turns mana-coloured and points down); pressing it again folds them away. Which panels are open belongs to the tab and is not saved.
 
 ```text
-┌ ARIA WINDRUNNER            × ┐
+┌ Aria Windrunner resources    ┐
 │ This turn            ⟳ Reset │
 │ [○ A̶c̶t̶i̶o̶n̶ ] [● Bonus action] │
 │ [● Reaction] [● Interaction] │
@@ -168,6 +177,7 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | `concentration.ts` | Concentration save DC and when a hit causes a check or, for the downed and dead, a reminder ([[#Concentration saves]]) |
 | `deathSaves.ts` | Dead and stable, death saves after damage, rolls and healing ([[#Death saves]]) |
 | `ResourcePanel.tsx` | The [[#Resource panel]] |
+| `CombatantBar.tsx` | The [[#Button bar]] with the spell and feature lists, shared with the [[Party View]] |
 | `resources.ts` | Per-turn resources, speed and movement, `startTurn`, reading and writing spell slots and custom resources ([[#Resource panel]]) |
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |

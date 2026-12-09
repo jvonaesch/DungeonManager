@@ -409,7 +409,7 @@ describe('InitiativeView', () => {
     const wolf = () => row('Wolf');
     // The input hides behind the flask button until pressed.
     expect(within(wolf()).queryByLabelText('Add to wolf status effects')).toBeNull();
-    fireEvent.click(within(wolf()).getByRole('button', { name: 'Add a status effect' }));
+    fireEvent.click(within(wolf()).getByRole('button', { name: 'Add a status effect to Wolf' }));
     fireEvent.change(within(wolf()).getByLabelText('Add to wolf status effects'), { target: { value: 'Bless' } });
     fireEvent.keyDown(within(wolf()).getByLabelText('Add to wolf status effects'), { key: 'Enter' });
     const rounds = () => within(wolf()).getByLabelText('Wolf Bless rounds left');
@@ -463,9 +463,9 @@ describe('InitiativeView', () => {
   });
 
   describe('resource panel', () => {
-    const panel = (name: string) => screen.getByRole('complementary', { name: `${name} resources` });
+    const panel = (name: string) => screen.getByRole('region', { name: `${name} resources` });
 
-    it('expands one participant at a time', async () => {
+    it('unfolds below the button bar from the expand arrow', async () => {
       await renderView();
       fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
       expect(panel('Aria Windrunner')).toBeInTheDocument();
@@ -474,10 +474,12 @@ describe('InitiativeView', () => {
         'true',
       );
       fireEvent.click(screen.getByRole('button', { name: 'Show Wolf resources' }));
-      expect(screen.queryByRole('complementary', { name: 'Aria Windrunner resources' })).not.toBeInTheDocument();
       expect(within(panel('Wolf')).getByText(/come from a linked stat sheet/)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Close Wolf resources' }));
-      expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Hide Wolf resources' }));
+      expect(screen.queryByRole('region', { name: 'Wolf resources' })).not.toBeInTheDocument();
+      // The remove button sits in the same bar, left of the expand arrow.
+      const bar = screen.getByRole('toolbar', { name: 'Aria Windrunner tools' });
+      expect(within(bar).getByRole('button', { name: 'Remove Aria Windrunner' })).toBeInTheDocument();
     });
 
     it('marks per-turn resources and resets them when the turn starts', async () => {

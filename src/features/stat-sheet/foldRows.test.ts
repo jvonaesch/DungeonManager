@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { removeRow, toggleRow, useFoldedRows } from './foldRows';
+import { removeRow, swapItems, swapRows, toggleRow, useFoldedRows } from './foldRows';
 
 describe('toggleRow', () => {
   it('adds and removes a row', () => {
@@ -13,6 +13,14 @@ describe('toggleRow', () => {
 describe('removeRow', () => {
   it('drops the row and shifts later rows', () => {
     expect([...removeRow(new Set([0, 2, 3]), 2)].sort()).toEqual([0, 2]);
+  });
+});
+
+describe('swapping rows', () => {
+  it('moves the unfolded state and the items together', () => {
+    expect([...swapRows(new Set([1, 4]), 1, 2)].sort()).toEqual([2, 4]);
+    expect(swapItems(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
+    expect(swapItems(['a', 'b'], 1, 2)).toEqual(['a', 'b']);
   });
 });
 
