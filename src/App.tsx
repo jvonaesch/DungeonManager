@@ -14,6 +14,7 @@ import { useUndoShortcut } from './features/documents/undo';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { LibraryDialog } from './features/library/LibraryDialog';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
+import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import './features/initiative/relink';
 
@@ -41,6 +42,7 @@ export default function App() {
       <DiceRoller />
       <LibraryDialog />
       <SrdEquipmentDialog />
+      <SrdCreatureDialog />
       <PwaNotice />
     </div>
   );

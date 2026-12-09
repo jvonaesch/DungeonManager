@@ -13,6 +13,7 @@ import {
   moveParticipant,
   nextTurn,
   participantsFromSheet,
+  participantsFromTemplate,
   previousTurn,
   pruneEffectEnds,
   setEffectRounds,
@@ -178,5 +179,23 @@ describe('hit points', () => {
   it('heals up to the maximum', () => {
     expect(applyHealing({ current: 8, max: 10, temp: 0 }, 5)).toEqual({ current: 10, max: 10, temp: 0 });
     expect(applyHealing({ current: -2, max: 10, temp: 0 }, 3)).toEqual({ current: 3, max: 10, temp: 0 });
+  });
+
+  it('adds unlinked copies of a template sheet (e.g. an SRD creature)', () => {
+    const ogre = {
+      ...newStatSheet('Ogre'),
+      kind: 'creature' as const,
+      armorClass: 11,
+      speed: 40,
+      hitPoints: { current: 3, max: 59, temp: 0 },
+      abilities: { str: 19, dex: 8, con: 16, int: 5, wis: 7, cha: 7 },
+    };
+    const init = addParticipants(newInitiative('x'), [adHocParticipant(newInitiative('x'), 'Ogre')]);
+    const copies = participantsFromTemplate(init, ogre, 2);
+    expect(copies).toEqual([
+      expect.objectContaining({ id: 'ogre-2', name: 'Ogre 2', armorClass: 11, speed: 40, dexModifier: -1 }),
+      expect.objectContaining({ id: 'ogre-3', name: 'Ogre 3', hp: { current: 59, max: 59, temp: 0 } }),
+    ]);
+    expect(copies[0].statSheet).toBeUndefined();
   });
 });

@@ -5,6 +5,7 @@ import { useTreeUi } from './treeUi';
 import { basename, displayName } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
+import { openSrdCreatures } from '../srd/creaturePicker';
 
 /** Shared file actions for the sidebar buttons, the context menu and keyboard shortcuts. */
 export function startCreate(
@@ -30,6 +31,11 @@ export async function deleteWithConfirm(node: TreeNode): Promise<void> {
 export function newFileMenu(parent?: string): MenuEntry[] {
   return [
     { label: 'New Stat Sheet', icon: 'user', onSelect: () => startCreate('statSheet', parent) },
+    {
+      label: 'New Stat Sheet from SRD…',
+      icon: 'book',
+      onSelect: () => openSrdCreatures({ target: 'file', parent: parent ?? useCampaign.getState().currentFolder() }),
+    },
     { label: 'New Initiative', icon: 'hourglass', onSelect: () => startCreate('initiative', parent) },
   ];
 }
