@@ -14,6 +14,10 @@ on:
         description: 'Only build and package: skip npm test and the installer smoke tests'
         type: boolean
         default: false
+      version:
+        description: 'Version for the packages and their file names, e.g. v0.2.0 (default: package.json)'
+        type: string
+        default: ''
   pull_request:
     paths:
       - 'desktop/**'
@@ -45,6 +49,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The Release workflow passes its tag, so the packages and file names carry the tag's version.
+      - name: Set the version from the release tag
+        if: ${{ inputs.version }}
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
       - run: npm test
         if: ${{ !inputs.skip-tests }}
       - run: npm run build

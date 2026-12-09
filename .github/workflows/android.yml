@@ -18,6 +18,10 @@ on:
         description: 'Only build the APK: skip npm test'
         type: boolean
         default: false
+      version:
+        description: 'Version for the APK and its file name, e.g. v0.2.0 (default: package.json)'
+        type: string
+        default: ''
     secrets:
       ANDROID_KEYSTORE_BASE64:
         required: false
@@ -56,6 +60,12 @@ jobs:
           java-version: 21
           cache: gradle
       - run: npm ci
+      # The Release workflow passes its tag, so the APK and its file name carry the tag's version.
+      - name: Set the version from the release tag
+        if: ${{ inputs.version }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
       - run: npm test
         if: ${{ !inputs.skip-tests }}
       # Builds dist/ and copies it into the Android project.

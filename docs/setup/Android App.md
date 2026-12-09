@@ -51,7 +51,7 @@ npm run android:open     # opens the project in Android Studio (run it on a phon
 cd android && ./gradlew assembleDebug   # or build the APK on the command line
 ```
 
-`android/app/src/main/assets/public` (the copied `dist/`) and the generated Capacitor files are git-ignored; run `android:sync` after every web change. The version name comes from `package.json`, the version code from `APP_VERSION_CODE` (the workflow's run number, so each build counts as newer).
+`android/app/src/main/assets/public` (the copied `dist/`) and the generated Capacitor files are git-ignored; run `android:sync` after every web change. The version name comes from `package.json` (in a release, the tag: the Release workflow sets it before building, see [[Desktop App#Releasing]]), the version code from `APP_VERSION_CODE` (the workflow's run number, so each build counts as newer).
 
 Capacitor 8 is used because Capacitor 9's CLI needs Node 24, while the project and CI run Node 22.
 
