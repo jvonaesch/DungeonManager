@@ -81,8 +81,9 @@ describe('dice roller popup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
     fireEvent.click(screen.getByRole('radio', { name: 'Highest', hidden: true }));
-    expect(screen.getByRole('heading', { name: '2d20kh1', hidden: true })).toBeInTheDocument();
-    expect(document.querySelector('.dice-roller__label')).toHaveTextContent('Advantage');
+    // Without a label the roll in words is the title.
+    expect(screen.getByRole('heading', { name: 'Advantage', hidden: true })).toBeInTheDocument();
+    expect(document.querySelector('.dice-roller__label')).toBeNull();
     expect(screen.getAllByText(/\(dropped\)/)).toHaveLength(1);
   });
 });
@@ -94,16 +95,24 @@ describe('dice roller additions', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     fireEvent.click(screen.getByRole('button', { name: /^Advantage/, hidden: true }));
-    expect(screen.getByRole('heading', { name: '2d20kh1', hidden: true })).toBeInTheDocument();
-    // The default Advantage keeps the name of the roll before; "Advantage" shows once, not twice.
-    expect(document.querySelector('.dice-roller__label')).toHaveTextContent(/^Advantage$/);
+    // The default Advantage keeps the name of the roll before (none here); "Advantage" shows once, not twice.
+    expect(screen.getByRole('heading', { name: 'Advantage', hidden: true })).toBeInTheDocument();
+    expect(document.querySelector('.dice-roller__label')).toBeNull();
   });
 
-  it('adds a kept-name common roll to the caption of the roll before', () => {
+  it('shows what was pressed as the title, the character and the roll in words below', () => {
     render(<App />);
-    act(() => useRoller.getState().openRoller({ groups: [{ count: 1, sides: 20 }], modifier: 5 }, 'Aria · Stealth'));
+    act(() =>
+      useRoller.getState().openRoller({ groups: [{ count: 1, sides: 20 }], modifier: 5 }, 'Aria · Dexterity check'),
+    );
+    expect(screen.getByRole('heading', { name: 'Dexterity check', hidden: true })).toBeInTheDocument();
+    expect(document.querySelector('.dice-roller__character')).toHaveTextContent(/^Aria$/);
+    expect(document.querySelector('.dice-roller__detail')).toHaveTextContent(/^1d20 \+ 5$/);
+    // A kept-name common roll keeps title and character; the new roll is described in words.
     fireEvent.click(screen.getByRole('button', { name: /^Advantage/, hidden: true }));
-    expect(document.querySelector('.dice-roller__label')).toHaveTextContent(/^Aria · Stealth · Advantage$/);
+    expect(screen.getByRole('heading', { name: 'Dexterity check', hidden: true })).toBeInTheDocument();
+    expect(document.querySelector('.dice-roller__character')).toHaveTextContent(/^Aria$/);
+    expect(document.querySelector('.dice-roller__detail')).toHaveTextContent(/^Advantage \+ 5$/);
   });
 
   it('edits the common rolls', async () => {

@@ -5,12 +5,12 @@ tags: [ui]
 
 Back to [[index]] · Code: `src/features/dice/` · Styles: `src/styles/dice-roller.css`
 
-A popup that rolls dice and shows the result. It opens from the **Roll dice** button (d20 icon) in the [[Window Layout#Toolbar|toolbar]] and from every roll value in the [[Stat Sheet View#Rolling|Stat Sheet View]], which fills in the roll and a caption, and from the roll bonuses in the [[Initiative View#Rolling initiative|Initiative View]], which also takes the total back.
+A popup that rolls dice and shows the result. It opens from the **Roll dice** button (d20 icon) in the [[Window Layout#Toolbar|toolbar]] and from every roll value in the [[Stat Sheet View#Rolling|Stat Sheet View]], which fills in the roll and its title, and from the roll bonuses in the [[Initiative View#Rolling initiative|Initiative View]], which also takes the total back.
 
 ```text
 [COMMON ROLLS✎]  ┌─────────────────────────────────┐
-[Advantage    ]  │ 1d8 + 2d6 + 3                 × │  notation
-[Disadvantage ]  │ Aria Windrunner · Longbow       │  caption (+ "Advantage" etc.)
+[Advantage    ]  │ Longbow attack                × │  title: what was pressed
+[Disadvantage ]  │ Aria Windrunner · Advantage + 7 │  character · the roll in words
                  ├─────────────────────────────────┤
                  │       [ 5 ]  +  [ 2 ] [ 6 ]     │  one pictogram per die, per group
                  │           +3  =  16             │  modifier and total
@@ -32,6 +32,15 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
 
 The `<dialog>` itself is invisible and spans the window width as a three-column grid: the roller frame stays centred in the middle column, and the **common rolls** float in the left column right next to it, without a frame of their own (only the title and the roll buttons have a surface, so they read on the backdrop). Clicks on the empty backdrop still close the popup. In windows narrower than 900 px there is no room beside the roller, so the common rolls move below it and list their buttons in a row.
 
+## Heading
+
+The top of the popup says what is rolled (`rollHeading()` in `rollHeading.ts`):
+
+- **Title**: what was pressed, e.g. *Dexterity check*, *Stealth*, *Longbow attack*, *Initiative*, or the name of a common roll. The roll's label (`"Aria · Dexterity check"`) is split at its last ` · `: the last part is the title.
+- **Subtitle 1** (optional): the character or creature, the rest of the label. Rolls without one (the toolbar button, typed notation, a common roll's own name) leave it out.
+- **Subtitle 2**, right of subtitle 1: the roll in words (`readableNotation()` in `notation.ts`): `2d20kh1 + 5` becomes *Advantage + 5*, `2d20kl1` *Disadvantage*, `4d6kh3` *4d6 keep highest 3*; other dice stay as notation (*1d8 + 2d6 + 3*).
+- Without a label the roll in words is the title, and subtitle 2 is left out so it doesn't repeat.
+
 ## Behaviour
 
 - **Opening rolls immediately.** The popup is a native `<dialog>` like [[Settings]]; it closes with ×, `Esc` or a click on the backdrop. It scrolls when the window is short.
@@ -44,7 +53,7 @@ The `<dialog>` itself is invisible and spans the window width as a three-column 
 
 ## Results for the caller
 
-`openRoller()` takes an optional `onResult(total)` callback. It is called when the result is revealed (after the shuffle, or at once without it), and again for every reroll or modifier change in the popup until another roll is opened or notation is typed. A `target` note on the callback (e.g. *Entered as initiative*) is shown under the caption, so it is clear where the total goes. The [[Initiative View#Rolling initiative]] uses this.
+`openRoller()` takes an optional `onResult(total)` callback. It is called when the result is revealed (after the shuffle, or at once without it), and again for every reroll or modifier change in the popup until another roll is opened or notation is typed. A `target` note on the callback (e.g. *Entered as initiative*) is shown under the subtitles, so it is clear where the total goes. The [[Initiative View#Rolling initiative]] uses this.
 
 ## Notation
 
@@ -82,7 +91,7 @@ The **Advanced** toggle (plus icon) reveals:
 - **Sum: All / Highest / Lowest**: sum only the *k* highest or lowest dice of the selected group. Choosing Highest or Lowest with one die switches to two dice.
 - **Keep** stepper: *k*, from 1 to one less than the number of dice.
 
-Dropped dice are shown faded and announced as "dropped". The caption names the rule ("Advantage", "Keep highest 3"). The panel opens by itself when the selected group already has a rule or a custom die size. Once opened or closed with the toggle it stays that way for later rolls until the app is reloaded. Advantage and disadvantage are in the [[#Common rolls]] panel.
+Dropped dice are shown faded and announced as "dropped". The roll in words under the title names the rule ("Advantage", "4d6 keep highest 3"). The panel opens by itself when the selected group already has a rule or a custom die size. Once opened or closed with the toggle it stays that way for later rolls until the app is reloaded. Advantage and disadvantage are in the [[#Common rolls]] panel.
 
 ## Any die size
 
@@ -94,10 +103,10 @@ The common rolls to the left of the roller are one-click rolls (`CommonRollsPane
 
 Each entry is plain dice notation and is rolled exactly like typed notation: it replaces the current roll and no longer reports to a caller (e.g. the [[Initiative View]]). What the popup is called depends on the entry's **Keep previous name** option:
 
-- **Off** (default for new entries): the roll's **name becomes the title** of the popup in place of the notation, and the notation moves to the caption below it (e.g. title *Fireball*, caption *8d6*). The caption of the roll before is dropped.
-- **On** (the default *Advantage* and *Disadvantage* have it): the caption of the roll before stays and the name is added to it, so *Aria Windrunner · Stealth* rolled again with advantage reads *Aria Windrunner · Stealth · Advantage*. Another kept-name roll replaces the added name instead of piling up (*… · Stealth · Disadvantage*).
+- **Off** (default for new entries): the roll's **name becomes the title** of the popup ([[#Heading]]), with the roll in words below it (e.g. title *Fireball*, subtitle *8d6*). The character of the roll before is dropped.
+- **On** (the default *Advantage* and *Disadvantage* have it): the title and character of the roll before stay, and the roll in words describes the new roll: *Stealth* by *Aria Windrunner* rolled again with advantage reads title *Stealth*, subtitles *Aria Windrunner · Advantage + 5*. When the roll in words doesn't already say the name, the name leads subtitle 2 (*Bless · 1d20 + 1d4 + 5*).
 
-The caption never repeats itself: parts that are already there (ignoring case), such as the *Advantage* that the keep rule adds next to a roll named *Advantage*, are shown once (`captionParts()` in `rollerStore.ts`). The roll history uses the same title and caption.
+Nothing in the heading repeats itself (ignoring case). The roll history keeps one caption per roll: character, title and the kept name (*Aria Windrunner · Stealth · Advantage*, `captionParts()` in `rollerStore.ts`).
 
 ### Editing
 

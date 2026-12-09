@@ -13,8 +13,9 @@ import {
   type DiceGroup,
 } from './dice';
 import { DieFace } from './DieFace';
-import { DIE_SIDES, describeKeep, formatGroup, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
-import { captionParts, MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
+import { DIE_SIDES, formatGroup, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
+import { rollHeading } from './rollHeading';
+import { MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
 import '../../styles/dice-roller.css';
 
 /**
@@ -55,10 +56,8 @@ export function DiceRoller() {
   const showAdvanced = advancedOpen ?? (!!keep || customDie);
   const waitingForStop = shuffling && keepRolling;
   const notation = formatNotation(dice);
-  // A common roll's name replaces the notation as the title; the notation then leads the caption. Repeats are left out.
-  const caption = captionParts([title, title ? notation : null, label, extra, ...dice.groups.map(describeKeep)])
-    .slice(title ? 1 : 0)
-    .join(' · ');
+  // What was pressed as the title; the character and the roll in words side by side under it.
+  const heading = rollHeading({ dice, label, title, extra });
 
   // While shuffling, the running total follows the same keep rules as the real result.
   const shownTotal = shuffling
@@ -100,8 +99,13 @@ export function DiceRoller() {
       <div className="dice-roller__frame">
         <header className="dice-roller__header">
           <div>
-            <h2 id="dice-roller-title">{title ?? notation}</h2>
-            {caption && <p className="dice-roller__label">{caption}</p>}
+            <h2 id="dice-roller-title">{heading.title}</h2>
+            {(heading.character || heading.detail) && (
+              <p className="dice-roller__label">
+                {heading.character && <span className="dice-roller__character">{heading.character}</span>}
+                {heading.detail && <span className="dice-roller__detail">{heading.detail}</span>}
+              </p>
+            )}
             {resultTarget && <p className="dice-roller__target">{resultTarget}</p>}
           </div>
           <button type="button" className="icon-button" onClick={close} title="Close">
