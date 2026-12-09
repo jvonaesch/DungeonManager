@@ -569,6 +569,18 @@ kbd {
 
 .common-rolls__row-error {
   grid-column: 1 / -1;
+  order: 2;
+}
+
+/* "Keep previous name" sits on its own line below the name and notation. */
+.common-rolls__keep-name {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  order: 1;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 
 .common-rolls__edit-actions,

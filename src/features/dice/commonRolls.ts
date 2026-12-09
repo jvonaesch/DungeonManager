@@ -12,6 +12,11 @@ export interface CommonRoll {
   label: string;
   /** Dice notation, see notation.ts (e.g. `2d20kh1 + x`, `8d6`). */
   notation: string;
+  /**
+   * Keep the caption of the roll before and add this name to it (e.g. "Aria · Stealth · Advantage"), instead of
+   * showing this name as the title.
+   */
+  keepName?: boolean;
 }
 
 export const COMMON_ROLLS_FILE = '.dungeon-manager/common-rolls.json';
@@ -20,13 +25,13 @@ export const MAX_COMMON_ROLLS = 12;
 export const MAX_LABEL_LENGTH = 40;
 
 export const DEFAULT_COMMON_ROLLS: readonly CommonRoll[] = [
-  { label: 'Advantage', notation: '2d20kh1 + x' },
-  { label: 'Disadvantage', notation: '2d20kl1 + x' },
+  { label: 'Advantage', notation: '2d20kh1 + x', keepName: true },
+  { label: 'Disadvantage', notation: '2d20kl1 + x', keepName: true },
 ];
 
 const fileSchema = z.object({
   version: z.literal(COMMON_ROLLS_VERSION),
-  rolls: z.array(z.object({ label: z.string(), notation: z.string() })),
+  rolls: z.array(z.object({ label: z.string(), notation: z.string(), keepName: z.boolean().optional() })),
 });
 
 /** Checks one entry. Returns an error message, or null when it is fine. */
@@ -48,13 +53,18 @@ export function parseCommonRolls(text: string): CommonRoll[] | null {
   const result = fileSchema.safeParse(json);
   if (!result.success) return null;
   return result.data.rolls
-    .map((r) => ({ label: r.label.trim(), notation: r.notation.trim() }))
+    .map((r) => toCommonRoll(r))
     .filter((r) => validateCommonRoll(r) === null)
     .slice(0, MAX_COMMON_ROLLS);
 }
 
+/** A trimmed entry; `keepName` only when set. */
+export function toCommonRoll({ label, notation, keepName }: CommonRoll): CommonRoll {
+  return { label: label.trim(), notation: notation.trim(), ...(keepName ? { keepName: true } : {}) };
+}
+
 export function serializeCommonRolls(rolls: readonly CommonRoll[]): string {
-  const data = { version: COMMON_ROLLS_VERSION, rolls: rolls.map(({ label, notation }) => ({ label, notation })) };
+  const data = { version: COMMON_ROLLS_VERSION, rolls: rolls.map(toCommonRoll) };
   return JSON.stringify(data, null, 2) + '\n';
 }
 
