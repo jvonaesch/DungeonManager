@@ -92,11 +92,16 @@ The die type picker only holds the standard dice. Any other size is an advanced 
 
 The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`2d20kh1 + x`) and *Disadvantage* (`2d20kl1 + x`), which keep the bonus of the roll before ([[#Carrying the bonus over]]); more show up once they are added in the editor. The buttons only show the name; the notation appears as a tooltip and in the editor.
 
-Each entry is plain dice notation and is rolled exactly like typed notation: it replaces the current roll, is captioned with its name and no longer reports to a caller (e.g. the [[Initiative View]]). There are no special cases.
+Each entry is plain dice notation and is rolled exactly like typed notation: it replaces the current roll and no longer reports to a caller (e.g. the [[Initiative View]]). What the popup is called depends on the entry's **Keep previous name** option:
+
+- **Off** (default for new entries): the roll's **name becomes the title** of the popup in place of the notation, and the notation moves to the caption below it (e.g. title *Fireball*, caption *8d6*). The caption of the roll before is dropped.
+- **On** (the default *Advantage* and *Disadvantage* have it): the caption of the roll before stays and the name is added to it, so *Aria Windrunner · Stealth* rolled again with advantage reads *Aria Windrunner · Stealth · Advantage*. Another kept-name roll replaces the added name instead of piling up (*… · Stealth · Disadvantage*).
+
+The caption never repeats itself: parts that are already there (ignoring case), such as the *Advantage* that the keep rule adds next to a roll named *Advantage*, are shown once (`captionParts()` in `rollerStore.ts`). The roll history uses the same title and caption.
 
 ### Editing
 
-The pencil button turns the list into the editor, a framed form in the same place (the roller stays usable next to it): a name (up to 40 characters) and notation per row, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes. Closing the popup also discards an unsaved edit: the popup always opens with the editor closed.
+The pencil button turns the list into the editor, a framed form in the same place (the roller stays usable next to it): a name (up to 40 characters) and notation per row, a **Keep previous name** checkbox below them, move up/down, remove, **Add roll** (up to 12) and **Reset to defaults**. **Save** checks every row with the [[#Notation]] parser and points at mistakes; **Cancel** discards the changes. Closing the popup also discards an unsaved edit: the popup always opens with the editor closed.
 
 The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see [[Campaign Vault]]) and reloaded whenever another campaign is opened. Read-only snapshots keep it in `localStorage` (`dm-common-rolls:<folder name>`); without an open campaign it is kept in this browser (`dm-common-rolls`). Entries in the file that cannot be rolled are skipped; a missing or broken file means the defaults.
 
@@ -104,7 +109,7 @@ The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see 
 {
   "version": 1,
   "rolls": [
-    { "label": "Advantage", "notation": "2d20kh1 + x" },
+    { "label": "Advantage", "notation": "2d20kh1 + x", "keepName": true },
     { "label": "Fireball", "notation": "8d6" }
   ]
 }

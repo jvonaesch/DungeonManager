@@ -38,9 +38,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Move the raw text input prompt into the advanced options
 - [x] Remove the default non-standard die circle. It should only be available as an advanced die configuration.
 - [x] `x` in dice notation carries the bonus of the previous roll over (e.g. `2d20kh1 + x`); the default advantage/disadvantage common rolls use it
-- [ ] In common rolls editor, add a checkbox to keep the name of the previous roll. 
-- [ ] When clicking a common roll that doesn't preserve the name, make the name of the common roll appear as title instead of one of the subtitles. 
-- [ ] Don't show double subtitles if both are the same. 
+- [x] In common rolls editor, add a checkbox to keep the name of the previous roll.
+- [x] When clicking a common roll that doesn't preserve the name, make the name of the common roll appear as title instead of one of the subtitles.
+- [x] Don't show double subtitles if both are the same.
 
 ## Browser Support
 
@@ -127,7 +127,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Lazy-load views to shrink the main bundle (dockview and zod make up most of it)
 - [ ] Dice Roller: natural 1 effect (a quieter "fumble" counterpart to the natural 20)
 - [ ] Dice Roller: common rolls that roll a stat sheet value (e.g. "Aria · Perception") by referencing the sheet
-- [ ] Dice Roller: keep the caption of the previous roll when a common roll uses `x` (e.g. "Aria · Stealth · Advantage")
 - [ ] Dice Roller: a global common rolls list that campaigns can start from
 - [ ] Desktop: remember window size, position and maximised state between starts
 - [ ] Desktop: check for a new version on GitHub releases and offer the download
