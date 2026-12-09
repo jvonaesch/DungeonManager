@@ -150,8 +150,11 @@ export function ResourceList({
   items,
   live,
   onResource,
+  hideTitle = false,
 }: {
   title: string;
+  /** Leave out the visible heading (the section keeps `title` as its label). */
+  hideTitle?: boolean;
   name: string;
   items: SheetResource[];
   live: boolean;
@@ -159,7 +162,7 @@ export function ResourceList({
 }) {
   return (
     <section className="resource-panel__section" aria-label={title}>
-      <h4 className="sheet__subhead">{title}</h4>
+      {!hideTitle && <h4 className="sheet__subhead">{title}</h4>}
       <ul className="slots__list">
         {items.map((r) => (
           <li key={r.key} className="slot">

@@ -12,9 +12,33 @@ A Party file groups **stat sheets**, usually the player characters, so their res
 | Field | Type | Notes |
 | --- | --- | --- |
 | `name` | string | E.g. "The Party". |
-| `members` | string[] | Stat sheet files, paths relative to the campaign root, in display order. Each path appears once. |
+| `members` | Member[] | In display order. |
 
-The party only stores where its members are: hit points, spell slots and resources live in the stat sheets themselves, so a rest in the party and a change on a sheet are the same change. Renamed or moved sheets keep their place, since links between files follow renames ([[Documents#Renames and deletions]]); a member whose file is gone is shown as missing until it is removed.
+### Member
+
+The same fields as an [[Initiative Format#Participant|initiative participant]], without the turn order:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string | Unique in the party. |
+| `name` | string | Shown on the card; a synced member shows the sheet's name instead. |
+| `statSheet` | string? | Stat sheet file, path relative to the campaign root. |
+| `sync` | boolean? | `true`: HP, status effects, concentration and used resources are read from and written to the sheet (a copy is kept in the party file). |
+| `armorClass` | number? | AC of members without a sheet. |
+| `hp` | `{current, max, temp}` | Own hit points of copies and ad-hoc members. |
+| `statusEffects` | string[] | Conditions such as *Poisoned*. |
+| `concentration` | string \| null | The spell the member concentrates on. |
+| `resourcesUsed` | record? | Copies: used spell slots and resources by key (`slot:3`, `resource:Ki points`). |
+
+There are three kinds of members:
+
+- **Synced** (`statSheet` + `sync: true`, the default for characters): the party is a view onto the sheet, so a rest in the party and a change on the sheet are the same change.
+- **From sheet** (`statSheet` without `sync`, e.g. a creature companion): portrait, AC, summary and resources come from the sheet, HP and used resources are the member's own.
+- **Ad hoc** (no `statSheet`): name, AC and HP only.
+
+Renamed or moved sheets keep their place, since links between files follow renames ([[Documents#Renames and deletions]]); a member whose file is gone is shown as missing until it is removed or unlinked.
+
+**Older files** listed members as plain stat sheet paths (`"members": ["characters/aria.json"]`). Such an entry is read as a synced member of that sheet and saved in the new form with the next change.
 
 ## Example
 
@@ -23,7 +47,25 @@ The party only stores where its members are: hit points, spell slots and resourc
   "type": "party",
   "version": 1,
   "name": "The Party",
-  "members": ["characters/aria-windrunner.json"]
+  "members": [
+    {
+      "id": "aria",
+      "name": "Aria Windrunner",
+      "statSheet": "characters/aria-windrunner.json",
+      "sync": true,
+      "hp": { "current": 24, "max": 28, "temp": 0 },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "torch-bearer",
+      "name": "Torch bearer",
+      "armorClass": 11,
+      "hp": { "current": 8, "max": 8, "temp": 0 },
+      "statusEffects": [],
+      "concentration": null
+    }
+  ]
 }
 ```
 

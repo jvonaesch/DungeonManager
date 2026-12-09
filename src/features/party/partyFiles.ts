@@ -1,14 +1,15 @@
 import { parseDataFile } from '../../types/dataFile';
-import type { Party } from '../../types/party';
+import type { Party, PartyMember } from '../../types/party';
 import type { StatSheet } from '../../types/statSheet';
 import type { CampaignFs } from '../campaign/fs/types';
-import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 
 /**
  * Reading dropped files for parties and initiatives: a stat sheet stands for itself, a party for its members.
  * See docs/ui/Party View.md
  */
-export type DroppedSheets = { ok: true; sheets: { path: string; sheet: StatSheet }[] } | { ok: false; error: string };
+export type DroppedEntry =
+  { kind: 'sheet'; path: string; sheet: StatSheet } | { kind: 'member'; member: PartyMember; sheet?: StatSheet };
+export type DroppedSheets = { ok: true; entries: DroppedEntry[] } | { ok: false; error: string };
 
 async function readSheet(fs: CampaignFs, path: string): Promise<StatSheet | null> {
   try {
@@ -19,7 +20,10 @@ async function readSheet(fs: CampaignFs, path: string): Promise<StatSheet | null
   }
 }
 
-/** The stat sheets a dropped file stands for. Members of a party that are missing or broken are skipped. */
+/**
+ * What a dropped file stands for: a stat sheet, or the members of a party (each with its sheet when it has one).
+ * Synced members whose sheet is missing or broken are skipped; synced members take their sheet's name.
+ */
 export async function readDroppedSheets(fs: CampaignFs, path: string): Promise<DroppedSheets> {
   let parsed;
   try {
@@ -28,29 +32,16 @@ export async function readDroppedSheets(fs: CampaignFs, path: string): Promise<D
     return { ok: false, error: (e as Error).message };
   }
   if (parsed.status === 'valid' && parsed.type === 'statSheet')
-    return { ok: true, sheets: [{ path, sheet: parsed.data as StatSheet }] };
+    return { ok: true, entries: [{ kind: 'sheet', path, sheet: parsed.data as StatSheet }] };
   if (parsed.status === 'valid' && parsed.type === 'party') {
-    const sheets: { path: string; sheet: StatSheet }[] = [];
+    const entries: DroppedEntry[] = [];
     for (const member of (parsed.data as Party).members) {
-      const sheet = await readSheet(fs, member);
-      if (sheet) sheets.push({ path: member, sheet });
+      const sheet = member.statSheet ? await readSheet(fs, member.statSheet) : null;
+      if (member.sync && !sheet) continue;
+      const named = member.sync && sheet ? { ...member, name: sheet.name.trim() || member.name } : member;
+      entries.push({ kind: 'member', member: named, ...(sheet ? { sheet } : {}) });
     }
-    return { ok: true, sheets };
+    return { ok: true, entries };
   }
   return { ok: false, error: 'Only stat sheets and parties can be added here.' };
-}
-
-/** Rests every given sheet; returns the changed sheets by path and one message for all of them. */
-export function restParty(
-  sheets: { path: string; sheet: StatSheet }[],
-  kind: RestKind,
-): { changed: { path: string; sheet: StatSheet }[]; message: string } {
-  const changed: { path: string; sheet: StatSheet }[] = [];
-  const parts: string[] = [];
-  for (const { path, sheet } of sheets) {
-    const result = restSheet(sheet, kind);
-    if (result.sheet !== sheet) changed.push({ path, sheet: result.sheet });
-    if (result.restored.length) parts.push(`${sheet.name || 'Unnamed'} (${result.restored.join(', ')})`);
-  }
-  return { changed, message: parts.length ? `${REST_LABELS[kind]}: ${parts.join('; ')}.` : restMessage(kind, []) };
 }

@@ -38,19 +38,26 @@
   gap: 6px;
 }
 
+.party__member--target {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: 2px;
+  transition: outline-color var(--duration) var(--ease);
+}
+
+/* Portrait, name, armor class and tools, like an initiative row; dragging it moves the member. */
 .party__member-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
-.party .party__member-name {
-  padding: 0;
-  color: var(--color-text-strong);
-  font-size: 1.05rem;
-  font-weight: 600;
-  text-align: left;
+.party__member-head[draggable='true'] {
+  cursor: grab;
+}
+
+.party__member-head .combatant__identity {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .party__member-tools {
@@ -58,27 +65,38 @@
   gap: 2px;
 }
 
+/* The HP block without the damage field fills the card. */
+.party__member .combatant__hp {
+  flex: none;
+  width: 100%;
+}
+
+/* Concentration and spell slots together. */
+.party__spells {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.party__spells .sheet__subhead {
+  margin: 0;
+}
+
 .party__summary {
   margin: 0;
   font-size: 0.88rem;
 }
 
-.party__vitals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-}
-
-.party__vitals dd {
-  margin: 0;
-  font-weight: 600;
-}
-
 .party__add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.party__add-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
 }

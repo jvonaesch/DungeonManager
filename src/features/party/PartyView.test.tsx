@@ -7,10 +7,11 @@ import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
 import { DRAG_TYPE } from '../campaign/actions';
-import { newParty, type Party } from '../../types/party';
+import { newParty, partySchema, type Party } from '../../types/party';
 import { serializeDataFile } from '../../types/dataFile';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
+import { adHocMember, MEMBER_DRAG_TYPE } from './partyMembers';
 
 const ARIA = 'characters/aria-windrunner.json';
 const MIRA = 'characters/mira.json';
@@ -19,6 +20,8 @@ const mira: StatSheet = {
   hitPoints: { current: 4, max: 12, temp: 0 },
   resources: [{ name: 'Ki points', max: 2, used: 2, recharge: 'short' }],
 };
+/** A party whose members are the given sheets, synced (the first party format). */
+const partyOf = (...paths: string[]): Party => partySchema.parse({ ...newParty('Heroes'), members: paths });
 
 let latest: Party;
 function Harness({ initial, mode = 'view' }: { initial: Party; mode?: 'edit' | 'view' }) {
@@ -38,6 +41,11 @@ function Harness({ initial, mode = 'view' }: { initial: Party; mode?: 'edit' | '
 }
 
 const sheetOf = (path: string) => (useDocuments.getState().docs[path].parsed as { data: StatSheet }).data;
+const dataTransfer = (data: Record<string, string>) => ({
+  types: Object.keys(data),
+  getData: (type: string) => data[type] ?? '',
+  dropEffect: 'none',
+});
 
 beforeEach(async () => {
   useSettings.setState({ ...defaultSettings });
@@ -45,7 +53,7 @@ beforeEach(async () => {
     new MemoryFs('Test', {
       ...exampleFiles,
       [MIRA]: serializeDataFile(mira),
-      'parties/others.json': serializeDataFile({ ...newParty('Others'), members: [MIRA] }),
+      'parties/others.json': serializeDataFile(partyOf(MIRA)),
     }),
     'folder',
   );
@@ -53,10 +61,16 @@ beforeEach(async () => {
 });
 
 describe('PartyView', () => {
-  it('lists members with hit points and resources, and rests the whole group', async () => {
-    render(<Harness initial={{ ...newParty('Heroes'), members: [ARIA, MIRA] }} />);
+  it('shows members like the initiative and rests the whole group', async () => {
+    render(<Harness initial={partyOf(ARIA, MIRA)} />);
     const card = await screen.findByRole('listitem', { name: 'Mira' });
-    expect(within(card).getByText('4 / 12')).toBeInTheDocument();
+    expect(within(card).getByLabelText('Mira current hit points')).toHaveValue('4');
+    expect(card.querySelector('.combatant__hp')).toHaveTextContent(/\/\s*12/);
+    expect(within(card).getByLabelText('Armor Class')).toBeInTheDocument();
+    expect(within(card).getByText('Synced with sheet')).toBeInTheDocument();
+    // No damage field, and no spells section for a member without spells.
+    expect(within(card).queryByLabelText('Damage or healing for Mira')).toBeNull();
+    expect(within(card).queryByRole('region', { name: 'Mira spells' })).toBeNull();
     expect(within(card).getByRole('group', { name: 'Mira Ki points: 0 of 2 left' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Short rest/ }));
     await waitFor(() => expect(sheetOf(MIRA).resources![0].used).toBe(0));
@@ -65,22 +79,70 @@ describe('PartyView', () => {
     await waitFor(() => expect(sheetOf(MIRA).hitPoints.current).toBe(12));
   });
 
-  it('adds dropped stat sheets and the members of dropped parties', async () => {
-    render(<Harness initial={newParty('Heroes')} />);
-    const view = screen.getByText(/No members yet/).closest('.party') as HTMLElement;
-    const drop = (path: string) =>
-      fireEvent.drop(view, { dataTransfer: { types: [DRAG_TYPE], getData: () => path, dropEffect: 'none' } });
-    drop(ARIA);
-    await waitFor(() => expect(latest.members).toEqual([ARIA]));
-    drop('parties/others.json');
-    await waitFor(() => expect(latest.members).toEqual([ARIA, MIRA]));
+  it('edits hit points, status effects and concentration of synced members on their sheet', async () => {
+    render(<Harness initial={partyOf(ARIA, MIRA)} />);
+    const mira = await screen.findByRole('listitem', { name: 'Mira' });
+    fireEvent.change(within(mira).getByLabelText('Mira current hit points'), { target: { value: '9' } });
+    await waitFor(() => expect(sheetOf(MIRA).hitPoints.current).toBe(9));
+    const aria = screen.getByRole('listitem', { name: 'Aria Windrunner' });
+    // Concentration sits with the spell slots.
+    const spells = within(aria).getByRole('region', { name: 'Aria Windrunner spells' });
+    fireEvent.change(within(spells).getByLabelText('Aria Windrunner concentrating on'), { target: { value: 'Bless' } });
+    await waitFor(() => expect(sheetOf(ARIA).concentration).toBe('Bless'));
+    expect(within(spells).getByRole('region', { name: 'Spell slots' })).toBeInTheDocument();
   });
 
-  it('reorders and removes members in edit mode', async () => {
-    render(<Harness initial={{ ...newParty('Heroes'), members: [ARIA, MIRA] }} mode="edit" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Move Mira up' }));
-    expect(latest.members).toEqual([MIRA, ARIA]);
+  it('adds dropped stat sheets, the members of dropped parties and members dragged from other parties', async () => {
+    render(<Harness initial={newParty('Heroes')} />);
+    const view = screen.getByText(/No members yet/).closest('.party') as HTMLElement;
+    fireEvent.drop(view, { dataTransfer: dataTransfer({ [DRAG_TYPE]: ARIA }) });
+    await waitFor(() => expect(latest.members.map((m) => m.name)).toEqual(['Aria Windrunner']));
+    fireEvent.drop(view, { dataTransfer: dataTransfer({ [DRAG_TYPE]: 'parties/others.json' }) });
+    await waitFor(() => expect(latest.members.map((m) => m.name)).toEqual(['Aria Windrunner', 'Mira']));
+    const guard = { ...adHocMember('Guard'), id: 'guard' };
+    fireEvent.drop(view, {
+      dataTransfer: dataTransfer({
+        [MEMBER_DRAG_TYPE]: JSON.stringify({ party: 'parties/others.json', member: guard }),
+      }),
+    });
+    await waitFor(() => expect(latest.members.map((m) => m.name)).toEqual(['Aria Windrunner', 'Mira', 'Guard']));
+  });
+
+  it('reorders members dropped on another card, and removes members in view mode', async () => {
+    const initial = partyOf(ARIA, MIRA);
+    render(<Harness initial={initial} />);
+    const aria = await screen.findByRole('listitem', { name: 'Aria Windrunner' });
+    const drag = JSON.stringify({ party: 'parties/heroes.json', member: initial.members[1] });
+    fireEvent.drop(aria, { dataTransfer: dataTransfer({ [MEMBER_DRAG_TYPE]: drag }) });
+    expect(latest.members.map((m) => m.statSheet)).toEqual([MIRA, ARIA]);
     fireEvent.click(screen.getByRole('button', { name: 'Remove Aria Windrunner from the party' }));
-    expect(latest.members).toEqual([MIRA]);
+    expect(latest.members.map((m) => m.statSheet)).toEqual([MIRA]);
+  });
+
+  it('puts the dragged member into the drag data', async () => {
+    render(<Harness initial={partyOf(MIRA)} />);
+    const card = await screen.findByRole('listitem', { name: 'Mira' });
+    const data: Record<string, string> = {};
+    fireEvent.dragStart(card.querySelector('.party__member-head')!, {
+      dataTransfer: { setData: (type: string, value: string) => (data[type] = value), effectAllowed: 'none' },
+    });
+    expect(JSON.parse(data[MEMBER_DRAG_TYPE])).toMatchObject({
+      party: 'parties/heroes.json',
+      member: { name: 'Mira' },
+    });
+    expect(data[DRAG_TYPE]).toBeUndefined();
+  });
+
+  it('adds ad-hoc members, edits their values and reorders in edit mode', async () => {
+    render(<Harness initial={partyOf(ARIA)} mode="edit" />);
+    fireEvent.change(screen.getByPlaceholderText('Name'), { target: { value: 'Torch bearer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add ad hoc' }));
+    expect(latest.members[1]).toMatchObject({ name: 'Torch bearer', hp: { current: 10, max: 10, temp: 0 } });
+    const card = screen.getByRole('listitem', { name: 'Torch bearer' });
+    expect(within(card).getByText('Ad hoc')).toBeInTheDocument();
+    fireEvent.change(within(card).getByLabelText('Torch bearer maximum hit points'), { target: { value: '6' } });
+    expect(latest.members[1].hp.max).toBe(6);
+    fireEvent.click(within(card).getByRole('button', { name: 'Move Torch bearer up' }));
+    expect(latest.members.map((m) => m.statSheet ?? m.name)).toEqual(['Torch bearer', ARIA]);
   });
 });

@@ -2,5 +2,23 @@
   "type": "party",
   "version": 1,
   "name": "The Party",
-  "members": ["characters/aria-windrunner.json"]
+  "members": [
+    {
+      "id": "aria-windrunner",
+      "name": "Aria Windrunner",
+      "statSheet": "characters/aria-windrunner.json",
+      "sync": true,
+      "hp": { "current": 0, "max": 0, "temp": 0 },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "torch-bearer",
+      "name": "Torch bearer",
+      "armorClass": 11,
+      "hp": { "current": 8, "max": 8, "temp": 0 },
+      "statusEffects": [],
+      "concentration": null
+    }
+  ]
 }

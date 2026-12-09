@@ -7,8 +7,6 @@ import { useRoller } from '../dice/rollerStore';
 import { formatModifier } from '../stat-sheet/abilities';
 import { DeathSavesTrack, NumberField, RemoveButton, Rollable, TagList, TextField } from '../stat-sheet/fields';
 import { confirm } from '../../app/dialogs/confirmStore';
-import { usePortraitUrl } from '../stat-sheet/portrait';
-import { PortraitLightbox } from '../stat-sheet/PortraitLightbox';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
 import { openSrdCreatures } from '../srd/creaturePicker';
@@ -42,9 +40,11 @@ import {
 } from './linkedSheets';
 import { useStatSheetFiles } from './sheetFiles';
 import { withShortcut } from '../documents/viewShortcuts';
-import { readDroppedSheets } from '../party/partyFiles';
+import { readDroppedSheets, type DroppedEntry } from '../party/partyFiles';
+import { MEMBER_DRAG_TYPE, memberAsParticipant, participantFromMember, readMemberDrag } from '../party/partyMembers';
 import { openSheetLibrary } from '../library/libraryPicker';
 import { ResourcePanel } from './ResourcePanel';
+import { Avatar, HitPointsBlock } from './CombatantParts';
 import {
   activeParticipant,
   sheetWithResourceUsed,
@@ -56,8 +56,6 @@ import { useDocuments } from '../documents/documentStore';
 import {
   adHocParticipant,
   addParticipants,
-  applyDamage,
-  applyHealing,
   effectRoundsLeft,
   isDown,
   isSorted,
@@ -300,22 +298,42 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     else update(id, { resourcesUsed: withResourceUsed(p, key, used) });
   };
 
-  // Stat sheets dragged from the sidebar are added like with "From stat sheet" (edit and view mode).
+  // Stat sheets dragged from the sidebar are added like with "From stat sheet" (edit and view mode); parties add
+  // their members, and a single member can be dragged in from a party view.
   const [dropping, setDropping] = useState(false);
-  const acceptsDrag = (e: DragEvent) => writable && e.dataTransfer.types.includes(DRAG_TYPE);
+  const acceptsDrag = (e: DragEvent) =>
+    writable && (e.dataTransfer.types.includes(DRAG_TYPE) || e.dataTransfer.types.includes(MEMBER_DRAG_TYPE));
+  const addEntries = (entries: DroppedEntry[]) => {
+    let next = latest.current;
+    for (const entry of entries)
+      next = addParticipants(
+        next,
+        entry.kind === 'sheet'
+          ? participantsFromSheet(next, entry.path, entry.sheet, 1)
+          : // A creature synced with its sheet in a party joins as a numbered copy, like the sheet itself.
+            entry.member.sync && entry.member.statSheet && entry.sheet?.kind === 'creature'
+            ? participantsFromSheet(next, entry.member.statSheet, entry.sheet, 1)
+            : [participantFromMember(next, entry.member, entry.sheet)],
+      );
+    if (next !== latest.current) onChange(next);
+  };
   const dropSheet = async (path: string) => {
     const fs = useCampaign.getState().fs;
     if (!fs || !path) return;
-    // A party adds all of its members at once.
     const result = await readDroppedSheets(fs, path);
     if (!result.ok) {
       useCampaign.getState().setError(result.error);
       return;
     }
-    let next = latest.current;
-    for (const { path: sheetPath, sheet } of result.sheets)
-      next = addParticipants(next, participantsFromSheet(next, sheetPath, sheet, 1));
-    if (next !== latest.current) onChange(next);
+    addEntries(result.entries);
+  };
+  const drop = (data: DataTransfer) => {
+    const member = data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null;
+    if (member) {
+      const sheet = member.member.statSheet ? linkedSheetOf(memberAsParticipant(member.member), sheets) : undefined;
+      return addEntries([{ kind: 'member', member: member.member, ...(sheet ? { sheet } : {}) }]);
+    }
+    void dropSheet(data.getData(DRAG_TYPE));
   };
 
   const rollAll = () => {
@@ -341,7 +359,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         setDropping(false);
-        void dropSheet(e.dataTransfer.getData(DRAG_TYPE));
+        drop(e.dataTransfer);
       }}
     >
       <header className="initiative__top">
@@ -620,7 +638,7 @@ function ParticipantRow({
           )}
         </div>
 
-        <Avatar participant={p} sheet={sheet} />
+        <Avatar name={p.name} sheet={sheet} />
 
         <div className="combatant__identity">
           {edit ? (
@@ -848,127 +866,6 @@ function syncCopy(sheet: StatSheet | undefined): Partial<Participant> {
   return sheet
     ? { hp: { ...sheet.hitPoints }, statusEffects: [...sheet.statusEffects], concentration: sheet.concentration }
     : {};
-}
-
-function Avatar({ participant, sheet }: { participant: Participant; sheet: StatSheet | undefined }) {
-  const url = usePortraitUrl(sheet?.portrait);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [enlarged, setEnlarged] = useState(false);
-  const initial = (participant.name.trim()[0] ?? '?').toUpperCase();
-  if (!url || failed === url)
-    return (
-      <div className="portrait combatant__avatar">
-        <span className="portrait__initial" aria-hidden="true">
-          {initial}
-        </span>
-      </div>
-    );
-  // Like on the stat sheet: a portrait image enlarges on click.
-  const alt = `Portrait of ${participant.name}`;
-  return (
-    <>
-      <button
-        type="button"
-        className="portrait portrait--button combatant__avatar"
-        title="Enlarge portrait"
-        aria-label={`Enlarge portrait of ${participant.name}`}
-        onClick={() => setEnlarged(true)}
-      >
-        <img src={url} alt="" onError={() => setFailed(url)} />
-      </button>
-      <PortraitLightbox url={url} alt={alt} open={enlarged} onClose={() => setEnlarged(false)} />
-    </>
-  );
-}
-
-/** Current / max HP and temp, plus an amount field with Damage and Heal buttons. */
-function HitPointsBlock({
-  name,
-  hp,
-  live,
-  maxEditable,
-  onChange,
-}: {
-  name: string;
-  hp: LiveValues['hp'];
-  live: boolean;
-  maxEditable: boolean;
-  /** `damage` is set when the Damage button dealt it (death saves at 0 HP need the full amount). */
-  onChange: (hp: LiveValues['hp'], damage?: number) => void;
-}) {
-  const [amount, setAmount] = useState('');
-  const value = Number(amount);
-  const valid = /^\d+$/.test(amount.trim()) && value > 0;
-  const apply = (kind: 'damage' | 'heal') => {
-    if (!valid) return;
-    if (kind === 'damage') onChange(applyDamage(hp, value), value);
-    else onChange(applyHealing(hp, value));
-    setAmount('');
-  };
-  const ratio = hp.max > 0 ? Math.max(0, Math.min(1, hp.current / hp.max)) : 0;
-
-  return (
-    <div className="combatant__hp">
-      <span className="hp">
-        <Icon name="heart" size={14} label="Hit points" />
-        <NumberField
-          label={`${name} current hit points`}
-          value={hp.current}
-          min={-999}
-          max={9999}
-          editable={live}
-          className="hp__current"
-          onChange={(current) => onChange({ ...hp, current })}
-        />
-        <span className="text-muted">/</span>
-        <NumberField
-          label={`${name} maximum hit points`}
-          value={hp.max}
-          min={0}
-          editable={maxEditable}
-          onChange={(max) => onChange({ ...hp, max })}
-        />
-        {(live || hp.temp > 0) && (
-          <span className="hp__temp">
-            <span className="text-muted">Temp</span>
-            <NumberField
-              label={`${name} temporary hit points`}
-              value={hp.temp}
-              min={0}
-              editable={live}
-              onChange={(temp) => onChange({ ...hp, temp })}
-            />
-          </span>
-        )}
-      </span>
-      <span className="hp-bar" aria-hidden="true">
-        <span className="hp-bar__fill" style={{ width: `${ratio * 100}%` }} />
-      </span>
-      {live && (
-        <span className="hp-adjust">
-          <input
-            className="text-input hp-adjust__input"
-            inputMode="numeric"
-            aria-label={`Damage or healing for ${name}`}
-            placeholder="Amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') apply(e.shiftKey ? 'heal' : 'damage');
-            }}
-          />
-          <button type="button" className="text-button" disabled={!valid} onClick={() => apply('damage')}>
-            <Icon name="minus" size={14} />
-            Damage
-          </button>
-          <button type="button" className="text-button" disabled={!valid} onClick={() => apply('heal')}>
-            <Icon name="plus" size={14} />
-            Heal
-          </button>
-        </span>
-      )}
-    </div>
-  );
 }
 
 /**
