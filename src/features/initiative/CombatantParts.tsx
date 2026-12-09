@@ -2,43 +2,15 @@ import { useState } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { StatSheet } from '../../types/statSheet';
 import { NumberField } from '../stat-sheet/fields';
-import { usePortraitUrl } from '../stat-sheet/portrait';
-import { PortraitLightbox } from '../stat-sheet/PortraitLightbox';
+import { PortraitButton } from '../stat-sheet/PortraitButton';
 import type { LiveValues } from './linkedSheets';
 import { applyDamage, applyHealing } from './turnOrder';
 
 /** Parts of an initiative participant row that the party view shares. See docs/ui/Initiative View.md */
 
-/** Portrait of a participant or party member (the sheet's image, enlarges on click), or the initial of the name. */
+/** Portrait of a participant or party member: the sheet's image or the initial, enlarges on click. */
 export function Avatar({ name, sheet }: { name: string; sheet: StatSheet | undefined }) {
-  const url = usePortraitUrl(sheet?.portrait);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [enlarged, setEnlarged] = useState(false);
-  const initial = (name.trim()[0] ?? '?').toUpperCase();
-  if (!url || failed === url)
-    return (
-      <div className="portrait combatant__avatar">
-        <span className="portrait__initial" aria-hidden="true">
-          {initial}
-        </span>
-      </div>
-    );
-  // Like on the stat sheet: a portrait image enlarges on click.
-  const alt = `Portrait of ${name}`;
-  return (
-    <>
-      <button
-        type="button"
-        className="portrait portrait--button combatant__avatar"
-        title="Enlarge portrait"
-        aria-label={`Enlarge portrait of ${name}`}
-        onClick={() => setEnlarged(true)}
-      >
-        <img src={url} alt="" onError={() => setFailed(url)} />
-      </button>
-      <PortraitLightbox url={url} alt={alt} open={enlarged} onClose={() => setEnlarged(false)} />
-    </>
-  );
+  return <PortraitButton name={name} portrait={sheet?.portrait} className="combatant__avatar" />;
 }
 
 /** Current / max HP and temp with a bar, plus (with `adjust`) an amount field with Damage and Heal buttons. */
