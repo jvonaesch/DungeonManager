@@ -45,6 +45,15 @@ The campaign name in the sidebar header opens a menu with *Reload from disk*, *R
 
 `recent.ts` keeps up to 8 folder handles in IndexedDB (`idb-keyval`; handles cannot be stored in `localStorage`). Re-opening one asks the browser for permission again if needed (`ensurePermission()`, needs a click). Entries can be removed with the × next to them.
 
+### Reopening on start
+
+The campaign that is open is remembered (`rememberOpenCampaign()` in `recent.ts`, key `open` in the same IndexedDB store as the recent list), so a reload or the next start opens it again with its tabs ([[Canvas and Tiles]] keeps the layout per campaign). `restoreLast()` in `campaignStore.ts` runs once from `App.tsx`:
+
+- **Example campaign** and **browser copies** reopen right away (no permission needed).
+- **Folders** reopen right away when the browser still grants access (`hasPermission()`, e.g. Chrome's persistent permissions or the [[Desktop App]]). Otherwise the picker shows a **Continue with *name*** button above the others: browsers only ask for access again after a click (`resumeLast()`).
+- A campaign that was moved, deleted or can no longer be read is forgotten silently and the picker shows as usual.
+- *Close campaign* forgets it, so the next start shows the picker. Read-only snapshots are never remembered, since their files only live in memory.
+
 ### Browsers without folder access
 
 Firefox, Safari and mobile browsers cannot write to folders; [[Browser Support]] explains why, browser by browser, and the app shows that reason instead of a generic hint. There, *Open campaign folder* uses `browser-fs-access` to read the folder once (JSON files and images) and:

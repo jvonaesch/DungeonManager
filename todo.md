@@ -58,7 +58,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Check the Windows setup wizard by hand on a real machine (install and reinstall work)
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
-- [ ] Store which campaign vault is currently open
+- [x] Store which campaign vault is currently open (reopened on start; folders that need a click show *Continue with …*)
 
 ## Library
 

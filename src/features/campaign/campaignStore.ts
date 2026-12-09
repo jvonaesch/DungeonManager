@@ -5,7 +5,17 @@ import { HandleFs } from './fs/handleFs';
 import { MemoryFs } from './fs/memoryFs';
 import { basename, dirname, isInside, joinPath, rebasePath, validateName } from './fs/paths';
 import { emitPathEvent } from './events';
-import { ensurePermission, forgetRecent, listRecent, rememberRecent, type RecentCampaign } from './recent';
+import {
+  ensurePermission,
+  forgetRecent,
+  hasPermission,
+  listRecent,
+  loadOpenCampaign,
+  rememberOpenCampaign,
+  rememberRecent,
+  type OpenCampaign,
+  type RecentCampaign,
+} from './recent';
 import { exampleFolder } from './example';
 import { fallbackHint, folderLimitReason, folderSupport } from './browserSupport';
 import {
@@ -36,6 +46,11 @@ interface CampaignState {
   recent: RecentCampaign[];
   /** Campaigns copied into this browser's storage (see browserCopies.ts). */
   browserCopies: string[];
+  /**
+   * The folder that was open last time, when the browser wants a click before giving access again
+   * (see `restoreLast`). Shown as "Continue with …" in the picker.
+   */
+  resume: FileSystemDirectoryHandle | null;
   error: string | null;
 
   loadRecent: () => Promise<void>;
@@ -47,7 +62,12 @@ interface CampaignState {
   /** Downloads the open campaign as a .zip. */
   exportZip: () => Promise<void>;
   openExample: (reset?: boolean) => Promise<void>;
-  openFs: (fs: CampaignFs, kind: CampaignKind) => Promise<void>;
+  /** Shows a campaign; `reopen` says how to open it again on the next start (nothing: it isn't reopened). */
+  openFs: (fs: CampaignFs, kind: CampaignKind, reopen?: OpenCampaign) => Promise<void>;
+  /** On start: opens the campaign that was open last time, if it can be opened without asking. */
+  restoreLast: () => Promise<void>;
+  /** Opens the folder in `resume` (asks for access; needs a click). */
+  resumeLast: () => Promise<void>;
   close: () => void;
   refresh: () => Promise<boolean>;
   select: (path: string | null) => void;
@@ -102,6 +122,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     expanded: {},
     recent: [],
     browserCopies: [],
+    resume: null,
     error: null,
 
     loadRecent: async () => {
@@ -118,7 +139,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
           ).showDirectoryPicker;
           const handle = await picker({ id: 'campaign', mode: 'readwrite' });
           set({ recent: await rememberRecent(handle) });
-          await get().openFs(new HandleFs(handle), 'folder');
+          await get().openFs(new HandleFs(handle), 'folder', { kind: 'folder', handle });
         } else {
           // Firefox / Safari: no folder write access. Read the folder once, then either copy it into
           // this browser's storage to edit it there, or open a read-only snapshot.
@@ -128,7 +149,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
             const target = new HandleFs(await createBrowserCopy(name));
             await copyFiles(target, files);
             set({ browserCopies: await listBrowserCopies() });
-            await get().openFs(target, 'browser');
+            await get().openFs(target, 'browser', { kind: 'browser', name: target.name });
           } else {
             await get().openFs(new MemoryFs(name, files, false), 'snapshot');
           }
@@ -145,7 +166,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
           return;
         }
         set({ recent: await rememberRecent(item.handle) });
-        await get().openFs(new HandleFs(item.handle), 'folder');
+        await get().openFs(new HandleFs(item.handle), 'folder', { kind: 'folder', handle: item.handle });
       } catch (e) {
         set({ error: `Could not open "${item.name}": ${(e as Error).message}` });
       }
@@ -155,7 +176,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
 
     openBrowserCopy: async (name) => {
       try {
-        await get().openFs(new HandleFs(await browserCopy(name)), 'browser');
+        await get().openFs(new HandleFs(await browserCopy(name)), 'browser', { kind: 'browser', name });
       } catch (e) {
         set({ error: `Could not open "${name}": ${(e as Error).message}` });
       }
@@ -183,17 +204,47 @@ export const useCampaign = create<CampaignState>()((set, get) => {
 
     openExample: async (reset = false) => {
       try {
-        await get().openFs(new HandleFs(await exampleFolder(reset)), 'example');
+        await get().openFs(new HandleFs(await exampleFolder(reset)), 'example', { kind: 'example' });
       } catch (e) {
         set({ error: `Could not open the example campaign: ${(e as Error).message}` });
       }
     },
 
-    openFs: async (fs, kind) => {
-      set({ fs, kind, tree: await fs.readTree(), selected: null, expanded: {}, error: null });
+    openFs: async (fs, kind, reopen) => {
+      set({ fs, kind, tree: await fs.readTree(), selected: null, expanded: {}, resume: null, error: null });
+      await rememberOpenCampaign(reopen ?? null);
     },
 
-    close: () => set({ fs: null, kind: null, tree: [], selected: null, expanded: {} }),
+    restoreLast: async () => {
+      const last = await loadOpenCampaign();
+      if (!last || get().fs) return;
+      try {
+        let fs: CampaignFs;
+        if (last.kind === 'folder') {
+          if (!(await hasPermission(last.handle))) return set({ resume: last.handle });
+          fs = new HandleFs(last.handle);
+        } else if (last.kind === 'browser') fs = new HandleFs(await browserCopy(last.name));
+        else fs = new HandleFs(await exampleFolder());
+        const tree = await fs.readTree();
+        // Something else was opened meanwhile (e.g. a click while this was loading): leave it.
+        if (get().fs) return;
+        set({ fs, kind: last.kind, tree, selected: null, expanded: {}, resume: null, error: null });
+      } catch {
+        // Moved, deleted or no longer accessible: start with the picker as usual.
+        await rememberOpenCampaign(null);
+      }
+    },
+
+    resumeLast: async () => {
+      const handle = get().resume;
+      if (!handle) return;
+      await get().openRecent({ id: '', name: handle.name, handle, openedAt: 0 });
+    },
+
+    close: () => {
+      set({ fs: null, kind: null, tree: [], selected: null, expanded: {} });
+      void rememberOpenCampaign(null);
+    },
 
     refresh: async () => {
       const fs = get().fs;

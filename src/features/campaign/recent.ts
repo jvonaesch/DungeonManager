@@ -42,10 +42,44 @@ export async function forgetRecent(id: string): Promise<RecentCampaign[]> {
   return next;
 }
 
+/**
+ * The campaign that is open right now, so a reload or the next start opens it again. Stored next to the recent
+ * list (one IndexedDB store). Read-only snapshots are not remembered: their files only live in memory.
+ * See docs/concepts/Campaign Vault.md#Reopening on start
+ */
+export type OpenCampaign =
+  { kind: 'folder'; handle: FileSystemDirectoryHandle } | { kind: 'browser'; name: string } | { kind: 'example' };
+
+const OPEN_KEY = 'open';
+
+export async function loadOpenCampaign(): Promise<OpenCampaign | null> {
+  try {
+    return (await get<OpenCampaign>(OPEN_KEY, store)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function rememberOpenCampaign(open: OpenCampaign | null): Promise<void> {
+  try {
+    if (open) await set(OPEN_KEY, open, store);
+    else await del(OPEN_KEY, store);
+  } catch {
+    // Private windows may refuse IndexedDB: the campaign simply isn't reopened next time.
+  }
+}
+
 type PermissionHandle = FileSystemDirectoryHandle & {
   queryPermission?: (d: { mode: 'readwrite' }) => Promise<PermissionState>;
   requestPermission?: (d: { mode: 'readwrite' }) => Promise<PermissionState>;
 };
+
+/** Whether read/write access is still granted, without asking (works without a user gesture). */
+export async function hasPermission(handle: FileSystemDirectoryHandle): Promise<boolean> {
+  const h = handle as PermissionHandle;
+  if (!h.queryPermission) return true;
+  return (await h.queryPermission({ mode: 'readwrite' }).catch(() => 'denied')) === 'granted';
+}
 
 /** Asks the browser for read/write access again; must be called from a user gesture. */
 export async function ensurePermission(handle: FileSystemDirectoryHandle): Promise<boolean> {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Toolbar } from './app/layout/Toolbar';
 import { Sidebar } from './app/layout/Sidebar';
 import { Canvas } from './app/layout/Canvas';
@@ -7,6 +8,7 @@ import { MenuHost } from './app/menu/MenuHost';
 import { SettingsDialog } from './features/settings/SettingsDialog';
 import { useApplyPreferences } from './features/settings/preferences';
 import { useCampaignWatcher } from './features/campaign/useCampaignWatcher';
+import { useCampaign } from './features/campaign/campaignStore';
 import { useSaveShortcut } from './features/documents/useSaveShortcut';
 import { useUndoShortcut } from './features/documents/undo';
 import { DiceRoller } from './features/dice/DiceRoller';
@@ -23,6 +25,8 @@ export default function App() {
   useCampaignWatcher();
   useSaveShortcut();
   useUndoShortcut();
+  // Reopen the campaign that was open last time (docs/concepts/Campaign Vault.md#Reopening on start).
+  useEffect(() => void useCampaign.getState().restoreLast(), []);
   const sidebarOpen = useUi((s) => s.sidebarOpen);
 
   return (
