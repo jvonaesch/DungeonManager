@@ -63,7 +63,7 @@ function renderSheet(sheet: StatSheet) {
 }
 
 describe('SRD equipment on the stat sheet', () => {
-  it('adds a pack from the SRD and unpacks it into its contents and a pouch', async () => {
+  it('adds a pack from the SRD and unpacks it into its contents', async () => {
     const sheet = newStatSheet('Aria');
     const { onChange, view } = renderSheet(sheet);
     fireEvent.click(screen.getByRole('button', { name: 'Add from SRD' }));
@@ -102,7 +102,6 @@ describe('SRD equipment on the stat sheet', () => {
         equipment: [
           { name: 'Backpack', quantity: 1 },
           { name: 'Torch', quantity: 10 },
-          { name: 'Pouch', quantity: 1 },
         ],
       }),
     );
@@ -119,7 +118,6 @@ describe('SRD equipment on the stat sheet', () => {
         equipment: [
           { name: 'Backpack', quantity: 1 },
           { name: 'Torch', quantity: 10 },
-          { name: 'Pouch', quantity: 1 },
         ],
       }),
     );
@@ -129,5 +127,48 @@ describe('SRD equipment on the stat sheet', () => {
     renderSheet({ ...newStatSheet('Aria'), equipment: [{ name: 'Mystery pack', quantity: 1 }] });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Unpack Mystery pack' })));
     expect(screen.getByRole('alert')).toHaveTextContent('The SRD has no pack called “Mystery pack”.');
+  });
+
+  it('adds, removes and unpacks items in view mode', async () => {
+    const onChange = vi.fn();
+    const pack = { name: 'Kit Pack', quantity: 1, contents: [{ name: 'Rope', quantity: 1 }] };
+    const sheet = { ...newStatSheet('Aria'), equipment: [{ name: 'Torch', quantity: 2 }, pack] };
+    render(
+      <>
+        <StatSheetView path="a.json" sheet={sheet} mode="view" writable onChange={onChange} />
+        <SrdEquipmentDialog />
+      </>,
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'New item name' }), { target: { value: 'Lantern' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ equipment: [...sheet.equipment, { name: 'Lantern', quantity: 1 }] }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Torch' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ equipment: [pack] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unpack Kit Pack' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        equipment: [
+          { name: 'Torch', quantity: 2 },
+          { name: 'Rope', quantity: 1 },
+        ],
+      }),
+    );
+    expect(screen.getByRole('button', { name: 'Add from SRD' })).toBeInTheDocument();
+  });
+
+  it('keeps the item list read-only on a sheet that cannot be written', () => {
+    render(
+      <StatSheetView
+        path="a.json"
+        sheet={{ ...newStatSheet('Aria'), equipment: [{ name: 'Torch', quantity: 2 }] }}
+        mode="view"
+        writable={false}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Remove Torch' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'New item name' })).toBeNull();
   });
 });

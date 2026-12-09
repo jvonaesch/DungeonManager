@@ -872,6 +872,29 @@ button.pip {
   gap: 2px;
 }
 
+.item--live {
+  grid-template-columns: 1fr auto auto;
+}
+
+.item__actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  align-self: center;
+  /* Room for Unpack and Remove, so the quantities line up whether an item is a pack or not. */
+  min-width: calc(2 * 28px + 2px);
+}
+
+.item-add {
+  align-items: center;
+}
+
+.item-add__name {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
 .item__notes {
   grid-column: 1 / -1;
   font-size: 0.88rem;
