@@ -72,6 +72,7 @@ import {
   sortTurnOrder,
   updateParticipant,
 } from './turnOrder';
+import { scrollIntoTop } from './scrollIntoTop';
 import '../../styles/stat-sheet.css';
 import '../../styles/initiative.css';
 
@@ -273,8 +274,18 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
         Object.assign((total: number) => applyDeathRoll(p.id, base, total), { target: DEATH_SAVE_TARGET }),
       );
   };
+  // After a turn change (buttons, shortcuts or a row's turn button) the new active row scrolls to the top.
+  const listRef = useRef<HTMLOListElement>(null);
+  const scrollPending = useRef(false);
+  useEffect(() => {
+    if (!scrollPending.current) return;
+    scrollPending.current = false;
+    const row = listRef.current?.querySelector('[aria-current="step"]');
+    if (row) scrollIntoTop(row);
+  }, [initiative.currentTurn, initiative.round]);
   /** A new turn begins: the active participant's per-turn resources come back, and a dying one rolls. */
   const changeTurn = (next: Initiative) => {
+    scrollPending.current = true;
     const active = activeParticipant(next);
     const sheet = active ? linkedSheetOf(active, latestSheets.current) : undefined;
     const started = startTurn(next, sheet);
@@ -401,6 +412,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
               title={withShortcut('Previous turn', 'previous-turn')}
               disabled={participants.length === 0 || (initiative.round === 1 && current === 0)}
               onClick={() => {
+                scrollPending.current = true;
                 onChange(previousTurn(initiative));
                 setDeathRoll(null);
               }}
@@ -461,7 +473,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
         </p>
       ) : (
         <div className={`initiative__body${expandedParticipant ? ' initiative__body--panel' : ''}`}>
-          <ol className="initiative__list" aria-label="Turn order">
+          <ol ref={listRef} className="initiative__list" aria-label="Turn order">
             {participants.map((p, i) => (
               <ParticipantRow
                 key={p.id}
