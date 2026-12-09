@@ -22,7 +22,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In a separate thread, on the right of the panel for each creature, add an expand button that shows a narrower panel displaying all the resources of the given character/creature (always only expand at most one panel)
 - [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
-
+- [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
 
 ## Rests & Parties
 

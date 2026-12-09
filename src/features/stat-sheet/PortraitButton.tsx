@@ -1,0 +1,61 @@
+import { useState, type ReactNode } from 'react';
+import { usePortraitUrl } from './portrait';
+import { PortraitLightbox } from './PortraitLightbox';
+
+/** The initial shown when a portrait has no image. */
+const portraitInitial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
+
+/**
+ * Every portrait in the app (stat sheet, initiative, party): always a button showing the image or the name's initial.
+ * Clicking it enlarges the portrait in a lightbox, unless `onClick` does something else (choosing an image on the
+ * stat sheet in edit mode). See docs/ui/Stat Sheet View.md#Portrait
+ */
+export function PortraitButton({
+  name,
+  portrait,
+  className,
+  onClick,
+  title,
+  label,
+  children,
+}: {
+  name: string;
+  /** Image path in the campaign, e.g. `portraits/aria.png`. */
+  portrait: string | undefined;
+  className?: string;
+  onClick?: () => void;
+  title?: string;
+  label?: string;
+  /** Extra content on top, e.g. the "choose image" overlay. */
+  children?: ReactNode;
+}) {
+  const url = usePortraitUrl(portrait);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [enlarged, setEnlarged] = useState(false);
+  const shown = url && failed !== url ? url : null;
+  const initial = portraitInitial(name);
+  const alt = `Portrait of ${name || 'unnamed'}`;
+  return (
+    <>
+      <button
+        type="button"
+        className={`portrait portrait--button${className ? ` ${className}` : ''}`}
+        title={title ?? 'Enlarge portrait'}
+        aria-label={label ?? `Enlarge portrait of ${name || 'unnamed'}`}
+        onClick={onClick ?? (() => setEnlarged(true))}
+      >
+        {shown ? (
+          <img src={shown} alt="" onError={() => setFailed(shown)} />
+        ) : (
+          <span className="portrait__initial" aria-hidden="true">
+            {initial}
+          </span>
+        )}
+        {children}
+      </button>
+      {!onClick && (
+        <PortraitLightbox url={shown} initial={initial} alt={alt} open={enlarged} onClose={() => setEnlarged(false)} />
+      )}
+    </>
+  );
+}

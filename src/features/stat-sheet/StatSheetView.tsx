@@ -49,8 +49,8 @@ import {
   TextField,
 } from './fields';
 import { useFocusNew } from './useFocusNew';
-import { deleteUnusedPortrait, savePortrait, usePortraitUrl } from './portrait';
-import { PortraitLightbox } from './PortraitLightbox';
+import { deleteUnusedPortrait, savePortrait } from './portrait';
+import { PortraitButton } from './PortraitButton';
 import { restMessage, restSheet, type RestKind } from './rest';
 import { RestButtons } from './RestButtons';
 import { useTimedNote } from './useTimedNote';
@@ -811,40 +811,10 @@ function Portrait({
   editable: boolean;
   onChange: (portrait: string | undefined) => void;
 }) {
-  const url = usePortraitUrl(sheet.portrait);
-  const [failed, setFailed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [enlarged, setEnlarged] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const initial = (sheet.name.trim()[0] ?? '?').toUpperCase();
-  const showImage = url && failed !== url;
-  const alt = `Portrait of ${sheet.name}`;
 
-  const picture = showImage ? (
-    <img src={url} alt={alt} onError={() => setFailed(url)} />
-  ) : (
-    <span className="portrait__initial" aria-hidden="true">
-      {initial}
-    </span>
-  );
-
-  if (!editable) {
-    if (!showImage) return <div className="portrait">{picture}</div>;
-    return (
-      <>
-        <button
-          type="button"
-          className="portrait portrait--button"
-          title="Enlarge portrait"
-          aria-label={`Enlarge portrait of ${sheet.name}`}
-          onClick={() => setEnlarged(true)}
-        >
-          {picture}
-        </button>
-        <PortraitLightbox url={url} alt={alt} open={enlarged} onClose={() => setEnlarged(false)} />
-      </>
-    );
-  }
+  if (!editable) return <PortraitButton name={sheet.name} portrait={sheet.portrait} />;
 
   const remove = async () => {
     const old = sheet.portrait;
@@ -866,17 +836,17 @@ function Portrait({
 
   return (
     <div className="portrait-edit">
-      <button
-        type="button"
-        className="portrait portrait--button"
+      <PortraitButton
+        name={sheet.name}
+        portrait={sheet.portrait}
         title="Choose a portrait image"
+        label="Choose portrait"
         onClick={() => input.current?.click()}
       >
-        {picture}
-        <span className="portrait__overlay">
-          <Icon name="image" size={20} label="Choose portrait" />
+        <span className="portrait__overlay" aria-hidden="true">
+          <Icon name="image" size={20} />
         </span>
-      </button>
+      </PortraitButton>
       <input
         ref={input}
         type="file"

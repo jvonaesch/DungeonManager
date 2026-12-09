@@ -1053,6 +1053,15 @@ button.spell__conc:hover {
   object-fit: contain;
 }
 
+.portrait-lightbox__initial {
+  width: min(60vw, 320px);
+  height: min(60vw, 320px);
+}
+
+.portrait-lightbox__initial .portrait__initial {
+  font-size: min(30vw, 10rem);
+}
+
 .portrait-lightbox__close {
   position: absolute;
   top: 14px;
