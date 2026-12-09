@@ -23,12 +23,15 @@ export function NumberField({
   max = 9999,
   className,
   blank = false,
+  onClear,
 }: {
   label: string;
   value: number;
   /** Shows an empty field (and "—" when locked) instead of the value, e.g. initiative not rolled yet. */
   blank?: boolean;
   onChange: (value: number) => void;
+  /** When given, emptying the field clears the value (e.g. removes a participant's initiative). */
+  onClear?: () => void;
   editable: boolean;
   min?: number;
   max?: number;
@@ -65,6 +68,7 @@ export function NumberField({
         size={Math.max(2, String(value).length)}
         onChange={(e) => {
           const text = e.target.value.replace('−', '-');
+          if (onClear && text.trim() === '' && !blank) onClear();
           setDraft({ text, value: /^-?\d+$/.test(text.trim()) ? commit(Number(text)) : value });
         }}
         onBlur={() => setDraft(null)}

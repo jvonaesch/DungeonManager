@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { Initiative, Participant } from '../../types/initiative';
 import type { StatSheet } from '../../types/statSheet';
@@ -46,18 +46,14 @@ import { openSheetLibrary } from '../library/libraryPicker';
 import { ResourcePanel } from './ResourcePanel';
 import { AddFold } from './AddFold';
 import { Avatar, HitPointsBlock } from './CombatantParts';
-import {
-  activeParticipant,
-  sheetWithResourceUsed,
-  sheetWithTurnStarted,
-  startTurn,
-  withResourceUsed,
-} from './resources';
+import { sheetWithResourceUsed, sheetWithTurnStarted, startTurn, withResourceUsed } from './resources';
 import { useDocuments } from '../documents/documentStore';
 import {
+  activeParticipant,
   adHocParticipant,
   addParticipants,
   effectRoundsLeft,
+  hasPreviousTurn,
   isDown,
   isSorted,
   moveParticipant,
@@ -70,6 +66,8 @@ import {
   resetEncounter,
   setEffectRounds,
   sortTurnOrder,
+  splitByInitiative,
+  turnIndex,
   updateParticipant,
 } from './turnOrder';
 import '../../styles/stat-sheet.css';
@@ -116,8 +114,9 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   const live = writable;
   const sheets = useLinkedSheets(initiative.participants.flatMap((p) => (p.statSheet ? [p.statSheet] : [])));
   const { participants } = initiative;
-  const current = Math.min(initiative.currentTurn, Math.max(0, participants.length - 1));
-  const unrolled = participants.filter((p) => p.initiative === null);
+  /** Index of the active participant, -1 while nobody has initiative (those without never get a turn). */
+  const current = turnIndex(initiative);
+  const { ranked, unranked: unrolled } = splitByInitiative(participants);
 
   // Rolls from the dice popup arrive later (after the shuffle, or on a reroll): apply them to the latest file.
   const latest = useRef(initiative);
@@ -259,10 +258,11 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   };
   /** After the turn moved: asks the new active participant for a death save if they are dying. */
   const promptDeathSave = (next: Initiative) => {
-    const p = next.participants[Math.min(next.currentTurn, next.participants.length - 1)];
-    const values = p && liveValues(p, sheets);
+    const p = activeParticipant(next);
+    if (!p) return setDeathRoll(null);
+    const values = liveValues(p, sheets);
     const dying =
-      p && isDown(values.hp) && hasDeathSaves(p, sheets) && !isDead(values.deathSaves) && !isStable(values.deathSaves);
+      isDown(values.hp) && hasDeathSaves(p, sheets) && !isDead(values.deathSaves) && !isStable(values.deathSaves);
     if (!dying || deathPrompt === 'off') return setDeathRoll(null);
     const base = values.deathSaves;
     setDeathRoll({ id: p.id, base, result: null });
@@ -338,7 +338,9 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     const rolled = initiative.participants.map((p) =>
       p.initiative === null ? { ...p, initiative: roll(d20(rollBonus(p, sheets))).total } : p,
     );
-    onChange(sortTurnOrder({ ...initiative, participants: rolled }));
+    const sorted = sortTurnOrder({ ...initiative, participants: rolled });
+    // Nobody had a turn yet: the turn starts at the top of the freshly sorted order.
+    onChange(current < 0 ? { ...sorted, currentTurn: 0 } : sorted);
   };
 
   return (
@@ -399,7 +401,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
               className="secondary-button"
               data-shortcut="previous-turn"
               title={withShortcut('Previous turn', 'previous-turn')}
-              disabled={participants.length === 0 || (initiative.round === 1 && current === 0)}
+              disabled={!hasPreviousTurn(initiative)}
               onClick={() => {
                 onChange(previousTurn(initiative));
                 setDeathRoll(null);
@@ -413,7 +415,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
               className="mana-button"
               data-shortcut="next-turn"
               title={withShortcut('Next turn', 'next-turn')}
-              disabled={participants.length === 0}
+              disabled={current < 0}
               onClick={() => changeTurn(nextTurn(initiative))}
             >
               Next turn
@@ -462,43 +464,57 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
       ) : (
         <div className={`initiative__body${expandedParticipant ? ' initiative__body--panel' : ''}`}>
           <ol className="initiative__list" aria-label="Turn order">
-            {participants.map((p, i) => (
-              <ParticipantRow
-                key={p.id}
-                participant={p}
-                index={i}
-                count={participants.length}
-                active={i === current}
-                sheets={sheets}
-                edit={edit}
-                live={live}
-                groupId={groupId}
-                onUpdate={(patch) => update(p.id, patch)}
-                onRolled={(total) => setRolled(p.id, total)}
-                onLive={(values, damage) => setLive(p, values, damage)}
-                onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
-                onRemove={() => onChange(removeParticipant(initiative, p.id))}
-                onActivate={() => changeTurn({ ...initiative, currentTurn: i })}
-                round={initiative.round}
-                deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
-                deathFlashy={deathPrompt === 'hint'}
-                onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
-                onDismissDeathRoll={() => setDeathRoll(null)}
-                damageFail={live ? damageFails[p.id] : undefined}
-                onMarkDamageFail={() => {
-                  const fail = damageFails[p.id];
-                  setDamageFail(p.id, null);
-                  if (fail) setLive(p, { deathSaves: fail.saves });
-                }}
-                onDismissDamageFail={() => setDamageFail(p.id, null)}
-                check={live ? checks[p.id] : undefined}
-                flashy={prompt === 'hint'}
-                onSaveRolled={(total) => setSaveResult(p.id, total)}
-                onDismissCheck={() => setCheck(p.id, null)}
-                expanded={expanded === p.id}
-                onToggleExpanded={() => setExpanded(expanded === p.id ? null : p.id)}
-              />
-            ))}
+            {[...ranked, ...unrolled].map((p) => {
+              const i = participants.indexOf(p);
+              const group = p.initiative === null ? unrolled : ranked;
+              const row = (
+                <ParticipantRow
+                  key={p.id}
+                  participant={p}
+                  first={group[0] === p}
+                  last={group[group.length - 1] === p}
+                  active={i === current}
+                  sheets={sheets}
+                  edit={edit}
+                  live={live}
+                  groupId={groupId}
+                  onUpdate={(patch) => update(p.id, patch)}
+                  onRolled={(total) => setRolled(p.id, total)}
+                  onLive={(values, damage) => setLive(p, values, damage)}
+                  onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
+                  onRemove={() => onChange(removeParticipant(initiative, p.id))}
+                  onActivate={() => changeTurn({ ...initiative, currentTurn: i })}
+                  round={initiative.round}
+                  deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
+                  deathFlashy={deathPrompt === 'hint'}
+                  onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
+                  onDismissDeathRoll={() => setDeathRoll(null)}
+                  damageFail={live ? damageFails[p.id] : undefined}
+                  onMarkDamageFail={() => {
+                    const fail = damageFails[p.id];
+                    setDamageFail(p.id, null);
+                    if (fail) setLive(p, { deathSaves: fail.saves });
+                  }}
+                  onDismissDamageFail={() => setDamageFail(p.id, null)}
+                  check={live ? checks[p.id] : undefined}
+                  flashy={prompt === 'hint'}
+                  onSaveRolled={(total) => setSaveResult(p.id, total)}
+                  onDismissCheck={() => setCheck(p.id, null)}
+                  expanded={expanded === p.id}
+                  onToggleExpanded={() => setExpanded(expanded === p.id ? null : p.id)}
+                />
+              );
+              return p === unrolled[0] && ranked.length > 0 ? (
+                <Fragment key={p.id}>
+                  <li className="initiative__separator" role="separator">
+                    Without initiative
+                  </li>
+                  {row}
+                </Fragment>
+              ) : (
+                row
+              );
+            })}
           </ol>
           {expandedParticipant && (
             <ResourcePanel
@@ -524,8 +540,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
 
 function ParticipantRow({
   participant: p,
-  index,
-  count,
+  first,
+  last,
   active,
   sheets,
   edit,
@@ -553,8 +569,9 @@ function ParticipantRow({
   onToggleExpanded,
 }: {
   participant: Participant;
-  index: number;
-  count: number;
+  /** First / last in its group (with or without initiative); participants move within their group. */
+  first: boolean;
+  last: boolean;
   active: boolean;
   sheets: Record<string, LinkedSheet>;
   edit: boolean;
@@ -601,7 +618,7 @@ function ParticipantRow({
     >
       <div className="combatant__main">
         <div className="combatant__initiative">
-          {live && !active ? (
+          {live && !active && p.initiative !== null ? (
             <button
               type="button"
               className="combatant__turn"
@@ -610,7 +627,10 @@ function ParticipantRow({
               onClick={onActivate}
             />
           ) : (
-            <span className="combatant__turn" aria-hidden="true" />
+            <span
+              className={`combatant__turn${p.initiative === null ? ' combatant__turn--none' : ''}`}
+              aria-hidden="true"
+            />
           )}
           <NumberField
             label={`${p.name} initiative`}
@@ -621,6 +641,7 @@ function ParticipantRow({
             editable={live}
             className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
             onChange={(initiative) => onUpdate({ initiative })}
+            onClear={() => onUpdate({ initiative: null })}
           />
           {live && (
             <Rollable
@@ -739,7 +760,7 @@ function ParticipantRow({
               type="button"
               className="icon-button icon-button--small"
               title="Move up"
-              disabled={index === 0}
+              disabled={first}
               onClick={() => onMove(-1)}
             >
               <Icon name="chevron-up" size={14} label={`Move ${p.name} up`} />
@@ -748,7 +769,7 @@ function ParticipantRow({
               type="button"
               className="icon-button icon-button--small"
               title="Move down"
-              disabled={index === count - 1}
+              disabled={last}
               onClick={() => onMove(1)}
             >
               <Icon name="chevron-down" size={14} label={`Move ${p.name} down`} />
