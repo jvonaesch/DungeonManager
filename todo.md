@@ -30,6 +30,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
 - [x] Remove a participant's initiative (empty the field); participants without initiative are listed below a small separator and never get a turn (objects, people out of combat)
 - [x] Add a whole party (all its members) from the *From stat sheet* list of *Add participants*
+- [x] On a turn change the new active participant scrolls to the top of the view (or the view scrolls all the way down near the end)
 
 ## Rests & Parties
 

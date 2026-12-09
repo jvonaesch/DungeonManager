@@ -36,6 +36,10 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - Below the main line, the [[#Button bar]] with the status effect flask, the spell and feature lists, remove and the expand arrow for the [[#Resource panel]].
 - On tiles narrower than 640 px (container query) the HP block and conditions take full rows.
 
+## Turn change scrolling
+
+When the turn changes (*Next turn*, *Previous*, the **N**/**P** keys or a participant's turn dot), the new active card scrolls smoothly to the top of the tile, leaving a few pixels above it. Cards near the end of the list cannot reach the top, so the tile scrolls all the way down instead. Other changes (rolling, sorting, editing the round, an outside change to the file) do not scroll. With reduced motion ([[Visual Style#Accessibility]]) it jumps instead of animating. The nearest scrolling ancestor is used, so it also works in the phone layout.
+
 ## Modes
 
 The same **Edit/View toggle** as for stat sheets sits in the tile's top-right corner ([[Canvas and Tiles#Tile menu]]); new tabs start in the mode from [[Settings]] (*Sheets and initiative open in*). The mode is per tab and not saved.
@@ -183,6 +187,7 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets and parties for the add picker (`useCampaignFiles`) |
 | `droppedEntries.ts` | Adding dropped or chosen sheets and party members in order (`addDroppedEntries`) |
+| `scrollIntoTop.ts` | Scrolling the new active card to the top on a turn change ([[#Turn change scrolling]]) |
 
 Controls (`NumberField`, `TagList`, `Rollable`, …) are shared with the stat sheet, see [[Stat Sheet View#Controls]].
 

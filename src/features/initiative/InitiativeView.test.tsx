@@ -13,6 +13,9 @@ import { useRoller } from '../dice/rollerStore';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { DRAG_TYPE } from '../campaign/actions';
+import { scrollIntoTop } from './scrollIntoTop';
+
+vi.mock('./scrollIntoTop', () => ({ scrollIntoTop: vi.fn() }));
 
 const ENCOUNTER = 'encounters/goblin-ambush.json';
 const ARIA = 'characters/aria-windrunner.json';
@@ -113,6 +116,18 @@ describe('InitiativeView', () => {
     expect(latest.participants[3].initiative).toBe(5);
     expect(row('Wolf')).toBeInTheDocument();
     expect(within(row('Wolf')).getByRole('button', { name: /Make it Wolf's turn/ })).toBeInTheDocument();
+  });
+
+  it('scrolls the new active participant into view on a turn change', async () => {
+    await renderView();
+    const scroll = vi.mocked(scrollIntoTop);
+    scroll.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /Next turn/ }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.calls[0][0]).toHaveAttribute('aria-current', 'step');
+    expect(scroll.mock.calls[0][0]).toBe(screen.getByRole('list', { name: 'Turn order' }).children[1]);
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
+    expect(scroll).toHaveBeenCalledTimes(2);
   });
 
   it('applies damage to a creature copy without touching its sheet', async () => {
