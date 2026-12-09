@@ -50,7 +50,7 @@ Besides Ctrl+S and Ctrl+Z / Ctrl+Y, single keys act on the **focused tab** (`vie
 | **Shift+S** | Short rest | [[Stat Sheet View#Rests]], [[Party View#Rests]] (whole party) |
 | **Shift+L** | Long rest | [[Stat Sheet View#Rests]], [[Party View#Rests]] (whole party) |
 
-They work only without Ctrl, Cmd or Alt, never while the cursor is in a text field or a drop-down, not while a dialog is open, and only in writable campaigns. Each view marks the button with `data-shortcut="…"`, and the key clicks the enabled button of that name in the active tile, so a shortcut does exactly what the button does (and nothing when it is disabled or hidden). The button titles name their key, e.g. *Next turn (N)*.
+They work only without Ctrl, Cmd or Alt, never while the cursor is in a text field or a drop-down, not while a dialog is open, and only in writable campaigns. Each view marks the button with `data-shortcut="…"`, and the key clicks the enabled button of that name in the active tile, so a shortcut does exactly what the button does (and nothing when it is disabled or hidden). The button titles name their key, e.g. *Next turn (N)*. On phones the floating tab buttons press the same buttons ([[Phone Layout#Tab buttons]]).
 
 ## Outside changes
 

@@ -11,7 +11,7 @@
 #
 # Versions: the version code is the number of minutes since 2020-01-01, so every build counts as newer than every
 # earlier one, whichever workflow built it (run numbers restart per workflow, and a called workflow gets the caller's).
-# A release build takes its version name from the tag (v0.2.3-alpha → 0.2.3-alpha), otherwise from package.json.
+# The version name is package.json's; the Release workflow passes its tag as `version`, which sets it (v0.2.3 → 0.2.3).
 name: Android
 
 on:
@@ -22,6 +22,10 @@ on:
         description: 'Only build the APK: skip npm test'
         type: boolean
         default: false
+      version:
+        description: 'Version for the APK and its file name, e.g. v0.2.0 (default: package.json)'
+        type: string
+        default: ''
     secrets:
       ANDROID_KEYSTORE_BASE64:
         required: false
@@ -60,6 +64,12 @@ jobs:
           java-version: 21
           cache: gradle
       - run: npm ci
+      # The Release workflow passes its tag, so the APK and its file name carry the tag's version.
+      - name: Set the version from the release tag
+        if: ${{ inputs.version }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
       - run: npm test
         if: ${{ !inputs.skip-tests }}
       # Builds dist/ and copies it into the Android project.
@@ -73,15 +83,12 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "file=$RUNNER_TEMP/release.keystore" >> "$GITHUB_OUTPUT"
           fi
+      # The version name is package.json's (set from the release tag above in a release); the version code rises
+      # with every build, whichever workflow ran it.
       - name: Pick the version
         id: version
-        env:
-          # The Release workflow's tag: its input when run by hand, the pushed tag otherwise.
-          TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
         run: |
-          name="${TAG#v}"
-          if [ -z "$name" ]; then name=$(node -p "require('./package.json').version"); fi
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "name=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
           echo "code=$(( ($(date +%s) - 1577836800) / 60 ))" >> "$GITHUB_OUTPUT"
       - name: Warn about the throw-away key
         if: ${{ !steps.key.outputs.file }}

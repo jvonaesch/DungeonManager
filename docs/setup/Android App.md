@@ -56,7 +56,7 @@ cd android && ./gradlew assembleDebug   # or build the APK on the command line
 Versions (`android/app/build.gradle` reads both from the environment):
 
 - **Version code** (`APP_VERSION_CODE`, Android only installs a higher one over a lower one): the workflow sets the minutes since 2020-01-01, so every CI build is newer than every earlier one, whether it came from the Android or the Release workflow. Run numbers would not do: each workflow counts its own, and a called workflow gets its caller's. Local builds use 1.
-- **Version name** (`APP_VERSION_NAME`, shown in Android's app info and in the APK's file name): the release tag without the `v` (`v0.2.3-alpha` → `0.2.3-alpha`), otherwise `package.json`'s version.
+- **Version name** (`APP_VERSION_NAME`, shown in Android's app info and in the APK's file name): `package.json`'s version. In a release that is the tag: the Release workflow passes it as `version` and the workflow sets it before building (`v0.2.3-alpha` → `0.2.3-alpha`, see [[Desktop App#Releasing]]).
 
 Capacitor 8 is used because Capacitor 9's CLI needs Node 24, while the project and CI run Node 22.
 
