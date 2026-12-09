@@ -8,6 +8,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
+import { AddFold } from '../initiative/AddFold';
 import { Avatar, HitPointsBlock } from '../initiative/CombatantParts';
 import {
   isSynced,
@@ -25,7 +26,7 @@ import { sheetSummary } from '../library/sheetLibrary';
 import { NumberField, RemoveButton, TagList, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
-import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
+import { useWorkspace } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
 import { SpellListButton } from './SpellListButton';
 import { useDropHighlight } from './useDropHighlight';
@@ -58,10 +59,14 @@ export interface PartyViewProps {
   groupId?: string;
 }
 
+/**
+ * Opens a member's sheet as a tab without creating a tile: in another tile when there is one (the most recently
+ * added), otherwise next to the party's tab. An already open sheet is just focused.
+ */
 function openSheet(path: string, groupId?: string) {
   const { api, openFile } = useWorkspace.getState();
-  const open = documentPanels(api).some((p) => (p.params as unknown as DocumentParams).path === path);
-  openFile(path, open || !groupId ? {} : { direction: 'right', referenceGroup: groupId });
+  const other = api?.groups.filter((g) => g.id !== groupId).at(-1);
+  openFile(path, { referenceGroup: other?.id ?? groupId });
 }
 
 const writeSheet = (path: string, sheet: StatSheet) => useDocuments.getState().setText(path, serializeDataFile(sheet));
@@ -201,7 +206,20 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
         </ul>
       )}
 
-      {live && <AddMember party={party} onChange={onChange} />}
+      {live && (
+        <AddFold label="Add members">
+          {({ open, close }) => (
+            <AddMember
+              party={party}
+              enabled={open}
+              onChange={(next) => {
+                onChange(next);
+                close();
+              }}
+            />
+          )}
+        </AddFold>
+      )}
     </div>
   );
 }
@@ -476,9 +494,9 @@ function MemberCard({
   );
 }
 
-/** Edit mode: add a stat sheet of the campaign, or an ad-hoc member by name. */
-function AddMember({ party, onChange }: { party: Party; onChange: (next: Party) => void }) {
-  const files = useStatSheetFiles(true);
+/** The card behind the *Add members* plus button: a stat sheet of the campaign, or an ad-hoc member by name. */
+function AddMember({ party, enabled, onChange }: { party: Party; enabled: boolean; onChange: (next: Party) => void }) {
+  const files = useStatSheetFiles(enabled);
   const [selected, setSelected] = useState('');
   const [adHoc, setAdHoc] = useState('');
   const synced = new Set(party.members.flatMap((m) => (m.sync && m.statSheet ? [m.statSheet] : [])));
