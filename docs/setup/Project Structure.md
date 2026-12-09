@@ -27,10 +27,10 @@ DungeonManager/
 │   ├── main.tsx            React entry point, loads global styles
 │   ├── App.tsx             Root component: Toolbar + Sidebar + Canvas + Settings
 │   ├── app/
-│   │   ├── layout/         Window shell: Toolbar, Sidebar, Canvas
+│   │   ├── layout/         Window shell: Toolbar, Sidebar, Canvas, PhoneBar and the phone breakpoint
 │   │   ├── menu/           Shared popup menu (context menus etc.)
 │   │   ├── dialogs/        Confirmation dialog
-│   │   └── uiStore.ts      Window state (sidebar open, settings dialog)
+│   │   └── uiStore.ts      Window state (sidebar open, settings dialog, phone layout, files popup)
 │   ├── features/           One folder per domain
 │   │   ├── campaign/       Campaign vault: storage (fs/), recent list, example, browser copies, .zip export, file tree
 │   │   ├── documents/      Open files: loading, validation, autosave, Ctrl+S, undo/redo
@@ -44,7 +44,7 @@ DungeonManager/
 │   ├── icons/              Own SVG icon set and <Icon> component
 │   ├── types/              zod schemas and types of the JSON data files
 │   ├── test/               Test setup (jest-dom matchers)
-│   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css, stat-sheet.css, initiative.css
+│   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css, stat-sheet.css, initiative.css, phone.css
 ├── examples/
 │   └── example-campaign/   Sample campaign folder with JSON data files
 └── docs/                   This Obsidian vault
@@ -62,7 +62,7 @@ DungeonManager/
 
 | Folder | Docs |
 | --- | --- |
-| `src/app/layout` | [[Window Layout]], [[Canvas and Tiles]] |
+| `src/app/layout` | [[Window Layout]], [[Phone Layout]], [[Canvas and Tiles]] |
 | `src/features/campaign` | [[Campaign Vault]] |
 | `src/features/documents` | [[Documents]] |
 | `src/features/workspace` | [[Canvas and Tiles]] |
@@ -78,7 +78,7 @@ DungeonManager/
 | `public/icons`, `scripts/generate-icons.mjs`, `.github/workflows/deploy.yml` | [[PWA and Release]] |
 | `src/icons` | [[Icons]] |
 | `src/types` | [[Data Files]] |
-| `src/styles` | [[Visual Style]]; `dice-roller.css`: [[Dice Roller]]; `stat-sheet.css`: [[Stat Sheet View]]; `initiative.css`: [[Initiative View]] |
+| `src/styles` | [[Visual Style]]; `dice-roller.css`: [[Dice Roller]]; `stat-sheet.css`: [[Stat Sheet View]]; `initiative.css`: [[Initiative View]]; `phone.css`: [[Phone Layout]] |
 
 ## Related
 - [[Tooling]]

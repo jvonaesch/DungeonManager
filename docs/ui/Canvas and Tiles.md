@@ -35,7 +35,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 | Close other tabs | Keeps only the active tab |
 | Close tile | Closes the tile and its tabs |
 
-When the active tab is a stat sheet or initiative file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button.
+When the active tab is a stat sheet or initiative file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button. In the [[Phone Layout]] it is an item at the top of the ⋯ menu instead.
 
 ## Scrolling
 
@@ -51,8 +51,11 @@ Only the content of a tab scrolls (`.doc__scroll` inside the `.doc` panel); the 
 | Example campaign | `localStorage` (`dm-layout:example`) |
 | Read-only snapshot | not saved |
 
+The [[Phone Layout]] shows one tab at a time and never saves the layout (see [[Phone Layout#One tab]]).
+
 Opening the campaign restores the layout; tabs of files that no longer exist are dropped. Renamed or moved files keep their tabs (retitled); deleted files close theirs.
 
 ## Related
 - [[Window Layout]]
+- [[Phone Layout]]
 - [[Documents]]

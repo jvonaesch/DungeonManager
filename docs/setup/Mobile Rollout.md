@@ -6,7 +6,7 @@ status: planned
 
 Back to [[index]] · Code: none yet (touches `src/App.tsx`, `src/app/layout/`, `src/styles/`, `src/features/campaign/fs/`)
 
-Status: planned. This page explores how Dungeon Manager could reach phones and tablets: first as a **mobile-friendly website / PWA**, later possibly as a **store app**. Nothing here is built yet; the roadmap items are in the *Suggested* section of `todo.md` (prefixed `Mobile:`).
+Status: partly built. This page explores how Dungeon Manager could reach phones and tablets: first as a **mobile-friendly website / PWA**, later possibly as a **store app**. The phone layout of step 1 is built (see [[Phone Layout]]); touch input and step 2 and 3 are planned. The remaining roadmap items are in the *Suggested* section of `todo.md` (prefixed `Mobile:`).
 
 Researched in December 2026. Browser support changes quickly, so re-check the facts marked with a source before starting.
 
@@ -34,6 +34,8 @@ Checked with Playwright on an iPhone 13 profile (390 px wide), production build:
 ## Step 1: layout and touch
 
 ### Layout
+
+Built in December 2026, with floating buttons instead of a bottom bar as the user asked: see [[Phone Layout]]. The original plan:
 
 A **phone layout** below roughly 700 px width, switched with a media query plus a small `useMediaQuery` hook where the React tree must differ:
 
@@ -136,6 +138,7 @@ A **TWA** is the cheapest way into the Play Store, since it is the existing PWA,
 - Is an Apple Developer account an option? Without it, iOS stays web-only (step 2).
 
 ## Related
+- [[Phone Layout]]
 - [[PWA and Release]]
 - [[Desktop App]]
 - [[Campaign Vault]]

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { DockviewReact, type DockviewTheme } from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { DocumentPanel } from '../../features/documents/DocumentPanel';
@@ -8,6 +8,7 @@ import { useWorkspace } from '../../features/workspace/workspaceStore';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import { CampaignPicker } from '../../features/campaign/CampaignPicker';
 import { Icon } from '../../icons/Icon';
+import { useUi } from '../uiStore';
 
 /**
  * Main work area: tiles with tabs (dockview). See docs/ui/Canvas and Tiles.md
@@ -26,11 +27,22 @@ export function Canvas() {
   const setApi = useWorkspace((s) => s.setApi);
   const fs = useCampaign((s) => s.fs);
   const api = useWorkspace((s) => s.api);
+  const phone = useUi((s) => s.phone);
+  const wasPhone = useRef(phone);
 
   // Load the saved layout whenever another campaign is opened (or clear the canvas when it is closed).
   useEffect(() => {
     if (api) void useWorkspace.getState().restoreLayout();
   }, [api, fs]);
+
+  // Switching layouts (rotating a tablet, resizing a window): the phone keeps only the active tab,
+  // the desktop gets its saved tiles back. See docs/ui/Phone Layout.md#One tab
+  useEffect(() => {
+    if (wasPhone.current === phone) return;
+    wasPhone.current = phone;
+    if (phone) useWorkspace.getState().keepActiveTab();
+    else void useWorkspace.getState().restoreLayout();
+  }, [phone]);
 
   return (
     <main className="canvas">
@@ -42,6 +54,7 @@ export function Canvas() {
         rightHeaderActionsComponent={TileMenu}
         watermarkComponent={Watermark}
         onReady={(e) => setApi(e.api)}
+        disableDnd={phone}
       />
     </main>
   );
@@ -49,6 +62,7 @@ export function Canvas() {
 
 function Watermark() {
   const fs = useCampaign((s) => s.fs);
+  const phone = useUi((s) => s.phone);
   return (
     <div className="watermark">
       <div className="welcome">
@@ -56,7 +70,9 @@ function Watermark() {
         <h1>Dungeon Manager</h1>
         {fs ? (
           <p className="text-muted">
-            Select a file in the sidebar to open it here. Drag tabs to the edges to split the view.
+            {phone
+              ? 'Tap the folder button at the bottom to open a file.'
+              : 'Select a file in the sidebar to open it here. Drag tabs to the edges to split the view.'}
           </p>
         ) : (
           <>

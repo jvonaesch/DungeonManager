@@ -8,6 +8,7 @@ import App from './App';
 import { registerPwa } from './app/pwa/registerPwa';
 import './styles/theme.css';
 import './styles/global.css';
+import './styles/phone.css';
 
 registerPwa();
 

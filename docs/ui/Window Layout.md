@@ -17,6 +17,8 @@ Back to [[index]] · Code: `src/App.tsx`, `src/app/layout/`, `src/app/uiStore.ts
 └──┴──────────────┴──────────────────────────────────────┘
 ```
 
+On windows narrower than 700 px the toolbar and the sidebar column are replaced by floating buttons and a sidebar popup, and only one tab is shown: see [[Phone Layout]].
+
 ## Toolbar
 
 `Toolbar.tsx`, the narrow bar on the far left.
@@ -54,10 +56,11 @@ All operations are described in [[Campaign Vault#File operations]].
 
 ## UI state
 
-`src/app/uiStore.ts` is a zustand store for window state: `sidebarOpen` (saved in `localStorage` under `dm-ui`) and `settingsOpen` (not saved). User preferences live in the separate settings store, see [[Settings#State and persistence]].
+`src/app/uiStore.ts` is a zustand store for window state: `sidebarOpen` (saved in `localStorage` under `dm-ui`), `settingsOpen`, and for the [[Phone Layout]] `phone` (whether the window is phone-sized) and `filesOpen` (the sidebar popup); only `sidebarOpen` is saved. User preferences live in the separate settings store, see [[Settings#State and persistence]].
 
 ## Related
 - [[Library]]
 - [[Visual Style]]
 - [[Settings]]
+- [[Phone Layout]]
 - [[Mobile Rollout]]
