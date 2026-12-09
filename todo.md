@@ -15,6 +15,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Make spells include a duration, range, components, casting time, concentration; press a spell's *Concentrate* button to concentrate on it
 - [x] Visual separation between spell slot levels (edit mode) and between the slots and the spells
 - [x] *Add a status effect* is a small flask button that expands the input when pressed (stat sheet, initiative, party)
+- [x] Reorder features and spells in edit mode
+- [x] The roll of a concentration spell sits left of its Concentrate button
+- [x] Separators between spell levels in view mode
 
 ## Initiative
 
@@ -36,6 +39,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Party view cards like the initiative: portrait, health bar, editable HP, status effects and concentration (with the spell slots, hidden without spells); drag single members into other views, reorder and remove them; ad-hoc members and members linked to stat sheets
 - [x] Spell slots of a level can recharge on a short rest instead of a long rest (e.g. pact magic)
 - [x] Party: concentration only as a small line while concentrating (set from the spell list); the spell list unfolds inside the card
+- [x] Shared button bar on initiative and party cards: status effect flask, spell list (list with sparkle), feature list, remove on the right and the resources (action economy) as a dropdown from the rightmost arrow
 
 ## Dice Roller
 

@@ -28,12 +28,11 @@ The tab view of party files: one card per member with what matters between fight
 
 The cards use the same parts as the [[Initiative View]] turn order (`CombatantParts.tsx`):
 
-- **Header**: the portrait (or initial) of the linked sheet, which enlarges on click like everywhere ([[Stat Sheet View#Portrait]]), the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), a line saying how the member is linked (*Synced with sheet*, *From sheet*, *Ad hoc* or *Sheet not found*, with the link icon), the **AC** in a shield and a remove button.
+- **Header**: the portrait (or initial) of the linked sheet, which enlarges on click like everywhere ([[Stat Sheet View#Portrait]]), the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), a line saying how the member is linked (*Synced with sheet*, *From sheet*, *Ad hoc* or *Sheet not found*, with the link icon), the **AC** in a shield and, in edit mode, *Move up* / *Move down*.
 - The sheet's **summary** (character level or CR, race).
 - **Hit points**: current, max and temporary HP with the health bar, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
-- **Status effects** as tags, added and removed in view mode; the input hides behind a small flask button until pressed (as everywhere, see [[Stat Sheet View#Controls]]).
-- **Spells**: the spell slots, set apart from the vitals by a thin rule (so are custom resources). Concentration shows only while the member concentrates, as one small line (*Concentrating on Bless*, with *End*); it starts from the spell list. The section only appears when the member has spells, spell slots or is concentrating; members without spells show nothing.
-- **Spell list**: a list button (`list` icon) next to the *Spells* heading unfolds a small list below the heading, inside the card so it always stays on it, with the member's spells by level (`SpellListButton.tsx`). A spell expands to its casting details and description, one at a time, like on the [[Stat Sheet View#Spells|stat sheet]]; a concentration spell's *Concentrate* button sets the member's concentration. Escape or a click outside closes it.
+- The **button bar**, the same widget as in the initiative ([[Initiative View#Button bar]]): the status effect flask, the spell list and the feature list on the left, remove and the expand arrow for the resources (action economy, slots, resources) on the right. Lists and resources unfold below the bar inside the card, one at a time; status effects are added and shown below the bar, in view mode too.
+- **Spell slots**, set apart from the vitals by a thin rule (so are custom resources), and a concentration line only while the member concentrates (*Concentrating on Bless*, with *End*); concentration starts from the spell list's *Concentrate* buttons.
 - **Custom resources** (ki points, rages …) as pips, the same list as in the [[Initiative View#Resource panel]].
 
 Changes to synced members write the stat sheet; copies and ad-hoc members store their values in the party file ([[Party Format#Member]]). Linked sheets are loaded like those of an initiative (`useLinkedSheets()`), so they autosave, follow outside changes and stay in step with open stat sheet tabs.
@@ -47,7 +46,7 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 - **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it, cleared by any drop or drag end, `useDropHighlight.ts`): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message. Several files selected in the sidebar can be dragged at once (`readDroppedFiles()`).
 - **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
 - An **Add members** plus button at the bottom (edit and view mode, writable campaigns) unfolds the add card, the same element as *Add participants* in the [[Initiative View#Adding participants|initiative]] (`AddFold.tsx`); it folds back after something was added. The card offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
-- The remove button takes a member out of the party in view and edit mode; the file stays.
+- The remove button in the button bar takes a member out of the party in view and edit mode; the file stays.
 - **Edit mode** (Edit/View toggle in the tile corner) adds *Move up* / *Move down*, a name field for unsynced members, a **Sync** checkbox for members with a sheet and **Unlink**, which turns the member into an ad-hoc one that keeps its current values.
 
 ## Into an initiative
@@ -59,7 +58,6 @@ Dragging a party file onto an [[Initiative View]] adds every member: synced char
 | File | Contents |
 | --- | --- |
 | `PartyView.tsx` | The view, the member cards and *Add members* |
-| `SpellListButton.tsx` | The spell list dropdown of a member card |
 | `partyMembers.ts` | Members from sheets and ad hoc, `addMembers()`, `moveMember()`, `restMembers()`, member drag data, members as initiative participants |
 | `partyFiles.ts` | `readDroppedSheets()` (a dropped stat sheet, party or party member, also used by the initiative) |
 | `src/features/initiative/CombatantParts.tsx` | Portrait and hit points block shared with the initiative |

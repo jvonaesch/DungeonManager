@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { ConcentrationMark } from './ConcentrationMark';
 import { FoldToggle } from './FoldToggle';
-import { useFoldedRows } from './foldRows';
+import { swapItems, useFoldedRows } from './foldRows';
 import {
   COIN_KEYS,
   type AbilityKey,
@@ -642,6 +642,15 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           editable
                           onChange={(source) => setFeature(i, { source: source || undefined })}
                           className="sheet__short-input"
+                        />
+                        <MoveButtons
+                          name={feature.name || 'feature'}
+                          index={i}
+                          count={sheet.features.length}
+                          onMove={(j) => {
+                            featureFolds.swap(i, j);
+                            set({ features: swapItems(sheet.features, i, j) });
+                          }}
                         />
                         <SaveToLibraryButton entry={feature} library={useFeatureLibrary} />
                         <RemoveButton
@@ -1470,6 +1479,15 @@ function SpellcastingCard({
                     onChange={(damage) => setSpell(i, { damage: damage || undefined })}
                     className="sheet__short-input"
                   />
+                  <MoveButtons
+                    name={spell.name || 'spell'}
+                    index={i}
+                    count={sc.spells.length}
+                    onMove={(j) => {
+                      folds.swap(i, j);
+                      update({ spells: swapItems(sc.spells, i, j) });
+                    }}
+                  />
                   <SaveToLibraryButton entry={spell} library={useSpellLibrary} noun="spell" />
                   <RemoveButton label={`Remove ${spell.name || 'spell'}`} onClick={() => removeSpell(i)} />
                 </div>
@@ -1544,6 +1562,10 @@ function SpellcastingCard({
                           <p className="text-muted">No description</p>
                         )}
                       </details>
+                      {/* The roll comes first, left of the Concentrate button. */}
+                      {spell.damage && (
+                        <RollableNotation notation={spell.damage} label={`${who} · ${spell.name}`} name={spell.name} />
+                      )}
                       {spell.concentration && (
                         <ConcentrationMark
                           spell={spell.name}
@@ -1551,9 +1573,6 @@ function SpellcastingCard({
                           editable={live}
                           onChange={(concentration) => set({ concentration })}
                         />
-                      )}
-                      {spell.damage && (
-                        <RollableNotation notation={spell.damage} label={`${who} · ${spell.name}`} name={spell.name} />
                       )}
                     </li>
                   ))}
@@ -1585,6 +1604,42 @@ function SpellcastingCard({
         )}
       </div>
     </Card>
+  );
+}
+
+/** Move up / Move down for a row in edit mode (features, spells). */
+function MoveButtons({
+  name,
+  index,
+  count,
+  onMove,
+}: {
+  name: string;
+  index: number;
+  count: number;
+  onMove: (to: number) => void;
+}) {
+  return (
+    <span className="row-move">
+      <button
+        type="button"
+        className="icon-button icon-button--small"
+        title="Move up"
+        disabled={index === 0}
+        onClick={() => onMove(index - 1)}
+      >
+        <Icon name="chevron-up" size={14} label={`Move ${name} up`} />
+      </button>
+      <button
+        type="button"
+        className="icon-button icon-button--small"
+        title="Move down"
+        disabled={index === count - 1}
+        onClick={() => onMove(index + 1)}
+      >
+        <Icon name="chevron-down" size={14} label={`Move ${name} down`} />
+      </button>
+    </span>
   );
 }
 
