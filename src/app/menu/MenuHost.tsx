@@ -12,9 +12,12 @@ export function MenuHost() {
   useLayoutEffect(() => {
     if (!open || !ref.current) return;
     const { width, height } = ref.current.getBoundingClientRect();
+    // A drop-up hangs above its point, right-aligned to it.
+    const x = open.above ? open.x - width : open.x;
+    const y = open.above ? open.y - height : open.y;
     setPos({
-      x: Math.max(4, Math.min(open.x, window.innerWidth - width - 4)),
-      y: Math.max(4, Math.min(open.y, window.innerHeight - height - 4)),
+      x: Math.max(4, Math.min(x, window.innerWidth - width - 4)),
+      y: Math.max(4, Math.min(y, window.innerHeight - height - 4)),
     });
     ref.current.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
   }, [open]);

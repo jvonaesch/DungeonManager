@@ -16,6 +16,8 @@ const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.spli
 const platform = arg('platform') ?? process.platform;
 const arch = arg('arch') ?? process.arch;
 const out = path.join(root, 'release');
+// Windows version resources only hold numbers: 0.2.0-beta.1 → 0.2.0 there (names and texts keep the full version).
+const numericVersion = pkg.version.replace(/[-+].*$/, '');
 
 if (!existsSync(path.join(root, 'dist', 'index.html'))) {
   console.error('dist/ is missing: run `npm run build` first (or use `npm run desktop:dist`).');
@@ -38,6 +40,7 @@ const [appDir] = await packager({
   name: 'Dungeon Manager',
   executableName: platform === 'linux' ? 'dungeon-manager' : 'Dungeon Manager',
   appVersion: pkg.version,
+  buildVersion: numericVersion,
   appBundleId: 'app.dungeonmanager.desktop',
   appCategoryType: 'public.app-category.entertainment',
   icon: path.join(root, 'desktop', 'icons', platform === 'darwin' ? 'icon.icns' : 'icon.ico'),
@@ -100,6 +103,7 @@ if (platform === 'win32') {
     run(iscc, [
       '/Q',
       `/DAppVersion=${pkg.version}`,
+      `/DFileVersion=${numericVersion}`,
       `/DSourceDir=${appDir}`,
       `/DOutputDir=${out}`,
       `/DOutputName=${setup.replace(/\.exe$/, '')}`,

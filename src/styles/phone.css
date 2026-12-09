@@ -130,6 +130,34 @@ html:has(.app[data-layout='phone']) body {
   border-color: var(--color-mana-1);
 }
 
+/* Tab buttons on the sides (Previous / Next turn, rests): a bit smaller, and the gaps shrink so five
+   buttons fit a 360 px screen. The spacer stands in for a missing side so Roll stays centred. */
+.phone-bar:has(.phone-bar__side) {
+  gap: 12px;
+}
+
+.phone-bar__side,
+.phone-bar__spacer {
+  width: 46px;
+  height: 46px;
+}
+
+.phone-bar__button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.phone-bar__button:disabled:active {
+  transform: none;
+}
+
+/* The rest buttons in the stat sheet / party header move into the rest drop-up of the bottom buttons
+   (they stay in the DOM, hidden, because the drop-up presses them). */
+.app[data-layout='phone'] .rest-buttons {
+  display: none;
+}
+
 /* Roll: big, centred and colourful. */
 .phone-bar__roll {
   width: 72px;

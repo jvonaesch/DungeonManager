@@ -86,38 +86,8 @@
   gap: 10px;
 }
 
-.party__spells-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .party__spells .sheet__subhead {
   margin: 0;
-}
-
-/* Spell list dropdown: unfolds below the Spells heading, in the card's flow, so it always stays on the card. */
-.party__spells-head {
-  flex-wrap: wrap;
-}
-
-.spell-list {
-  display: contents;
-}
-
-.spell-list__popup {
-  display: flex;
-  flex: 1 0 100%;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 360px;
-  overflow-y: auto;
-  padding: 10px 12px;
-  border: var(--stroke) solid var(--color-border-strong);
-  border-radius: 8px;
-  background: var(--color-surface-raised);
-  animation: menu-in var(--duration) var(--ease);
 }
 
 /* Shown only while concentrating: one small line with the spell and End. */
@@ -132,10 +102,6 @@
 
 .party__concentration-dot {
   background: var(--color-mana-1);
-}
-
-.spell-list__level .sheet__subhead {
-  margin: 0 0 4px;
 }
 
 .party__summary {
