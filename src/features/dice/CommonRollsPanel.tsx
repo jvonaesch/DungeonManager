@@ -98,7 +98,8 @@ function CommonRollsEditor({
       </header>
       <p className="common-rolls__hint text-muted">
         {hasCampaign ? 'Saved with this campaign.' : 'Saved in this browser until a campaign is open.'} Each roll is
-        dice notation, e.g. <code>2d20kh1</code> or <code>8d6</code>.
+        dice notation, e.g. <code>8d6</code> or <code>2d20kh1 + x</code> (<code>x</code> keeps the modifier of the
+        previous roll).
       </p>
       <ol className="common-rolls__edit-list">
         {draft.map((r, i) => {

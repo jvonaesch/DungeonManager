@@ -76,6 +76,27 @@ describe('parseNotation', () => {
     expect(describeKeep(parse('4d6kh3').groups[0])).toBe('Keep highest 3');
   });
 
+  it('reads x as the modifier of the previous roll', () => {
+    const adv = { count: 2, sides: 20, keep: { mode: 'highest', count: 1 } };
+    const withPrevious = (text: string, previousModifier: number) => {
+      const result = parseNotation(text, { previousModifier });
+      if (!result.ok) throw new Error(result.error);
+      return result.dice;
+    };
+    expect(withPrevious('2d20kh1 + x', 5)).toEqual({ groups: [adv], modifier: 5 });
+    expect(withPrevious('adv+X', -2)).toEqual({ groups: [adv], modifier: -2 });
+    expect(withPrevious('1d20 + x + 2', 3).modifier).toBe(5);
+    expect(withPrevious('1d20 − x', 3).modifier).toBe(-3);
+    // Without a previous roll, x counts as 0.
+    expect(parse('2d20kl1 + x')).toEqual({ groups: [{ ...adv, keep: { mode: 'lowest', count: 1 } }], modifier: 0 });
+    expect(parseNotation('1d20 + x + 1', { previousModifier: 99 })).toMatchObject({ ok: false });
+    expect(parseNotation('x', { previousModifier: 3 })).toMatchObject({ ok: false });
+    expect(parseNotation('1d20 + x + x', { previousModifier: 3 })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('once'),
+    });
+  });
+
   it('reads any die size from d2 to d1000', () => {
     expect(parse('2d7 + 1')).toEqual({ groups: [{ count: 2, sides: 7 }], modifier: 1 });
     expect(parse('d3').groups[0].sides).toBe(3);
