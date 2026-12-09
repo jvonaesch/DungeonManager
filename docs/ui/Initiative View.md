@@ -155,7 +155,7 @@ The **expand button** (›, at the right end of each card) opens a narrower pane
 - Synced changes are autosaved to the sheet file; outside changes to it are picked up like for any open file.
 - Sheets are unloaded again when the initiative tab closes and no tab shows them.
 
-Renaming or moving a sheet (or a folder with sheets) in the sidebar rewrites the `statSheet` links of every initiative file in the campaign (`relink.ts`); open initiative files are changed through the [[Documents]] store and autosaved.
+Renaming or moving a sheet (or a folder with sheets) in the sidebar rewrites the `statSheet` links of every initiative file in the campaign, like all references between files ([[Documents#Renames and deletions]]); open initiative files are changed through the [[Documents]] store and autosaved.
 
 See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking a linked name in view mode opens the sheet (focuses its tab, or opens it to the right of the initiative tile).
 
@@ -169,7 +169,6 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | `deathSaves.ts` | Dead and stable, death saves after damage, rolls and healing ([[#Death saves]]) |
 | `ResourcePanel.tsx` | The [[#Resource panel]] |
 | `resources.ts` | Per-turn resources, speed and movement, `startTurn`, reading and writing spell slots and custom resources ([[#Resource panel]]) |
-| `relink.ts` | Rewriting `statSheet` links when sheets are renamed or moved ([[#Linked stat sheets]]) |
 | `linkedSheets.ts` | Loading linked sheets, reading and writing live values, initiative and Constitution save bonus |
 | `sheetFiles.ts` | Finding the campaign's stat sheets for the add picker |
 

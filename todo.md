@@ -110,6 +110,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Editing
 
 - [x] Undo and redo per file (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z) with a history of JSON changes for a configurable number of files; undo switches to edit mode for changes that need it
+- [x] Moving or renaming any file or folder updates all references to it in every campaign file (stat sheets in initiatives and parties, portraits, future types)
 
 ## Later: Game Systems
 
