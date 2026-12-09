@@ -82,7 +82,7 @@ In view mode each feature is a collapsed row with a chevron, its name and source
 
 In view mode spells are grouped by level and collapsed like features (several can be open). An expanded spell lists its **casting details**: school, casting time, range, components and duration (*Concentration, Up to 1 minute* for concentration spells), then the description. Edit mode has a field for each detail and a *Concentration* checkbox under the spell's name row. SRD spells bring all of them ([[SRD Import#Saving results]]).
 
-A concentration spell shows a round **C** mark next to it. On a writable sheet the mark is a button: pressing it **concentrates on the spell** (sets the sheet's concentration to the spell's name, replacing the spell concentrated on so far); the mark is filled while the sheet concentrates on that spell, and pressing it again ends concentration. The concentration field in the conditions row shows the same value, and an [[Initiative View]] participant linked to the sheet follows it.
+A concentration spell shows a small **Concentrate** button next to it: a mana-ringed dot and the word. Pressing it **concentrates on the spell** (sets the sheet's concentration to the spell's name, replacing the spell concentrated on so far); while the sheet concentrates on that spell the dot is filled and the button reads *Concentrating*, and pressing it again ends concentration. Read-only sheets show the same dot with *Concentration*. The concentration field in the conditions row shows the same value, and an [[Initiative View]] participant linked to the sheet follows it.
 
 ## Spell slots and resources
 
