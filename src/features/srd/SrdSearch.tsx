@@ -28,13 +28,14 @@ import {
 import { describeOpen5e, documentLabel, open5eFeature, open5eSpell, searchOpen5e, type Open5eHit } from './open5eApi';
 import { useSrdPrefs } from './srdPrefs';
 import {
-  groupSource,
   open5eCategories,
-  sourceChoices,
+  SOURCE_CHOICES,
   sourceEdition,
   sourceOpen5e,
+  srdCategoryOf,
   type SrdSource,
 } from './srdSources';
+import { describeOpen5eItem, open5eCreature, open5eCreatureKind, open5eItem } from './open5eContent';
 import { toCreature, type SrdCreature } from './srdCreatures';
 
 /** How many results are shown (and their details loaded) at a time. */
@@ -77,17 +78,14 @@ type Open5eState =
  * a result shows its text; `actions` renders the buttons that save or add it. See docs/ui/SRD Import.md
  */
 export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: SrdEntry) => ReactNode }) {
-  const source = groupSource(
-    useSrdPrefs((s) => s.source),
-    kind,
-  );
+  const source = useSrdPrefs((s) => s.source);
   const setSource = useSrdPrefs((s) => s.setSource);
   const [chosenCategory, setChosenCategory] = useState<SrdCategoryChoice>('all');
   const categoryChoices = CATEGORY_CHOICES[kind];
   // Groups without a category choice (spells, creatures) have a single category: 'all' covers it.
   const category: SrdCategoryChoice = categoryChoices ? chosenCategory : 'all';
   const edition = sourceEdition(source);
-  const scope = sourceOpen5e(source, kind);
+  const scope = sourceOpen5e(source);
   const open5eKinds = scope ? open5eCategories(kind, category) : [];
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
@@ -105,7 +103,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
   const unavailable =
     editionUnavailable ??
     (edition === null && !open5eKinds.length
-      ? 'Open5e is searched for feats, backgrounds and spells. Choose one of those or another source.'
+      ? 'Open5e has no class features or eldritch invocations. Choose another category or source.'
       : null);
 
   useEffect(() => {
@@ -185,9 +183,17 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
   }
 
   function open5eEntry(hit: Open5eHit): SrdEntry {
-    return hit.category === 'spells'
-      ? { kind: 'spells', entry: open5eSpell(hit) }
-      : { kind: 'features', entry: open5eFeature(hit) };
+    if (hit.category === 'spells') return { kind: 'spells', entry: open5eSpell(hit) };
+    if (hit.category === 'creatures') return { kind: 'monsters', entry: open5eCreature(hit) };
+    if (hit.category === 'items' || hit.category === 'magicitems') return { kind: 'equipment', entry: open5eItem(hit) };
+    return { kind: 'features', entry: open5eFeature(hit) };
+  }
+
+  /** The line under an Open5e result: what it is, like the D&D 5e API results. */
+  function open5eLine(hit: Open5eHit): string {
+    if (hit.category === 'creatures') return open5eCreatureKind(hit.doc);
+    if (hit.category === 'items' || hit.category === 'magicitems') return describeOpen5eItem(hit.doc);
+    return describeOpen5e(hit);
   }
 
   const srdLoading = list.status === 'loading';
@@ -213,7 +219,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
             setOpen(null);
           }}
         >
-          {sourceChoices(kind).map((c) => (
+          {SOURCE_CHOICES.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
             </option>
@@ -306,8 +312,8 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
                     name={hit.name}
                     line={[
                       documentLabel(hit.document),
-                      severalCategories ? categoryLabel(hit.category) : '',
-                      describeOpen5e(hit),
+                      severalCategories ? categoryLabel(srdCategoryOf(hit.category)) : '',
+                      open5eLine(hit),
                     ]}
                     item={open5eEntry(hit)}
                     failed={false}
