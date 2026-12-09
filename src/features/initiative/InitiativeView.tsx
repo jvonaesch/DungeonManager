@@ -45,6 +45,16 @@ import { MEMBER_DRAG_TYPE, memberAsParticipant, participantFromMember, readMembe
 import { openSheetLibrary } from '../library/libraryPicker';
 import { ResourcePanel } from './ResourcePanel';
 import { AddFold } from './AddFold';
+import { PARTICIPANT_ATTR, StrikeTools } from './StrikeTools';
+import {
+  hitPointsAfter,
+  strikeAfterClick,
+  strikeAfterDrop,
+  strikeAfterEnter,
+  type Strike,
+  type StrikeHit,
+  type StrikeKind,
+} from './strike';
 import { Avatar, HitPointsBlock } from './CombatantParts';
 import {
   activeParticipant,
@@ -234,6 +244,17 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     if (values.deathSaves) patch.deathSaves = values.deathSaves;
     if (values.statusEffects && p.effectEnds) patch.effectEnds = pruneEffectEnds(p.effectEnds, values.statusEffects);
     update(p.id, patch);
+  };
+
+  // Damage and heal tools: at most one amount field open in the view (not saved in the file).
+  const [strike, setStrike] = useState<Strike | null>(null);
+  const settle = ({ strike: next, hit }: { strike: Strike | null; hit?: StrikeHit }) => {
+    setStrike(next);
+    if (!hit) return;
+    const target = latest.current.participants.find((x) => x.id === hit.target);
+    if (!target) return;
+    const { hp } = liveValues(target, latestSheets.current);
+    setLive(target, { hp: hitPointsAfter(hp, hit) }, hit.kind === 'damage' ? hit.amount : undefined);
   };
 
   // Death save of the downed character whose turn it is (not saved in the file). `base` are the saves before the
@@ -497,6 +518,13 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                 onDismissCheck={() => setCheck(p.id, null)}
                 expanded={expanded === p.id}
                 onToggleExpanded={() => setExpanded(expanded === p.id ? null : p.id)}
+                strike={live && strike?.source === p.id ? strike : undefined}
+                strikeTargetName={participants.find((x) => x.id === strike?.target)?.name}
+                onStrikeClick={(kind) => setStrike(strikeAfterClick(strike, p.id, kind))}
+                onStrikeDrop={(kind, target) => settle(strikeAfterDrop(strike, p.id, kind, target))}
+                onStrikeAmount={(amount) => setStrike((s) => (s ? { ...s, amount } : s))}
+                onStrikeEnter={() => strike && settle(strikeAfterEnter(strike))}
+                onStrikeClose={() => setStrike(null)}
               />
             ))}
           </ol>
@@ -551,6 +579,13 @@ function ParticipantRow({
   onDismissDamageFail,
   expanded,
   onToggleExpanded,
+  strike,
+  strikeTargetName,
+  onStrikeClick,
+  onStrikeDrop,
+  onStrikeAmount,
+  onStrikeEnter,
+  onStrikeClose,
 }: {
   participant: Participant;
   index: number;
@@ -580,6 +615,13 @@ function ParticipantRow({
   onDismissDamageFail: () => void;
   expanded: boolean;
   onToggleExpanded: () => void;
+  strike?: Strike;
+  strikeTargetName?: string;
+  onStrikeClick: (kind: StrikeKind) => void;
+  onStrikeDrop: (kind: StrikeKind, target: string) => void;
+  onStrikeAmount: (amount: string) => void;
+  onStrikeEnter: () => void;
+  onStrikeClose: () => void;
 }) {
   const sheet = linkedSheetOf(p, sheets);
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
@@ -595,6 +637,7 @@ function ParticipantRow({
 
   return (
     <li
+      {...{ [PARTICIPANT_ATTR]: p.id }}
       className={`combatant${active ? ' combatant--active' : ''}${down || dead ? ' combatant--down' : ''}`}
       aria-current={active ? 'step' : undefined}
       aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
@@ -711,6 +754,19 @@ function ParticipantRow({
             <span className="num-value">{armorClass ?? '—'}</span>
           )}
         </div>
+
+        {live && (
+          <StrikeTools
+            name={p.name}
+            strike={strike}
+            targetName={strikeTargetName}
+            onClick={onStrikeClick}
+            onDrop={onStrikeDrop}
+            onAmount={onStrikeAmount}
+            onEnter={onStrikeEnter}
+            onClose={onStrikeClose}
+          />
+        )}
 
         <HitPointsBlock
           name={p.name}
