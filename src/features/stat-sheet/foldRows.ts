@@ -12,6 +12,19 @@ export function removeRow(rows: ReadonlySet<number>, i: number): ReadonlySet<num
   return new Set([...rows].filter((j) => j !== i).map((j) => (j > i ? j - 1 : j)));
 }
 
+/** Swapping rows `i` and `j` keeps their unfolded state with them. */
+export function swapRows(rows: ReadonlySet<number>, i: number, j: number): ReadonlySet<number> {
+  return new Set([...rows].map((r) => (r === i ? j : r === j ? i : r)));
+}
+
+/** `items` with the entries at `i` and `j` swapped (out-of-range indexes leave it unchanged). */
+export function swapItems<T>(items: readonly T[], i: number, j: number): T[] {
+  const next = [...items];
+  if (i < 0 || j < 0 || i >= next.length || j >= next.length) return next;
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
+
 /**
  * Folding of a list of rows such as features or spells. View mode: at most one row open (`open`, `toggleOpen`).
  * Edit mode: each row folds on its own (`isExpanded`, `toggle`); new rows are unfolded with `expand`.
@@ -26,6 +39,11 @@ export function useFoldedRows() {
     isExpanded: (i: number) => expanded.has(i),
     toggle: (i: number) => setExpanded((rows) => toggleRow(rows, i)),
     expand: (i: number) => setExpanded((rows) => new Set(rows).add(i)),
+    /** Call when rows `i` and `j` swap places (reordering). */
+    swap: (i: number, j: number) => {
+      setExpanded((rows) => swapRows(rows, i, j));
+      setOpen((current) => (current === i ? j : current === j ? i : current));
+    },
     /** Call before removing row `i` from the list. */
     remove: (i: number) => {
       setExpanded((rows) => removeRow(rows, i));

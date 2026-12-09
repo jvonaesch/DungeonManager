@@ -233,7 +233,7 @@ describe('InitiativeView', () => {
 
     open();
     const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
-    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(3));
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(4));
     fireEvent.change(select, { target: { value: 'creatures/goblin.json' } });
     fireEvent.change(screen.getByLabelText('Number of creatures'), { target: { value: '2' } });
     fireEvent.click(
@@ -473,7 +473,7 @@ describe('InitiativeView', () => {
     const wolf = () => row('Wolf');
     // The input hides behind the flask button until pressed.
     expect(within(wolf()).queryByLabelText('Add to wolf status effects')).toBeNull();
-    fireEvent.click(within(wolf()).getByRole('button', { name: 'Add a status effect' }));
+    fireEvent.click(within(wolf()).getByRole('button', { name: 'Add a status effect to Wolf' }));
     fireEvent.change(within(wolf()).getByLabelText('Add to wolf status effects'), { target: { value: 'Bless' } });
     fireEvent.keyDown(within(wolf()).getByLabelText('Add to wolf status effects'), { key: 'Enter' });
     const rounds = () => within(wolf()).getByLabelText('Wolf Bless rounds left');
@@ -513,6 +513,28 @@ describe('InitiativeView', () => {
     expect(latest.participants.at(-1)?.name).toBe('Goblin 3');
   });
 
+  it('adds a whole party from the stat sheet list', async () => {
+    const party = { type: 'party', version: 1, name: 'Heroes', members: [ARIA, 'creatures/goblin.json'] };
+    await useCampaign
+      .getState()
+      .openFs(new MemoryFs('Test', { ...exampleFiles, 'parties/heroes.json': JSON.stringify(party) }), 'folder');
+    await renderView('view');
+    const before = latest.participants.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
+    const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
+    await waitFor(() =>
+      expect(within(select).getByRole('group', { name: 'Parties (all members)' })).toBeInTheDocument(),
+    );
+    expect(within(select).getByRole('group', { name: 'Stat sheets' })).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'parties/heroes.json' } });
+    expect(screen.queryByLabelText('Number of creatures')).not.toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[0],
+    );
+    await waitFor(() => expect(latest.participants.length).toBe(before + 2));
+    expect(latest.participants.slice(-2).map((p) => p.name)).toEqual(['Aria Windrunner 2', 'Goblin 3']);
+  });
+
   it('marks Next turn with its N shortcut', async () => {
     await renderView('view');
     const next = screen.getByRole('button', { name: /Next turn/ });
@@ -527,9 +549,9 @@ describe('InitiativeView', () => {
   });
 
   describe('resource panel', () => {
-    const panel = (name: string) => screen.getByRole('complementary', { name: `${name} resources` });
+    const panel = (name: string) => screen.getByRole('region', { name: `${name} resources` });
 
-    it('expands one participant at a time', async () => {
+    it('unfolds below the button bar from the expand arrow', async () => {
       await renderView();
       fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
       expect(panel('Aria Windrunner')).toBeInTheDocument();
@@ -538,10 +560,12 @@ describe('InitiativeView', () => {
         'true',
       );
       fireEvent.click(screen.getByRole('button', { name: 'Show Wolf resources' }));
-      expect(screen.queryByRole('complementary', { name: 'Aria Windrunner resources' })).not.toBeInTheDocument();
       expect(within(panel('Wolf')).getByText(/come from a linked stat sheet/)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Close Wolf resources' }));
-      expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Hide Wolf resources' }));
+      expect(screen.queryByRole('region', { name: 'Wolf resources' })).not.toBeInTheDocument();
+      // The remove button sits in the same bar, left of the expand arrow.
+      const bar = screen.getByRole('toolbar', { name: 'Aria Windrunner tools' });
+      expect(within(bar).getByRole('button', { name: 'Remove Aria Windrunner' })).toBeInTheDocument();
     });
 
     it('marks per-turn resources and resets them when the turn starts', async () => {

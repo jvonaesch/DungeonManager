@@ -15,6 +15,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Make spells include a duration, range, components, casting time, concentration; press a spell's *Concentrate* button to concentrate on it
 - [x] Visual separation between spell slot levels (edit mode) and between the slots and the spells
 - [x] *Add a status effect* is a small flask button that expands the input when pressed (stat sheet, initiative, party)
+- [x] Reorder features and spells in edit mode
+- [x] The roll of a concentration spell sits left of its Concentrate button
+- [x] Separators between spell levels in view mode
 
 ## Initiative
 
@@ -25,7 +28,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
+- [x] Button bar: the spell list button is a scroll, the feature list button a plain list
 - [x] Sword and healing cross next to each participant's AC: drag one onto someone and type the amount (Enter applies), or click it, type the amount and then drag it onto anyone
+- [x] Add a whole party (all its members) from the *From stat sheet* list of *Add participants*
 
 ## Rests & Parties
 
@@ -36,6 +41,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Party view cards like the initiative: portrait, health bar, editable HP, status effects and concentration (with the spell slots, hidden without spells); drag single members into other views, reorder and remove them; ad-hoc members and members linked to stat sheets
 - [x] Spell slots of a level can recharge on a short rest instead of a long rest (e.g. pact magic)
 - [x] Party: concentration only as a small line while concentrating (set from the spell list); the spell list unfolds inside the card
+- [x] Shared button bar on initiative and party cards: status effect flask, spell list (list with sparkle), feature list, remove on the right and the resources (action economy) as a dropdown from the rightmost arrow
 
 ## Dice Roller
 
@@ -70,6 +76,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Windows setup wizard (Setup.exe, Inno Setup) with uninstaller, shortcuts and in-place updates
 - [x] Separate Release workflow: builds via the Desktop workflow and publishes a release by hand (tag, title, pre-release, notes file) or on version tags; first release v0.1.0 alpha
 - [x] Check the Windows setup wizard by hand on a real machine (install and reinstall work)
+- [x] Release packages and the APK are named after the release tag (the version is set from the tag before building)
 - [x] Faster releases: the Release workflow skips the per-package tests and installer smoke tests (they run on PRs and by hand); the setup wizard test has time limits instead of hanging
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
@@ -93,6 +100,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Phone: an empty strip may still show at the top in some Android browsers, and the floating buttons may move with the page (on hold; check on a real phone)
 - [x] Phone: the files popup fills the screen with bigger text; Settings is a gear icon in its header
 - [x] Phone: larger text overall (18 px root font size instead of 16 px)
+- [x] Phone: floating Previous / Next turn buttons left and right of the bottom buttons for an initiative; the rest buttons of stat sheets and parties become one zzz drop-up on the right
 - [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
 - [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing)
@@ -170,6 +178,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Browser: import a .zip into a new browser campaign (the counterpart of *Export as .zip*)
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
-- [ ] Party: add a whole party from the initiative's *Add participants* panel (today: drag and drop)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
 - [ ] Initiative: apply one damage/heal tool drop to several selected participants at once (area spells)

@@ -3,7 +3,7 @@ tags: [ui]
 ---
 # Phone Layout
 
-Back to [[index]] · Code: `src/app/layout/phoneLayout.ts`, `usePhoneLayout.ts`, `PhoneBar.tsx`, `src/features/workspace/PhoneTileMenu.tsx`, `Sidebar.tsx` (popup mode), `src/features/workspace/workspaceStore.ts` (one tab), `src/styles/phone.css`
+Back to [[index]] · Code: `src/app/layout/phoneLayout.ts`, `usePhoneLayout.ts`, `PhoneBar.tsx`, `useViewShortcutState.ts`, `src/features/workspace/PhoneTileMenu.tsx`, `Sidebar.tsx` (popup mode), `src/features/workspace/workspaceStore.ts` (one tab), `src/styles/phone.css`
 
 On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout.ts`) the [[Window Layout]] changes:
 
@@ -23,10 +23,27 @@ On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout
   - **Library** (`book` [[Icons|icon]]): opens the [[Library#Editing the libraries|library editor]].
   - **Roll** (`d20`): big, centred and coloured with the mana gradient; opens the [[Dice Roller]].
   - **Files** (`folder-open`, turns into `close` while open): opens the sidebar as a popup.
+- Depending on the open tab, **tab buttons** join them on the sides, see [[#Tab buttons]].
 - The content scrolls underneath the buttons; documents and the welcome screen get extra space at the bottom (`--phone-bar-space`) so the last line can be scrolled above them. The [[PWA and Release#Updates|update notice]] moves up above the buttons.
 - **Edge to edge.** `.app` is exactly `100dvh` tall, and the file's surface reaches the screen edges (no canvas padding, border or rounded corners). The page itself is not locked against scrolling: `overflow: hidden` on `html`/`body` turned off the browser's pull-to-refresh, so it was removed again.
 - **No `viewport-fit=cover`.** Some Android browsers report the status bar as `safe-area-inset-top` even below their own address bar, which left an empty strip at the top. Without `viewport-fit=cover` the browser keeps the page out of the notch and home-indicator areas itself and every `env(safe-area-inset-*)` is 0; the `env()` paddings stay in `phone.css` in case `cover` comes back for the installed app.
 - The layout follows the window: rotating a tablet or resizing a desktop window switches between the two layouts (`usePhoneLayout()` keeps `useUi().phone` in sync with `matchMedia`).
+
+## Tab buttons
+
+Some views get extra floating buttons beside the three main ones (slightly smaller, 46 px; the gaps shrink to 12 px so five buttons fit a 360 px screen):
+
+```text
+Initiative:        (⏮)  (📖)  ( ⬢ )  (📂)  (⏭)
+Stat sheet, party:       (📖)  ( ⬢ )  (📂)  (zzz)
+```
+
+- **Initiative**: **Previous turn** (`skip-back`) on the far left and **Next turn** (`skip-forward`) on the far right. They are disabled exactly when the view's own *Previous* / *Next turn* buttons are (e.g. *Previous* in the first turn of round 1).
+- **Stat sheet and party** (writable campaigns): the *Short rest* / *Long rest* buttons in the header are hidden on the phone and replaced by one **zzz** button on the far right. It opens a **drop-up** (the shared menu with `openMenu(…, { above: true })`, see [[Window Layout#Menus and dialogs]]) with *Short rest* and *Long rest*.
+- With only a right-hand button, an invisible spacer on the left keeps the Roll button centred.
+- While the files popup is open the tab buttons are hidden.
+
+How it works: the bottom buttons don't know the views. They look for the same `data-shortcut` buttons the [[Documents#Keyboard shortcuts|single-key shortcuts]] press (`next-turn`, `previous-turn`, `short-rest`, `long-rest`) in the active tile, and a tap clicks that button (`runViewShortcut()`), so it does exactly what the view's button does, undo step included. `useViewShortcutState()` keeps the list up to date with a `MutationObserver` (views appear, re-render, enable and disable their buttons) and dockview's active panel / group events. The hidden rest buttons stay in the DOM for this.
 
 ## Text size
 

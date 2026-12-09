@@ -670,6 +670,17 @@
   border-top: var(--stroke) solid var(--color-border);
 }
 
+/* View mode: a thin rule between spell levels. */
+.spells__level + .spells__level {
+  padding-top: 8px;
+  border-top: var(--stroke) solid var(--color-border);
+}
+
+.row-move {
+  display: inline-flex;
+  flex: none;
+}
+
 /* The spell list is set apart from the spell slots above it. */
 .slots + .spells {
   margin-top: 4px;
