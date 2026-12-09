@@ -45,7 +45,7 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | Add participants (plus button or dragging a sheet in), remove participants | Yes | **Yes** |
 | Reorder participants; *Reset* | Yes | No |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
-| Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* | Yes | **Yes** |
+| Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* (each change, the round included, is a step for Ctrl+Z, see [[Documents#Undo and redo]]) | Yes | **Yes** |
 | Current and temporary HP, damage/heal, concentration, status effects and their durations, death saves | Yes | **Yes** |
 | Concentration saves ([[#Concentration saves]]) and death save rolls ([[#Death saves]]) | Yes | **Yes** |
 | [[#Resource panel]]: per-turn actions and movement, spell slots, custom resources | Yes | **Yes** |
