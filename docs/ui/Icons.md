@@ -49,6 +49,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `shield` | Armor Class in the [[Initiative View]] |
 | `heart` | Hit points in the [[Initiative View]] |
 | `download` | **Install app** button ([[PWA and Release#Install]]), *Export as .zip* in the campaign menu |
+| `unpack` | *Unpack* an equipment pack in the [[Stat Sheet View#Equipment]] (open box with an arrow out) |
 | `check` | *Ready to work offline* notice |
 | `d20` | App mark on the welcome tile, toolbar **Roll dice** button and the [[Dice Roller]]'s roll button |
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]) |

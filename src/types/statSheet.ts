@@ -80,10 +80,16 @@ export const deathSavesSchema = z.object({
 });
 export type DeathSaves = z.infer<typeof deathSavesSchema>;
 
+/** One item inside an equipment pack (see docs/ui/SRD Import.md#Equipment). */
+export const packContentSchema = z.object({ name: z.string(), quantity: z.number().int().min(1) });
+export type PackContent = z.infer<typeof packContentSchema>;
+
 export const equipmentItemSchema = z.looseObject({
   name: z.string(),
   quantity: z.number().int().min(0).optional(),
   notes: z.string().optional(),
+  /** What an equipment pack holds; such items can be unpacked into these items plus a pouch. */
+  contents: z.array(packContentSchema).optional(),
 });
 export type EquipmentItem = z.infer<typeof equipmentItemSchema>;
 

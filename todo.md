@@ -76,6 +76,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Search the D&D 5e SRD API (2014 and 2024) for feats and import them into the library
 - [x] SRD search for class features and eldritch invocations (2014 only: the API has no 2024 invocations yet)
 - [x] SRD search for spells
+- [x] SRD search for equipment and magic items on the stat sheet's Equipment card; packs unpack into their contents plus a pouch
 - [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist (checked 2026-12-08: still only the warlock's *Eldritch Invocations* feature, no options)
 
 ## Editing
@@ -118,6 +119,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
 - [ ] Editing: show the undo history of a file as a list (what changed, when) to jump back several steps
 - [ ] Library: the same library for attacks and equipment
+- [ ] SRD: add an attack row from an SRD weapon (to-hit from the sheet's abilities and proficiency, damage dice)
+- [ ] SRD: filter SRD equipment by type (weapons, armor, gear, tools) and magic items by rarity
 - [ ] SRD: import monsters from the SRD API as creature stat sheets
 - [ ] SRD: filter spells by class and level, class features by class
 - [ ] SRD: keep SRD lists cached offline (IndexedDB) so search works without a connection

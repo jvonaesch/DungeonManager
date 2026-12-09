@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { Feature } from '../../types/statSheet';
-import type { LibraryKind } from '../library/libraryPicker';
 import type { LibrarySpell } from '../library/spellLibrary';
 import {
   CC_BY_URL,
   EDITION_CHOICES,
-  FEATURE_CATEGORIES,
+  EQUIPMENT_CATEGORY_CHOICES,
   FEATURE_CATEGORY_CHOICES,
   SRD_EDITIONS,
   SRD_SOURCES,
+  categoryLabel,
   describeDoc,
   displayName,
   getDetail,
@@ -17,35 +17,52 @@ import {
   searchRefs,
   srdLabel,
   toFeature,
+  toItem,
   toSpell,
   unavailableReason,
   type SrdCategoryChoice,
   type SrdDoc,
   type SrdEditionChoice,
+  type SrdGroup,
   type SrdHit,
+  type SrdItem,
 } from './srdApi';
 import { useSrdPrefs } from './srdPrefs';
 
 /** How many results are shown (and their details loaded) at a time. */
 const PAGE = 20;
 
-export type SrdEntry = { kind: 'features'; entry: Feature } | { kind: 'spells'; entry: LibrarySpell };
+export type SrdEntry =
+  | { kind: 'features'; entry: Feature }
+  | { kind: 'spells'; entry: LibrarySpell }
+  | { kind: 'equipment'; entry: SrdItem };
+
+const CATEGORY_CHOICES: Partial<Record<SrdGroup, { value: SrdCategoryChoice; label: string }[]>> = {
+  features: FEATURE_CATEGORY_CHOICES,
+  equipment: EQUIPMENT_CATEGORY_CHOICES,
+};
+
+const PLACEHOLDERS: Record<SrdGroup, string> = {
+  features: 'Search the SRD…',
+  spells: 'Search SRD spells…',
+  equipment: 'Search SRD equipment…',
+};
 
 const LOADING = { status: 'loading' } as const;
 
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; refs: SrdHit[] };
 
-const categoryLabel = (hit: SrdHit) => FEATURE_CATEGORIES.find((c) => c.value === hit.category)?.label ?? '';
-
 /**
- * Searches the D&D 5e SRD API for feats, class features, eldritch invocations or spells. Clicking a result
- * shows its text; `actions` renders the buttons that save or add it. See docs/ui/SRD Import.md
+ * Searches the D&D 5e SRD API for feats, class features, eldritch invocations, spells, equipment or magic
+ * items. Clicking a result shows its text; `actions` renders the buttons that save or add it.
+ * See docs/ui/SRD Import.md
  */
-export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item: SrdEntry) => ReactNode }) {
+export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: SrdEntry) => ReactNode }) {
   const edition = useSrdPrefs((s) => s.edition);
   const setEdition = useSrdPrefs((s) => s.setEdition);
-  const [featureCategory, setFeatureCategory] = useState<SrdCategoryChoice>('all');
-  const category: SrdCategoryChoice = kind === 'spells' ? 'spells' : featureCategory;
+  const [chosenCategory, setChosenCategory] = useState<SrdCategoryChoice>('all');
+  const categoryChoices = CATEGORY_CHOICES[kind];
+  const category: SrdCategoryChoice = categoryChoices ? chosenCategory : 'spells';
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
   // The loaded list belongs to one edition, category and attempt; anything else is still loading.
@@ -61,14 +78,14 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
   useEffect(() => {
     if (unavailable) return;
     let current = true;
-    listHits(edition, category).then(
+    listHits(edition, category, undefined, kind).then(
       (refs) => current && setLoaded({ key: listKey, list: { status: 'ready', refs } }),
       (e: Error) => current && setLoaded({ key: listKey, list: { status: 'error', message: e.message } }),
     );
     return () => {
       current = false;
     };
-  }, [edition, category, unavailable, listKey]);
+  }, [edition, category, unavailable, listKey, kind]);
 
   const matches = useMemo(() => (list.status === 'ready' ? searchRefs(list.refs, query) : []), [list, query]);
   const visible = matches.slice(0, shown);
@@ -90,14 +107,17 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
   }, [visible.map((r) => r.url).join('\n')]);
 
   function convert(hit: SrdHit, doc: SrdDoc): SrdEntry {
-    return kind === 'spells'
-      ? { kind, entry: toSpell(hit.edition, doc) }
-      : { kind, entry: toFeature(hit.edition, hit.category, doc) };
+    if (kind === 'spells') return { kind, entry: toSpell(hit.edition, doc) };
+    if (kind === 'equipment') return { kind, entry: toItem(hit.edition, hit.category, doc) };
+    return { kind, entry: toFeature(hit.edition, hit.category, doc) };
   }
 
   /** Where a result comes from, shown when the search spans several editions or categories. */
   function origin(hit: SrdHit): string[] {
-    return [...(edition === 'all' ? [srdLabel(hit.edition)] : []), ...(category === 'all' ? [categoryLabel(hit)] : [])];
+    return [
+      ...(edition === 'all' ? [srdLabel(hit.edition)] : []),
+      ...(category === 'all' ? [categoryLabel(hit.category)] : []),
+    ];
   }
 
   return (
@@ -119,18 +139,18 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
             </option>
           ))}
         </select>
-        {kind === 'features' && (
+        {categoryChoices && (
           <select
             className="text-input"
             aria-label="Category"
-            value={featureCategory}
+            value={chosenCategory}
             onChange={(e) => {
-              setFeatureCategory(e.target.value as SrdCategoryChoice);
+              setChosenCategory(e.target.value as SrdCategoryChoice);
               setShown(PAGE);
               setOpen(null);
             }}
           >
-            {FEATURE_CATEGORY_CHOICES.map((c) => (
+            {categoryChoices.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>
@@ -142,7 +162,7 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
         className="text-input feature-library__search"
         type="search"
         aria-label="Search the SRD"
-        placeholder={kind === 'spells' ? 'Search SRD spells…' : 'Search the SRD…'}
+        placeholder={PLACEHOLDERS[kind]}
         value={query}
         autoFocus
         onChange={(e) => {
@@ -233,9 +253,12 @@ export function SrdSearch({ kind, actions }: { kind: LibraryKind; actions: (item
   );
 }
 
-/** First lines of the text, without the casting details of a spell or the prerequisite (both in the line above). */
+/**
+ * First lines of the text, without the casting details of a spell, the kind line of an item or the
+ * prerequisite (all in the line above).
+ */
 function previewText(item: SrdEntry): string {
   const lines = (item.entry.description ?? '').split('\n');
-  const skip = item.kind === 'spells' || lines[0]?.startsWith('Prerequisite:') ? 1 : 0;
+  const skip = item.kind !== 'features' || lines[0]?.startsWith('Prerequisite:') ? 1 : 0;
   return lines.slice(skip).join(' ');
 }
