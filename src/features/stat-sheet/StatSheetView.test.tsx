@@ -329,7 +329,7 @@ describe('adding rows, features and spells', () => {
     expect(details('Fey Ancestry')).not.toHaveAttribute('open');
   });
 
-  it('shows casting details and concentrates on a spell from its C mark', () => {
+  it('shows casting details and concentrates on a spell from its Concentrate button', () => {
     const sheet: StatSheet = {
       ...aria,
       concentration: null,
@@ -347,8 +347,10 @@ describe('adding rows, features and spells', () => {
     expect(screen.getByText('Concentration, Up to 1 minute')).toBeInTheDocument();
     expect(screen.getByText('1 action')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Concentrate on Shield' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Concentrate on Bless' })).toHaveTextContent('Concentrate');
     fireEvent.click(screen.getByRole('button', { name: 'Concentrate on Bless' }));
     expect(screen.getByLabelText('Concentrating on')).toHaveValue('Bless');
+    expect(screen.getByRole('button', { name: 'End concentration on Bless' })).toHaveTextContent('Concentrating');
     expect(screen.getByRole('button', { name: 'End concentration on Bless' })).toHaveAttribute('aria-pressed', 'true');
     // Concentrating on another spell replaces it.
     fireEvent.click(screen.getByRole('button', { name: 'Concentrate on Hold Person' }));
