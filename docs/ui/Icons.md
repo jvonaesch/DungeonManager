@@ -57,7 +57,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
-| `user`, `hourglass`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, other |
+| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `book`, `bookmark` | Toolbar **Library** button, *Add from library* and *Save to library* on stat sheet features and spells, copying entries between the libraries, saving SRD results ([[Library]], [[SRD Import]]) |
 

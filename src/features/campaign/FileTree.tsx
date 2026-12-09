@@ -155,7 +155,15 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
         initial={edit.template?.name ?? ''}
         submitUnchanged
         placeholder={placeholder}
-        icon={edit.kind === 'folder' ? 'folder-plus' : edit.kind === 'statSheet' ? 'user' : 'hourglass'}
+        icon={
+          edit.kind === 'folder'
+            ? 'folder-plus'
+            : edit.kind === 'statSheet'
+              ? 'user'
+              : edit.kind === 'party'
+                ? 'users'
+                : 'hourglass'
+        }
         onSubmit={async (name) => {
           const c = useCampaign.getState();
           const path =
@@ -185,7 +193,7 @@ function NameInput({
   /** Submit the initial value as it is (a name proposed for a new file); otherwise unchanged means cancel. */
   submitUnchanged?: boolean;
   placeholder?: string;
-  icon?: 'folder-plus' | 'user' | 'hourglass';
+  icon?: 'folder-plus' | 'user' | 'users' | 'hourglass';
   onSubmit: (name: string) => Promise<boolean>;
 }) {
   const ref = useRef<HTMLInputElement>(null);

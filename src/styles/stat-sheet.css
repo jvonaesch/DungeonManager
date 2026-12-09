@@ -27,6 +27,7 @@
 
 .sheet__name-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   min-width: 0;
@@ -35,6 +36,26 @@
 .sheet__name-row > :first-child {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* Short rest / Long rest (stat sheet header, party view). */
+.rest-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rest-buttons .rest-buttons__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
+.sheet__rest-note {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
 }
 
 .sheet__name {

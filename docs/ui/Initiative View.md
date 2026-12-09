@@ -27,7 +27,7 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 
 The layout follows the stat sheet so both feel like one app: a header bar with the name and the most important numbers, then cards.
 
-- **Encounter bar**: name and a summary (participant count, how many still lack initiative), the **round** in a box like an ability score, **Previous** and **Next turn** (the main, mana-coloured button), and below them *Roll initiative* (only while someone has none), *Sort* (disabled when already sorted) and, in edit mode, *Reset*.
+- **Encounter bar**: name and a summary (participant count, how many still lack initiative), the **round** in a box like an ability score, **Previous** and **Next turn** (the main, mana-coloured button; keys **P** and **N**, see [[Documents#Keyboard shortcuts]]), and below them *Roll initiative* (only while someone has none), *Sort* (disabled when already sorted) and, in edit mode, *Reset*.
 - **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and a filled turn dot; clicking another participant's dot makes it their turn.
 - Each card's main line: turn dot, **initiative** (large number, blank until rolled) with the clickable roll bonus, the portrait or initial letter (from the linked sheet; a portrait image enlarges on click in both modes, with the same dialog as the [[Stat Sheet View#Portrait]]), the name with its link state, **AC**, and **hit points** (current / max, temp, a small HP bar, and an amount field with *Damage* and *Heal*).
 - Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
@@ -116,7 +116,7 @@ A **plus button** (*Add participants*) at the bottom, in edit and view mode, unf
   - **Add with stat sheet** first saves the creature as a stat sheet next to the initiative file ("Goblin.json", "Goblin 2.json" if taken) and adds the copies linked to it, like *From stat sheet*, so attacks, spells and resources are at hand.
 - **From library**: *Choose…* opens the stat sheet [[Library]]. The picked sheet is added as unlinked copies (like ad-hoc participants) with its max hit points, armor class, speed and initiative bonus (`participantsFromTemplate` in `turnOrder.ts`); its **Count** adds several numbered creatures, characters are added once. See [[Library#Stat sheets]].
 
-Stat sheets can also be **dragged from the sidebar** onto the view, in edit and view mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1; other files are refused with a message.
+Stat sheets can also be **dragged from the sidebar** onto the view, in edit and view mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1. A dropped **party** ([[Party View]]) adds each of its members the same way, in the party's order; members whose files are missing are skipped. Other files are refused with a message.
 
 ## Status effect durations
 

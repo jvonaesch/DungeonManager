@@ -431,6 +431,28 @@ describe('InitiativeView', () => {
     expect(view).not.toHaveClass('initiative--drop');
   });
 
+  it('adds every member of a dropped party', async () => {
+    await useCampaign
+      .getState()
+      .fs!.writeText(
+        'parties/p.json',
+        JSON.stringify({ type: 'party', version: 1, name: 'P', members: [ARIA, 'creatures/goblin.json'] }),
+      );
+    await renderView('view');
+    const before = latest.participants.length;
+    const view = screen.getByRole('list', { name: 'Turn order' }).closest('.initiative') as HTMLElement;
+    fireEvent.drop(view, { dataTransfer: { types: [DRAG_TYPE], getData: () => 'parties/p.json', dropEffect: 'none' } });
+    await waitFor(() => expect(latest.participants.length).toBe(before + 2));
+    expect(latest.participants.at(-1)?.name).toBe('Goblin 3');
+  });
+
+  it('marks Next turn with its N shortcut', async () => {
+    await renderView('view');
+    const next = screen.getByRole('button', { name: /Next turn/ });
+    expect(next).toHaveAttribute('data-shortcut', 'next-turn');
+    expect(next).toHaveAttribute('title', 'Next turn (N)');
+  });
+
   it('is fully read-only in a read-only campaign', async () => {
     await renderView('edit', false);
     expect(screen.queryByRole('button', { name: /Next turn/ })).not.toBeInTheDocument();

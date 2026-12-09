@@ -21,6 +21,12 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 
 
+## Rests & Parties
+
+- [x] Short rest and long rest buttons on stat sheets (resources by their recharge; a long rest also restores spell slots and hit points)
+- [x] Keyboard shortcuts: N / P for next / previous turn, Shift+S / Shift+L for short / long rest in the focused tab
+- [x] Party document type: member stat sheets with HP and resources, group rests; parties can be dropped whole into an initiative or into another party
+
 ## Dice Roller
 
 - [x] Move the advantage/disadvantage buttons into a small side panel of "common rolls"
@@ -109,7 +115,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is planned until the user moves it into a phase or a backlog area.
 
-- [ ] Initiative: keyboard shortcuts for Next/Previous turn
 - [ ] Initiative: advantage on concentration saves (e.g. War Caster) as a per-sheet flag
 - [ ] Initiative: hide creature HP from players (a "player view" for a second screen)
 - [ ] Initiative: mark a hit as critical so damage at 0 HP adds two death save failures
@@ -149,7 +154,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Library: share the global library across browsers (e.g. a library file in a chosen folder)
 - [ ] Initiative: add a library sheet as a linked participant (save it as a file in a chosen folder first) so its resources show in the resource panel
 - [ ] Library: show a stat sheet from the library read-only (preview) before using it
-- [ ] Stat Sheet: short rest / long rest buttons that restore resources and spell slots by their recharge
 - [ ] Browser: import a .zip into a new browser campaign (the counterpart of *Export as .zip*)
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
-- [ ] Library: Open5e creatures and magic items (A5e Monstrous Menagerie, Tome of Beasts) in the creature and equipment searches
+- [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
+- [ ] Party: add a whole party from the initiative's *Add participants* panel (today: drag and drop)

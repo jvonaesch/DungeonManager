@@ -1,0 +1,6 @@
+{
+  "type": "party",
+  "version": 1,
+  "name": "The Party",
+  "members": ["characters/aria-windrunner.json"]
+}
