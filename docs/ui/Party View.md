@@ -40,7 +40,7 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 
 ## Rests
 
-**Short rest** and **Long rest** (top right, writable campaigns) rest every member at once, by the rules of the [[Stat Sheet View#Rests]]: synced members on their sheets, copies and ad-hoc members on their own HP and resources (`restMembers()`). A line below the header says what came back for whom, e.g. *Short rest: Mira (Ki points)*, and fades after a few seconds. With the party tab focused, **Shift+S** and **Shift+L** do the same ([[Documents#Keyboard shortcuts]]). The rest of all members is one undo step: Ctrl+Z in the party tab undoes it for everyone ([[Documents#Undo and redo]]).
+**Short rest** and **Long rest** (top right, writable campaigns; on phones in the **zzz** drop-up at the bottom, see [[Phone Layout#Tab buttons]]) rest every member at once, by the rules of the [[Stat Sheet View#Rests]]: synced members on their sheets, copies and ad-hoc members on their own HP and resources (`restMembers()`). A line below the header says what came back for whom, e.g. *Short rest: Mira (Ki points)*, and fades after a few seconds. With the party tab focused, **Shift+S** and **Shift+L** do the same ([[Documents#Keyboard shortcuts]]). The rest of all members is one undo step: Ctrl+Z in the party tab undoes it for everyone ([[Documents#Undo and redo]]).
 
 ## Adding, moving and removing members
 

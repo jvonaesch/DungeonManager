@@ -68,7 +68,7 @@ Each skill row in edit mode (characters and creatures alike) has a small number 
 
 ## Rests
 
-**Short rest** and **Long rest** sit next to the bookmark in the header of a writable sheet (view and edit mode; `RestButtons.tsx`, rules in `rest.ts`):
+**Short rest** and **Long rest** sit next to the bookmark in the header of a writable sheet (view and edit mode; `RestButtons.tsx`, rules in `rest.ts`). On phones they move into a **zzz** drop-up among the floating buttons at the bottom ([[Phone Layout#Tab buttons]]):
 
 | | Short rest | Long rest |
 | --- | --- | --- |
