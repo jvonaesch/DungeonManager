@@ -1,16 +1,21 @@
 import { fileSave } from 'browser-fs-access';
 import type { CampaignFs, TreeNode } from './fs/types';
 import { isImagePath } from './fs/paths';
+import { HandleFs } from './fs/handleFs';
 import { createZip, type ZipEntry } from './zip';
 
 /**
  * Browser copies: campaign folders copied into the browser's private storage (OPFS) for browsers that
- * cannot write to folders on disk (Firefox, Safari), and exporting any campaign as a .zip.
+ * cannot write to folders on disk (Firefox, Safari), new campaigns created in the browser, "Save as…" to a real
+ * folder, and exporting any campaign as a .zip.
  * See docs/concepts/Browser Support.md
  */
 
 /** OPFS folder that holds the browser copies (the example campaign lives next to it). */
 export const BROWSER_COPIES_FOLDER = 'Campaigns';
+
+/** Folders a new campaign starts with (the app does not depend on them, see docs/concepts/Campaign Vault.md). */
+export const STARTER_FOLDERS = ['characters', 'creatures', 'encounters'];
 
 /** Files of a picked folder, by campaign-relative path: JSON as text, images as blobs. */
 export type FolderFiles = Record<string, string | Blob>;
@@ -78,6 +83,47 @@ export async function browserCopy(name: string): Promise<FileSystemDirectoryHand
 
 export async function deleteBrowserCopy(name: string): Promise<void> {
   await (await copiesRoot()).removeEntry(name, { recursive: true });
+}
+
+/** Creates a new, empty campaign in this browser's storage with the starter folders. Returns its folder. */
+export async function createBrowserCampaign(wanted: string): Promise<FileSystemDirectoryHandle> {
+  const folder = await createBrowserCopy(wanted);
+  for (const name of STARTER_FOLDERS) await folder.getDirectoryHandle(name, { create: true });
+  return folder;
+}
+
+/** Copies every file and folder of a campaign, hidden app files (`.dungeon-manager/`) included. */
+export async function copyCampaign(from: CampaignFs, to: CampaignFs): Promise<void> {
+  const walk = async (nodes: TreeNode[]) => {
+    for (const node of nodes) {
+      if (node.kind === 'directory') {
+        await to.createDirectory(node.path);
+        await walk(node.children);
+      } else await to.writeBlob(node.path, await from.readBlob(node.path));
+    }
+  };
+  await walk(await from.readTree(true));
+}
+
+/**
+ * Where "Save as…" writes a campaign named `name` inside the folder the user picked, given the names in it:
+ * null for the picked folder itself when it is empty, else a free sub-folder name.
+ */
+export function saveFolderName(name: string, existing: string[]): string | null {
+  return existing.length ? uniqueName(name, existing) : null;
+}
+
+/** Writes a copy of the campaign into the picked folder (see `saveFolderName`) and returns the folder written to. */
+export async function saveCampaignTo(
+  fs: CampaignFs,
+  picked: FileSystemDirectoryHandle,
+): Promise<FileSystemDirectoryHandle> {
+  const existing: string[] = [];
+  for await (const key of picked.keys()) existing.push(key);
+  const sub = saveFolderName(fs.name, existing);
+  const target = sub ? await picked.getDirectoryHandle(sub, { create: true }) : picked;
+  await copyCampaign(fs, new HandleFs(target));
+  return target;
 }
 
 /** Every file of the campaign, hidden app files (`.dungeon-manager/`) included, as ZIP entries under `folder/`. */

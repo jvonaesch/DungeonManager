@@ -6,13 +6,35 @@ import { newFileMenu, startCreate } from '../../features/campaign/actions';
 import { Icon } from '../../icons/Icon';
 import { openMenu } from '../menu/menuStore';
 import { fallbackHint, folderLimitReason } from '../../features/campaign/browserSupport';
+import { flushAll } from '../../features/documents/documentStore';
+import { confirm } from '../dialogs/confirmStore';
+
+/**
+ * "Save as…": saves pending edits, writes the browser campaign to a folder, then offers to delete the copy
+ * that stays in this browser. See docs/concepts/Browser Support.md#Save as
+ */
+async function saveAs() {
+  await flushAll();
+  const saved = await useCampaign.getState().saveAs();
+  if (saved?.kind !== 'browser') return;
+  const remove = await confirm({
+    title: `Saved “${saved.name}” to a folder`,
+    message:
+      'The campaign is now open from the folder you picked. Delete the copy that is still stored in this browser?',
+    confirmLabel: 'Delete browser copy',
+    cancelLabel: 'Keep it',
+    danger: true,
+    focusCancel: true,
+  });
+  if (remove) await useCampaign.getState().deleteBrowserCopy(saved.name);
+}
 
 /** File browser for the open campaign. See docs/ui/Window Layout.md#Sidebar */
 export function Sidebar({ open }: { open: boolean }) {
   const fs = useCampaign((s) => s.fs);
   const kind = useCampaign((s) => s.kind);
   const error = useCampaign((s) => s.error);
-  const { refresh, close, setError } = useCampaign.getState();
+  const { refresh, close, setError, canSaveAs } = useCampaign.getState();
 
   useEffect(() => {
     if (!error) return;
@@ -42,6 +64,9 @@ export function Sidebar({ open }: { open: boolean }) {
                             onSelect: () => void useCampaign.getState().openExample(true),
                           },
                         ]
+                      : []),
+                    ...(canSaveAs()
+                      ? [{ label: 'Save as…', icon: 'folder-open' as const, onSelect: () => void saveAs() }]
                       : []),
                     {
                       label: 'Export as .zip',
@@ -84,7 +109,10 @@ export function Sidebar({ open }: { open: boolean }) {
           )}
           {kind === 'browser' && (
             <p className="sidebar__notice">
-              Stored in this browser only. Use “Export as .zip” in the campaign menu to save it to your device.
+              Stored in this browser only.{' '}
+              {canSaveAs()
+                ? 'Use “Save as…” in the campaign menu to save it to a folder on your device.'
+                : 'Use “Export as .zip” in the campaign menu to save it to your device.'}
             </p>
           )}
           {kind === 'example' && <p className="sidebar__notice">Example campaign, stored in this browser only.</p>}

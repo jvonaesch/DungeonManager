@@ -21,11 +21,13 @@ import { fallbackHint, folderLimitReason, folderSupport } from './browserSupport
 import {
   browserCopy,
   copyFiles,
+  createBrowserCampaign,
   createBrowserCopy,
   deleteBrowserCopy,
   exportCampaign,
   listBrowserCopies,
   readPickedFolder,
+  saveCampaignTo,
 } from './browserCopies';
 import { newDataFile, serializeDataFile, type DataFile, type DataFileType } from '../../types/dataFile';
 
@@ -59,6 +61,15 @@ interface CampaignState {
   forget: (id: string) => Promise<void>;
   openBrowserCopy: (name: string) => Promise<void>;
   deleteBrowserCopy: (name: string) => Promise<void>;
+  /** Creates a new, empty campaign in this browser's storage and opens it. Returns false if the name is invalid. */
+  createCampaign: (name: string) => Promise<boolean>;
+  /** The open browser copy or example can be saved to a real folder (the browser has a folder picker). */
+  canSaveAs: () => boolean;
+  /**
+   * Asks for a folder, writes the open browser copy or example campaign there and opens that folder instead.
+   * Returns the campaign that was open before, or null if nothing was saved.
+   */
+  saveAs: () => Promise<{ name: string; kind: CampaignKind } | null>;
   /** Downloads the open campaign as a .zip. */
   exportZip: () => Promise<void>;
   openExample: (reset?: boolean) => Promise<void>;
@@ -196,6 +207,42 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         set({ error: `Could not delete "${name}": ${(e as Error).message}` });
       }
       set({ browserCopies: await listBrowserCopies() });
+    },
+
+    createCampaign: async (name) => {
+      const problem = validateName(name);
+      if (problem) return (set({ error: problem }), false);
+      try {
+        const fs = new HandleFs(await createBrowserCampaign(name.trim()));
+        set({ browserCopies: await listBrowserCopies() });
+        await get().openFs(fs, 'browser', { kind: 'browser', name: fs.name });
+        return true;
+      } catch (e) {
+        set({ error: `Could not create the campaign: ${(e as Error).message}` });
+        return false;
+      }
+    },
+
+    canSaveAs: () => {
+      const kind = get().kind;
+      return (kind === 'browser' || kind === 'example') && folderSupport() === 'folder';
+    },
+
+    saveAs: async () => {
+      const { fs, kind } = get();
+      if (!fs || !kind || !get().canSaveAs()) return null;
+      try {
+        const picker = (window as unknown as { showDirectoryPicker: (o: object) => Promise<FileSystemDirectoryHandle> })
+          .showDirectoryPicker;
+        const picked = await picker({ id: 'campaign-save', mode: 'readwrite', startIn: 'documents' });
+        const handle = await saveCampaignTo(fs, picked);
+        set({ recent: await rememberRecent(handle) });
+        await get().openFs(new HandleFs(handle), 'folder', { kind: 'folder', handle });
+        return { name: fs.name, kind };
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') set({ error: `Save as failed: ${(e as Error).message}` });
+        return null;
+      }
     },
 
     exportZip: async () => {
