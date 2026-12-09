@@ -1,8 +1,12 @@
 ; Windows setup wizard for Dungeon Manager (Inno Setup 6.3+ / 7). See docs/setup/Desktop App.md#Setup wizard
 ; Built by scripts/package-desktop.mjs, which passes the defines below:
-;   ISCC /DAppVersion=0.1.0 /DSourceDir=<unpacked win32 app> /DOutputDir=<release> /DOutputName=<file name> /DIconFile=<.ico> DungeonManager.iss
+;   ISCC /DAppVersion=0.1.0 [/DFileVersion=0.1.0] /DSourceDir=<unpacked win32 app> /DOutputDir=<release> /DOutputName=<file name> /DIconFile=<.ico> DungeonManager.iss
 #ifndef AppVersion
   #error Pass /DAppVersion=<version>
+#endif
+; Numbers only (0.2.0 for 0.2.0-beta.1); defaults to AppVersion.
+#ifndef FileVersion
+  #define FileVersion AppVersion
 #endif
 
 #define AppName "Dungeon Manager"
@@ -15,7 +19,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppName}
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FileVersion}
 ; Per-user install without administrator rights by default; the first page offers "for all users" too.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog

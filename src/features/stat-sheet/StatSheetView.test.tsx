@@ -391,6 +391,36 @@ describe('adding rows, features and spells', () => {
     expect(onChange.mock.lastCall![0].spellcasting.slots[0].recharge).toBe('short');
   });
 
+  it('reorders features and spells in edit mode', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      features: [
+        { name: 'Darkvision', description: '' },
+        { name: 'Fey Ancestry', description: '' },
+      ],
+      spellcasting: {
+        ability: 'wis',
+        slots: [],
+        spells: [
+          { name: 'Bless', level: 1 },
+          { name: 'Shield', level: 1 },
+        ],
+      },
+    };
+    const onChange = renderSheet('edit', sheet);
+    expect(screen.getByRole('button', { name: 'Move Darkvision up' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Move Darkvision down' }));
+    expect(onChange.mock.lastCall![0].features.map((f: { name: string }) => f.name)).toEqual([
+      'Fey Ancestry',
+      'Darkvision',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Shield up' }));
+    expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual([
+      'Shield',
+      'Bless',
+    ]);
+  });
+
   it('folds features in edit mode, new ones start unfolded', () => {
     const sheet: StatSheet = { ...aria, features: [{ name: 'Darkvision', description: 'See in the dark.' }] };
     const onChange = renderSheet('edit', sheet);

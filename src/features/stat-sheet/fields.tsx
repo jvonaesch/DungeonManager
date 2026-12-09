@@ -222,6 +222,8 @@ export function TagList({
   renderExtra,
   itemClassName,
   collapsed,
+  showInput: inputShown,
+  onInputDone,
 }: {
   label: string;
   items: string[];
@@ -238,6 +240,9 @@ export function TagList({
    * folds back once it loses focus or Escape is pressed.
    */
   collapsed?: { icon: IconName; title: string };
+  /** Controlled input (the combatant button bar's flask): shown only while true, `onInputDone` on blur or Escape. */
+  showInput?: boolean;
+  onInputDone?: () => void;
 }) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
@@ -246,7 +251,9 @@ export function TagList({
     if (value && !items.includes(value)) onChange([...items, value]);
     setText('');
   };
-  const showInput = editable && (!collapsed || open);
+  const controlled = inputShown !== undefined;
+  const showInput = editable && (controlled ? inputShown : !collapsed || open);
+  const done = () => (controlled ? onInputDone?.() : setOpen(false));
 
   return (
     <div className="tags">
@@ -288,21 +295,21 @@ export function TagList({
           aria-label={`Add to ${label.toLowerCase()}`}
           placeholder={placeholder}
           value={text}
-          autoFocus={!!collapsed}
+          autoFocus={!!collapsed || controlled}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
               add();
             }
-            if (e.key === 'Escape' && collapsed) {
+            if (e.key === 'Escape' && (collapsed || controlled)) {
               setText('');
-              setOpen(false);
+              done();
             }
           }}
           onBlur={() => {
             add();
-            setOpen(false);
+            done();
           }}
         />
       )}

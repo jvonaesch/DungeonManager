@@ -5,7 +5,7 @@ import type { StatSheet } from '../../types/statSheet';
 import { d20, roll } from '../dice/dice';
 import { useRoller } from '../dice/rollerStore';
 import { formatModifier } from '../stat-sheet/abilities';
-import { DeathSavesTrack, NumberField, RemoveButton, Rollable, TagList, TextField } from '../stat-sheet/fields';
+import { DeathSavesTrack, NumberField, Rollable, TextField } from '../stat-sheet/fields';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
@@ -38,11 +38,13 @@ import {
   type LinkedSheet,
   type LiveValues,
 } from './linkedSheets';
-import { useStatSheetFiles } from './sheetFiles';
+import { useCampaignFiles } from './sheetFiles';
+import { addDroppedEntries } from './droppedEntries';
 import { withShortcut } from '../documents/viewShortcuts';
-import { readDroppedFiles, type DroppedEntry } from '../party/partyFiles';
-import { MEMBER_DRAG_TYPE, memberAsParticipant, participantFromMember, readMemberDrag } from '../party/partyMembers';
+import { readDroppedFiles, readDroppedSheets, type DroppedEntry } from '../party/partyFiles';
+import { MEMBER_DRAG_TYPE, memberAsParticipant, readMemberDrag } from '../party/partyMembers';
 import { openSheetLibrary } from '../library/libraryPicker';
+import { CombatantBar } from './CombatantBar';
 import { ResourcePanel } from './ResourcePanel';
 import { AddFold } from './AddFold';
 import { Avatar, HitPointsBlock } from './CombatantParts';
@@ -287,8 +289,6 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   };
 
   // The resource panel shows at most one participant at a time (not saved in the file).
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const expandedParticipant = participants.find((p) => p.id === expanded);
   /** Spell slots and custom resources: on the sheet for synced participants, per copy for the others. */
   const setResource = (id: string, key: string, used: number) => {
     const p = latest.current.participants.find((x) => x.id === id);
@@ -305,17 +305,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   const acceptsDrag = (e: DragEvent) =>
     writable && (e.dataTransfer.types.includes(DRAG_TYPE) || e.dataTransfer.types.includes(MEMBER_DRAG_TYPE));
   const addEntries = (entries: DroppedEntry[]) => {
-    let next = latest.current;
-    for (const entry of entries)
-      next = addParticipants(
-        next,
-        entry.kind === 'sheet'
-          ? participantsFromSheet(next, entry.path, entry.sheet, 1)
-          : // A creature synced with its sheet in a party joins as a numbered copy, like the sheet itself.
-            entry.member.sync && entry.member.statSheet && entry.sheet?.kind === 'creature'
-            ? participantsFromSheet(next, entry.member.statSheet, entry.sheet, 1)
-            : [participantFromMember(next, entry.member, entry.sheet)],
-      );
+    const next = addDroppedEntries(latest.current, entries);
     if (next !== latest.current) onChange(next);
   };
   const dropFiles = async (paths: string[]) => {
@@ -462,7 +452,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
           {writable ? 'No participants yet. Add characters and creatures below.' : 'No participants.'}
         </p>
       ) : (
-        <div className={`initiative__body${expandedParticipant ? ' initiative__body--panel' : ''}`}>
+        <div className="initiative__body">
           <ol className="initiative__list" aria-label="Turn order">
             {[...ranked, ...unrolled].map((p) => {
               const i = participants.indexOf(p);
@@ -500,8 +490,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   flashy={prompt === 'hint'}
                   onSaveRolled={(total) => setSaveResult(p.id, total)}
                   onDismissCheck={() => setCheck(p.id, null)}
-                  expanded={expanded === p.id}
-                  onToggleExpanded={() => setExpanded(expanded === p.id ? null : p.id)}
+                  onResource={(key, used) => setResource(p.id, key, used)}
                 />
               );
               return p === unrolled[0] && ranked.length > 0 ? (
@@ -516,18 +505,6 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
               );
             })}
           </ol>
-          {expandedParticipant && (
-            <ResourcePanel
-              key={expandedParticipant.id}
-              participant={expandedParticipant}
-              sheet={linkedSheetOf(expandedParticipant, sheets)}
-              live={live}
-              edit={edit}
-              onUpdate={(patch) => update(expandedParticipant.id, patch)}
-              onResource={(key, used) => setResource(expandedParticipant.id, key, used)}
-              onClose={() => setExpanded(null)}
-            />
-          )}
         </div>
       )}
 
@@ -565,8 +542,7 @@ function ParticipantRow({
   damageFail,
   onMarkDamageFail,
   onDismissDamageFail,
-  expanded,
-  onToggleExpanded,
+  onResource,
 }: {
   participant: Participant;
   /** First / last in its group (with or without initiative); participants move within their group. */
@@ -595,8 +571,8 @@ function ParticipantRow({
   damageFail?: DamageFail;
   onMarkDamageFail: () => void;
   onDismissDamageFail: () => void;
-  expanded: boolean;
-  onToggleExpanded: () => void;
+  /** Sets how much of a spell slot level or custom resource is used (resource panel). */
+  onResource: (key: string, used: number) => void;
 }) {
   const sheet = linkedSheetOf(p, sheets);
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
@@ -774,109 +750,103 @@ function ParticipantRow({
             >
               <Icon name="chevron-down" size={14} label={`Move ${p.name} down`} />
             </button>
-            <RemoveButton label={`Remove ${p.name}`} onClick={onRemove} />
           </div>
         )}
-        {live && !edit && (
-          <div className="combatant__edit">
-            <RemoveButton label={`Remove ${p.name}`} onClick={onRemove} />
-          </div>
-        )}
-        <button
-          type="button"
-          className={`icon-button combatant__expand${expanded ? ' combatant__expand--open' : ''}`}
-          aria-expanded={expanded}
-          aria-controls={expanded ? `resources-${p.id}` : undefined}
-          title={expanded ? 'Hide resources' : 'Show resources'}
-          onClick={onToggleExpanded}
-        >
-          <Icon name="chevron-right" size={16} label={`${expanded ? 'Hide' : 'Show'} ${p.name} resources`} />
-        </button>
       </div>
 
-      {(live || values.concentration || values.statusEffects.length > 0 || showDeathSaves) && (
-        <div className="combatant__conditions">
-          {showDeathSaves && (
-            <span className="combatant__death-saves">
-              <span className="text-muted">Death saves</span>
-              <DeathSavesTrack
+      <div className="combatant__conditions">
+        {showDeathSaves && (
+          <span className="combatant__death-saves">
+            <span className="text-muted">Death saves</span>
+            <DeathSavesTrack
+              name={p.name}
+              saves={values.deathSaves ?? NO_DEATH_SAVES}
+              editable={live}
+              onChange={(deathSaves) => onLive({ deathSaves })}
+            />
+            {damageFail && (
+              <DamageFailHint
                 name={p.name}
-                saves={values.deathSaves ?? NO_DEATH_SAVES}
-                editable={live}
-                onChange={(deathSaves) => onLive({ deathSaves })}
+                fail={damageFail}
+                onMark={onMarkDamageFail}
+                onDismiss={onDismissDamageFail}
               />
-              {damageFail && (
-                <DamageFailHint
-                  name={p.name}
-                  fail={damageFail}
-                  onMark={onMarkDamageFail}
-                  onDismiss={onDismissDamageFail}
-                />
-              )}
-              {deathRoll && (
-                <DeathSaveHint
-                  name={p.name}
-                  result={deathRoll.result}
-                  flashy={deathFlashy}
-                  onRolled={onDeathRolled}
-                  onDismiss={onDismissDeathRoll}
-                />
-              )}
-            </span>
-          )}
-          <span className="concentration">
-            <span className="text-muted">Concentration</span>
-            {live ? (
-              <>
-                <input
-                  className="text-input"
-                  aria-label={`${p.name} concentrating on`}
-                  placeholder="None"
-                  value={values.concentration ?? ''}
-                  onChange={(e) => onLive({ concentration: e.target.value || null })}
-                />
-                {values.concentration && (
-                  <button type="button" className="text-button" onClick={() => onLive({ concentration: null })}>
-                    End
-                  </button>
-                )}
-              </>
-            ) : (
-              <span className={values.concentration ? '' : 'text-muted'}>{values.concentration ?? 'None'}</span>
+            )}
+            {deathRoll && (
+              <DeathSaveHint
+                name={p.name}
+                result={deathRoll.result}
+                flashy={deathFlashy}
+                onRolled={onDeathRolled}
+                onDismiss={onDismissDeathRoll}
+              />
             )}
           </span>
-          {check && values.concentration && (
-            <ConcentrationHint
-              name={p.name}
-              concentration={values.concentration}
-              check={check}
-              bonus={concentrationBonus(p, sheets)}
-              flashy={flashy}
-              onRolled={onSaveRolled}
-              onEnd={() => onLive({ concentration: null })}
-              onDismiss={onDismissCheck}
+        )}
+        <span className="concentration">
+          <span className="text-muted">Concentration</span>
+          {live ? (
+            <>
+              <input
+                className="text-input"
+                aria-label={`${p.name} concentrating on`}
+                placeholder="None"
+                value={values.concentration ?? ''}
+                onChange={(e) => onLive({ concentration: e.target.value || null })}
+              />
+              {values.concentration && (
+                <button type="button" className="text-button" onClick={() => onLive({ concentration: null })}>
+                  End
+                </button>
+              )}
+            </>
+          ) : (
+            <span className={values.concentration ? '' : 'text-muted'}>{values.concentration ?? 'None'}</span>
+          )}
+        </span>
+        {check && values.concentration && (
+          <ConcentrationHint
+            name={p.name}
+            concentration={values.concentration}
+            check={check}
+            bonus={concentrationBonus(p, sheets)}
+            flashy={flashy}
+            onRolled={onSaveRolled}
+            onEnd={() => onLive({ concentration: null })}
+            onDismiss={onDismissCheck}
+          />
+        )}
+        <CombatantBar
+          name={p.name}
+          live={live}
+          statusEffects={values.statusEffects}
+          onStatusEffects={(statusEffects) => onLive({ statusEffects })}
+          effectClassName={(effect) => (effectRoundsLeft(p, effect, round) === 0 ? 'tag--expired' : '')}
+          effectExtra={(effect) => (
+            <EffectRounds
+              name={`${p.name} ${effect}`}
+              left={effectRoundsLeft(p, effect, round)}
+              editable={live}
+              onChange={(rounds) => onUpdate({ effectEnds: setEffectRounds(p, effect, rounds, round) })}
             />
           )}
-          <TagList
-            label={`${p.name} status effects`}
-            items={values.statusEffects}
-            editable={live}
-            placeholder="Add a status effect…"
-            collapsed={{ icon: 'flask', title: 'Add a status effect' }}
-            empty="No status effects"
-            onChange={(statusEffects) => onLive({ statusEffects })}
-            itemClassName={(effect) => (effectRoundsLeft(p, effect, round) === 0 ? 'tag--expired' : '')}
-            renderExtra={(effect) => (
-              <EffectRounds
-                name={`${p.name} ${effect}`}
-                left={effectRoundsLeft(p, effect, round)}
-                editable={live}
-                onChange={(rounds) => onUpdate({ effectEnds: setEffectRounds(p, effect, rounds, round) })}
-              />
-            )}
-          />
-        </div>
-      )}
+          spells={sheet?.spellcasting?.spells ?? []}
+          features={sheet?.features ?? []}
+          concentration={values.concentration}
+          onConcentrate={(concentration) => onLive({ concentration })}
+          onRemove={live ? onRemove : undefined}
+          resources={
+            <ResourcePanel
+              participant={p}
+              sheet={sheet}
+              live={live}
+              edit={edit}
+              onUpdate={onUpdate}
+              onResource={onResource}
+            />
+          }
+        />
+      </div>
     </li>
   );
 }
@@ -936,14 +906,28 @@ function AddParticipantsCard({
   latest: () => Initiative;
 }) {
   const onChange = onAdd;
-  const files = useStatSheetFiles(enabled);
+  const campaignFiles = useCampaignFiles(enabled);
+  const files = campaignFiles?.sheets;
+  const parties = campaignFiles?.parties;
   const [selected, setSelected] = useState('');
   const [count, setCount] = useState(1);
   const [name, setName] = useState('');
   const [libraryCount, setLibraryCount] = useState(1);
   const chosen = files?.find((f) => f.path === selected);
+  const chosenParty = parties?.find((f) => f.path === selected);
 
+  /** A whole party adds all its members, like dropping the party file (members read fresh with their sheets). */
+  const addParty = async (partyPath: string) => {
+    const fs = useCampaign.getState().fs;
+    if (!fs) return;
+    const result = await readDroppedSheets(fs, partyPath);
+    if (!result.ok) return useCampaign.getState().setError(result.error);
+    const current = latest();
+    const next = addDroppedEntries(current, result.entries);
+    if (next !== current) onChange(next);
+  };
   const addFromSheet = () => {
+    if (chosenParty) return void addParty(chosenParty.path);
     if (!chosen) return;
     onChange(
       addParticipants(
@@ -992,16 +976,39 @@ function AddParticipantsCard({
             className="text-input"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            disabled={!files || files.length === 0}
+            disabled={!campaignFiles || (files?.length === 0 && parties?.length === 0)}
           >
             <option value="">
-              {!files ? 'Looking for stat sheets…' : files.length === 0 ? 'No stat sheets found' : 'Choose…'}
+              {!campaignFiles
+                ? 'Looking for stat sheets…'
+                : files?.length === 0 && parties?.length === 0
+                  ? 'No stat sheets found'
+                  : 'Choose…'}
             </option>
-            {files?.map((f) => (
-              <option key={f.path} value={f.path}>
-                {f.sheet.name || displayName(f.path)} ({f.path})
-              </option>
-            ))}
+            {parties && parties.length > 0 && (
+              <optgroup label="Parties (all members)">
+                {parties.map((f) => (
+                  <option key={f.path} value={f.path}>
+                    {f.party.name || displayName(f.path)} ({f.path})
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {parties && parties.length > 0 && files && files.length > 0 ? (
+              <optgroup label="Stat sheets">
+                {files.map((f) => (
+                  <option key={f.path} value={f.path}>
+                    {f.sheet.name || displayName(f.path)} ({f.path})
+                  </option>
+                ))}
+              </optgroup>
+            ) : (
+              files?.map((f) => (
+                <option key={f.path} value={f.path}>
+                  {f.sheet.name || displayName(f.path)} ({f.path})
+                </option>
+              ))
+            )}
           </select>
         </label>
         {chosen?.sheet.kind === 'creature' && (
@@ -1010,7 +1017,7 @@ function AddParticipantsCard({
             <NumberField label="Number of creatures" value={count} min={1} max={20} editable onChange={setCount} />
           </span>
         )}
-        <button type="button" className="secondary-button" disabled={!chosen} onClick={addFromSheet}>
+        <button type="button" className="secondary-button" disabled={!chosen && !chosenParty} onClick={addFromSheet}>
           <Icon name="link" size={14} />
           Add
         </button>

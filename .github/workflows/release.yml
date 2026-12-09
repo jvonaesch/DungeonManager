@@ -2,6 +2,7 @@
 # Run it by hand (Actions → Release → Run workflow) with a new tag such as v0.2.0: it builds the packages with
 # the Desktop and Android workflows, creates the tag on the built commit and publishes the release. Pushing a version tag
 # (git tag v0.2.0 && git push origin v0.2.0) does the same; tags with a "-" (v0.2.0-beta.1) become pre-releases.
+# The packages are named after the tag: the Desktop and Android workflows set the version from it (v0.2.0 → 0.2.0).
 # Release notes come from .github/release-notes/<tag>.md when that file exists, otherwise GitHub generates them.
 # Speed: the package jobs only build (skip-tests). The unit tests run once, in the check job beside them, and the
 # installer smoke tests (Windows setup wizard included) run in the Desktop workflow on pull requests and by hand.
@@ -46,11 +47,14 @@ jobs:
     uses: ./.github/workflows/desktop.yml
     with:
       skip-tests: true
+      # The packages and their file names take the tag's version (v0.2.0 → 0.2.0), not package.json's.
+      version: ${{ inputs.tag || github.ref_name }}
 
   android:
     uses: ./.github/workflows/android.yml
     with:
       skip-tests: true
+      version: ${{ inputs.tag || github.ref_name }}
     secrets: inherit
 
   publish:
