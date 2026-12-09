@@ -5,46 +5,63 @@ tags: [ui]
 
 Back to [[index]] · Shows a [[Party Format|Party]] · Code: `src/features/party/` · Styles: `src/styles/party.css`
 
-The tab view of party files: one card per member stat sheet with what matters between fights, and rests for the whole group. Create a party with **New Party** in the sidebar's new-file menu or a folder's context menu ([[Window Layout#Sidebar]]).
+The tab view of party files: one card per member with what matters between fights, and rests for the whole group. Create a party with **New Party** in the sidebar's new-file menu or a folder's context menu ([[Window Layout#Sidebar]]).
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
 │ The Party                          [⌛ Short rest] [☾ Long rest] │
-│ 3 members                                                      │
-├────────────────────┬────────────────────┬─────────────────────┤
-│ Aria Windrunner    │ Mira               │ Bren                │
-│ Character · Lvl 3  │ Character · Lvl 5  │ …                   │
-│ HP 24 / 28  AC 15  │ HP 4 / 12  AC 13   │                     │
-│ Spell slots ■■□    │ Ki points □□       │                     │
-└────────────────────┴────────────────────┴─────────────────────┘
+│ 2 members                                                      │
+├──────────────────────────────┬───────────────────────────────┤
+│ (A) Aria Windrunner   ⛉15  🗑 │ (T) Torch bearer      ⛉11  🗑  │
+│     🔗 Synced with sheet      │     Ad hoc                     │
+│ Character · Level 3 · Half-Elf│ ♡ [ 8 ] / 8  Temp [0]          │
+│ ♡ [24] / 28  Temp [0]         │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │
+│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │ [Add a status effect…]         │
+│ [Add a status effect…]        │                                │
+│ Spells                        │                                │
+│ Concentration [None]          │                                │
+│ Level 1  ■■■                  │                                │
+└──────────────────────────────┴───────────────────────────────┘
 ```
 
-## Members
+## Member cards
 
-Each card shows the member's name (a button that opens the sheet next to the party tab), a summary (character level or CR, race), **HP** (current / max, + temporary), **AC**, the spell the member is concentrating on, and its **spell slots** and **custom resources** as pips, the same list as in the [[Initiative View#Resource panel]]. Pips work in view mode: using or restoring one writes the member's stat sheet. A member whose file is missing or not a valid stat sheet says so.
+The cards use the same parts as the [[Initiative View]] turn order (`CombatantParts.tsx`):
 
-Members are loaded like linked sheets of an initiative (`useLinkedSheets()`), so they autosave, follow outside changes and stay in step with open stat sheet tabs.
+- **Header**: the portrait (or initial) of the linked sheet, the name (a button that opens the sheet next to the party tab), a line saying how the member is linked (*Synced with sheet*, *From sheet*, *Ad hoc* or *Sheet not found*, with the link icon), the **AC** in a shield and a remove button.
+- The sheet's **summary** (character level or CR, race).
+- **Hit points**: current, max and temporary HP with the health bar, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
+- **Status effects** as tags, added and removed in view mode.
+- **Spells**: concentration and the spell slots, together. The section only appears when the member has spell slots or is concentrating; members without spells show nothing.
+- **Custom resources** (ki points, rages …) as pips, the same list as in the [[Initiative View#Resource panel]].
+
+Changes to synced members write the stat sheet; copies and ad-hoc members store their values in the party file ([[Party Format#Member]]). Linked sheets are loaded like those of an initiative (`useLinkedSheets()`), so they autosave, follow outside changes and stay in step with open stat sheet tabs.
 
 ## Rests
 
-**Short rest** and **Long rest** (top right, writable campaigns) rest every member at once, by the rules of the [[Stat Sheet View#Rests]]. A line below the header says what came back for whom, e.g. *Short rest: Mira (Ki points)*, and fades after a few seconds. With the party tab focused, **Shift+S** and **Shift+L** do the same ([[Documents#Keyboard shortcuts]]). The rest of all members is one undo step: Ctrl+Z in the party tab undoes it for everyone ([[Documents#Undo and redo]]).
+**Short rest** and **Long rest** (top right, writable campaigns) rest every member at once, by the rules of the [[Stat Sheet View#Rests]]: synced members on their sheets, copies and ad-hoc members on their own HP and resources (`restMembers()`). A line below the header says what came back for whom, e.g. *Short rest: Mira (Ki points)*, and fades after a few seconds. With the party tab focused, **Shift+S** and **Shift+L** do the same ([[Documents#Keyboard shortcuts]]). The rest of all members is one undo step: Ctrl+Z in the party tab undoes it for everyone ([[Documents#Undo and redo]]).
 
-## Adding and removing members
+## Adding, moving and removing members
 
-- **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while a file is over it). **Dragging a party** adds all of its members. Sheets already in the party are skipped; other files are refused with a message.
-- **Edit mode** (Edit/View toggle in the tile corner) adds *Add stat sheet* (a list of the campaign's stat sheets that are not members yet), and on each card *Move up* / *Move down* and × to remove the member. Removing only takes the sheet out of the party; the file stays.
+- **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message.
+- **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
+- The **Add member** card at the bottom offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
+- The remove button takes a member out of the party in view and edit mode; the file stays.
+- **Edit mode** (Edit/View toggle in the tile corner) adds *Move up* / *Move down*, a name field for unsynced members, a **Sync** checkbox for members with a sheet and **Unlink**, which turns the member into an ad-hoc one that keeps its current values.
 
 ## Into an initiative
 
-Dragging a party file onto an [[Initiative View]] adds every member, like dropping each stat sheet: characters as synced participants, creatures once each ([[Initiative View#Adding participants]]).
+Dragging a party file onto an [[Initiative View]] adds every member: synced characters as synced participants, copies and ad-hoc members with their HP, status effects and concentration ([[Initiative View#Adding participants]]).
 
 ## Code
 
 | File | Contents |
 | --- | --- |
-| `PartyView.tsx` | The view, the member cards and *Add stat sheet* |
-| `partyFiles.ts` | `readDroppedSheets()` (a dropped stat sheet or party as stat sheets, also used by the initiative), `restParty()` |
-| `src/types/party.ts` | Schema, `newParty()`, `withMembers()` |
+| `PartyView.tsx` | The view, the member cards and *Add member* |
+| `partyMembers.ts` | Members from sheets and ad hoc, `addMembers()`, `moveMember()`, `restMembers()`, member drag data, members as initiative participants |
+| `partyFiles.ts` | `readDroppedSheets()` (a dropped stat sheet, party or party member, also used by the initiative) |
+| `src/features/initiative/CombatantParts.tsx` | Portrait and hit points block shared with the initiative |
+| `src/types/party.ts` | Schema (old path lists included), `newParty()`, `memberSheets()` |
 
 ## Related
 - [[Party Format]]

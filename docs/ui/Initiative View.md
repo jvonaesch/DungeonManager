@@ -116,7 +116,7 @@ A **plus button** (*Add participants*) at the bottom, in edit and view mode, unf
   - **Add with stat sheet** first saves the creature as a stat sheet next to the initiative file ("Goblin.json", "Goblin 2.json" if taken) and adds the copies linked to it, like *From stat sheet*, so attacks, spells and resources are at hand.
 - **From library**: *Choose…* opens the stat sheet [[Library]]. The picked sheet is added as unlinked copies (like ad-hoc participants) with its max hit points, armor class, speed and initiative bonus (`participantsFromTemplate` in `turnOrder.ts`); its **Count** adds several numbered creatures, characters are added once. See [[Library#Stat sheets]].
 
-Stat sheets can also be **dragged from the sidebar** onto the view, in edit and view mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1. A dropped **party** ([[Party View]]) adds each of its members the same way, in the party's order; members whose files are missing are skipped. Other files are refused with a message.
+Stat sheets can also be **dragged from the sidebar** onto the view, in edit and view mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1. A dropped **party** ([[Party View]]) adds each of its members the same way, in the party's order; members whose files are missing are skipped. A single **party member card** dragged from a party adds that member: a synced character synced, a creature as a numbered copy, copies and ad-hoc members with their values. Other files are refused with a message.
 
 ## Status effect durations
 

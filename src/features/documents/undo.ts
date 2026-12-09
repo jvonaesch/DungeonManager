@@ -5,7 +5,7 @@ import { useSettings } from '../settings/settingsStore';
 import { useSheetUi } from '../stat-sheet/sheetUi';
 import { useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
 import type { Initiative } from '../../types/initiative';
-import type { Party } from '../../types/party';
+import { memberSheets, type Party } from '../../types/party';
 import { documentHistory, useDocuments } from './documentStore';
 import { needsEditMode } from './editModeChanges';
 
@@ -43,7 +43,7 @@ export function isTextEntry(target: EventTarget | null): boolean {
  */
 export function undoScope(path: string): string[] {
   const parsed = useDocuments.getState().docs[path]?.parsed;
-  if (parsed?.status === 'valid' && parsed.type === 'party') return [path, ...(parsed.data as Party).members];
+  if (parsed?.status === 'valid' && parsed.type === 'party') return [path, ...memberSheets(parsed.data as Party)];
   if (parsed?.status !== 'valid' || parsed.type !== 'initiative') return [path];
   const linked = (parsed.data as Initiative).participants.flatMap((p) => (p.statSheet ? [p.statSheet] : []));
   return [path, ...linked];

@@ -61,7 +61,7 @@ Lists all participants in turn order and lets the user track current HP, status 
 
 ### 2.3 Party View
 
-Lists the member stat sheets of a party, each with HP, AC, concentration, spell slots and custom resources (usable as pips). *Short rest* and *Long rest* rest every member at once. Stat sheets and whole parties dragged from the sidebar join the party; edit mode adds sheets from a list, reorders and removes members. A party dragged onto an initiative adds all its members.
+Lists the members of a party as cards like in the initiative: portrait, AC, editable HP with a health bar, status effects, and concentration together with the spell slots (only for members with spells), plus custom resources as pips. Members are synced with a stat sheet, copies from a sheet or ad hoc. *Short rest* and *Long rest* rest every member at once. Stat sheets and whole parties dragged from the sidebar join the party; single member cards can be dragged into other parties or initiatives and reordered, removed, linked and unlinked. A party dragged onto an initiative adds all its members.
 
 ## 3. Visual Style
 

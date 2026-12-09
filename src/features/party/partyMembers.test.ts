@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { newParty, type Party } from '../../types/party';
+import { newInitiative } from '../../types/initiative';
+import { newStatSheet, type StatSheet } from '../../types/statSheet';
+import {
+  addMembers,
+  adHocMember,
+  memberFromSheet,
+  moveMember,
+  participantFromMember,
+  readMemberDrag,
+  restMembers,
+} from './partyMembers';
+
+const mira: StatSheet = {
+  ...newStatSheet('Mira'),
+  hitPoints: { current: 4, max: 12, temp: 0 },
+  resources: [{ name: 'Ki points', max: 2, used: 2, recharge: 'short' }],
+};
+const goblin: StatSheet = { ...newStatSheet('Goblin'), kind: 'creature', hitPoints: { current: 3, max: 7, temp: 0 } };
+
+describe('party members', () => {
+  it('links characters and copies creatures from a sheet', () => {
+    expect(memberFromSheet('mira.json', mira)).toMatchObject({ name: 'Mira', statSheet: 'mira.json', sync: true });
+    expect(memberFromSheet('goblin.json', goblin)).toMatchObject({
+      name: 'Goblin',
+      sync: false,
+      hp: { current: 7, max: 7, temp: 0 },
+    });
+  });
+
+  it('adds members with unique names and skips sheets that are already synced', () => {
+    let party = addMembers(newParty('Heroes'), [memberFromSheet('mira.json', mira), adHocMember('Guard')]);
+    party = addMembers(party, [memberFromSheet('mira.json', mira), adHocMember('Guard')]);
+    expect(party.members.map((m) => [m.id, m.name])).toEqual([
+      ['mira', 'Mira'],
+      ['guard', 'Guard'],
+      ['guard-2', 'Guard 2'],
+    ]);
+  });
+
+  it('moves a member to another place', () => {
+    const party = addMembers(newParty('P'), [adHocMember('A'), adHocMember('B'), adHocMember('C')]);
+    expect(moveMember(party, 'c', 0).members.map((m) => m.name)).toEqual(['C', 'A', 'B']);
+    expect(moveMember(party, 'a', 2).members.map((m) => m.name)).toEqual(['B', 'C', 'A']);
+    expect(moveMember(party, 'a', 0)).toBe(party);
+  });
+
+  it('turns a member into an initiative participant', () => {
+    const init = { ...newInitiative('Fight'), participants: [] };
+    const p = participantFromMember(init, memberFromSheet('mira.json', mira), mira);
+    expect(p).toMatchObject({
+      id: 'mira',
+      name: 'Mira',
+      statSheet: 'mira.json',
+      sync: true,
+      initiative: null,
+      dexModifier: 0,
+    });
+  });
+
+  it('reads the drag data of a member', () => {
+    const member = adHocMember('Guard');
+    expect(readMemberDrag(JSON.stringify({ party: 'p.json', member }))).toEqual({ party: 'p.json', member });
+    expect(readMemberDrag('nope')).toBeNull();
+  });
+
+  it('rests synced sheets and the members that track their own values', () => {
+    const party: Party = {
+      ...newParty('P'),
+      members: [
+        memberFromSheet('mira.json', mira),
+        { ...memberFromSheet('goblin.json', goblin), id: 'goblin', hp: { current: 1, max: 7, temp: 0 } },
+        { ...adHocMember('Guard'), id: 'guard', hp: { current: 2, max: 10, temp: 0 } },
+      ],
+    };
+    const short = restMembers(party, { 'mira.json': mira, 'goblin.json': goblin }, 'short');
+    expect(short.sheets).toEqual([
+      { path: 'mira.json', sheet: { ...mira, resources: [{ ...mira.resources![0], used: 0 }] } },
+    ]);
+    expect(short.party).toBe(party);
+    expect(short.message).toBe('Short rest: Mira (Ki points).');
+    const long = restMembers(party, { 'mira.json': mira, 'goblin.json': goblin }, 'long');
+    expect(long.party.members.map((m) => m.hp.current)).toEqual([4, 7, 10]);
+    expect(long.message).toBe('Long rest: Mira (Ki points, Hit points); Goblin (Hit points); Guard (Hit points).');
+  });
+});
