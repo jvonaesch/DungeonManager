@@ -42,6 +42,8 @@ Not used: a router (the app is a single window; add `react-router` only if neede
 
 `package.json` has an `overrides` entry that makes `workbox-build` (a dependency of vite-plugin-pwa) use `glob` 15 instead of the deprecated `glob` 11, which removes the deprecation warning and the `npm audit` findings for glob and minimatch. Remove it once `workbox-build` ships with a current `glob`.
 
+A second `overrides` entry makes `@capacitor/cli` use `tar` 8 instead of `tar` 7: every `tar` up to 8.0.1 has high-severity `npm audit` findings (symlink escapes and denial of service when extracting archives), and `@capacitor/cli` (8.x and 9.x) still asks for `tar@^7.5.3`. The CLI only calls `tar.extract({ file, cwd })` to unpack its own platform templates, which works unchanged with `tar` 8. Remove the entry once `@capacitor/cli` depends on `tar` 8 or later. See [[Android App]].
+
 ## Desktop app
 
 `electron` and `@electron/packager` are dev dependencies: they never end up in `dist/`, so the website and PWA are unchanged. `package.json` has `"main": "desktop/main.cjs"` for Electron. The packaged app contains only `dist/` and `desktop/`. Details, the comparison with Tauri and the release workflow: [[Desktop App]].
