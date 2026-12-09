@@ -43,7 +43,7 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 
 ## Adding, moving and removing members
 
-- **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message.
+- **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message. Several files selected in the sidebar can be dragged at once (`readDroppedFiles()`).
 - **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
 - The **Add member** card at the bottom offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
 - The remove button takes a member out of the party in view and edit mode; the file stays.

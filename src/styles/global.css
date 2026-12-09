@@ -605,6 +605,7 @@ select {
   font-size: 0.95rem;
   text-align: left;
   color: var(--color-text);
+  user-select: none;
   cursor: pointer;
 }
 

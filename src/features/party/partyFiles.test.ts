@@ -3,7 +3,7 @@ import { MemoryFs } from '../campaign/fs/memoryFs';
 import { exampleFiles } from '../campaign/example';
 import { newParty, partySchema } from '../../types/party';
 import { serializeDataFile } from '../../types/dataFile';
-import { readDroppedSheets } from './partyFiles';
+import { readDroppedFiles, readDroppedSheets } from './partyFiles';
 import { adHocMember } from './partyMembers';
 
 const ARIA = 'characters/aria-windrunner.json';
@@ -47,5 +47,17 @@ describe('party files', () => {
       ok: false,
       error: 'Only stat sheets and parties can be added here.',
     });
+  });
+
+  it('reads several dropped files, keeping what can be added and the first error', async () => {
+    const fs = new MemoryFs('Test', exampleFiles);
+    const goblin = 'creatures/goblin.json';
+    const result = await readDroppedFiles(
+      fs,
+      [ARIA, 'encounters/goblin-ambush.json', goblin, 'parties/self.json'],
+      'parties/self.json',
+    );
+    expect(result.entries.map((e) => e.kind === 'sheet' && e.path)).toEqual([ARIA, goblin]);
+    expect(result.error).toBe('Only stat sheets and parties can be added here.');
   });
 });

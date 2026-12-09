@@ -105,6 +105,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Add, remove and unpack items in view mode (campaign-time actions) from a per-item ⋯ menu; no extra pouch when unpacking
 - [x] Import SRD creatures (2014 and 2024): *New Stat Sheet from SRD…* when creating a file, and *From SRD…* for initiative participants (ad hoc or with a saved sheet)
 - [x] Save whole stat sheets to the campaign or global library as templates; create new stat sheet files and initiative participants from them
+- [x] Select several files in the sidebar with Ctrl/Cmd+click and Shift+click; drag them together into folders, initiatives and parties, or delete them at once
 - [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist (checked 2026-12-08: still only the warlock's *Eldritch Invocations* feature, no options)
 
 ## Editing
@@ -162,3 +163,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Party: add a whole party from the initiative's *Add participants* panel (today: drag and drop)
+- [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)

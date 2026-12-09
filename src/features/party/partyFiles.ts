@@ -45,3 +45,23 @@ export async function readDroppedSheets(fs: CampaignFs, path: string): Promise<D
   }
   return { ok: false, error: 'Only stat sheets and parties can be added here.' };
 }
+
+/**
+ * Several files dropped at once (a selection dragged from the sidebar): the entries of every file that can be
+ * added, in order, and the first error. `skip` leaves out a path (e.g. the party a selection is dropped on).
+ */
+export async function readDroppedFiles(
+  fs: CampaignFs,
+  paths: string[],
+  skip?: string,
+): Promise<{ entries: DroppedEntry[]; error: string | null }> {
+  const entries: DroppedEntry[] = [];
+  let error: string | null = null;
+  for (const path of paths) {
+    if (path === skip) continue;
+    const result = await readDroppedSheets(fs, path);
+    if (result.ok) entries.push(...result.entries);
+    else error ??= result.error;
+  }
+  return { entries, error };
+}

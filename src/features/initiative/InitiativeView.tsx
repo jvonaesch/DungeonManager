@@ -23,7 +23,7 @@ import {
   NO_DEATH_SAVES,
 } from './deathSaves';
 import type { DeathSaves } from '../../types/statSheet';
-import { DRAG_TYPE } from '../campaign/actions';
+import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useCampaign } from '../campaign/campaignStore';
 import { serializeDataFile } from '../../types/dataFile';
 import {
@@ -40,7 +40,7 @@ import {
 } from './linkedSheets';
 import { useStatSheetFiles } from './sheetFiles';
 import { withShortcut } from '../documents/viewShortcuts';
-import { readDroppedSheets, type DroppedEntry } from '../party/partyFiles';
+import { readDroppedFiles, type DroppedEntry } from '../party/partyFiles';
 import { MEMBER_DRAG_TYPE, memberAsParticipant, participantFromMember, readMemberDrag } from '../party/partyMembers';
 import { openSheetLibrary } from '../library/libraryPicker';
 import { ResourcePanel } from './ResourcePanel';
@@ -317,15 +317,12 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
       );
     if (next !== latest.current) onChange(next);
   };
-  const dropSheet = async (path: string) => {
+  const dropFiles = async (paths: string[]) => {
     const fs = useCampaign.getState().fs;
-    if (!fs || !path) return;
-    const result = await readDroppedSheets(fs, path);
-    if (!result.ok) {
-      useCampaign.getState().setError(result.error);
-      return;
-    }
-    addEntries(result.entries);
+    if (!fs || !paths.length) return;
+    const { entries, error } = await readDroppedFiles(fs, paths);
+    if (error) useCampaign.getState().setError(error);
+    addEntries(entries);
   };
   const drop = (data: DataTransfer) => {
     const member = data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null;
@@ -333,7 +330,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
       const sheet = member.member.statSheet ? linkedSheetOf(memberAsParticipant(member.member), sheets) : undefined;
       return addEntries([{ kind: 'member', member: member.member, ...(sheet ? { sheet } : {}) }]);
     }
-    void dropSheet(data.getData(DRAG_TYPE));
+    void dropFiles(draggedPaths(data));
   };
 
   const rollAll = () => {
