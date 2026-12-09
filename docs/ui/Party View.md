@@ -28,7 +28,7 @@ The tab view of party files: one card per member with what matters between fight
 
 The cards use the same parts as the [[Initiative View]] turn order (`CombatantParts.tsx`):
 
-- **Header**: the portrait (or initial) of the linked sheet, the name (a button that opens the sheet next to the party tab), a line saying how the member is linked (*Synced with sheet*, *From sheet*, *Ad hoc* or *Sheet not found*, with the link icon), the **AC** in a shield and a remove button.
+- **Header**: the portrait (or initial) of the linked sheet, the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), a line saying how the member is linked (*Synced with sheet*, *From sheet*, *Ad hoc* or *Sheet not found*, with the link icon), the **AC** in a shield and a remove button.
 - The sheet's **summary** (character level or CR, race).
 - **Hit points**: current, max and temporary HP with the health bar, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
 - **Status effects** as tags, added and removed in view mode.
