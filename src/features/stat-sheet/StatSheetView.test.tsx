@@ -377,6 +377,18 @@ describe('adding rows, features and spells', () => {
     expect(screen.queryByLabelText('Bless description')).toBeNull();
   });
 
+  it('folds features in edit mode, new ones start unfolded', () => {
+    const sheet: StatSheet = { ...aria, features: [{ name: 'Darkvision', description: 'See in the dark.' }] };
+    const onChange = renderSheet('edit', sheet);
+    expect(screen.queryByLabelText('Darkvision description')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show details of Darkvision' }));
+    expect(screen.getByLabelText('Darkvision description')).toHaveValue('See in the dark.');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide details of Darkvision' }));
+    expect(screen.queryByLabelText('Darkvision description')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add feature' }));
+    expect(onChange.mock.lastCall![0].features).toHaveLength(2);
+  });
+
   it('opens at most one spell in view mode', () => {
     const sheet: StatSheet = {
       ...aria,
