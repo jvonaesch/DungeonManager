@@ -9,6 +9,7 @@ import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
+import { CombatantBar } from '../initiative/CombatantBar';
 import { Avatar, HitPointsBlock } from '../initiative/CombatantParts';
 import {
   isSynced,
@@ -19,16 +20,15 @@ import {
   type LinkedSheet,
   type LiveValues,
 } from '../initiative/linkedSheets';
-import { ResourceList } from '../initiative/ResourcePanel';
+import { ResourceList, ResourcePanel } from '../initiative/ResourcePanel';
 import { participantResources, sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary } from '../library/sheetLibrary';
-import { NumberField, RemoveButton, TagList, TextField } from '../stat-sheet/fields';
+import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
-import { SpellListButton } from './SpellListButton';
 import { useDropHighlight } from './useDropHighlight';
 import {
   MEMBER_DRAG_TYPE,
@@ -268,10 +268,9 @@ function MemberCard({
   const slots = resources.filter((r) => r.group === 'slot');
   const custom = resources.filter((r) => r.group === 'custom');
   const armorClass = sheet ? sheet.armorClass : member.armorClass;
-  // Spells: the spell list (where concentration starts), a concentration line while concentrating, and the slots;
-  // nothing for members without spells (unless concentrating).
+  // Spells: a concentration line while concentrating (it starts from the spell list in the button bar) and the slots.
   const spells = sheet?.spellcasting?.spells ?? [];
-  const casts = slots.length > 0 || spells.length > 0 || !!values.concentration;
+  const casts = slots.length > 0 || !!values.concentration;
 
   return (
     <li
@@ -354,9 +353,9 @@ function MemberCard({
             <span className="num-value">{armorClass ?? '—'}</span>
           )}
         </div>
-        {live && (
+        {edit && (
           <span className="party__member-tools">
-            {edit && (
+            {
               <>
                 <button
                   type="button"
@@ -377,8 +376,7 @@ function MemberCard({
                   <Icon name="chevron-down" size={14} label={`Move ${name} down`} />
                 </button>
               </>
-            )}
-            <RemoveButton label={`Remove ${name} from the party`} onClick={onRemove} />
+            }
           </span>
         )}
       </header>
@@ -429,31 +427,30 @@ function MemberCard({
             adjust={false}
             onChange={(hp) => onLive({ hp })}
           />
-          {(live || values.statusEffects.length > 0) && (
-            <TagList
-              label={`${name} status effects`}
-              items={values.statusEffects}
-              editable={live}
-              placeholder="Add a status effect…"
-              collapsed={{ icon: 'flask', title: 'Add a status effect' }}
-              empty="No status effects"
-              onChange={(statusEffects) => onLive({ statusEffects })}
-            />
-          )}
+          <CombatantBar
+            name={name}
+            live={live}
+            statusEffects={values.statusEffects}
+            onStatusEffects={(statusEffects) => onLive({ statusEffects })}
+            spells={spells}
+            features={sheet?.features ?? []}
+            concentration={values.concentration}
+            onConcentrate={(concentration) => onLive({ concentration })}
+            onRemove={live ? onRemove : undefined}
+            removeLabel={`Remove ${name} from the party`}
+            resources={
+              <ResourcePanel
+                participant={{ ...p, name }}
+                sheet={sheet}
+                live={live}
+                edit={edit}
+                onUpdate={(patch) => onUpdate(patch as Partial<PartyMember>)}
+                onResource={onResource}
+              />
+            }
+          />
           {casts && (
             <section className="party__spells" aria-label={`${name} spells`}>
-              <div className="party__spells-head">
-                <h4 className="sheet__subhead">Spells</h4>
-                {spells.length > 0 && (
-                  <SpellListButton
-                    name={name}
-                    spells={spells}
-                    concentration={values.concentration}
-                    live={live}
-                    onConcentrate={(concentration) => onLive({ concentration })}
-                  />
-                )}
-              </div>
               {values.concentration && (
                 <p className="party__concentration">
                   <span className="spell__conc-dot party__concentration-dot" aria-hidden="true" />
@@ -473,14 +470,7 @@ function MemberCard({
                 </p>
               )}
               {slots.length > 0 && (
-                <ResourceList
-                  title="Spell slots"
-                  hideTitle
-                  name={name}
-                  items={slots}
-                  live={live}
-                  onResource={onResource}
-                />
+                <ResourceList title="Spell slots" name={name} items={slots} live={live} onResource={onResource} />
               )}
             </section>
           )}

@@ -14,8 +14,8 @@ import {
 } from './resources';
 
 /**
- * The narrower panel next to the turn order with the resources of one participant: per-turn actions and
- * movement at the top, then the linked sheet's spell slots and custom resources.
+ * The resources of one participant or party member, unfolded from the button bar's expand arrow: per-turn actions
+ * and movement at the top, then the linked sheet's spell slots and custom resources.
  * See docs/ui/Initiative View.md#Resource panel
  */
 export function ResourcePanel({
@@ -25,7 +25,6 @@ export function ResourcePanel({
   edit,
   onUpdate,
   onResource,
-  onClose,
 }: {
   participant: Participant;
   sheet: StatSheet | undefined;
@@ -36,7 +35,6 @@ export function ResourcePanel({
   onUpdate: (patch: Partial<Participant>) => void;
   /** Sets how much of a spell slot level or custom resource is used. */
   onResource: (key: string, used: number) => void;
-  onClose: () => void;
 }) {
   const speed = speedOf(p, sheet);
   const left = movementLeft(p, speed);
@@ -47,14 +45,7 @@ export function ResourcePanel({
   const anyUsed = !!p.turnUsed;
 
   return (
-    <aside className="card resource-panel" id={`resources-${p.id}`} aria-label={`${p.name} resources`}>
-      <header className="resource-panel__head">
-        <h3 className="card__title resource-panel__title">{p.name}</h3>
-        <button type="button" className="icon-button icon-button--small" title="Close" onClick={onClose}>
-          <Icon name="close" size={14} label={`Close ${p.name} resources`} />
-        </button>
-      </header>
-
+    <div className="combatant-bar__panel resource-panel" role="region" aria-label={`${p.name} resources`}>
       <section className="resource-panel__section" aria-label="This turn">
         <div className="resource-panel__subhead">
           <h4 className="sheet__subhead">This turn</h4>
@@ -140,7 +131,7 @@ export function ResourcePanel({
       {sheet && !p.sync && resources.length > 0 && (
         <p className="text-muted resource-panel__note">Each copy tracks its own use; the sheet stays unchanged.</p>
       )}
-    </aside>
+    </div>
   );
 }
 
