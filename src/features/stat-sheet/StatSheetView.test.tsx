@@ -365,9 +365,42 @@ describe('adding rows, features and spells', () => {
       spellcasting: { ability: 'int', slots: [], spells: [{ name: 'Bless', level: 1 }] },
     };
     const onChange = renderSheet('edit', sheet);
+    // The details are folded away until the spell is expanded.
+    expect(screen.queryByLabelText('Bless range')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show details of Bless' }));
+    expect(screen.getByRole('button', { name: 'Hide details of Bless' })).toHaveAttribute('aria-expanded', 'true');
     fireEvent.change(screen.getByLabelText('Bless range'), { target: { value: '30 feet' } });
     expect(onChange.mock.lastCall![0].spellcasting.spells[0].range).toBe('30 feet');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Concentration' }));
     expect(onChange.mock.lastCall![0].spellcasting.spells[0].concentration).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide details of Bless' }));
+    expect(screen.queryByLabelText('Bless description')).toBeNull();
+  });
+
+  it('opens at most one spell in view mode', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      spellcasting: {
+        ability: 'int',
+        slots: [],
+        spells: [
+          { name: 'Shield', level: 1, description: 'A barrier.' },
+          { name: 'Light', level: 0 },
+          { name: 'Bless', level: 1 },
+        ],
+      },
+    };
+    renderSheet('view', sheet);
+    const details = (name: string) => screen.getByText(name).closest('details')!;
+    expect(details('Shield')).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Shield'));
+    expect(details('Shield')).toHaveAttribute('open');
+    // Spells of other levels share the rule.
+    fireEvent.click(screen.getByText('Light'));
+    expect(details('Light')).toHaveAttribute('open');
+    expect(details('Shield')).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Bless'));
+    expect(details('Bless')).toHaveAttribute('open');
+    expect(details('Light')).not.toHaveAttribute('open');
   });
 });

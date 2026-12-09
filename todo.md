@@ -7,7 +7,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Stat Sheet
 
 - [x] When adding an item, don't insert default text. The text box may show grayed out _item name_. The cursor should focus on the name input, so users can type right away. 
-- [x] Make features expandable and default to collapsed. 
+- [x] Make features expandable and default to collapsed.
+- [x] Spells collapsible in edit mode too (a chevron folds out the details); in view mode at most one spell is open 
 - [x] Expand at most one feature, collapse all others. 
 - [x] Make spells include a duration, range, components, casting time, concentration; press a spell's *Concentrate* button to concentrate on it
 
@@ -159,3 +160,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Party: add a whole party from the initiative's *Add participants* panel (today: drag and drop)
+- [ ] Stat Sheet: fold features in edit mode like spells (name row with a chevron, description folded out)
