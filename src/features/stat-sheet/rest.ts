@@ -1,9 +1,10 @@
-import type { StatSheet } from '../../types/statSheet';
+import type { SpellSlot, StatSheet } from '../../types/statSheet';
 
 /**
  * Short and long rests: which resources of a stat sheet come back. See docs/ui/Stat Sheet View.md#Rests
  *
- * - Short rest: custom resources that recharge on a short rest (or every turn).
+ * - Short rest: custom resources that recharge on a short rest (or every turn), and spell slot levels set to
+ *   recharge on a short rest (e.g. pact magic).
  * - Long rest: all spell slots, every custom resource with a recharge, hit points to the maximum (no temporary
  *   hit points) and death saves cleared.
  *
@@ -37,12 +38,15 @@ export function restSheet(sheet: StatSheet, kind: RestKind): RestResult {
     };
   }
 
+  // Spell slots: every level on a long rest, levels with `recharge: "short"` on a short rest too.
+  const sc = next.spellcasting;
+  const back = (s: SpellSlot) => s.used > 0 && (kind === 'long' || s.recharge === 'short');
+  if (sc?.slots.some(back)) {
+    next = { ...next, spellcasting: { ...sc, slots: sc.slots.map((s) => (back(s) ? { ...s, used: 0 } : s)) } };
+    restored.push('Spell slots');
+  }
+
   if (kind === 'long') {
-    const sc = next.spellcasting;
-    if (sc?.slots.some((s) => s.used > 0)) {
-      next = { ...next, spellcasting: { ...sc, slots: sc.slots.map((s) => ({ ...s, used: 0 })) } };
-      restored.push('Spell slots');
-    }
     const hp = next.hitPoints;
     if (hp.current < hp.max || hp.temp !== 0) {
       next = { ...next, hitPoints: { ...hp, current: Math.max(hp.current, hp.max), temp: 0 } };

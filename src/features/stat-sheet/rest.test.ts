@@ -33,6 +33,24 @@ describe('rests', () => {
     expect(restored).toEqual(['Ki points', 'Rage', 'Sneak attack', 'Spell slots', 'Hit points', 'Death saves']);
   });
 
+  it('restores spell slot levels that recharge on a short rest', () => {
+    const warlock: StatSheet = {
+      ...tired,
+      spellcasting: {
+        ability: 'cha',
+        slots: [
+          { level: 1, max: 3, used: 2 },
+          { level: 2, max: 2, used: 2, recharge: 'short' },
+        ],
+        spells: [],
+      },
+    };
+    const short = restSheet(warlock, 'short');
+    expect(short.sheet.spellcasting!.slots.map((s) => s.used)).toEqual([2, 0]);
+    expect(short.restored).toContain('Spell slots');
+    expect(restSheet(warlock, 'long').sheet.spellcasting!.slots.map((s) => s.used)).toEqual([0, 0]);
+  });
+
   it('returns the same sheet when nothing was used', () => {
     const fresh = newStatSheet('Fresh');
     expect(restSheet(fresh, 'long')).toEqual({ sheet: fresh, restored: [] });
