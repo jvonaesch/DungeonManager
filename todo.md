@@ -32,6 +32,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Move the raw text input prompt into the advanced options
 - [x] Remove the default non-standard die circle. It should only be available as an advanced die configuration.
 - [x] `x` in dice notation carries the bonus of the previous roll over (e.g. `2d20kh1 + x`); the default advantage/disadvantage common rolls use it
+- [ ] In common rolls editor, add a checkbox to keep the name of the previous roll. 
+- [ ] When clicking a common roll that doesn't preserve the name, make the name of the common roll appear as title instead of one of the subtitles. 
+- [ ] Don't show double subtitles if both are the same. 
 
 ## Browser Support
 
