@@ -3,7 +3,7 @@ tags: [concept]
 ---
 # Browser Support
 
-Back to [[index]] · Code: `src/features/campaign/browserSupport.ts`, `browserCopies.ts`, `zip.ts`
+Back to [[index]] · Code: `src/features/campaign/browserSupport.ts`, `browserCopies.ts`, `zip.ts`, `CampaignPicker.tsx`
 
 Dungeon Manager keeps each campaign as a folder of JSON files on the user's device (see [[Campaign Vault]]). Reading and **writing** that folder in place needs the browser's [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker) (`showDirectoryPicker()`), which not every browser offers. This page explains why, and what the app does instead.
 
@@ -34,6 +34,22 @@ Most browsers that cannot write to folders can still write to the **origin priva
 The campaign picker lists the copies under **In this browser**, with a delete button (asks first). The sidebar notes that the campaign is stored in this browser only. The app asks the browser to keep this storage (`navigator.storage.persist()`), but clearing the browser's site data still deletes the copies, so they are a working copy, not a backup.
 
 Browsers without writable OPFS (older Safari, plain `http`) still open a **read-only snapshot** (`MemoryFs`), as before.
+
+## New campaigns in the browser
+
+*Create a campaign* in the campaign picker (secondary to *Open campaign folder*, shown wherever OPFS is writable) starts a new campaign without picking a folder. It asks for a name inline (checked with `validateName()`, default "New Campaign"), creates `Campaigns/<name>` in OPFS with the starter folders `characters/`, `creatures/` and `encounters/` (`createBrowserCampaign()` in `browserCopies.ts`), and opens it as a browser campaign (`kind: 'browser'`). From then on it behaves exactly like a [[#Browser copies|browser copy]]: listed under **In this browser**, reopened on start, deletable from the picker. This works in every browser, including Chrome and Edge, for trying things out or working on a device without a suitable folder.
+
+## Save as
+
+Where the browser has the folder picker (see the table above), the campaign menu of a browser campaign or the example campaign offers *Save as…*:
+
+1. Pending edits are saved first (`flushAll()`), so the copy is complete.
+2. The folder picker asks where to save (read/write). If the picked folder is **empty**, the campaign is written into it; otherwise a sub-folder named after the campaign is created (with a number if that name is taken; `saveFolderName()`).
+3. Every file and folder is copied, the hidden `.dungeon-manager/` files (tile layout, common rolls, libraries) included (`copyCampaign()`), so tabs come back as they were.
+4. The new folder is added to **Recent** and opened instead of the browser campaign (`kind: 'folder'`).
+5. For a browser campaign the app then offers to delete the copy left in this browser (*Delete browser copy* / *Keep it*). The example campaign stays as it is.
+
+In browsers without the folder picker the menu has no *Save as…*, and the sidebar notice points to *Export as .zip* instead.
 
 ## Export as .zip
 
