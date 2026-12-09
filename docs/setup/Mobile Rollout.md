@@ -51,7 +51,7 @@ The dockview layout is saved per campaign (`.dungeon-manager/workspace.json`, se
 
 Tablets (≥ 700 px, landscape iPad / Android tablet) can keep today's layout with bigger touch targets; a split of two tiles fits a GM screen well there.
 
-Add `viewport-fit=cover` to the viewport tag and pad the bars with `env(safe-area-inset-*)` so the installed PWA doesn't sit under the notch or the home indicator.
+Add `viewport-fit=cover` to the viewport tag and pad the bars with `env(safe-area-inset-*)` so the installed PWA doesn't sit under the notch or the home indicator. (Tried and removed again: some Android browsers then report the status bar as a top inset below their address bar, see [[Phone Layout]].)
 
 ### Touch
 
