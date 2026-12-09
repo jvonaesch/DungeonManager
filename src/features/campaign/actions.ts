@@ -1,6 +1,7 @@
 import { confirm } from '../../app/dialogs/confirmStore';
 import type { MenuEntry } from '../../app/menu/menuStore';
-import { useCampaign } from './campaignStore';
+import { findNode, useCampaign } from './campaignStore';
+import { topLevel } from './selection';
 import { useTreeUi } from './treeUi';
 import { basename, displayName } from './fs/paths';
 import type { TreeNode } from './fs/types';
@@ -34,6 +35,47 @@ export async function deleteWithConfirm(node: TreeNode): Promise<void> {
     danger: true,
   });
   if (ok) await useCampaign.getState().remove(node.path);
+}
+
+/** Deletes several files and folders after one confirmation. */
+export async function deleteManyWithConfirm(paths: string[]): Promise<void> {
+  const targets = topLevel(paths);
+  if (targets.length === 1) {
+    const node = findNode(useCampaign.getState().tree, targets[0]);
+    if (node) return deleteWithConfirm(node);
+  }
+  if (!targets.length) return;
+  const ok = await confirm({
+    title: `Delete ${targets.length} items?`,
+    message: `This permanently deletes ${targets.length} selected files and folders (with everything in them) from the campaign folder on your device.`,
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (!ok) return;
+  for (const path of targets) await useCampaign.getState().remove(path);
+}
+
+/** Context menu for a row that is part of a selection of several rows. */
+export function selectionMenu(paths: string[]): MenuEntry[] {
+  const tree = useCampaign.getState().tree;
+  const files = paths.filter((p) => findNode(tree, p)?.kind === 'file');
+  const items: MenuEntry[] = [];
+  if (files.length)
+    items.push(
+      {
+        label: files.length === 1 ? 'Open' : `Open ${files.length} files`,
+        icon: 'file',
+        onSelect: () => files.forEach((p) => useWorkspace.getState().openFile(p)),
+      },
+      'separator',
+    );
+  items.push({
+    label: `Delete ${topLevel(paths).length} items`,
+    icon: 'trash',
+    danger: true,
+    onSelect: () => void deleteManyWithConfirm(paths),
+  });
+  return items;
 }
 
 export function newFileMenu(parent?: string): MenuEntry[] {
@@ -81,7 +123,24 @@ export function contextMenu(node: TreeNode): MenuEntry[] {
   return items;
 }
 
+/** Drag data of a sidebar row: the dragged path. With several rows selected, it is the row the drag started on. */
 export const DRAG_TYPE = 'application/x-dungeon-manager-path';
+/** Drag data of several sidebar rows: a JSON array of paths (set together with DRAG_TYPE). */
+export const DRAG_PATHS_TYPE = 'application/x-dungeon-manager-paths';
+
+/** The paths dragged from the sidebar: all selected rows, or the one row. */
+export function draggedPaths(data: Pick<DataTransfer, 'types' | 'getData'>): string[] {
+  if (data.types.includes(DRAG_PATHS_TYPE)) {
+    try {
+      const paths: unknown = JSON.parse(data.getData(DRAG_PATHS_TYPE));
+      if (Array.isArray(paths) && paths.length && paths.every((p) => typeof p === 'string')) return paths as string[];
+    } catch {
+      // Fall back to the single path.
+    }
+  }
+  const path = data.types.includes(DRAG_TYPE) ? data.getData(DRAG_TYPE) : '';
+  return path ? [path] : [];
+}
 
 export function nameForEdit(path: string, kind: TreeNode['kind']): string {
   return kind === 'file' ? displayName(path) : basename(path);

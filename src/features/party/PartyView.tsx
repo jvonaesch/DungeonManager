@@ -5,7 +5,7 @@ import { memberSheets, type Party, type PartyMember } from '../../types/party';
 import type { StatSheet } from '../../types/statSheet';
 import type { SheetMode } from '../settings/settingsStore';
 import { useCampaign } from '../campaign/campaignStore';
-import { DRAG_TYPE } from '../campaign/actions';
+import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { Avatar, HitPointsBlock } from '../initiative/CombatantParts';
@@ -26,7 +26,7 @@ import { NumberField, RemoveButton, TagList, TextField } from '../stat-sheet/fie
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
-import { readDroppedSheets, type DroppedEntry } from './partyFiles';
+import { readDroppedFiles, type DroppedEntry } from './partyFiles';
 import { SpellListButton } from './SpellListButton';
 import { useDropHighlight } from './useDropHighlight';
 import {
@@ -117,15 +117,11 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
       const target = before ?? party.members.length;
       return onChange(moveMember(party, dragged.member.id, from >= 0 && from < target ? target - 1 : target));
     }
-    const dropped = data.getData(DRAG_TYPE);
     const fs = useCampaign.getState().fs;
-    if (!fs || !dropped || dropped === path) return;
-    const result = await readDroppedSheets(fs, dropped);
-    if (!result.ok) {
-      useCampaign.getState().setError(result.error);
-      return;
-    }
-    onChange(addMembers(party, membersFrom(result.entries)));
+    if (!fs) return;
+    const { entries, error } = await readDroppedFiles(fs, draggedPaths(data), path);
+    if (error) useCampaign.getState().setError(error);
+    if (entries.length) onChange(addMembers(party, membersFrom(entries)));
   };
   const onDragOver = (e: DragEvent) => {
     if (!acceptsDrag(e)) return;

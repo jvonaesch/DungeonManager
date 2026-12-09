@@ -5,6 +5,7 @@ import { useCampaign } from './campaignStore';
 import { useTreeUi } from './treeUi';
 import { MemoryFs } from './fs/memoryFs';
 import { useWorkspace } from '../workspace/workspaceStore';
+import { DRAG_PATHS_TYPE } from './actions';
 
 beforeEach(async () => {
   await useCampaign
@@ -49,5 +50,42 @@ describe('FileTree', () => {
     fireEvent.change(input, { target: { value: 'Bram' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     await vi.waitFor(() => expect(openFile).toHaveBeenCalledWith('Bram.json', { mode: 'edit' }));
+  });
+
+  it('selects several rows with Ctrl+click and Shift+click without opening them', () => {
+    const openFile = vi.fn();
+    useWorkspace.setState({ openFile });
+    render(<FileTree />);
+    fireEvent.click(screen.getByText('creatures'));
+    fireEvent.click(screen.getByText('notes'), { shiftKey: true });
+    expect(useCampaign.getState().selection).toEqual(['creatures', 'creatures/goblin.json', 'notes.json']);
+    fireEvent.click(screen.getByText('goblin'), { ctrlKey: true });
+    expect(useCampaign.getState().selection).toEqual(['creatures', 'notes.json']);
+    expect(screen.getByText('goblin').closest('button')).not.toHaveClass('is-selected');
+    expect(screen.getByText('notes').closest('button')).toHaveClass('is-selected');
+    expect(openFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('notes'));
+    expect(useCampaign.getState().selection).toEqual(['notes.json']);
+  });
+
+  it('drags the whole selection and moves it into a folder', async () => {
+    await useCampaign
+      .getState()
+      .openFs(new MemoryFs('Test', { 'maps/.keep': '', 'a.json': '{}', 'b.json': '{}' }), 'folder');
+    render(<FileTree />);
+    fireEvent.click(screen.getByText('a'));
+    fireEvent.click(screen.getByText('b'), { ctrlKey: true });
+    const data: Record<string, string> = {};
+    const dataTransfer = {
+      setData: (type: string, value: string) => (data[type] = value),
+      getData: (type: string) => data[type] ?? '',
+      get types() {
+        return Object.keys(data);
+      },
+    };
+    fireEvent.dragStart(screen.getByText('b'), { dataTransfer });
+    expect(JSON.parse(data[DRAG_PATHS_TYPE])).toEqual(['a.json', 'b.json']);
+    fireEvent.drop(screen.getByText('maps'), { dataTransfer });
+    await vi.waitFor(() => expect(useCampaign.getState().selection).toEqual(['maps/a.json', 'maps/b.json']));
   });
 });

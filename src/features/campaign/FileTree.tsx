@@ -1,9 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { openMenu } from '../../app/menu/menuStore';
 import { useCampaign } from './campaignStore';
 import { useTreeUi } from './treeUi';
-import { contextMenu, deleteWithConfirm, DRAG_TYPE, nameForEdit } from './actions';
+import {
+  contextMenu,
+  deleteManyWithConfirm,
+  deleteWithConfirm,
+  draggedPaths,
+  DRAG_PATHS_TYPE,
+  DRAG_TYPE,
+  nameForEdit,
+  selectionMenu,
+} from './actions';
+import { rangeBetween, topLevel, visiblePaths } from './selection';
 import { displayName, isInside } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
@@ -17,7 +27,7 @@ export function FileTree() {
   const showImages = useSettings((s) => s.showImages);
   const tree = useMemo(() => (showImages ? fullTree : hideImages(fullTree)), [fullTree, showImages]);
   const edit = useTreeUi((s) => s.edit);
-  const move = useCampaign((s) => s.move);
+  const moveMany = useCampaign((s) => s.moveMany);
   const [rootDrop, setRootDrop] = useState(false);
 
   return (
@@ -32,15 +42,15 @@ export function FileTree() {
       onDragLeave={(e) => e.currentTarget === e.target && setRootDrop(false)}
       onDrop={(e) => {
         setRootDrop(false);
-        const path = e.dataTransfer.getData(DRAG_TYPE);
-        if (path) void move(path, '');
+        const paths = draggedPaths(e.dataTransfer);
+        if (paths.length) void moveMany(paths, '');
       }}
       onClick={(e) => e.target === e.currentTarget && useCampaign.getState().select(null)}
     >
-      <ul className="file-tree" role="tree" aria-label="Campaign files">
+      <ul className="file-tree" role="tree" aria-label="Campaign files" aria-multiselectable>
         {edit?.mode === 'create' && edit.parent === '' && <CreateRow />}
         {tree.map((node) => (
-          <TreeItem key={node.path} node={node} depth={0} />
+          <TreeItem key={node.path} node={node} depth={0} tree={tree} />
         ))}
       </ul>
       {tree.length === 0 && !edit && (
@@ -50,14 +60,29 @@ export function FileTree() {
   );
 }
 
-function TreeItem({ node, depth }: { node: TreeNode; depth: number }) {
-  const selected = useCampaign((s) => s.selected === node.path);
+/** `tree`: the tree as shown (images may be hidden), for Shift+click ranges. */
+function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: TreeNode[] }) {
+  const selected = useCampaign((s) => s.selection.includes(node.path));
   const open = useCampaign((s) => !!s.expanded[node.path]);
-  const { select, toggleExpanded, move } = useCampaign.getState();
+  const { select, toggleExpanded, moveMany } = useCampaign.getState();
   const edit = useTreeUi((s) => s.edit);
   const [dropTarget, setDropTarget] = useState(false);
   const renaming = edit?.mode === 'rename' && edit.path === node.path;
   const isDir = node.kind === 'directory';
+
+  /** Rows that act together: the whole selection if this row is part of it, otherwise just this row. */
+  const group = () => {
+    const { selection } = useCampaign.getState();
+    return selection.length > 1 && selection.includes(node.path) ? selection : [node.path];
+  };
+
+  const onClick = (e: MouseEvent) => {
+    const c = useCampaign.getState();
+    if (e.ctrlKey || e.metaKey) return c.toggleSelect(node.path);
+    if (e.shiftKey)
+      return c.selectRange(rangeBetween(visiblePaths(tree, c.expanded), c.anchor ?? c.selected, node.path), node.path);
+    activate();
+  };
 
   const activate = () => {
     select(node.path);
@@ -67,7 +92,8 @@ function TreeItem({ node, depth }: { node: TreeNode; depth: number }) {
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'F2') useTreeUi.getState().setEdit({ mode: 'rename', path: node.path });
-    else if (e.key === 'Delete') void deleteWithConfirm(node);
+    else if (e.key === 'Delete') void (group().length > 1 ? deleteManyWithConfirm(group()) : deleteWithConfirm(node));
+    else if (e.key === 'Escape' && useCampaign.getState().selection.length > 1) select(node.path);
     else if (isDir && e.key === 'ArrowRight') toggleExpanded(node.path, true);
     else if (isDir && e.key === 'ArrowLeft') toggleExpanded(node.path, false);
     else return;
@@ -88,8 +114,8 @@ function TreeItem({ node, depth }: { node: TreeNode; depth: number }) {
           e.preventDefault();
           e.stopPropagation();
           setDropTarget(false);
-          const path = e.dataTransfer.getData(DRAG_TYPE);
-          if (path && !isInside(node.path, path)) void move(path, node.path);
+          const paths = draggedPaths(e.dataTransfer).filter((path) => !isInside(node.path, path));
+          if (paths.length) void moveMany(paths, node.path);
         },
       }
     : {};
@@ -110,14 +136,19 @@ function TreeItem({ node, depth }: { node: TreeNode; depth: number }) {
           draggable
           onDragStart={(e) => {
             e.dataTransfer.setData(DRAG_TYPE, node.path);
+            const paths = topLevel(group());
+            if (paths.length > 1) e.dataTransfer.setData(DRAG_PATHS_TYPE, JSON.stringify(paths));
             // Move within the tree, copy into other views (e.g. a stat sheet into the Initiative view).
             e.dataTransfer.effectAllowed = 'copyMove';
           }}
-          onClick={activate}
+          onClick={onClick}
           onDoubleClick={() => !isDir && useWorkspace.getState().openFile(node.path)}
           onKeyDown={onKeyDown}
           onContextMenu={(e) => {
             e.preventDefault();
+            const paths = group();
+            if (paths.length > 1)
+              return openMenu({ x: e.clientX, y: e.clientY }, selectionMenu(paths), `${paths.length} selected items`);
             select(node.path);
             openMenu({ x: e.clientX, y: e.clientY }, contextMenu(node), `${node.name} actions`);
           }}
@@ -136,7 +167,7 @@ function TreeItem({ node, depth }: { node: TreeNode; depth: number }) {
         <ul role="group" className="file-tree file-tree--nested" style={{ ['--depth' as string]: depth }}>
           {edit?.mode === 'create' && edit.parent === node.path && <CreateRow depth={depth + 1} />}
           {node.children.map((child) => (
-            <TreeItem key={child.path} node={child} depth={depth + 1} />
+            <TreeItem key={child.path} node={child} depth={depth + 1} tree={tree} />
           ))}
         </ul>
       )}

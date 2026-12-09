@@ -9,6 +9,7 @@ import { forgetNativeRecent, listNativeRecent, rememberNativeRecent, type Native
 import { isNativeApp } from '../../app/pwa/native';
 import { basename, dirname, isInside, joinPath, rebasePath, validateName } from './fs/paths';
 import { emitPathEvent } from './events';
+import { toggled, topLevel } from './selection';
 import {
   ensurePermission,
   forgetRecent,
@@ -50,6 +51,13 @@ interface CampaignState {
   tree: TreeNode[];
   /** Selected file or folder; new files and folders are created next to / inside it. */
   selected: string | null;
+  /**
+   * All selected rows (Ctrl/Cmd+click, Shift+click), `selected` included; just `[selected]` normally.
+   * See docs/ui/Window Layout.md#Sidebar
+   */
+  selection: string[];
+  /** Where a Shift+click range starts: the row last clicked without Shift. */
+  anchor: string | null;
   expanded: Record<string, true>;
   recent: RecentCampaign[];
   /** Recent campaign folders in the Android app (see nativeRecent.ts). */
@@ -93,7 +101,12 @@ interface CampaignState {
   resumeLast: () => Promise<void>;
   close: () => void;
   refresh: () => Promise<boolean>;
+  /** Selects just this row (or nothing). */
   select: (path: string | null) => void;
+  /** Ctrl/Cmd+click: adds the row to the selection or takes it out. */
+  toggleSelect: (path: string) => void;
+  /** Shift+click: selects `paths` (the range from the anchor) with `target` as the current row. */
+  selectRange: (paths: string[], target: string) => void;
   toggleExpanded: (path: string, open?: boolean) => void;
   /** Folder that "new file / new folder" act on. */
   currentFolder: () => string;
@@ -107,6 +120,8 @@ interface CampaignState {
   createFileWith: (parent: string, name: string, data: DataFile) => Promise<string | null>;
   rename: (path: string, newName: string) => Promise<string | null>;
   move: (path: string, targetFolder: string) => Promise<string | null>;
+  /** Moves several files and folders into a folder and selects them there. Returns the new paths. */
+  moveMany: (paths: string[], targetFolder: string) => Promise<string[]>;
   remove: (path: string) => Promise<boolean>;
   setError: (error: string | null) => void;
 }
@@ -158,6 +173,8 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     kind: null,
     tree: [],
     selected: null,
+    selection: [],
+    anchor: null,
     expanded: {},
     recent: [],
     nativeRecent: [],
@@ -333,7 +350,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     },
 
     openFs: async (fs, kind, reopen) => {
-      set({ fs, kind, tree: await fs.readTree(), selected: null, expanded: {}, resume: null, error: null });
+      set({ fs, kind, tree: await fs.readTree(), ...only(null), expanded: {}, resume: null, error: null });
       await rememberOpenCampaign(reopen ?? null);
     },
 
@@ -360,7 +377,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
           fs,
           kind: last.kind === 'native' ? 'folder' : last.kind,
           tree,
-          selected: null,
+          ...only(null),
           expanded: {},
           resume: null,
           error: null,
@@ -378,7 +395,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     },
 
     close: () => {
-      set({ fs: null, kind: null, tree: [], selected: null, expanded: {} });
+      set({ fs: null, kind: null, tree: [], ...only(null), expanded: {} });
       void rememberOpenCampaign(null);
     },
 
@@ -388,8 +405,14 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       try {
         const tree = await fs.readTree();
         if (JSON.stringify(tree) === JSON.stringify(get().tree)) return false;
-        const selected = get().selected;
-        set({ tree, selected: selected && findNode(tree, selected) ? selected : null });
+        const { selected, selection, anchor } = get();
+        const exists = (p: string | null) => !!p && !!findNode(tree, p);
+        set({
+          tree,
+          selected: exists(selected) ? selected : null,
+          selection: selection.filter(exists),
+          anchor: exists(anchor) ? anchor : null,
+        });
         return true;
       } catch (e) {
         set({ error: `Could not read the campaign folder: ${(e as Error).message}` });
@@ -397,7 +420,15 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       }
     },
 
-    select: (selected) => set({ selected }),
+    select: (selected) => set(only(selected)),
+
+    toggleSelect: (path) => {
+      const selection = toggled(get().selection, path);
+      const selected = selection.includes(path) ? path : (selection[selection.length - 1] ?? null);
+      set({ selection, selected, anchor: path });
+    },
+
+    selectRange: (paths, target) => set({ selection: paths, selected: target, anchor: get().anchor ?? target }),
 
     toggleExpanded: (path, open) => {
       const expanded = { ...get().expanded };
@@ -421,7 +452,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         if (await fs.exists(path)) throw new Error(`"${name.trim()}" already exists.`);
         await fs.createDirectory(path);
         expandTo(path + '/x');
-        set({ selected: path });
+        set(only(path));
         return path;
       });
     },
@@ -436,7 +467,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         const title = name.trim().replace(/\.json$/i, '');
         await fs.writeText(path, serializeDataFile(content ? { ...content, name: title } : newDataFile(type, title)));
         expandTo(path);
-        set({ selected: path });
+        set(only(path));
         return path;
       });
     },
@@ -454,7 +485,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         for (let n = 2; await fs.exists(path); n++) path = joinPath(parent, `${base} ${n}.json`);
         await fs.writeText(path, serializeDataFile(data));
         expandTo(path);
-        set({ selected: path });
+        set(only(path));
         return path;
       });
     },
@@ -470,7 +501,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       return run(async (fs) => {
         await fs.move(path, to);
         emitPathEvent({ type: 'moved', from: path, to });
-        set({ selected: to, expanded: rekey(get().expanded, path, to) });
+        set({ ...only(to), expanded: rekey(get().expanded, path, to) });
         return to;
       });
     },
@@ -483,9 +514,20 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         await fs.move(path, to);
         emitPathEvent({ type: 'moved', from: path, to });
         expandTo(to);
-        set({ selected: to, expanded: rekey(get().expanded, path, to) });
+        set({ ...only(to), expanded: rekey(get().expanded, path, to) });
         return to;
       });
+    },
+
+    moveMany: async (paths, targetFolder) => {
+      const moved: string[] = [];
+      for (const path of topLevel(paths)) {
+        if (isInside(targetFolder, path)) continue;
+        const to = await get().move(path, targetFolder);
+        if (to) moved.push(to);
+      }
+      if (moved.length > 1) set({ selection: moved, selected: moved[moved.length - 1], anchor: moved[0] });
+      return moved;
     },
 
     remove: async (path) =>
@@ -498,6 +540,11 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     setError: (error) => set({ error }),
   };
 });
+
+/** Selection state with just this row selected. */
+function only(path: string | null) {
+  return { selected: path, selection: path ? [path] : [], anchor: path };
+}
 
 function rekey(expanded: Record<string, true>, from: string, to: string): Record<string, true> {
   return Object.fromEntries(Object.keys(expanded).map((p) => [isInside(p, from) ? rebasePath(p, from, to) : p, true]));
