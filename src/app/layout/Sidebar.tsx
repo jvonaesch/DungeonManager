@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { FileTree } from '../../features/campaign/FileTree';
 import { CampaignPicker } from '../../features/campaign/CampaignPicker';
 import { useCampaign } from '../../features/campaign/campaignStore';
@@ -6,9 +6,15 @@ import { newFileMenu, startCreate } from '../../features/campaign/actions';
 import { Icon } from '../../icons/Icon';
 import { openMenu } from '../menu/menuStore';
 import { fallbackHint, folderLimitReason } from '../../features/campaign/browserSupport';
+import { useUi } from '../uiStore';
+import { InstallButton } from '../pwa/InstallButton';
 
-/** File browser for the open campaign. See docs/ui/Window Layout.md#Sidebar */
-export function Sidebar({ open }: { open: boolean }) {
+/**
+ * File browser for the open campaign. See docs/ui/Window Layout.md#Sidebar
+ * With `popup` (phone layout) it slides in over the canvas and also holds Settings, see docs/ui/Phone Layout.md
+ */
+export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolean }) {
+  const ref = useRef<HTMLElement>(null);
   const fs = useCampaign((s) => s.fs);
   const kind = useCampaign((s) => s.kind);
   const error = useCampaign((s) => s.error);
@@ -20,8 +26,27 @@ export function Sidebar({ open }: { open: boolean }) {
     return () => clearTimeout(t);
   }, [error, setError]);
 
-  return (
-    <aside id="sidebar" className="sidebar" aria-label="Campaign files" hidden={!open}>
+  // The popup closes with Escape (unless a menu or dialog on top handles it) and takes the focus when it opens.
+  useEffect(() => {
+    if (!popup || !open) return;
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.menu, dialog[open]'))
+        useUi.getState().setFilesOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [popup, open]);
+
+  const aside = (
+    <aside
+      ref={ref}
+      id="sidebar"
+      className={popup ? 'sidebar sidebar--popup' : 'sidebar'}
+      aria-label="Campaign files"
+      hidden={!open}
+      tabIndex={popup ? -1 : undefined}
+    >
       {fs ? (
         <>
           <header className="sidebar__header">
@@ -112,6 +137,23 @@ export function Sidebar({ open }: { open: boolean }) {
           </button>
         </div>
       )}
+      {popup && (
+        <footer className="sidebar__footer">
+          <InstallButton variant="settings" />
+          <button type="button" className="secondary-button" onClick={() => useUi.getState().setSettingsOpen(true)}>
+            <Icon name="settings" size={16} />
+            Settings
+          </button>
+        </footer>
+      )}
     </aside>
+  );
+
+  if (!popup) return aside;
+  return (
+    <>
+      {open && <div className="sidebar-backdrop" aria-hidden onClick={() => useUi.getState().setFilesOpen(false)} />}
+      {aside}
+    </>
   );
 }

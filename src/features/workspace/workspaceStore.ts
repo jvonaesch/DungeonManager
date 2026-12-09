@@ -6,6 +6,7 @@ import { displayName, isInside, rebasePath } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { useSheetUi } from '../stat-sheet/sheetUi';
 import type { SheetMode } from '../settings/settingsStore';
+import { useUi } from '../../app/uiStore';
 
 /**
  * Tiles and tabs (dockview). Opens files as tabs and saves the layout per campaign.
@@ -29,6 +30,8 @@ interface WorkspaceState {
   /** Restores the saved layout of the current campaign (or clears the canvas). */
   restoreLayout: () => Promise<void>;
   saveLayout: () => Promise<void>;
+  /** Phone layout: closes every tab but the active one. See docs/ui/Phone Layout.md#One tab */
+  keepActiveTab: () => void;
 }
 
 let restoring = false;
@@ -41,6 +44,16 @@ export function documentPanels(api: DockviewApi | null): IDockviewPanel[] {
 
 function panelPath(panel: IDockviewPanel): string {
   return (panel.params as unknown as DocumentParams).path;
+}
+
+/** The phone layout remembers its one open file per campaign here, apart from the desktop layout. */
+function phoneFileKey(): string | null {
+  const { fs, kind } = useCampaign.getState();
+  return fs ? `dm-phone-file:${kind}:${fs.name}` : null;
+}
+
+function isPhone(): boolean {
+  return useUi.getState().phone;
 }
 
 function layoutKey(): string | null {
@@ -69,11 +82,22 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   openFile: (path, options = {}) => {
     const api = get().api;
     if (!api) return;
+    if (isPhone()) {
+      // One tab at a time: drop splits, close the file browser popup and remember the file for next time.
+      options = { mode: options.mode };
+      useUi.getState().setFilesOpen(false);
+      const key = phoneFileKey();
+      if (key) localStorage.setItem(key, path);
+    }
     const group = options.referenceGroup ? api.getGroup(options.referenceGroup) : api.activeGroup;
     if (!options.direction) {
       const existing = documentPanels(api).find((p) => panelPath(p) === path && (!group || p.group.id === group.id));
       const anywhere = existing ?? documentPanels(api).find((p) => panelPath(p) === path);
-      if (anywhere) return anywhere.api.setActive();
+      if (anywhere) {
+        anywhere.api.setActive();
+        if (isPhone()) get().keepActiveTab();
+        return;
+      }
     }
     const id = `doc-${Date.now().toString(36)}-${nextId++}`;
     // A mode for the new tab, e.g. edit mode for a stat sheet that was just created.
@@ -85,6 +109,14 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       params: { path },
       ...(group ? { position: { referenceGroup: group.id, direction: options.direction ?? 'within' } } : {}),
     });
+    if (isPhone()) get().keepActiveTab();
+  },
+
+  keepActiveTab: () => {
+    const api = get().api;
+    if (!api) return;
+    const keep = api.activePanel ?? api.panels[0];
+    for (const panel of [...api.panels]) if (panel !== keep) panel.api.close();
   },
 
   restoreLayout: async () => {
@@ -95,6 +127,12 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       api.clear();
       const { fs, kind, tree } = useCampaign.getState();
       if (!fs) return;
+      if (isPhone()) {
+        // The phone opens the file it showed last; otherwise the active tab of the desktop layout below.
+        const key = phoneFileKey();
+        const last = key ? localStorage.getItem(key) : null;
+        if (last && findNode(tree, last)) return get().openFile(last);
+      }
       let json: string | null = null;
       if (kind === 'folder' || kind === 'browser')
         json = await fs.readText(LAYOUT_FILE).then(
@@ -109,6 +147,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       api.fromJSON(saved.layout);
       // Drop tabs of files that were deleted or moved outside the app.
       for (const panel of documentPanels(api)) if (!findNode(tree, panelPath(panel))) panel.api.close();
+      if (isPhone()) get().keepActiveTab();
     } catch {
       api.clear();
     } finally {
@@ -120,7 +159,8 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     const api = get().api;
     const { fs, kind } = useCampaign.getState();
     const key = layoutKey();
-    if (!api || !fs || !key) return;
+    // The phone layout never overwrites the saved desktop layout.
+    if (!api || !fs || !key || isPhone()) return;
     const json = JSON.stringify({ version: LAYOUT_VERSION, layout: api.toJSON() }, null, 2);
     try {
       if ((kind === 'folder' || kind === 'browser') && fs.writable) await fs.writeText(LAYOUT_FILE, json + '\n');

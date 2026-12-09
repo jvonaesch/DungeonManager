@@ -18,7 +18,7 @@ Welcome to the documentation of **Dungeon Manager**, a D&D companion web app (we
 | Quality | ESLint, Prettier, Vitest; GitHub Actions CI runs all of them. | [[Tooling]] |
 | Running it | `npm install`, then `npm run dev` (Node ≥ 22.12). | [[Getting Started]] |
 | Release | Static build that is also an offline-capable, installable PWA; GitHub Pages workflow. A portable desktop app (Electron, bundled Chromium) for Windows, Linux and macOS. | [[PWA and Release]] · [[Desktop App]] |
-| Mobile | Planned: responsive phone layout and touch input, campaigns in browser storage with import/export where folders aren't available, maybe a Capacitor store app later. | [[Mobile Rollout]] |
+| Mobile | A phone layout below 700 px (one tab, floating Library / Roll / Files buttons, sidebar as a popup). Planned: touch input, campaigns in browser storage with import/export where folders aren't available, maybe a Capacitor store app later. | [[Phone Layout]] · [[Mobile Rollout]] |
 | Repository layout | `src/` app code split into `app/` (shell), `features/` (one folder per domain) and `types/` (data schemas); `docs/` this vault; `examples/` a sample campaign. | [[Project Structure]] |
 | User data | Each campaign is a folder on the user's device with JSON data files, like an Obsidian vault. Open files autosave. | [[Campaign Vault]] · [[Data Files]] · [[Documents]] |
 | UI | Toolbar, collapsible sidebar with file tree, a canvas of tiles with closeable tabs, and a settings dialog. | [[Window Layout]] · [[Canvas and Tiles]] |
@@ -67,6 +67,7 @@ flowchart LR
 
 ### User interface
 - [[Window Layout]]
+- [[Phone Layout]]: one tab and floating buttons on small screens
 - [[Canvas and Tiles]]
 - [[Stat Sheet View]]
 - [[Initiative View]]

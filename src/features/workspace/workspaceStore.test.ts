@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { DockviewApi } from 'dockview-react';
+import { useWorkspace, LAYOUT_FILE, type DocumentParams } from './workspaceStore';
+import { useCampaign } from '../campaign/campaignStore';
+import { MemoryFs } from '../campaign/fs/memoryFs';
+import { useUi } from '../../app/uiStore';
+
+/** A tiny stand-in for dockview: one group, panels in a list. Enough for the open/close logic. */
+interface FakePanel {
+  id: string;
+  params: DocumentParams;
+  group: { id: string };
+  api: { setActive: () => void; close: () => void };
+}
+
+function fakeApi() {
+  const group = { id: 'g1' };
+  const state = { panels: [] as FakePanel[], activePanel: undefined as FakePanel | undefined };
+  const api = {
+    get panels() {
+      return state.panels;
+    },
+    get activePanel() {
+      return state.activePanel;
+    },
+    activeGroup: group,
+    getGroup: () => group,
+    addPanel: ({ id, params }: { id: string; params: DocumentParams }) => {
+      const panel: FakePanel = {
+        id,
+        params,
+        group,
+        api: {
+          setActive: () => void (state.activePanel = panel),
+          close: () => {
+            state.panels = state.panels.filter((p) => p !== panel);
+            if (state.activePanel === panel) state.activePanel = state.panels.at(-1);
+          },
+        },
+      };
+      state.panels.push(panel);
+      state.activePanel = panel;
+    },
+    clear: () => {
+      state.panels = [];
+      state.activePanel = undefined;
+    },
+    toJSON: () => ({ panels: state.panels.map((p) => p.params.path) }),
+    onDidLayoutChange: () => ({ dispose() {} }),
+    onDidRemovePanel: () => ({ dispose() {} }),
+  };
+  return api;
+}
+
+let fs: MemoryFs;
+let api: ReturnType<typeof fakeApi>;
+const paths = () => api.panels.map((p) => p.params.path);
+
+beforeEach(async () => {
+  localStorage.clear();
+  fs = new MemoryFs('Test', { 'a.json': '{}', 'b.json': '{}' });
+  await useCampaign.getState().openFs(fs, 'folder');
+  api = fakeApi();
+  useWorkspace.getState().setApi(api as unknown as DockviewApi);
+  useUi.setState({ phone: false, filesOpen: false });
+});
+
+describe('workspace in the phone layout', () => {
+  it('keeps several tabs on the desktop', () => {
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().openFile('b.json');
+    expect(paths()).toEqual(['a.json', 'b.json']);
+  });
+
+  it('shows one tab at a time, closes the files popup and remembers the file', () => {
+    useUi.setState({ phone: true, filesOpen: true });
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().openFile('b.json', { direction: 'right' });
+    expect(paths()).toEqual(['b.json']);
+    expect(useUi.getState().filesOpen).toBe(false);
+    expect(localStorage.getItem('dm-phone-file:folder:Test')).toBe('b.json');
+  });
+
+  it('reopens the remembered file instead of the desktop layout', async () => {
+    useUi.setState({ phone: true });
+    localStorage.setItem('dm-phone-file:folder:Test', 'a.json');
+    await useWorkspace.getState().restoreLayout();
+    expect(paths()).toEqual(['a.json']);
+  });
+
+  it('keeps only the active tab when switching to the phone layout', () => {
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().openFile('b.json');
+    useUi.setState({ phone: true });
+    useWorkspace.getState().keepActiveTab();
+    expect(paths()).toEqual(['b.json']);
+  });
+
+  it('never overwrites the saved desktop layout', async () => {
+    useUi.setState({ phone: true });
+    useWorkspace.getState().openFile('a.json');
+    await useWorkspace.getState().saveLayout();
+    await expect(fs.readText(LAYOUT_FILE)).rejects.toThrow();
+    useUi.setState({ phone: false });
+    await useWorkspace.getState().saveLayout();
+    expect((await fs.readText(LAYOUT_FILE)).text).toContain('a.json');
+  });
+});

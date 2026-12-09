@@ -65,6 +65,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
 
+## Mobile
+
+- [x] Phone layout below 700 px: no toolbar or sidebar column, one tab filling the screen, floating Library / Roll / Files buttons at the bottom, the sidebar as a popup that also holds Settings, safe-area insets
+
 ## Canvas
 
 - [x] Tiles no longer scroll away their tab bar (hidden screen-reader labels escaped the panel's clipping)
@@ -113,7 +117,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: check for a new version on GitHub releases and offer the download
 - [ ] Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
 - [ ] Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)
-- [ ] Mobile: phone layout below ~700 px (bottom bar, sidebar as a drawer, one view at a time instead of tiles), safe-area insets; see docs/setup/Mobile Rollout.md
+- [ ] Mobile: full-screen dialogs (settings, library, dice roller with its common rolls panel) on phones
 - [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
 - [ ] Mobile: verify read/write campaign folders in Chrome on Android (132+) and poll for outside changes less often on mobile
 - [ ] Mobile: campaigns stored in browser storage (OPFS, like the example campaign) for iOS and Firefox, with `navigator.storage.persist()`

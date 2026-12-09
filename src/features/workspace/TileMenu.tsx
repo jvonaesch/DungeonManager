@@ -6,6 +6,7 @@ import { useDocuments } from '../documents/documentStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { canUndo, undoInPanel } from '../documents/undo';
 import { useSheetMode, useSheetUi, useShowSource } from '../stat-sheet/sheetUi';
+import { useUi } from '../../app/uiStore';
 
 /**
  * Tile controls in the top-right corner of every tile: the Edit/View toggle for stat sheets and the tile menu.
@@ -21,6 +22,8 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
   });
   const isSheet = viewType !== null;
   const writable = useCampaign((s) => !!s.fs?.writable);
+  /** The phone layout shows one tab only, so there is nothing to split or close besides the tab itself. */
+  const phone = useUi((s) => s.phone);
   const mode = useSheetMode(panelId);
   const showSource = useShowSource(panelId);
   const split = (direction: 'right' | 'below') =>
@@ -78,9 +81,23 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                 disabled: !canUndo(activePanel, 'redo'),
                 onSelect: () => undoInPanel(activePanel, 'redo'),
               },
-              'separator',
-              { label: 'Split right', icon: 'split-right', disabled: !path, onSelect: () => split('right') },
-              { label: 'Split down', icon: 'split-down', disabled: !path, onSelect: () => split('below') },
+              ...(phone
+                ? []
+                : [
+                    'separator' as const,
+                    {
+                      label: 'Split right',
+                      icon: 'split-right' as const,
+                      disabled: !path,
+                      onSelect: () => split('right'),
+                    },
+                    {
+                      label: 'Split down',
+                      icon: 'split-down' as const,
+                      disabled: !path,
+                      onSelect: () => split('below'),
+                    },
+                  ]),
               ...(isSheet && panelId
                 ? [
                     'separator' as const,
@@ -100,12 +117,20 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                   ]
                 : []),
               'separator',
-              {
-                label: 'Close other tabs',
-                disabled: panels.length < 2,
-                onSelect: () => panels.filter((p) => p !== activePanel).forEach((p) => p.api.close()),
-              },
-              { label: 'Close tile', icon: 'close', onSelect: () => containerApi.removeGroup(group) },
+              ...(phone
+                ? [{ label: 'Close', icon: 'close' as const, onSelect: () => activePanel?.api.close() }]
+                : [
+                    {
+                      label: 'Close other tabs',
+                      disabled: panels.length < 2,
+                      onSelect: () => panels.filter((p) => p !== activePanel).forEach((p) => p.api.close()),
+                    },
+                    {
+                      label: 'Close tile',
+                      icon: 'close' as const,
+                      onSelect: () => containerApi.removeGroup(group),
+                    },
+                  ]),
             ],
             'Tile options',
           )

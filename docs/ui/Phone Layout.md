@@ -1,0 +1,52 @@
+---
+tags: [ui]
+---
+# Phone Layout
+
+Back to [[index]] · Code: `src/app/layout/phoneLayout.ts`, `usePhoneLayout.ts`, `PhoneBar.tsx`, `Sidebar.tsx` (popup mode), `src/features/workspace/workspaceStore.ts` (one tab), `src/styles/phone.css`
+
+On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout.ts`) the [[Window Layout]] changes:
+
+```text
+┌──────────────────────────┐
+│ aria-windrunner ×  View… │  one tab fills the screen
+│                          │
+│   Stat sheet / initiative│
+│                          │
+│                          │
+│     (📖)  ( ⬢ )  (📂)     │  floating buttons
+└──────────────────────────┘
+```
+
+- **No toolbar and no sidebar column.** `App.tsx` sets `data-layout="phone"` on `.app` and renders `PhoneBar` instead of the toolbar.
+- **Floating buttons** hover at the bottom centre (`PhoneBar.tsx`), from left to right:
+  - **Library** (`book` [[Icons|icon]]): opens the [[Library#Editing the libraries|library editor]].
+  - **Roll** (`d20`): big, centred and coloured with the mana gradient; opens the [[Dice Roller]].
+  - **Files** (`folder-open`, turns into `close` while open): opens the sidebar as a popup.
+- The content scrolls underneath the buttons; documents and the welcome screen get extra space at the bottom (`--phone-bar-space`) so the last line can be scrolled above them. The [[PWA and Release#Updates|update notice]] moves up above the buttons.
+- The layout follows the window: rotating a tablet or resizing a desktop window switches between the two layouts (`usePhoneLayout()` keeps `useUi().phone` in sync with `matchMedia`).
+
+## Files popup
+
+The [[Window Layout#Sidebar|sidebar]] (`Sidebar` with `popup`) slides in from the left over the canvas, with a dimmed backdrop. It holds everything the sidebar holds (campaign menu, new folder / file, file tree, campaign picker), plus a footer with the **Settings** button (opens [[Settings]]) and *Install app* while the browser offers it. On the phone, Settings lives only here.
+
+It closes when a file is opened, with the Files button, a tap on the backdrop, or Escape (unless a menu or dialog is open on top). It is not a modal `<dialog>`, so the shared [[Window Layout#Menus and dialogs|context menus]] still work inside it. `filesOpen` is not saved; the popup always starts closed.
+
+## One tab
+
+The [[Canvas and Tiles|canvas]] still uses dockview, but shows a single tab:
+
+- `openFile()` closes every other tab after opening a file (`keepActiveTab()`) and ignores split directions. Tab drag & drop is off (`disableDnd`).
+- The [[Canvas and Tiles#Tile menu|tile menu]] has no *Split right/down*, *Close other tabs* or *Close tile*; instead it has *Close*.
+- The phone **never saves the dockview layout**, so the desktop layout of the campaign (`.dungeon-manager/workspace.json`, see [[Campaign Vault]]) stays as it was. Instead it remembers the one open file per campaign in `localStorage` (`dm-phone-file:<kind>:<campaign name>`) and reopens it. Without a remembered file it opens the active tab of the saved desktop layout.
+- Switching from the desktop layout to the phone keeps the active tab; switching back restores the saved desktop tiles.
+
+## Not done yet
+
+Touch input (long-press for context menus, *Move to…* instead of drag & drop, bigger targets under `pointer: coarse`) and full-screen dialogs are still open; see [[Mobile Rollout#Touch]] and the `Mobile:` items in `todo.md`.
+
+## Related
+- [[Window Layout]]
+- [[Mobile Rollout]]
+- [[Canvas and Tiles]]
+- [[Settings]]

@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { Toolbar } from './app/layout/Toolbar';
+import { PhoneBar } from './app/layout/PhoneBar';
+import { usePhoneLayout } from './app/layout/usePhoneLayout';
 import { Sidebar } from './app/layout/Sidebar';
 import { Canvas } from './app/layout/Canvas';
 import { useUi } from './app/uiStore';
@@ -19,8 +21,8 @@ import { PwaNotice } from './app/pwa/PwaNotice';
 import './features/initiative/relink';
 
 /**
- * Root component: the three-column window layout.
- * See docs/ui/Window Layout.md
+ * Root component: the three-column window layout, or on small screens the phone layout
+ * (one tab, floating buttons, sidebar as a popup). See docs/ui/Window Layout.md and docs/ui/Phone Layout.md
  */
 export default function App() {
   useApplyPreferences();
@@ -29,13 +31,17 @@ export default function App() {
   useUndoShortcut();
   // Reopen the campaign that was open last time (docs/concepts/Campaign Vault.md#Reopening on start).
   useEffect(() => void useCampaign.getState().restoreLast(), []);
+  const phone = usePhoneLayout();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
+  const filesOpen = useUi((s) => s.filesOpen);
+  const open = phone ? filesOpen : sidebarOpen;
 
   return (
-    <div className="app" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
-      <Toolbar />
-      <Sidebar open={sidebarOpen} />
+    <div className="app" data-layout={phone ? 'phone' : 'desktop'} data-sidebar={open ? 'open' : 'closed'}>
+      {!phone && <Toolbar />}
+      <Sidebar open={open} popup={phone} />
       <Canvas />
+      {phone && <PhoneBar />}
       <SettingsDialog />
       <ConfirmDialog />
       <MenuHost />

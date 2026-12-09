@@ -51,8 +51,11 @@ Only the content of a tab scrolls (`.doc__scroll` inside the `.doc` panel); the 
 | Example campaign | `localStorage` (`dm-layout:example`) |
 | Read-only snapshot | not saved |
 
+The [[Phone Layout]] shows one tab at a time and never saves the layout (see [[Phone Layout#One tab]]).
+
 Opening the campaign restores the layout; tabs of files that no longer exist are dropped. Renamed or moved files keep their tabs (retitled); deleted files close theirs.
 
 ## Related
 - [[Window Layout]]
+- [[Phone Layout]]
 - [[Documents]]
