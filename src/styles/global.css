@@ -495,6 +495,34 @@ select {
   line-height: 1.4;
 }
 
+.campaign-picker__create {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 46ch;
+}
+
+.campaign-picker__create label {
+  font-size: 0.85rem;
+  color: var(--color-text-strong);
+}
+
+.campaign-picker__create p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.campaign-picker__error {
+  color: var(--color-danger);
+}
+
+.campaign-picker__create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .campaign-picker__recent ul {
   margin: 8px 0 0;
   padding: 0;

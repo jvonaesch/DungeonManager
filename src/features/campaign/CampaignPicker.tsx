@@ -1,10 +1,63 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '../../icons/Icon';
 import { useCampaign } from './campaignStore';
 import { browserStorageWritable, fallbackHint, folderLimitReason } from './browserSupport';
 import { confirm } from '../../app/dialogs/confirmStore';
+import { validateName } from './fs/paths';
 
-/** Open a folder, the example campaign or a recent campaign. See docs/concepts/Campaign Vault.md#Opening a campaign */
+/** Name field for "Create a campaign": a new, empty campaign stored in this browser. */
+function CreateCampaignForm({ onDone }: { onDone: () => void }) {
+  const [name, setName] = useState('New Campaign');
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <form
+      className="campaign-picker__create"
+      aria-label="Create a campaign"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const invalid = validateName(name);
+        setProblem(invalid);
+        if (!invalid)
+          void useCampaign
+            .getState()
+            .createCampaign(name)
+            .then((ok) => ok && onDone());
+      }}
+    >
+      <label htmlFor="new-campaign-name">Campaign name</label>
+      <input
+        id="new-campaign-name"
+        className="text-input"
+        value={name}
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          setName(e.target.value);
+          setProblem(null);
+        }}
+        onKeyDown={(e) => e.key === 'Escape' && onDone()}
+        aria-invalid={problem ? true : undefined}
+        aria-describedby="new-campaign-hint"
+      />
+      <p id="new-campaign-hint" className={problem ? 'campaign-picker__error' : 'campaign-picker__note text-muted'}>
+        {problem ??
+          (folderLimitReason()
+            ? 'Stored in this browser. Export it as a .zip from the campaign menu to keep a copy on your device.'
+            : 'Stored in this browser. “Save as…” in the campaign menu writes it to a folder later.')}
+      </p>
+      <div className="campaign-picker__create-actions">
+        <button type="button" className="text-button" onClick={onDone}>
+          Cancel
+        </button>
+        <button type="submit" className="mana-button">
+          Create
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Open a folder, create a campaign in the browser, the example campaign or a recent campaign. See docs/concepts/Campaign Vault.md#Opening a campaign */
 export function CampaignPicker({ compact = false }: { compact?: boolean }) {
   const recent = useCampaign((s) => s.recent);
   const copies = useCampaign((s) => s.browserCopies);
@@ -12,6 +65,7 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
   const { resumeLast, openFolder, openExample, openRecent, forget, loadRecent, openBrowserCopy, deleteBrowserCopy } =
     useCampaign.getState();
   const limit = folderLimitReason();
+  const [creating, setCreating] = useState(false);
 
   async function remove(name: string) {
     const ok = await confirm({
@@ -41,11 +95,23 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
           Open campaign folder
         </button>
         {browserStorageWritable() && (
+          <button
+            type="button"
+            className="secondary-button"
+            aria-expanded={creating}
+            onClick={() => setCreating((c) => !c)}
+          >
+            <Icon name="folder-plus" size={18} />
+            Create a campaign
+          </button>
+        )}
+        {browserStorageWritable() && (
           <button type="button" className="secondary-button" onClick={() => void openExample()}>
             Try the example campaign
           </button>
         )}
       </div>
+      {creating && <CreateCampaignForm onDone={() => setCreating(false)} />}
       {limit && (
         <p className="campaign-picker__note text-muted" role="note">
           {limit} {fallbackHint()}

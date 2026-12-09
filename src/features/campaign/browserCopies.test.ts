@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryFs } from './fs/memoryFs';
-import { campaignZipEntries, copyFiles, readPickedFolder, uniqueName } from './browserCopies';
+import {
+  campaignZipEntries,
+  copyCampaign,
+  copyFiles,
+  readPickedFolder,
+  saveFolderName,
+  uniqueName,
+} from './browserCopies';
 
 function picked(path: string, content: string): File {
   const file = new File([content], path.split('/').at(-1)!);
@@ -38,5 +45,21 @@ describe('browser copies', () => {
     const entries = await campaignZipEntries(fs, 'Camp');
     expect(entries.map((e) => e.path).sort()).toEqual(['Camp/.dungeon-manager/common-rolls.json', 'Camp/a.json']);
     expect(new TextDecoder().decode(entries.find((e) => e.path === 'Camp/a.json')!.data)).toBe('{}');
+  });
+
+  it('copies a whole campaign for "Save as…", empty folders and hidden app files included', async () => {
+    const from = new MemoryFs('Camp', { 'a/b.json': '{"x":1}', '.dungeon-manager/workspace.json': '{}' });
+    await from.createDirectory('empty');
+    const to = new MemoryFs('Target');
+    await copyCampaign(from, to);
+    expect(await (await to.readBlob('a/b.json')).text()).toBe('{"x":1}');
+    expect(await (await to.readBlob('.dungeon-manager/workspace.json')).text()).toBe('{}');
+    expect(await to.exists('empty')).toBe(true);
+  });
+
+  it('saves into an empty picked folder, else into a free sub-folder', () => {
+    expect(saveFolderName('Camp', [])).toBeNull();
+    expect(saveFolderName('Camp', ['notes.txt'])).toBe('Camp');
+    expect(saveFolderName('Camp', ['camp'])).toBe('Camp (2)');
   });
 });

@@ -37,7 +37,7 @@ export function ConfirmDialog() {
           <p>{request.message}</p>
           <div className="dialog__actions">
             <button type="button" className="text-button" onClick={() => answer(false)} autoFocus={request.focusCancel}>
-              Cancel
+              {request.cancelLabel ?? 'Cancel'}
             </button>
             <button
               type="submit"

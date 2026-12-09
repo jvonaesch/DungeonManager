@@ -47,6 +47,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Add editing support for as many browsers as possible
 - [x] Inspect why the deployed github pages site is empty
 - [x] Listen to ctrl + s and only save if the user asks for it
+- [x] Create a campaign stored in the browser without choosing a folder (secondary option in the picker); *Save as…* writes it to a real folder where the browser has a folder picker
 
 ## Desktop App
 
@@ -120,7 +121,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: full-screen dialogs (settings, library, dice roller with its common rolls panel) on phones
 - [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
 - [ ] Mobile: verify read/write campaign folders in Chrome on Android (132+) and poll for outside changes less often on mobile
-- [ ] Mobile: campaigns stored in browser storage (OPFS, like the example campaign) for iOS and Firefox, with `navigator.storage.persist()`
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
 - [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)
 - [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
@@ -138,3 +138,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative: add a library sheet as a linked participant (save it as a file in a chosen folder first) so its resources show in the resource panel
 - [ ] Library: show a stat sheet from the library read-only (preview) before using it
 - [ ] Stat Sheet: short rest / long rest buttons that restore resources and spell slots by their recharge
+- [ ] Browser: import a .zip into a new browser campaign (the counterpart of *Export as .zip*)
+- [ ] Browser: rename a campaign stored in the browser from the campaign menu

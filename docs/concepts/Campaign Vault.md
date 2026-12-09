@@ -36,11 +36,12 @@ Entries starting with a dot are hidden from the sidebar. Image files, and folder
 `CampaignPicker.tsx` is shown in the sidebar and on the empty canvas when no campaign is open:
 
 - **Open campaign folder**: the browser's folder picker (`showDirectoryPicker`, read/write). Supported in Chrome, Edge and Opera, and in the [[Desktop App]] (bundled Chromium). Other browsers get a browser copy or a read-only snapshot, see [[#Browsers without folder access]].
+- **Create a campaign** (secondary): a new, empty campaign stored in the browser's private storage, no folder needed; it can be written to a real folder later with *Save as…*. See [[Browser Support#New campaigns in the browser]].
 - **Try the example campaign**: copies `examples/example-campaign` into the browser's private storage (OPFS) on first use and opens it from there (`example.ts`). Edits stay in this browser; "Reset example campaign" in the campaign menu restores the original files.
-- **In this browser**: [[Browser Support#Browser copies|browser copies]] of folders, in browsers that cannot write to folders.
+- **In this browser**: campaigns created in the browser and [[Browser Support#Browser copies|browser copies]] of folders (in browsers that cannot write to folders).
 - **Recent**: previously opened folders (see below).
 
-The campaign name in the sidebar header opens a menu with *Reload from disk*, *Reset example campaign* (example only), *Export as .zip* ([[Browser Support#Export as .zip]]) and *Close campaign*.
+The campaign name in the sidebar header opens a menu with *Reload from disk*, *Reset example campaign* (example only), *Save as…* (browser campaigns and the example, where the browser has a folder picker; [[Browser Support#Save as]]), *Export as .zip* ([[Browser Support#Export as .zip]]) and *Close campaign*.
 
 ### Recent campaigns
 
