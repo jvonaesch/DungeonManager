@@ -763,23 +763,22 @@ button.pip {
   margin: 0;
 }
 
-/* The "C" of a concentration spell; filled while the sheet concentrates on it. */
+/* "Concentrate" on a concentration spell: a dot and the word; the dot fills while the sheet concentrates on it. */
 .spell__conc {
-  display: inline-grid;
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 2px solid var(--color-mana-1);
-  border-radius: 50%;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 999px;
   background: none;
-  color: var(--color-mana-1);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.4;
   transition:
-    background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease),
     color var(--duration) var(--ease);
 }
 
@@ -787,9 +786,26 @@ button.spell__conc {
   cursor: pointer;
 }
 
+button.spell__conc:hover {
+  border-color: var(--color-mana-1);
+  color: var(--color-text-strong);
+}
+
+.spell__conc-dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-mana-1);
+  border-radius: 50%;
+  transition: background-color var(--duration) var(--ease);
+}
+
 .spell__conc--active {
+  border-color: var(--color-mana-1);
+  color: var(--color-text-strong);
+}
+
+.spell__conc--active .spell__conc-dot {
   background: var(--color-mana-1);
-  color: var(--color-bg);
 }
 
 .spell__details-edit {

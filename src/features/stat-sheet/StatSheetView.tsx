@@ -1573,7 +1573,7 @@ function SpellcastingCard({
 }
 
 /**
- * The "C" of a concentration spell. Pressing it (view mode, writable) concentrates on the spell, replacing
+ * The "Concentrate" button of a concentration spell (a dot and the word). Pressing it (view mode, writable) concentrates on the spell, replacing
  * the spell concentrated on so far; pressing it again ends concentration.
  */
 function ConcentrationMark({
@@ -1588,10 +1588,12 @@ function ConcentrationMark({
   onChange: (concentration: string | null) => void;
 }) {
   const className = `spell__conc${active ? ' spell__conc--active' : ''}`;
+  const dot = <span className="spell__conc-dot" aria-hidden="true" />;
   if (!editable)
     return (
-      <span className={className} title={active ? `Concentrating on ${spell}` : 'Concentration'}>
-        C<span className="dice-roller__sr">{active ? `, concentrating on ${spell}` : ', concentration'}</span>
+      <span className={className} title={active ? `Concentrating on ${spell}` : 'Needs concentration'}>
+        {dot}
+        {active ? 'Concentrating' : 'Concentration'}
       </span>
     );
   return (
@@ -1603,7 +1605,8 @@ function ConcentrationMark({
       title={active ? `Concentrating on ${spell} (click to end)` : `Concentrate on ${spell}`}
       onClick={() => onChange(active ? null : spell)}
     >
-      C
+      {dot}
+      {active ? 'Concentrating' : 'Concentrate'}
     </button>
   );
 }
