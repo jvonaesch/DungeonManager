@@ -5,11 +5,35 @@
  */
 .app[data-layout='phone'] {
   --phone-bar-space: calc(96px + env(safe-area-inset-bottom));
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  /* Exactly the visible screen, also while the browser's address bar slides in and out. */
+  height: 100dvh;
 }
 
+/* The page itself never scrolls or bounces; only the document inside does. Otherwise mobile browsers
+   scroll the whole page, hide their address bar, show the grey page background and drag the floating
+   buttons along. */
+html:has(.app[data-layout='phone']),
+html:has(.app[data-layout='phone']) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Edge to edge: the file's surface reaches under the status bar and the screen edges, so no grey
+   frame or strip is left where the tab bar was. The safe areas become padding inside the document. */
 .app[data-layout='phone'] .canvas {
-  padding: 4px 4px 0;
+  padding: 0;
+}
+
+.app[data-layout='phone'] .dv-groupview,
+.app[data-layout='phone'] .dv-content-container,
+.app[data-layout='phone'] .watermark {
+  border: 0;
+  border-radius: 0;
+}
+
+/* Whatever the browser might still show around the app (e.g. while rotating) matches the file's surface. */
+html:has(.app[data-layout='phone']) body {
+  background: var(--color-surface);
 }
 
 /* The buttons hover over the content: leave room below the last line so everything can be scrolled into view. */
@@ -18,16 +42,17 @@
 }
 
 .app[data-layout='phone'] .doc {
-  padding: 12px 14px 0;
+  padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0
+    calc(14px + env(safe-area-inset-left));
 }
 
 .app[data-layout='phone'] .doc__scroll {
-  margin: 0 -14px;
-  padding-inline: 14px;
+  margin: 0 calc(-14px - env(safe-area-inset-right)) 0 calc(-14px - env(safe-area-inset-left));
+  padding-inline: calc(14px + env(safe-area-inset-left)) calc(14px + env(safe-area-inset-right));
 }
 
 .app[data-layout='phone'] .watermark {
-  padding: 24px 20px var(--phone-bar-space);
+  padding: calc(24px + env(safe-area-inset-top)) 20px var(--phone-bar-space);
 }
 
 .app[data-layout='phone'] .pwa-notice {
@@ -124,25 +149,64 @@
 /* ---- Sidebar as a popup ---- */
 .sidebar--popup {
   position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   z-index: 40;
-  width: min(340px, 88vw);
-  padding: env(safe-area-inset-top) 0 calc(var(--phone-bar-space) - 24px) env(safe-area-inset-left);
-  border-right: var(--stroke) solid var(--color-border-strong);
-  box-shadow: var(--shadow-dialog);
+  width: auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--phone-bar-space) env(safe-area-inset-left);
+  border: 0;
+  font-size: 1.15rem;
   outline: none;
   animation: sidebar-popup-in var(--duration) var(--ease);
 }
 
-.sidebar__footer {
-  display: flex;
-  flex-wrap: wrap;
+/* Bigger text and touch targets in the full-screen popup. */
+.sidebar--popup .sidebar__header {
+  gap: 4px;
+  padding: 12px 12px 12px 14px;
+}
+
+.sidebar--popup .sidebar__title {
+  font-size: 0.95rem;
+}
+
+.sidebar--popup .icon-button--small {
+  width: 44px;
+  height: 44px;
+}
+
+.sidebar--popup .icon-button--small .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.sidebar--popup .file-tree-root {
+  padding: 8px 10px 24px;
+}
+
+.sidebar--popup .file-tree__row {
   gap: 8px;
-  margin-top: auto;
-  padding: 12px;
-  border-top: var(--stroke) solid var(--color-border);
+  min-height: 46px;
+  padding: 6px 12px;
+  font-size: 1.2rem;
+}
+
+.sidebar--popup .file-tree__row .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.sidebar--popup .file-tree__spacer {
+  width: 20px;
+}
+
+/* Keeps the indent guide under the bigger chevron (rows are indented 14 px per level in FileTree.tsx). */
+.sidebar--popup .file-tree--nested::before {
+  left: calc(18px + var(--depth, 0) * 14px);
+}
+
+.sidebar--popup .sidebar__notice {
+  margin-inline: 14px;
+  font-size: 1rem;
 }
 
 .sidebar-backdrop {

@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Code: `src/features/settings/` · Opened from the [[Window Layout#Toolbar|toolbar]]
 
-A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear button in the toolbar, or in the [[Phone Layout]] with the *Settings* button in the files popup. Closes with the × button, `Esc` or a click on the backdrop.
+A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear button in the toolbar, or in the [[Phone Layout]] with the gear button in the header of the files popup. Closes with the × button, `Esc` or a click on the backdrop.
 
 ## Options
 
