@@ -69,6 +69,20 @@ export function spellDetailRows(spell: Pick<Spell, SpellDetailKey | 'concentrati
   return rows;
 }
 
+/** Headings of spell levels, by level. */
+export const SPELL_LEVEL_NAMES = [
+  'Cantrips',
+  '1st level',
+  '2nd level',
+  '3rd level',
+  '4th level',
+  '5th level',
+  '6th level',
+  '7th level',
+  '8th level',
+  '9th level',
+];
+
 /** "Cantrip", "Level 3", … */
 export const spellLevelLabel = (level: number) => (level === 0 ? 'Cantrip' : `Level ${level}`);
 

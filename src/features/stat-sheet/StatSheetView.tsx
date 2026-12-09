@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
+import { ConcentrationMark } from './ConcentrationMark';
 import { FoldToggle } from './FoldToggle';
 import { useFoldedRows } from './foldRows';
 import {
@@ -57,7 +58,13 @@ import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
-import { SPELL_DETAIL_KEYS, SPELL_DETAIL_LABELS, spellDetailRows, useSpellLibrary } from '../library/spellLibrary';
+import {
+  SPELL_DETAIL_KEYS,
+  SPELL_DETAIL_LABELS,
+  SPELL_LEVEL_NAMES,
+  spellDetailRows,
+  useSpellLibrary,
+} from '../library/spellLibrary';
 import { useSheetLibrary } from '../library/sheetLibrary';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openSrdEquipment } from '../srd/equipmentPicker';
@@ -84,19 +91,6 @@ export interface StatSheetViewProps {
   writable: boolean;
   onChange: (next: StatSheet) => void;
 }
-
-const SPELL_LEVEL_NAMES = [
-  'Cantrips',
-  '1st level',
-  '2nd level',
-  '3rd level',
-  '4th level',
-  '5th level',
-  '6th level',
-  '7th level',
-  '8th level',
-  '9th level',
-];
 
 export function StatSheetView({ path, sheet, mode, writable, onChange }: StatSheetViewProps) {
   const edit = writable && mode === 'edit';
@@ -1603,45 +1597,6 @@ function SpellcastingCard({
         )}
       </div>
     </Card>
-  );
-}
-
-/**
- * The "Concentrate" button of a concentration spell (a dot and the word). Pressing it (view mode, writable) concentrates on the spell, replacing
- * the spell concentrated on so far; pressing it again ends concentration.
- */
-function ConcentrationMark({
-  spell,
-  active,
-  editable,
-  onChange,
-}: {
-  spell: string;
-  active: boolean;
-  editable: boolean;
-  onChange: (concentration: string | null) => void;
-}) {
-  const className = `spell__conc${active ? ' spell__conc--active' : ''}`;
-  const dot = <span className="spell__conc-dot" aria-hidden="true" />;
-  if (!editable)
-    return (
-      <span className={className} title={active ? `Concentrating on ${spell}` : 'Needs concentration'}>
-        {dot}
-        {active ? 'Concentrating' : 'Concentration'}
-      </span>
-    );
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-pressed={active}
-      aria-label={active ? `End concentration on ${spell}` : `Concentrate on ${spell}`}
-      title={active ? `Concentrating on ${spell} (click to end)` : `Concentrate on ${spell}`}
-      onClick={() => onChange(active ? null : spell)}
-    >
-      {dot}
-      {active ? 'Concentrating' : 'Concentrate'}
-    </button>
   );
 }
 

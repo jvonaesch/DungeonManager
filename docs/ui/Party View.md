@@ -32,7 +32,8 @@ The cards use the same parts as the [[Initiative View]] turn order (`CombatantPa
 - The sheet's **summary** (character level or CR, race).
 - **Hit points**: current, max and temporary HP with the health bar, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
 - **Status effects** as tags, added and removed in view mode.
-- **Spells**: concentration and the spell slots, together. The section only appears when the member has spell slots or is concentrating; members without spells show nothing.
+- **Spells**: concentration and the spell slots, together, set apart from the vitals by a thin rule (so are custom resources). The section only appears when the member has spells, spell slots or is concentrating; members without spells show nothing.
+- **Spell list**: a list button (`list` icon) next to the *Spells* heading opens a small dropdown with the member's spells by level (`SpellListButton.tsx`). A spell expands to its casting details and description, one at a time, like on the [[Stat Sheet View#Spells|stat sheet]]; a concentration spell's *Concentrate* button sets the member's concentration. Escape or a click outside closes it.
 - **Custom resources** (ki points, rages …) as pips, the same list as in the [[Initiative View#Resource panel]].
 
 Changes to synced members write the stat sheet; copies and ad-hoc members store their values in the party file ([[Party Format#Member]]). Linked sheets are loaded like those of an initiative (`useLinkedSheets()`), so they autosave, follow outside changes and stay in step with open stat sheet tabs.
@@ -43,9 +44,9 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 
 ## Adding, moving and removing members
 
-- **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message.
+- **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it, cleared by any drop or drag end, `useDropHighlight.ts`): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message.
 - **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
-- The **Add member** card at the bottom offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
+- The **Add members** card at the bottom (edit and view mode, writable campaigns) offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
 - The remove button takes a member out of the party in view and edit mode; the file stays.
 - **Edit mode** (Edit/View toggle in the tile corner) adds *Move up* / *Move down*, a name field for unsynced members, a **Sync** checkbox for members with a sheet and **Unlink**, which turns the member into an ad-hoc one that keeps its current values.
 
@@ -57,7 +58,8 @@ Dragging a party file onto an [[Initiative View]] adds every member: synced char
 
 | File | Contents |
 | --- | --- |
-| `PartyView.tsx` | The view, the member cards and *Add member* |
+| `PartyView.tsx` | The view, the member cards and *Add members* |
+| `SpellListButton.tsx` | The spell list dropdown of a member card |
 | `partyMembers.ts` | Members from sheets and ad hoc, `addMembers()`, `moveMember()`, `restMembers()`, member drag data, members as initiative participants |
 | `partyFiles.ts` | `readDroppedSheets()` (a dropped stat sheet, party or party member, also used by the initiative) |
 | `src/features/initiative/CombatantParts.tsx` | Portrait and hit points block shared with the initiative |
