@@ -178,6 +178,34 @@ export function adHocParticipant(init: Initiative, name: string): Participant {
 }
 
 /**
+ * `count` ad-hoc participants (no linked sheet) that take hit points, armor class, Dexterity modifier and speed
+ * from a stat sheet that is not saved, e.g. an SRD creature. Copies are numbered like creatures from a sheet.
+ */
+export function participantsFromTemplate(init: Initiative, sheet: StatSheet, count = 1): Participant[] {
+  const ids = init.participants.map((p) => p.id);
+  const names = creatureNames(
+    sheet.name.trim() || 'Creature',
+    count,
+    init.participants.map((p) => p.name),
+  );
+  return names.map((name) => {
+    const id = uniqueId(name, ids);
+    ids.push(id);
+    return {
+      id,
+      name,
+      initiative: null,
+      dexModifier: abilityModifier(sheet.abilities.dex),
+      armorClass: sheet.armorClass,
+      speed: sheet.speed,
+      hp: { current: sheet.hitPoints.max, max: sheet.hitPoints.max, temp: 0 },
+      statusEffects: [],
+      concentration: null,
+    };
+  });
+}
+
+/**
  * `count` participants linked to a stat sheet. Characters sync their live values with the sheet;
  * creatures use the sheet as a template, so each copy tracks its own HP. Copies are numbered.
  */
