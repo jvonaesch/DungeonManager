@@ -42,7 +42,7 @@ In the library editor, *Stat sheets* lists both libraries with kind, challenge r
 
 The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* / *Stat sheets* at the top switch the kind, *Saved* / *Search the SRD* the view.
 
-- **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9 and damage or healing dice such as `8d6`).
+- **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9, damage or healing dice such as `8d6`, the casting details and a *Concentration* checkbox).
 - Clicking an entry opens it in an inline editor; *Save* writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
 - The book / bookmark button next to an entry copies it into the other library (asks before replacing an entry with the same name there).
 - The trash button deletes it, after a confirmation dialog that says which library it is deleted from and that this cannot be undone. *Cancel* has the focus, so a stray Enter keeps the entry.
@@ -65,7 +65,7 @@ Without an open campaign only the global library is shown. Edits never change st
 ```json
 {
   "version": 1,
-  "spells": [{ "name": "Fireball", "level": 3, "damage": "8d6", "description": "Level 3 Evocation · …", "source": "SRD 5.1" }]
+  "spells": [{ "name": "Fireball", "level": 3, "damage": "8d6", "school": "Evocation", "castingTime": "1 action", "range": "150 feet", "components": "V, S, M (…)", "duration": "Instantaneous", "description": "A bright streak …", "source": "SRD 5.1" }]
 }
 ```
 
@@ -76,7 +76,7 @@ Without an open campaign only the global library is shown. Edits never change st
 }
 ```
 
-Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates (see [[#Stat sheets]]). Feature entries use the fields of a stat sheet feature (`name`, `description`, `source?`); spell entries the fields of a stat sheet spell without `prepared` (`name`, `level` 0–9, `description?`, `damage?`) plus `source?` (see [[Stat Sheet Format]]). Other fields are not stored. Names are unique regardless of case. Entries that are not valid are skipped; a missing or broken file means an empty library.
+Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates (see [[#Stat sheets]]). Feature entries use the fields of a stat sheet feature (`name`, `description`, `source?`); spell entries the fields of a stat sheet spell without `prepared` (`name`, `level` 0–9, `description?`, `damage?`, `school?`, `castingTime?`, `range?`, `components?`, `duration?`, `concentration?`) plus `source?` (see [[Stat Sheet Format]]). Other fields are not stored. Names are unique regardless of case. Entries that are not valid are skipped; a missing or broken file means an empty library.
 
 ## Code
 

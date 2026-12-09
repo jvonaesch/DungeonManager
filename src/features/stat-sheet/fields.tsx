@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { Icon } from '../../icons/Icon';
 import { useRoller } from '../dice/rollerStore';
 import { formatNotation, parseNotation } from '../dice/notation';
@@ -102,6 +102,7 @@ export function TextField({
   placeholder,
   className,
   invalid,
+  inputRef,
 }: {
   label: string;
   value: string;
@@ -110,10 +111,13 @@ export function TextField({
   placeholder?: string;
   className?: string;
   invalid?: boolean;
+  /** E.g. to focus the name of a row that was just added (see `useFocusNew`). */
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   if (!editable) return value ? <span className={className}>{value}</span> : null;
   return (
     <input
+      ref={inputRef}
       className={`text-input ${className ?? ''}`}
       aria-label={label}
       aria-invalid={invalid || undefined}

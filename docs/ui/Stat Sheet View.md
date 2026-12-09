@@ -84,6 +84,20 @@ Resources without a recharge are left alone, and hit dice are not tracked. A lin
 
 Death saves are three success and three failure pips (mana and danger coloured, filled when marked). Clicking a pip sets the count up to it; clicking the last marked pip removes it; *Reset* clears both rows. Three successes show **Stable**, three failures **Dead**. When current HP goes from 0 or less to above 0, the death saves are reset. Inspiration is a star button (`aria-pressed`), filled when inspired so the state does not rely on colour.
 
+## Adding rows
+
+*Add item*, *Add feature*, *Add attack* and *Add spell* in edit mode add a row with an **empty name** (the field shows a grey *Item name*, *Feature name*, … placeholder) and put the cursor in it, so the name can be typed right away. A new attack has no damage yet; an empty damage field is not marked red. Focusing works through `useFocusNew()` (`useFocusNew.ts`): the add button requests the new row's key, and the row's name input focuses itself when it mounts.
+
+## Features
+
+In view mode each feature is a collapsed row with a chevron, its name and source. Clicking it expands the description; **only one feature is expanded at a time**, so opening another collapses the first, and clicking the open one collapses it. The open feature is per tab and not saved. Edit mode shows all fields of every feature.
+
+## Spells
+
+In view mode spells are grouped by level and collapsed like features (several can be open). An expanded spell lists its **casting details**: school, casting time, range, components and duration (*Concentration, Up to 1 minute* for concentration spells), then the description. Edit mode has a field for each detail and a *Concentration* checkbox under the spell's name row. SRD spells bring all of them ([[SRD Import#Saving results]]).
+
+A concentration spell shows a round **C** mark next to it. On a writable sheet the mark is a button: pressing it **concentrates on the spell** (sets the sheet's concentration to the spell's name, replacing the spell concentrated on so far); the mark is filled while the sheet concentrates on that spell, and pressing it again ends concentration. The concentration field in the conditions row shows the same value, and an [[Initiative View]] participant linked to the sheet follows it.
+
 ## Spell slots and resources
 
 Spell slots are one row per spell level: the level, one pip per slot (filled = used; click to use, click the last used pip to restore) and in edit mode the number of slots. In edit mode the level is a drop-down offering the levels no other row has yet, so a character can have, say, only level 4 slots (*Add slot level* adds the lowest free level). Pips take the free width of their row and wrap into more rows when they don't fit.
@@ -92,7 +106,7 @@ The **Resources** card (below Spellcasting, shown in edit mode or when the sheet
 
 ## Equipment
 
-The Equipment card lists the coins (CP, SP, EP, GP, PP) as number fields and the items with name, quantity and notes. Gaining, using up and unpacking items happens during play, so on a writable sheet coins, quantities, **adding, removing and unpacking items** stay available in view mode: each item has a `more` (⋯) button whose menu offers *Unpack* (packs only) and *Remove*, and below the list an *Add item…* field (type a name, press Enter or `+`; quantity 1) and *Add from SRD*. Renaming items and editing notes need edit mode, which has *Add item* (adds "New item") and *Add from SRD*. Removing an item can be undone ([[Documents#Undo and redo]]).
+The Equipment card lists the coins (CP, SP, EP, GP, PP) as number fields and the items with name, quantity and notes. Gaining, using up and unpacking items happens during play, so on a writable sheet coins, quantities, **adding, removing and unpacking items** stay available in view mode: each item has a `more` (⋯) button whose menu offers *Unpack* (packs only) and *Remove*, and below the list an *Add item…* field (type a name, press Enter or `+`; quantity 1) and *Add from SRD*. Renaming items and editing notes need edit mode, which has *Add item* and *Add from SRD*. Removing an item can be undone ([[Documents#Undo and redo]]).
 
 **Add from SRD** opens a search of the D&D 5e SRD's equipment and magic items and adds the chosen one with its quantity (e.g. 20 arrows) and short notes such as *1d8 slashing · Versatile (1d10)* or *AC 14 + Dex (max 2)* ([[SRD Import#Equipment]]).
 
@@ -133,6 +147,7 @@ In view mode a portrait image is a button that opens it enlarged in a modal dial
 | --- | --- |
 | `StatSheetView.tsx` | The view and its sections |
 | `fields.tsx` | Controls, see above |
+| `useFocusNew.ts` | Focuses the name of a row that was just added ([[#Adding rows]]) |
 | `abilities.ts` | Ability names, `SKILLS`, derived bonuses including the proficiency fallback and manual skill values (see [[Stat Sheet Format#Derived values]]), death-save reset on healing |
 | `sheetUi.ts` | Per-tab mode and source toggle |
 | `portrait.ts` | Saving and deleting portraits, `usePortraitUrl()` |

@@ -45,6 +45,7 @@ import {
   TextArea,
   TextField,
 } from './fields';
+import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait, usePortraitUrl } from './portrait';
 import { PortraitLightbox } from './PortraitLightbox';
 import { restMessage, restSheet, type RestKind } from './rest';
@@ -54,7 +55,7 @@ import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
-import { useSpellLibrary } from '../library/spellLibrary';
+import { SPELL_DETAIL_KEYS, SPELL_DETAIL_LABELS, spellDetailRows, useSpellLibrary } from '../library/spellLibrary';
 import { useSheetLibrary } from '../library/sheetLibrary';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openSrdEquipment } from '../srd/equipmentPicker';
@@ -115,6 +116,9 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
     set({ attacks: sheet.attacks.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
   const setFeature = (i: number, patch: Partial<Feature>) =>
     set({ features: sheet.features.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
+  const focusNew = useFocusNew();
+  /** The one feature expanded in view mode (features start collapsed). */
+  const [openFeature, setOpenFeature] = useState<number | null>(null);
 
   return (
     <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>
@@ -517,6 +521,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                         label="Attack name"
                         value={attack.name}
                         editable
+                        inputRef={focusNew.ref(`attack:${i}`)}
                         onChange={(name) => setAttack(i, { name })}
                       />
                       <span className="attack__field">
@@ -534,7 +539,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                         label={`${attack.name} damage`}
                         placeholder="Damage, e.g. 1d8+3"
                         value={attack.damage}
-                        invalid={!parseNotation(attack.damage).ok}
+                        invalid={!!attack.damage && !parseNotation(attack.damage).ok}
                         editable
                         onChange={(damage) => setAttack(i, { damage })}
                       />
@@ -584,7 +589,10 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             )}
             {edit && (
               <AddButton
-                onClick={() => set({ attacks: [...sheet.attacks, { name: 'New attack', toHit: 0, damage: '1d6' }] })}
+                onClick={() => {
+                  focusNew.request(`attack:${sheet.attacks.length}`);
+                  set({ attacks: [...sheet.attacks, { name: '', toHit: 0, damage: '' }] });
+                }}
               >
                 Add attack
               </AddButton>
@@ -621,6 +629,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           label="Feature name"
                           value={feature.name}
                           editable
+                          inputRef={focusNew.ref(`feature:${i}`)}
                           onChange={(name) => setFeature(i, { name })}
                         />
                         <TextField
@@ -646,18 +655,26 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       />
                     </>
                   ) : (
-                    <>
-                      <p className="feature__head">
-                        <strong>{feature.name}</strong>
-                        {feature.source && <span className="text-muted"> · {feature.source}</span>}
-                      </p>
-                      <TextArea
-                        label="Description"
-                        value={feature.description}
-                        editable={false}
-                        onChange={() => undefined}
-                      />
-                    </>
+                    <details open={openFeature === i}>
+                      <summary
+                        onClick={(e) => {
+                          // Controlled: opening one feature closes the others.
+                          e.preventDefault();
+                          setOpenFeature(openFeature === i ? null : i);
+                        }}
+                      >
+                        <Icon name="chevron-right" size={12} className="icon spell__chevron" />
+                        <span className="feature__name">
+                          <strong>{feature.name || 'Unnamed feature'}</strong>
+                          {feature.source && <span className="text-muted"> · {feature.source}</span>}
+                        </span>
+                      </summary>
+                      {feature.description ? (
+                        <p className="sheet__prose">{feature.description}</p>
+                      ) : (
+                        <p className="text-muted">No description</p>
+                      )}
+                    </details>
                   )}
                 </li>
               ))}
@@ -665,7 +682,10 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             {edit && (
               <div className="sheet__add-row">
                 <AddButton
-                  onClick={() => set({ features: [...sheet.features, { name: 'New feature', description: '' }] })}
+                  onClick={() => {
+                    focusNew.request(`feature:${sheet.features.length}`);
+                    set({ features: [...sheet.features, { name: '', description: '' }] });
+                  }}
                 >
                   Add feature
                 </AddButton>
@@ -947,6 +967,7 @@ function EquipmentCard({
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
   const [unpacking, setUnpacking] = useState<string | null>(null);
   const [newItem, setNewItem] = useState('');
+  const focusNew = useFocusNew();
   const removeItem = (i: number) => set({ equipment: items.filter((_, j) => j !== i) });
   const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
   // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
@@ -1039,7 +1060,13 @@ function EquipmentCard({
           {items.map((item, i) =>
             edit ? (
               <li key={i} className="item item--edit">
-                <TextField label="Item name" value={item.name} editable onChange={(name) => setItem(i, { name })} />
+                <TextField
+                  label="Item name"
+                  value={item.name}
+                  editable
+                  inputRef={focusNew.ref(`item:${i}`)}
+                  onChange={(name) => setItem(i, { name })}
+                />
                 <span className="attack__field">
                   <span className="text-muted">Qty</span>
                   <NumberField
@@ -1096,7 +1123,12 @@ function EquipmentCard({
       )}
       {edit && (
         <div className="sheet__add-row">
-          <AddButton onClick={() => set({ equipment: [...items, { name: 'New item', quantity: 1 }] })}>
+          <AddButton
+            onClick={() => {
+              focusNew.request(`item:${items.length}`);
+              set({ equipment: [...items, { name: '', quantity: 1 }] });
+            }}
+          >
             Add item
           </AddButton>
           <button type="button" className="text-button sheet__add" onClick={addFromSrd}>
@@ -1278,6 +1310,7 @@ function SpellcastingCard({
   set: (patch: Partial<StatSheet>) => void;
   who: string;
 }) {
+  const focusNew = useFocusNew();
   const sc = sheet.spellcasting;
   if (!sc) {
     if (!edit) return null;
@@ -1407,6 +1440,7 @@ function SpellcastingCard({
                     label="Spell name"
                     value={spell.name}
                     editable
+                    inputRef={focusNew.ref(`spell:${i}`)}
                     onChange={(name) => setSpell(i, { name })}
                   />
                   <span className="attack__field">
@@ -1435,6 +1469,26 @@ function SpellcastingCard({
                     onClick={() => update({ spells: sc.spells.filter((_, j) => j !== i) })}
                   />
                 </div>
+                <div className="spell__details-edit">
+                  {SPELL_DETAIL_KEYS.map((key) => (
+                    <TextField
+                      key={key}
+                      label={`${spell.name} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
+                      placeholder={SPELL_DETAIL_LABELS[key]}
+                      value={spell[key] ?? ''}
+                      editable
+                      onChange={(value) => setSpell(i, { [key]: value || undefined })}
+                    />
+                  ))}
+                  <label className="sheet__inline">
+                    <input
+                      type="checkbox"
+                      checked={!!spell.concentration}
+                      onChange={(e) => setSpell(i, { concentration: e.target.checked || undefined })}
+                    />
+                    Concentration
+                  </label>
+                </div>
                 <TextArea
                   label={`${spell.name} description`}
                   placeholder="Description"
@@ -1459,12 +1513,30 @@ function SpellcastingCard({
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
                           <span className="spell__name">{spell.name}</span>
                         </summary>
+                        {spellDetailRows(spell).length > 0 && (
+                          <dl className="spell__details">
+                            {spellDetailRows(spell).map(([label, value]) => (
+                              <div key={label}>
+                                <dt className="text-muted">{label}</dt>
+                                <dd>{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )}
                         {spell.description ? (
                           <p className="sheet__prose">{spell.description}</p>
                         ) : (
                           <p className="text-muted">No description</p>
                         )}
                       </details>
+                      {spell.concentration && (
+                        <ConcentrationMark
+                          spell={spell.name}
+                          active={sheet.concentration === spell.name}
+                          editable={live}
+                          onChange={(concentration) => set({ concentration })}
+                        />
+                      )}
                       {spell.damage && (
                         <RollableNotation notation={spell.damage} label={`${who} · ${spell.name}`} name={spell.name} />
                       )}
@@ -1477,7 +1549,12 @@ function SpellcastingCard({
         {!edit && sc.spells.length === 0 && <p className="text-muted sheet__empty">No spells</p>}
         {edit && (
           <div className="sheet__add-row">
-            <AddButton onClick={() => update({ spells: [...sc.spells, { name: 'New spell', level: 1 }] })}>
+            <AddButton
+              onClick={() => {
+                focusNew.request(`spell:${sc.spells.length}`);
+                update({ spells: [...sc.spells, { name: '', level: 1 }] });
+              }}
+            >
               Add spell
             </AddButton>
             <button
@@ -1492,6 +1569,42 @@ function SpellcastingCard({
         )}
       </div>
     </Card>
+  );
+}
+
+/**
+ * The "C" of a concentration spell. Pressing it (view mode, writable) concentrates on the spell, replacing
+ * the spell concentrated on so far; pressing it again ends concentration.
+ */
+function ConcentrationMark({
+  spell,
+  active,
+  editable,
+  onChange,
+}: {
+  spell: string;
+  active: boolean;
+  editable: boolean;
+  onChange: (concentration: string | null) => void;
+}) {
+  const className = `spell__conc${active ? ' spell__conc--active' : ''}`;
+  if (!editable)
+    return (
+      <span className={className} title={active ? `Concentrating on ${spell}` : 'Concentration'}>
+        C<span className="dice-roller__sr">{active ? `, concentrating on ${spell}` : ', concentration'}</span>
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-pressed={active}
+      aria-label={active ? `End concentration on ${spell}` : `Concentrate on ${spell}`}
+      title={active ? `Concentrating on ${spell} (click to end)` : `Concentrate on ${spell}`}
+      onClick={() => onChange(active ? null : spell)}
+    >
+      C
+    </button>
   );
 }
 

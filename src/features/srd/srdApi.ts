@@ -1,6 +1,6 @@
 import type { EquipmentItem, Feature, PackContent } from '../../types/statSheet';
 import { parseNotation } from '../dice/notation';
-import type { LibrarySpell } from '../library/spellLibrary';
+import { SPELL_DETAIL_KEYS, type LibrarySpell, type SpellDetailKey } from '../library/spellLibrary';
 
 /**
  * Client for the D&D 5e SRD API (https://www.dnd5eapi.co, open source, CORS enabled) and the conversion of
@@ -368,29 +368,31 @@ function spellDamage(doc: SrdDoc): string | undefined {
   return dice && /d/.test(dice) && parseNotation(dice).ok ? dice.replace(/\s+/g, '') : undefined;
 }
 
-/** Converts a spell into a library spell: casting details as the first line, then the text. */
+/** Converts a spell into a library spell with its casting details as separate fields, then the text. */
 export function toSpell(edition: SrdEdition, doc: SrdDoc): LibrarySpell {
   const components = Array.isArray(doc.components) ? (doc.components as string[]).join(', ') : '';
   const material = str(doc.material);
   let duration = str(doc.duration);
-  if (doc.concentration === true && !/concentration/i.test(duration)) duration = `Concentration, ${duration}`;
-  const details = [
-    spellHeadline(doc),
-    `${str(doc.casting_time)}${doc.ritual === true ? ' or Ritual' : ''}`,
-    str(doc.range),
-    material ? `${components} (${material})` : components,
-    duration,
-  ].filter(Boolean);
+  const concentration = doc.concentration === true || /^concentration/i.test(duration);
+  if (concentration) duration = duration.replace(/^concentration,?\s*/i, '');
+  if (concentration && duration) duration = duration[0].toUpperCase() + duration.slice(1);
   const higher = cleanText(doc.higher_level);
-  const description = [details.join(' · '), docText(doc), higher && `At higher levels. ${higher}`]
-    .filter(Boolean)
-    .join('\n');
+  const description = [docText(doc), higher && `At higher levels. ${higher}`].filter(Boolean).join('\n');
   const spell: LibrarySpell = {
     name: doc.name.trim(),
     level: typeof doc.level === 'number' ? doc.level : 0,
     description,
     source: srdLabel(edition),
   };
+  const details: Partial<Record<SpellDetailKey, string>> = {
+    school: refName(doc.school),
+    castingTime: `${str(doc.casting_time)}${doc.ritual === true ? ' or Ritual' : ''}`,
+    range: str(doc.range),
+    components: material ? `${components} (${material})` : components,
+    duration,
+  };
+  for (const key of SPELL_DETAIL_KEYS) if (details[key]) spell[key] = details[key];
+  if (concentration) spell.concentration = true;
   const damage = spellDamage(doc);
   if (damage) spell.damage = damage;
   return spell;
