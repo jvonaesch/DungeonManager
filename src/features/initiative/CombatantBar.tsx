@@ -74,7 +74,7 @@ export function CombatantBar({
               title="Spell list"
               onClick={() => toggle('spells')}
             >
-              <Icon name="list-sparkle" size={16} label={`${name} spell list`} />
+              <Icon name="scroll" size={16} label={`${name} spell list`} />
             </button>
           )}
           {features.length > 0 && (
@@ -85,7 +85,7 @@ export function CombatantBar({
               title="Feature list"
               onClick={() => toggle('features')}
             >
-              <Icon name="scroll" size={16} label={`${name} feature list`} />
+              <Icon name="list" size={16} label={`${name} feature list`} />
             </button>
           )}
           <span className="combatant-bar__end">

@@ -24,7 +24,7 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 | `name` | string | Unique within the file; creature copies are numbered ("Goblin 1", "Goblin 2"). |
 | `statSheet` | string? | Path to a [[Stat Sheet Format\|Stat Sheet]], relative to the campaign root. |
 | `sync` | boolean? | With a `statSheet`: HP, status effects and concentration live on the sheet (see [[#Linked stat sheets]]). Default `false`. |
-| `initiative` | number \| null | `null` until rolled or entered. |
+| `initiative` | number \| null | `null` until rolled or entered, or when removed: such participants never get a turn (see [[#Turn order]]). |
 | `dexModifier` | number? | Tie-breaker; also the roll bonus when there is no linked sheet. |
 | `armorClass` | number? | Only used without a linked sheet (linked ones show the sheet's AC). |
 | `hp` | `{ current, max, temp }` | |
@@ -43,11 +43,15 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 
 Participants are kept **in turn order** in the file, so `currentTurn` always points at the same row the view highlights. `sortByInitiative()` orders them by `initiative` descending, ties by `dexModifier`, participants without initiative last; it is stable, so manual reordering of ties survives. The view sorts after *Roll initiative* and on *Sort*; typing a value does not re-sort (rows would jump while typing).
 
+Participants **without initiative** (`null`) are not part of the turn order: they never get a turn and the view lists them below a separator, whatever their stored position (`splitByInitiative`). When `currentTurn` points at one of them (their value was cleared, or nobody has rolled yet), the turn is with the next participant who has initiative, wrapping around to the first (`turnIndex`); with nobody rolled there is no active participant.
+
 | Helper (`turnOrder.ts`) | Does |
 | --- | --- |
-| `nextTurn` / `previousTurn` | Moves the turn; after the last participant `round` goes up, before the first it goes back (never below round 1). |
+| `nextTurn` / `previousTurn` | Moves the turn, skipping participants without initiative; after the last participant `round` goes up, before the first it goes back (never below round 1). |
+| `turnIndex`, `activeParticipant`, `hasPreviousTurn` | Whose turn it is (never someone without initiative; -1 / `undefined` while nobody has one) and whether *Previous* can go back. |
+| `hasInitiative`, `splitByInitiative` | Participants with and without initiative, in stored order. |
 | `sortTurnOrder` | Sorts and keeps the active participant active. |
-| `addParticipants`, `removeParticipant`, `moveParticipant` | Change the line-up; the turn stays with the same participant (removing the active one passes the turn on). |
+| `addParticipants`, `removeParticipant`, `moveParticipant` | Change the line-up; the turn stays with the same participant (removing the active one passes the turn on). `moveParticipant` swaps with the neighbour on the same side of the separator. |
 | `resetEncounter` | Round 1, first turn, all initiative values cleared. |
 | `participantsFromSheet`, `adHocParticipant`, `creatureNames` | Create participants, see [[Initiative View#Adding participants]]. |
 | `applyDamage`, `applyHealing` | Damage takes temporary HP first and stops at 0; healing stops at max. |
