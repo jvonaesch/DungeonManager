@@ -77,6 +77,11 @@ interface CampaignState {
   createFolder: (parent: string, name: string) => Promise<string | null>;
   /** Creates a data file; `content` replaces the empty file of that type (its `name` is set to the file name). */
   createFile: (parent: string, name: string, type: DataFileType, content?: DataFile) => Promise<string | null>;
+  /**
+   * Writes a new data file with the given content (e.g. an SRD import). The name gets a number if taken:
+   * "Goblin.json", "Goblin 2.json", …
+   */
+  createFileWith: (parent: string, name: string, data: DataFile) => Promise<string | null>;
   rename: (path: string, newName: string) => Promise<string | null>;
   move: (path: string, targetFolder: string) => Promise<string | null>;
   remove: (path: string) => Promise<boolean>;
@@ -300,6 +305,24 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         if (await fs.exists(path)) throw new Error(`"${fileName}" already exists.`);
         const title = name.trim().replace(/\.json$/i, '');
         await fs.writeText(path, serializeDataFile(content ? { ...content, name: title } : newDataFile(type, title)));
+        expandTo(path);
+        set({ selected: path });
+        return path;
+      });
+    },
+
+    createFileWith: async (parent, name, data) => {
+      const base =
+        name
+          .trim()
+          .replace(/\.json$/i, '')
+          .replace(/[\\/:*?"<>|]/g, '-') || 'Untitled';
+      const problem = validateName(base);
+      if (problem) return (set({ error: problem }), null);
+      return run(async (fs) => {
+        let path = joinPath(parent, `${base}.json`);
+        for (let n = 2; await fs.exists(path); n++) path = joinPath(parent, `${base} ${n}.json`);
+        await fs.writeText(path, serializeDataFile(data));
         expandTo(path);
         set({ selected: path });
         return path;

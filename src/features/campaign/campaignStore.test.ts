@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useCampaign } from './campaignStore';
 import { MemoryFs } from './fs/memoryFs';
 import { onPathEvent, type PathEvent } from './events';
+import { newStatSheet } from '../../types/statSheet';
 
 let fs: MemoryFs;
 
@@ -22,6 +23,15 @@ describe('campaign store', () => {
     expect(path).toBe('Encounters/Ambush.json');
     expect(JSON.parse((await fs.readText(path!)).text)).toMatchObject({ type: 'initiative', name: 'Ambush' });
     expect(useCampaign.getState().selected).toBe(path);
+  });
+
+  it('writes given content to a new file and numbers taken names', async () => {
+    const { createFileWith } = useCampaign.getState();
+    const sheet = { ...newStatSheet('Goblin'), kind: 'creature' as const };
+    expect(await createFileWith('creatures', 'goblin', sheet)).toBe('creatures/goblin 2.json');
+    expect(await createFileWith('creatures', 'Owl/Bear', sheet)).toBe('creatures/Owl-Bear.json');
+    expect(JSON.parse((await fs.readText('creatures/goblin 2.json')).text)).toMatchObject({ kind: 'creature' });
+    expect(useCampaign.getState().selected).toBe('creatures/Owl-Bear.json');
   });
 
   it('uses the selected folder (or the folder of the selected file) for new items', () => {

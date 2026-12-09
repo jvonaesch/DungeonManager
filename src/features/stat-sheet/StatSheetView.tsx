@@ -55,6 +55,7 @@ import { useSpellLibrary } from '../library/spellLibrary';
 import { useSheetLibrary } from '../library/sheetLibrary';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openSrdEquipment } from '../srd/equipmentPicker';
+import { openMenu } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
 import { isPack, unpackItem } from './equipment';
@@ -910,8 +911,9 @@ const COIN_NAMES: Record<keyof Currency, string> = {
 };
 
 /**
- * Coins (live values) and the item list (edited in edit mode; quantities stay live). Items can be added from
- * the SRD, and packs unpacked into their contents plus a pouch (docs/ui/Stat Sheet View.md#Equipment).
+ * Coins and the item list. Quantities, adding (by name or from the SRD), removing and unpacking items stay
+ * live in view mode, since they change during play; names and notes are edited in edit mode.
+ * See docs/ui/Stat Sheet View.md#Equipment
  */
 function EquipmentCard({
   sheet,
@@ -929,6 +931,42 @@ function EquipmentCard({
   const setItem = (i: number, patch: Partial<EquipmentItem>) =>
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
   const [unpacking, setUnpacking] = useState<string | null>(null);
+  const [newItem, setNewItem] = useState('');
+  const removeItem = (i: number) => set({ equipment: items.filter((_, j) => j !== i) });
+  const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
+  // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
+  const itemActions = (item: EquipmentItem, i: number) => {
+    const name = item.name || 'item';
+    return (
+      <button
+        type="button"
+        className="icon-button icon-button--small"
+        title={`${name} actions`}
+        aria-haspopup="menu"
+        onClick={(e) =>
+          openMenu(
+            e.currentTarget,
+            [
+              ...(isPack(item)
+                ? [
+                    {
+                      label: 'Unpack',
+                      icon: 'unpack' as const,
+                      disabled: unpacking !== null,
+                      onSelect: () => void unpack(i),
+                    },
+                  ]
+                : []),
+              { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
+            ],
+            `${name} actions`,
+          )
+        }
+      >
+        <Icon name="more" size={14} label={`${name} actions`} />
+      </button>
+    );
+  };
   const [unpackError, setUnpackError] = useState<string | null>(null);
   // The SRD lookup is asynchronous: its result is applied to the sheet as it is by then.
   const latest = useRef({ items, set });
@@ -1006,24 +1044,10 @@ function EquipmentCard({
                   onChange={(notes) => setItem(i, { notes: notes || undefined })}
                   className="item__notes"
                 />
-                {isPack(item) && (
-                  <button
-                    type="button"
-                    className="icon-button icon-button--small"
-                    title={`Unpack ${item.name}`}
-                    disabled={unpacking !== null}
-                    onClick={() => void unpack(i)}
-                  >
-                    <Icon name="unpack" size={14} label={`Unpack ${item.name}`} />
-                  </button>
-                )}
-                <RemoveButton
-                  label={`Remove ${item.name || 'item'}`}
-                  onClick={() => set({ equipment: items.filter((_, j) => j !== i) })}
-                />
+                {itemActions(item, i)}
               </li>
             ) : (
-              <li key={i} className="item">
+              <li key={i} className={live ? 'item item--live' : 'item'}>
                 <span className="item__name">{item.name}</span>
                 {item.quantity !== undefined && (
                   <span className="item__qty">
@@ -1038,6 +1062,7 @@ function EquipmentCard({
                     />
                   </span>
                 )}
+                {live && <span className="item__actions">{itemActions(item, i)}</span>}
                 {item.notes && <span className="item__notes text-muted">{item.notes}</span>}
               </li>
             ),
@@ -1059,15 +1084,38 @@ function EquipmentCard({
           <AddButton onClick={() => set({ equipment: [...items, { name: 'New item', quantity: 1 }] })}>
             Add item
           </AddButton>
-          <button
-            type="button"
-            className="text-button sheet__add"
-            onClick={() => openSrdEquipment((item) => set({ equipment: [...items, item] }))}
-          >
+          <button type="button" className="text-button sheet__add" onClick={addFromSrd}>
             <Icon name="book" size={14} />
             Add from SRD
           </button>
         </div>
+      )}
+      {!edit && live && (
+        <form
+          className="sheet__add-row item-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = newItem.trim();
+            if (!name) return;
+            set({ equipment: [...items, { name, quantity: 1 }] });
+            setNewItem('');
+          }}
+        >
+          <input
+            className="text-input item-add__name"
+            aria-label="New item name"
+            placeholder="Add item…"
+            value={newItem}
+            onChange={(e) => setNewItem(e.target.value)}
+          />
+          <button type="submit" className="icon-button icon-button--small" title="Add item" disabled={!newItem.trim()}>
+            <Icon name="plus" size={14} label="Add item" />
+          </button>
+          <button type="button" className="text-button sheet__add" onClick={addFromSrd}>
+            <Icon name="book" size={14} />
+            Add from SRD
+          </button>
+        </form>
       )}
     </Card>
   );

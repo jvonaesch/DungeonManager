@@ -207,7 +207,7 @@ export function participantsFromSheet(init: Initiative, path: string, sheet: Sta
 }
 
 /**
- * Participants from a stat sheet template (e.g. from the library) that has no file: unlinked copies that take
+ * Participants from a stat sheet template that has no file (from the library, or an SRD creature): unlinked copies that take
  * the sheet's hit points, armor class, speed and initiative bonus. Creatures can be added `count` times
  * (numbered), characters once.
  */

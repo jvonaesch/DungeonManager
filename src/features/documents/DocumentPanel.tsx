@@ -101,6 +101,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
       ) : parsed.status === 'valid' && parsed.type === 'initiative' && !showSource ? (
         <div className="doc__scroll">
           <InitiativeView
+            path={path}
             initiative={parsed.data as Initiative}
             mode={mode}
             writable={writable}

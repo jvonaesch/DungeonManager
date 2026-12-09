@@ -5,7 +5,7 @@ tags: [ui, data]
 
 Back to [[index]] · Code: `src/features/srd/` · Styles: `src/styles/library.css` · Part of the [[Library]]
 
-The library dialog can search the **D&D 5e System Reference Document** and save what it finds as library entries: feats, class features and eldritch invocations as features, and spells as spells. The Equipment card of a stat sheet searches its equipment and magic items ([[#Equipment]]). The data comes from the free, open source [D&D 5e API](https://www.dnd5eapi.co) (`https://www.dnd5eapi.co`, source: [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api), data: [5e-bits/5e-database](https://github.com/5e-bits/5e-database)).
+The library dialog can search the **D&D 5e System Reference Document** and save what it finds as library entries: feats, class features and eldritch invocations as features, and spells as spells. The Equipment card of a stat sheet searches its equipment and magic items ([[#Equipment]]), and creatures can be imported as stat sheets or initiative participants ([[#Creatures]]). The data comes from the free, open source [D&D 5e API](https://www.dnd5eapi.co) (`https://www.dnd5eapi.co`, source: [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api), data: [5e-bits/5e-database](https://github.com/5e-bits/5e-database)).
 
 ## Using it
 
@@ -36,13 +36,13 @@ What is saved:
 
 ## Equipment
 
-*Add from SRD* on the Equipment card of a stat sheet (edit mode) opens **Add equipment from the SRD**: the same search with the categories *All categories* (default), *Equipment* (weapons, armor, adventuring gear, tools, packs, mounts and vehicles) and *Magic items*. The line under a result says what it is with its cost and weight (*Martial Melee weapon · 15 gp · 3 lb.*, *Medium armor · 50 gp · 45 lb.*, *Equipment Packs · 10 gp*) or, for magic items, its kind and rarity (*Ring, rare (requires attunement)*). *Add to sheet* adds the item and closes the dialog. Equipment has no library; items go straight onto the sheet.
+*Add from SRD* on the Equipment card of a stat sheet (view or edit mode) opens **Add equipment from the SRD**: the same search with the categories *All categories* (default), *Equipment* (weapons, armor, adventuring gear, tools, packs, mounts and vehicles) and *Magic items*. The line under a result says what it is with its cost and weight (*Martial Melee weapon · 15 gp · 3 lb.*, *Medium armor · 50 gp · 45 lb.*, *Equipment Packs · 10 gp*) or, for magic items, its kind and rarity (*Ring, rare (requires attunement)*). *Add to sheet* adds the item and closes the dialog. Equipment has no library; items go straight onto the sheet.
 
 | SRD entry | Stat sheet item |
 | --- | --- |
 | Weapon | Notes: damage and type, properties with their ranges or two-handed damage, and the 2024 mastery, e.g. *1d4 piercing · Finesse · Light · Thrown (20/60)*, *1d8 slashing · Versatile (1d10) · Mastery: Sap*. |
 | Armor, shield | Notes: *AC 16*, *AC 11 + Dex*, *AC 14 + Dex (max 2)* or *+2 AC*, plus *Str 13* and *Stealth disadvantage* where they apply. |
-| Equipment pack | Notes: the contents (*Backpack, Bedroll, Torch ×10, …*); the item also keeps them in `contents` so it can be **unpacked** into its items plus a pouch ([[Stat Sheet View#Equipment]]). |
+| Equipment pack | Notes: the contents (*Backpack, Bedroll, Torch ×10, …*); the item also keeps them in `contents` so it can be **unpacked** into its items ([[Stat Sheet View#Equipment]]). |
 | Ammunition | Quantity of the bundle (20 arrows, 50 needles). |
 | Magic item | Notes: kind and rarity, e.g. *Wondrous item, uncommon*. |
 | Anything else | Name, quantity 1, no notes. |
@@ -50,6 +50,32 @@ What is saved:
 The full text (description, special rules) is shown in the search but not copied to the sheet; the notes stay one line. Hand-typed packs are looked up by name (`findPack()`): the remembered edition, or 2024 first and then 2014 with *All*.
 
 Text is converted to plain text: 2014 paragraphs become lines, the 2024 text loses its indentation and `**bold**` markers.
+
+## Creatures
+
+Creatures ("monsters" in the API) are imported in two places, with the same search (edition filter, no category):
+
+- **New Stat Sheet from SRD…** in the sidebar's *New file* menu and in a folder's context menu opens **New stat sheet from the SRD**. *Create stat sheet* writes a creature sheet into that folder (the selected folder for the header button), named after the creature ("Goblin.json"; "Goblin 2.json" if taken), and opens it in edit mode like a new sheet.
+- **From SRD…** in the *Add participants* card of an initiative opens **Add a creature from the SRD** with a count, *Add to initiative* (ad-hoc copies) and *Add with stat sheet* (saves the sheet next to the initiative and links the copies), see [[Initiative View#Adding participants]].
+
+The line under a result says what it is (*Small humanoid (goblinoid) · CR 1/4*, *Medium undead · CR 21*); opening it shows a short stat block (AC, HP, speed, abilities, traits, attacks, features).
+
+| SRD creature | Creature stat sheet |
+| --- | --- |
+| Size, type, subtype | *Race / type* line, e.g. *Small humanoid (goblinoid)* |
+| Challenge rating, XP, proficiency bonus | `challengeRating` as a fraction (*1/4*, *1/8*), `xp`, `proficiencyBonus` |
+| Armor class, hit points, hit dice | First AC value; current = max HP; the hit point roll (*42d8+126*) |
+| Speed | Walking speed in `speed`; other speeds (climb, fly, swim, burrow) as a proficiency line *Speed: climb 40 ft., fly 80 ft.* |
+| Saving throws | Proficient saves (the sheet derives the bonus) |
+| Skills | Proficient or expertise when the bonus matches ability modifier plus once or twice the proficiency bonus, otherwise a manual value (`skillOverrides`) |
+| Senses, languages, vulnerabilities, resistances, immunities, condition immunities | One proficiency line each, e.g. *Senses: Darkvision 60 ft., Passive perception 9* |
+| Actions with an attack roll and plain dice | Attack: to-hit, first damage dice and type; notes: reach or range and extra damage (*reach 10 ft · +2d6 fire*). If the text says more (a condition, a save, conditional damage), the full text is also kept as a feature. |
+| Traits, other actions, 2024 bonus actions, reactions, legendary actions | Features with the source *Trait / Action / Bonus action / Reaction / Legendary action · SRD 5.x*; limits in the name: *(3/Day)*, *(Recharge 5–6)*, *(Recharges after a Short or Long Rest)* |
+| Spellcasting (2014 trait or 2024 action) | `spellcasting` with the ability, slots (2014 casters) and the spell list; each spell's description says *At will* or *2/Day*. The trait's text stays a feature too. |
+| Per-day traits and spells | Custom resources recharging on a long rest (*Legendary Resistance* 3, *Power Word Kill* 1) |
+| Alignment | Notes: *Alignment: neutral evil* and *Imported from the SRD 5.1 (CC BY 4.0).* |
+
+Spell texts are not fetched for creature spells (one request per spell); only names, levels and limits are copied. Legendary action counts are not in the API data and are left out.
 
 ## Coverage
 
@@ -63,6 +89,7 @@ What the API offers (checked December 2026):
 | Spells | 319 | 339 |
 | Equipment | 237 (7 packs with contents) | 182 (7 packs with contents) |
 | Magic items | 362 | 262 |
+| Creatures | ~330 | 341 |
 
 Some 2024 texts contain hyphens from the PDF's line breaks ("ex- pended"); they are kept as they are.
 
@@ -86,9 +113,10 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 | `/api/{edition}/features` | Class features and (2014) invocations, told apart by the `eldritch-invocation-` index prefix |
 | `/api/{edition}/spells` | Spell list |
 | `/api/{edition}/equipment`, `/api/{edition}/magic-items` | Equipment and magic item lists |
+| `/api/{edition}/monsters` | Creature list |
 | the `url` of a result | Details of one entry; loaded for the visible results |
 
-2014 details have `desc` (list of paragraphs) and numeric `level`; 2024 details have `description` (string) and `level` as `{ name: "Barbarian 1" }`. Spell `damage` may be an object or a list. 2014 equipment has one `equipment_category` plus `category_range`, `armor_category` or `gear_category`; 2024 equipment has a list `equipment_categories` (the most specific one is shown, e.g. *Martial Melee Weapons* rather than *Weapons*). Packs list `contents: [{ item: { name }, quantity }]` in both. 2024 magic items have the rarity and `attunement` separately; 2014 magic items say both in the first paragraph.
+2014 details have `desc` (list of paragraphs) and numeric `level`; 2024 details have `description` (string) and `level` as `{ name: "Barbarian 1" }`. Spell `damage` may be an object or a list. 2014 equipment has one `equipment_category` plus `category_range`, `armor_category` or `gear_category`; 2024 equipment has a list `equipment_categories` (the most specific one is shown, e.g. *Martial Melee Weapons* rather than *Weapons*). Packs list `contents: [{ item: { name }, quantity }]` in both. 2024 magic items have the rarity and `attunement` separately; 2014 magic items say both in the first paragraph. Creatures are alike in both editions (`armor_class` list, `speed` object with "30 ft." strings, `proficiencies` with `saving-throw-*` and `skill-*` indexes and their total bonus, `special_abilities`, `actions`, `reactions`, `legendary_actions` with `usage`, `attack_bonus`, `damage`); 2024 adds `bonus_actions` and puts spellcasting into an action instead of a trait, with per-spell `usage` and no slots.
 
 ## Code
 
@@ -97,9 +125,12 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 | `srdApi.ts` | `srdGet()` (fetch with session cache, failed requests are retried), `listCategory()`, `searchScope()` and `listHits()` (the edition × category pairs of a search for features, spells or equipment, results tagged with both), `getDetail()`, `searchRefs()`, `unavailableReason()`, `findPack()`, and the conversion `toFeature()`, `toSpell()`, `toItem()`, `describeDoc()`, `cleanText()` |
 | `SrdSearch.tsx` | The search panel (edition, category, search, results, attribution); the library dialog and the equipment dialog pass the save / add buttons |
 | `SrdEquipmentDialog.tsx`, `equipmentPicker.ts` | The *Add equipment from the SRD* dialog (mounted in `App.tsx`) and its open / close state |
+| `srdCreatures.ts` | `toCreatureSheet()` (SRD creature → creature stat sheet), `creatureText()` (stat block for the search), `usageText()` |
+| `SrdCreatureDialog.tsx`, `creaturePicker.ts` | The creature dialog (mounted in `App.tsx`) and what it was opened for: a new file in a folder or initiative participants (`openSrdCreatures()`). New files go through `createFileWith()` in the campaign store, which numbers taken names. |
 | `srdPrefs.ts` | Remembers the edition |
 
 ## Related
 - [[Library]]
 - [[Stat Sheet View]]
+- [[Initiative View]]
 - [[Tech Stack]]

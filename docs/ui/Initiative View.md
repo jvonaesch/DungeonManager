@@ -111,6 +111,9 @@ A **plus button** (*Add participants*) at the bottom, in edit and view mode, unf
 
 - **From stat sheet**: a list of all valid stat sheets in the campaign (`sheetFiles.ts` reads every `.json` file once per modification time). Characters are added once and synced; for creatures a **Count** field adds several numbered copies ("Goblin 1", "Goblin 2", continuing after existing ones) that each track their own HP.
 - **Ad hoc**: just a name, for minor enemies without a sheet. They start with 10 HP, AC and Dex can be set in edit mode.
+- **From SRD…** (next to the ad-hoc *Add*, `book` icon): searches the creatures of the D&D 5e SRD (2014 and 2024) in a dialog ([[SRD Import#Creatures]]). A result has a **Count** field and two buttons:
+  - **Add to initiative** adds that many ad-hoc copies ("Goblin 1", "Goblin 2", numbered like creatures from a sheet) with the creature's max HP, AC, Dex modifier and speed, but no sheet (`participantsFromTemplate()` in `turnOrder.ts`).
+  - **Add with stat sheet** first saves the creature as a stat sheet next to the initiative file ("Goblin.json", "Goblin 2.json" if taken) and adds the copies linked to it, like *From stat sheet*, so attacks, spells and resources are at hand.
 - **From library**: *Choose…* opens the stat sheet [[Library]]. The picked sheet is added as unlinked copies (like ad-hoc participants) with its max hit points, armor class, speed and initiative bonus (`participantsFromTemplate` in `turnOrder.ts`); its **Count** adds several numbered creatures, characters are added once. See [[Library#Stat sheets]].
 
 Stat sheets can also be **dragged from the sidebar** onto the view, in edit and view mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1; other files are refused with a message.

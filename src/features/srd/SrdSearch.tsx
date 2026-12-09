@@ -28,6 +28,7 @@ import {
   type SrdItem,
 } from './srdApi';
 import { useSrdPrefs } from './srdPrefs';
+import { toCreature, type SrdCreature } from './srdCreatures';
 
 /** How many results are shown (and their details loaded) at a time. */
 const PAGE = 20;
@@ -35,7 +36,8 @@ const PAGE = 20;
 export type SrdEntry =
   | { kind: 'features'; entry: Feature }
   | { kind: 'spells'; entry: LibrarySpell }
-  | { kind: 'equipment'; entry: SrdItem };
+  | { kind: 'equipment'; entry: SrdItem }
+  | { kind: 'monsters'; entry: SrdCreature };
 
 const CATEGORY_CHOICES: Partial<Record<SrdGroup, { value: SrdCategoryChoice; label: string }[]>> = {
   features: FEATURE_CATEGORY_CHOICES,
@@ -46,6 +48,7 @@ const PLACEHOLDERS: Record<SrdGroup, string> = {
   features: 'Search the SRD…',
   spells: 'Search SRD spells…',
   equipment: 'Search SRD equipment…',
+  monsters: 'Search SRD creatures…',
 };
 
 const LOADING = { status: 'loading' } as const;
@@ -53,8 +56,8 @@ const LOADING = { status: 'loading' } as const;
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; refs: SrdHit[] };
 
 /**
- * Searches the D&D 5e SRD API for feats, class features, eldritch invocations, spells, equipment or magic
- * items. Clicking a result shows its text; `actions` renders the buttons that save or add it.
+ * Searches the D&D 5e SRD API for feats, class features, eldritch invocations, spells, equipment, magic
+ * items or creatures. Clicking a result shows its text; `actions` renders the buttons that save or add it.
  * See docs/ui/SRD Import.md
  */
 export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: SrdEntry) => ReactNode }) {
@@ -62,7 +65,8 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
   const setEdition = useSrdPrefs((s) => s.setEdition);
   const [chosenCategory, setChosenCategory] = useState<SrdCategoryChoice>('all');
   const categoryChoices = CATEGORY_CHOICES[kind];
-  const category: SrdCategoryChoice = categoryChoices ? chosenCategory : 'spells';
+  // Groups without a category choice (spells, creatures) have a single category: 'all' covers it.
+  const category: SrdCategoryChoice = categoryChoices ? chosenCategory : 'all';
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
   // The loaded list belongs to one edition, category and attempt; anything else is still loading.
@@ -109,6 +113,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
   function convert(hit: SrdHit, doc: SrdDoc): SrdEntry {
     if (kind === 'spells') return { kind, entry: toSpell(hit.edition, doc) };
     if (kind === 'equipment') return { kind, entry: toItem(hit.edition, hit.category, doc) };
+    if (kind === 'monsters') return { kind, entry: toCreature(hit.edition, doc) };
     return { kind, entry: toFeature(hit.edition, hit.category, doc) };
   }
 
@@ -116,7 +121,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
   function origin(hit: SrdHit): string[] {
     return [
       ...(edition === 'all' ? [srdLabel(hit.edition)] : []),
-      ...(category === 'all' ? [categoryLabel(hit.category)] : []),
+      ...(categoryChoices && category === 'all' ? [categoryLabel(hit.category)] : []),
     ];
   }
 

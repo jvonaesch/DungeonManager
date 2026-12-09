@@ -88,7 +88,7 @@ export const equipmentItemSchema = z.looseObject({
   name: z.string(),
   quantity: z.number().int().min(0).optional(),
   notes: z.string().optional(),
-  /** What an equipment pack holds; such items can be unpacked into these items plus a pouch. */
+  /** What an equipment pack holds; such items can be unpacked into these items. */
   contents: z.array(packContentSchema).optional(),
 });
 export type EquipmentItem = z.infer<typeof equipmentItemSchema>;

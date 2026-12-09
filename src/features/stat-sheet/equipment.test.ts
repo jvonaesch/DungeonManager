@@ -13,13 +13,12 @@ const explorers: EquipmentItem = {
 };
 
 describe('unpacking equipment packs', () => {
-  it('replaces the pack with its contents and a pouch, in its place', () => {
+  it('replaces the pack with its contents, in its place', () => {
     const items = [{ name: 'Rope', quantity: 1 }, explorers, { name: 'Shield', quantity: 1 }];
     expect(unpackItem(items, 1)).toEqual([
       { name: 'Rope', quantity: 1 },
       { name: 'Backpack', quantity: 1 },
       { name: 'Torch', quantity: 10 },
-      { name: 'Pouch', quantity: 1 },
       { name: 'Shield', quantity: 1 },
     ]);
   });
@@ -33,13 +32,12 @@ describe('unpacking equipment packs', () => {
       { name: 'torch', quantity: 12, notes: 'oiled' },
       { ...explorers, quantity: 1 },
       { name: 'Backpack', quantity: 1 },
-      { name: 'Pouch', quantity: 1 },
     ]);
   });
 
-  it('takes contents looked up elsewhere and adds no second pouch', () => {
+  it('takes contents looked up elsewhere, and keeps a pack without contents', () => {
     const items = [{ name: "Explorer's pack", quantity: 1 }];
-    expect(unpackItem(items, 0, [{ name: 'Pouch', quantity: 1 }])).toEqual([{ name: 'Pouch', quantity: 1 }]);
+    expect(unpackItem(items, 0, [{ name: 'Rope', quantity: 1 }])).toEqual([{ name: 'Rope', quantity: 1 }]);
     expect(unpackItem(items, 0)).toEqual(items);
   });
 
