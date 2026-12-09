@@ -19,6 +19,7 @@ Dungeon Manager keeps each campaign as a folder of JSON files on the user's devi
 | Safari (macOS) | no | Apple only implements the *private* part (the origin private file system, OPFS), not access to folders the user picks. | Browser copy (Safari 26 and later), else a read-only snapshot. |
 | Every browser on iPhone and iPad | no | All iOS browsers must use Safari's engine, so Chrome or Firefox there have the same limits as Safari. | As Safari. |
 | Firefox and older browsers on Android | no | No folder picker. | Browser copy. |
+| The [[Android App]] (APK) | yes | Android's own folder picker (Storage Access Framework) through a native plugin. | Opens the folder read/write. |
 | Any page served over plain `http` (not localhost) | no | Browsers only offer file APIs in a secure context. | Says so; read-only snapshot. |
 
 `folderLimitReason()` turns this into the sentence shown to the user (in the campaign picker, the sidebar notice and the error box), instead of a generic "use Chrome or Edge". `folderSupport()` decides how a picked folder opens: `folder`, `browser-copy` or `snapshot`. Both take a `BrowserEnv` (user agent, secure context, feature checks), so they are unit-tested without a real browser.
@@ -61,5 +62,6 @@ In browsers without the folder picker the menu has no *Save as…*, and the side
 - [[Campaign Vault]]
 - [[Documents]]
 - [[Desktop App]]
+- [[Android App]]: real folders on Android through the system folder picker
 - [[PWA and Release]]
 - [[Mobile Rollout]]: browser copies and the .zip export are the start of its "campaign storage on mobile" step

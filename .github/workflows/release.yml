@@ -1,6 +1,6 @@
-# Publishes a GitHub release with all desktop packages. See docs/setup/Desktop App.md#Releasing
+# Publishes a GitHub release with all desktop packages and the Android APK. See docs/setup/Desktop App.md#Releasing
 # Run it by hand (Actions → Release → Run workflow) with a new tag such as v0.2.0: it builds the packages with
-# the Desktop workflow, creates the tag on the built commit and publishes the release. Pushing a version tag
+# the Desktop and Android workflows, creates the tag on the built commit and publishes the release. Pushing a version tag
 # (git tag v0.2.0 && git push origin v0.2.0) does the same; tags with a "-" (v0.2.0-beta.1) become pre-releases.
 # Release notes come from .github/release-notes/<tag>.md when that file exists, otherwise GitHub generates them.
 name: Release
@@ -30,8 +30,12 @@ jobs:
   build:
     uses: ./.github/workflows/desktop.yml
 
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
   publish:
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

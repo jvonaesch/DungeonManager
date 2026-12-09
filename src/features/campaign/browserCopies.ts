@@ -3,6 +3,9 @@ import type { CampaignFs, TreeNode } from './fs/types';
 import { isImagePath } from './fs/paths';
 import { HandleFs } from './fs/handleFs';
 import { createZip, type ZipEntry } from './zip';
+import { blobToBase64 } from './fs/base64';
+import { CampaignFolder } from './fs/nativeFolder';
+import { isNativeApp } from '../../app/pwa/native';
 
 /**
  * Browser copies: campaign folders copied into the browser's private storage (OPFS) for browsers that
@@ -150,6 +153,12 @@ export async function campaignZipEntries(fs: CampaignFs, folder: string): Promis
 /** Downloads the whole campaign as `<name>.zip` (a save dialog where the browser has one). */
 export async function exportCampaign(fs: CampaignFs): Promise<void> {
   const zip = createZip(await campaignZipEntries(fs, fs.name));
+  if (isNativeApp()) {
+    // The Android app's WebView cannot download files: the system's save dialog writes the archive instead.
+    const data = await blobToBase64(new Blob([zip]));
+    await CampaignFolder.saveFile({ name: `${fs.name}.zip`, mimeType: 'application/zip', data });
+    return;
+  }
   await fileSave(new Blob([zip], { type: 'application/zip' }), {
     fileName: `${fs.name}.zip`,
     extensions: ['.zip'],

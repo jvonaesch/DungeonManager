@@ -75,6 +75,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: pull-to-refresh works again
 - [ ] Phone: an empty strip may still show at the top in some Android browsers, and the floating buttons may move with the page (on hold; check on a real phone)
 - [x] Phone: the files popup fills the screen with bigger text; Settings is a gear icon in its header
+- [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
+- [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
+- [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing)
 
 ## Canvas
 
@@ -128,7 +131,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
 - [ ] Mobile: verify read/write campaign folders in Chrome on Android (132+) and poll for outside changes less often on mobile
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
-- [ ] Mobile: optional store app with Capacitor and a native `CampaignFs` backend (Android SAF, iOS bookmarks)
+- [ ] Mobile: Play Store release of the Android app (upload key, .aab, listing); iOS app with security-scoped bookmarks
+- [ ] Mobile: Android app: system bar colours that follow the light/dark theme
+- [ ] Mobile: Android app: move to Capacitor 9 together with Node 24 in CI
 - [ ] Browser: show the Ctrl+S / unsaved state in the window title so it is visible from other tabs
 - [ ] Editing: show the undo history of a file as a list (what changed, when) to jump back several steps
 - [ ] Library: the same library for attacks and equipment

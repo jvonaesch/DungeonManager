@@ -71,6 +71,7 @@ All file access goes through the `CampaignFs` interface (`fs/types.ts`), so the 
 | --- | --- | --- |
 | `HandleFs` | `fs/handleFs.ts` | Real folders (File System Access API), the example campaign and browser copies (OPFS). Moving is copy + delete, because `FileSystemHandle.move()` isn't available everywhere. |
 | `MemoryFs` | `fs/memoryFs.ts` | Read-only snapshots and tests. |
+| `NativeFs` | `fs/nativeFs.ts` | Real folders in the [[Android App]], picked with Android's folder picker and accessed through the app's native `CampaignFolder` plugin (`fs/nativeFolder.ts`). Can work inside a sub-folder of the picked folder (*Save as…*). |
 
 Paths are campaign-relative and `/`-separated (`fs/paths.ts`). Names are checked with `validateName()` so they work on Windows, macOS and Linux.
 

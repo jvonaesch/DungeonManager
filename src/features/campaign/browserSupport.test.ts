@@ -52,3 +52,11 @@ describe('browser support', () => {
     expect(folderLimitReason(env({ userAgent: UA.android }))).toMatch(/Android/);
   });
 });
+
+describe('Android app', () => {
+  it('edits folders in place through the native folder picker', () => {
+    const app = env({ userAgent: UA.android, native: true });
+    expect(folderSupport(app)).toBe('folder');
+    expect(folderLimitReason(app)).toBeNull();
+  });
+});

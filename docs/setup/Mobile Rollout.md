@@ -6,7 +6,7 @@ status: planned
 
 Back to [[index]] · Code: none yet (touches `src/App.tsx`, `src/app/layout/`, `src/styles/`, `src/features/campaign/fs/`)
 
-Status: partly built. This page explores how Dungeon Manager could reach phones and tablets: first as a **mobile-friendly website / PWA**, later possibly as a **store app**. The phone layout of step 1 is built (see [[Phone Layout]]); touch input and step 2 and 3 are planned. The remaining roadmap items are in the *Suggested* section of `todo.md` (prefixed `Mobile:`).
+Status: partly built. This page explores how Dungeon Manager could reach phones and tablets: first as a **mobile-friendly website / PWA**, later possibly as a **store app**. The phone layout of step 1 is built (see [[Phone Layout]]), and so is the Android part of step 3 as an APK outside the Play Store (see [[Android App]]); touch input, the rest of step 2 and store releases are planned. The remaining roadmap items are in the *Suggested* section of `todo.md` (prefixed `Mobile:`).
 
 Researched in December 2026. Browser support changes quickly, so re-check the facts marked with a source before starting.
 
@@ -110,6 +110,8 @@ Browser-storage campaigns also help desktop Firefox and Safari, which today only
 Out of scope for now. Options for later, in order of effort: export/import (above); a synced folder on Android; a store app with folder access (step 3); a self-hosted sync service. The last one would change the "no upload" promise of [[Campaign Vault]], so it is a product decision first (`project.md`).
 
 ## Step 3: a store app (optional, later)
+
+Built in December 2026 for Android, without the store: a Capacitor APK with a small own folder plugin (no Capawesome SDK) and `NativeFs`, built by CI. See [[Android App]]. The plan below still applies to a Play Store or App Store release.
 
 | | Capacitor | Trusted Web Activity (TWA, Android only) | React Native rewrite |
 | --- | --- | --- | --- |
