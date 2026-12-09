@@ -10,16 +10,28 @@ export const SRD_API = 'https://www.dnd5eapi.co';
 
 export type SrdEdition = '2014' | '2024';
 export type SrdCategory = 'feats' | 'class-features' | 'invocations' | 'spells';
+/** What the search filters offer: one edition or category, or all of them (the default). */
+export type SrdEditionChoice = SrdEdition | 'all';
+export type SrdCategoryChoice = SrdCategory | 'all';
 
 export const SRD_EDITIONS: { value: SrdEdition; label: string }[] = [
   { value: '2014', label: '2014 rules (SRD 5.1)' },
   { value: '2024', label: '2024 rules (SRD 5.2)' },
+];
+export const EDITION_CHOICES: { value: SrdEditionChoice; label: string }[] = [
+  { value: 'all', label: 'All rules editions' },
+  ...SRD_EDITIONS,
 ];
 
 export const FEATURE_CATEGORIES: { value: SrdCategory; label: string }[] = [
   { value: 'feats', label: 'Feats' },
   { value: 'class-features', label: 'Class features' },
   { value: 'invocations', label: 'Eldritch invocations' },
+];
+
+export const FEATURE_CATEGORY_CHOICES: { value: SrdCategoryChoice; label: string }[] = [
+  { value: 'all', label: 'All categories' },
+  ...FEATURE_CATEGORIES,
 ];
 
 /** Where each SRD is published (for the CC BY 4.0 attribution). */
@@ -70,7 +82,7 @@ export function displayName(name: string): string {
 }
 
 /** List entries whose name contains every word of the query, sorted by name. */
-export function searchRefs(refs: readonly SrdRef[], query: string): SrdRef[] {
+export function searchRefs<T extends SrdRef>(refs: readonly T[], query: string): T[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return refs
     .filter((r) => {
@@ -106,6 +118,38 @@ export function clearSrdCache(): void {
 export async function listCategory(edition: SrdEdition, category: SrdCategory, fetchFn?: Fetch): Promise<SrdRef[]> {
   const list = await srdGet<{ results: SrdRef[] }>(`/api/${edition}/${endpoint(category)}`, fetchFn);
   return filterCategory(category, list.results ?? []);
+}
+
+/** A list entry with the edition and category it was found in (searches can span several). */
+export interface SrdHit extends SrdRef {
+  edition: SrdEdition;
+  category: SrdCategory;
+}
+
+/**
+ * The edition and category pairs a search covers. `category` 'all' means all feature categories (spells are
+ * searched on their own). Pairs the API has no data for (2024 invocations) are left out.
+ */
+export function searchScope(edition: SrdEditionChoice, category: SrdCategoryChoice): [SrdEdition, SrdCategory][] {
+  const editions = edition === 'all' ? SRD_EDITIONS.map((e) => e.value) : [edition];
+  const categories = category === 'all' ? FEATURE_CATEGORIES.map((c) => c.value) : [category];
+  return editions.flatMap((e) =>
+    categories.filter((c) => !unavailableReason(e, c)).map((c): [SrdEdition, SrdCategory] => [e, c]),
+  );
+}
+
+/** All list entries of the chosen editions and categories, each tagged with where it came from. */
+export async function listHits(
+  edition: SrdEditionChoice,
+  category: SrdCategoryChoice,
+  fetchFn?: Fetch,
+): Promise<SrdHit[]> {
+  const lists = await Promise.all(
+    searchScope(edition, category).map(async ([e, c]) =>
+      (await listCategory(e, c, fetchFn)).map((ref): SrdHit => ({ ...ref, edition: e, category: c })),
+    ),
+  );
+  return lists.flat();
 }
 
 /** The details of one entry (`ref.url` is a path such as `/api/2014/feats/grappler`). */

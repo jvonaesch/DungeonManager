@@ -62,7 +62,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-- [ ] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
+- [x] Add option to search all materials and all srd releases (_all_ option for both) and make them default. 
 
 ## Canvas
 
@@ -75,7 +75,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Search the D&D 5e SRD API (2014 and 2024) for feats and import them into the library
 - [x] SRD search for class features and eldritch invocations (2014 only: the API has no 2024 invocations yet)
 - [x] SRD search for spells
-- [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist
+- [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist (checked 2026-12-08: still only the warlock's *Eldritch Invocations* feature, no options)
 
 ## Editing
 
