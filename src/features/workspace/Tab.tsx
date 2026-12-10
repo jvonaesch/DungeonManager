@@ -2,12 +2,21 @@ import { useEffect, useState } from 'react';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
 import { Icon } from '../../icons/Icon';
 import { useDocuments } from '../documents/documentStore';
+import { useCampaign } from '../campaign/campaignStore';
+import { carriesSheets, dropIntoFile, openFileType, readDropPayload, takesDrops } from './dropIntoFile';
 import type { DocumentParams } from './workspaceStore';
 
 /** Tab with rounded top corners, a close button and an unsaved-changes dot. See docs/ui/Canvas and Tiles.md#Tabs */
 export function Tab({ api, params }: IDockviewPanelHeaderProps<Partial<DocumentParams>>) {
   const [title, setTitle] = useState(api.title ?? '');
   const dirty = useDocuments((s) => (params.path ? !!s.docs[params.path]?.dirty : false));
+  const [dropTarget, setDropTarget] = useState(false);
+  // Stat sheets, parties and member cards dropped on an initiative or party tab are added to it.
+  const accepts = (types: readonly string[]) =>
+    !!params.path &&
+    !!useCampaign.getState().fs?.writable &&
+    carriesSheets(types) &&
+    takesDrops(openFileType(params.path));
 
   useEffect(() => {
     const d = api.onDidTitleChange((e) => setTitle(e.title));
@@ -16,8 +25,25 @@ export function Tab({ api, params }: IDockviewPanelHeaderProps<Partial<DocumentP
 
   return (
     <div
-      className="dm-tab"
+      className={`dm-tab${dropTarget ? ' dm-tab--drop' : ''}`}
       title={params.path ?? title}
+      onDragOver={(e) => {
+        if (!accepts(e.dataTransfer.types)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'copy';
+        setDropTarget(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTarget(false);
+      }}
+      onDrop={(e) => {
+        setDropTarget(false);
+        if (!params.path || !accepts(e.dataTransfer.types)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        void dropIntoFile(params.path, readDropPayload(e.dataTransfer));
+      }}
       onAuxClick={(e) => {
         // Middle click closes, like in browsers and editors.
         if (e.button === 1) api.close();

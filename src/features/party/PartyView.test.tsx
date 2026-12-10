@@ -213,7 +213,7 @@ describe('PartyView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add ad hoc' }));
     expect(latest.members[1]).toMatchObject({ name: 'Torch bearer', hp: { current: 10, max: 10, temp: 0 } });
     const card = screen.getByRole('listitem', { name: 'Torch bearer' });
-    expect(within(card).getByText('Ad hoc')).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: 'Ad hoc, without a stat sheet' })).toBeInTheDocument();
     fireEvent.change(within(card).getByLabelText('Torch bearer maximum hit points'), { target: { value: '6' } });
     expect(latest.members[1].hp.max).toBe(6);
     fireEvent.click(within(card).getByRole('button', { name: 'Move Torch bearer up' }));

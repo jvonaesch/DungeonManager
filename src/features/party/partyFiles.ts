@@ -11,7 +11,8 @@ export type DroppedEntry =
   { kind: 'sheet'; path: string; sheet: StatSheet } | { kind: 'member'; member: PartyMember; sheet?: StatSheet };
 export type DroppedSheets = { ok: true; entries: DroppedEntry[] } | { ok: false; error: string };
 
-async function readSheet(fs: CampaignFs, path: string): Promise<StatSheet | null> {
+/** A stat sheet read fresh from disk, or null when it is missing or not a valid stat sheet. */
+export async function readSheet(fs: CampaignFs, path: string): Promise<StatSheet | null> {
   try {
     const parsed = parseDataFile((await fs.readText(path)).text);
     return parsed.status === 'valid' && parsed.type === 'statSheet' ? (parsed.data as StatSheet) : null;
