@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { InitiativeView } from './InitiativeView';
 import { exampleFiles } from '../campaign/example';
@@ -33,6 +33,7 @@ function Harness({ mode, writable }: { mode: 'edit' | 'view'; writable: boolean 
   const [initiative, setInitiative] = useState(ambush);
   return (
     <InitiativeView
+      path={ENCOUNTER}
       initiative={initiative}
       mode={mode}
       writable={writable}
@@ -111,6 +112,34 @@ describe('InitiativeView', () => {
   it('has no card pencils while the whole tab is in edit mode', async () => {
     await renderView('edit');
     expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull();
+  });
+
+  it('reorders cards by dragging their head: swap in the middle, before or after near the edges', async () => {
+    await renderView();
+    const ids = () => latest.participants.map((p) => p.id);
+    const start = ids();
+    // Drag a card's head and drop it at a height of a 90 px tall card (jsdom has no DragEvent: positions by hand).
+    const dragAndDrop = (from: string, onto: string, clientY: number) => {
+      const data: Record<string, string> = {};
+      fireEvent.dragStart(row(from).querySelector('.combatant__head')!, {
+        dataTransfer: { setData: (type: string, value: string) => (data[type] = value), effectAllowed: 'none' },
+      });
+      const target = row(onto);
+      target.getBoundingClientRect = () => ({ top: 0, height: 90 }) as DOMRect;
+      const event = createEvent.drop(target, {
+        dataTransfer: { types: Object.keys(data), getData: (type: string) => data[type] ?? '' },
+      });
+      Object.defineProperties(event, { clientY: { value: clientY } });
+      fireEvent(target, event);
+    };
+    const [first, second, third] = start;
+    const name = (id: string) => ambush.participants.find((p) => p.id === id)!.name;
+    dragAndDrop(name(third), name(first), 45);
+    expect(ids().slice(0, 3)).toEqual([third, second, first]);
+    dragAndDrop(name(first), name(third), 5);
+    expect(ids().slice(0, 3)).toEqual([first, third, second]);
+    // The turn stays with whoever had it.
+    expect(latest.participants[latest.currentTurn].id).toBe(ambush.participants[ambush.currentTurn].id);
   });
 
   it('advances turns and rounds', async () => {

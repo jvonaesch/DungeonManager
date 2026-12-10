@@ -63,6 +63,7 @@ import {
   isDown,
   isSorted,
   moveParticipant,
+  dropParticipant,
   nextTurn,
   participantsFromSheet,
   participantsFromTemplate,
@@ -75,6 +76,19 @@ import {
   updateParticipant,
 } from './turnOrder';
 import { scrollIntoTop } from './scrollIntoTop';
+import { useDropHighlight } from '../party/useDropHighlight';
+import { PARTICIPANT_DRAG_TYPE, rowDropPlace } from './rowDrop';
+
+function readParticipantDrag(data: DataTransfer): { initiative: string; id: string } | null {
+  try {
+    const parsed = JSON.parse(data.getData(PARTICIPANT_DRAG_TYPE)) as { initiative?: unknown; id?: unknown };
+    return typeof parsed.initiative === 'string' && typeof parsed.id === 'string'
+      ? { initiative: parsed.initiative, id: parsed.id }
+      : null;
+  } catch {
+    return null;
+  }
+}
 import '../../styles/stat-sheet.css';
 import '../../styles/initiative.css';
 
@@ -508,6 +522,12 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   onRolled={(total) => setRolled(p.id, total)}
                   onLive={(values, damage) => setLive(p, values, damage)}
                   onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
+                  dragData={JSON.stringify({ initiative: path, id: p.id })}
+                  onDropParticipant={(data, place) => {
+                    const dragged = readParticipantDrag(data);
+                    if (dragged && dragged.initiative === path)
+                      onChange(dropParticipant(latest.current, dragged.id, p.id, place));
+                  }}
                   onRemove={() => onChange(removeParticipant(initiative, p.id))}
                   deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
                   deathFlashy={deathPrompt === 'hint'}
@@ -563,6 +583,8 @@ function ParticipantRow({
   onRolled,
   onLive,
   onMove,
+  dragData,
+  onDropParticipant,
   onRemove,
   check,
   flashy,
@@ -591,6 +613,9 @@ function ParticipantRow({
   onRolled: (total: number) => void;
   onLive: (values: Partial<LiveValues>, damage?: number) => void;
   onMove: (delta: -1 | 1) => void;
+  /** Drag data for reordering by dragging the card's head (view and edit mode, writable campaigns). */
+  dragData: string;
+  onDropParticipant: (data: DataTransfer, place: 'before' | 'after' | 'swap') => void;
   onRemove: () => void;
   check?: ConcentrationCheck;
   flashy: boolean;
@@ -621,15 +646,41 @@ function ParticipantRow({
   const showDeathSaves = (down && hasDeathSaves(p, sheets)) || deathRoll?.result != null;
   const bonus = rollBonus(p, sheets);
   const armorClass = sheet ? sheet.armorClass : p.armorClass;
+  const [target, setTarget] = useDropHighlight<'before' | 'after' | 'swap'>();
+  const carries = (e: DragEvent) => live && e.dataTransfer.types.includes(PARTICIPANT_DRAG_TYPE);
 
   return (
     <li
-      className={`combatant${active ? ' combatant--active' : ''}${down || dead ? ' combatant--down' : ''}`}
+      className={`combatant${active ? ' combatant--active' : ''}${down || dead ? ' combatant--down' : ''}${target ? ` combatant--drop-${target}` : ''}`}
       aria-current={active ? 'step' : undefined}
       aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
+      onDragOver={(e) => {
+        if (!carries(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        setTarget(rowDropPlace(e.currentTarget.getBoundingClientRect(), e.clientY));
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(false);
+      }}
+      onDrop={(e) => {
+        setTarget(false);
+        if (!carries(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onDropParticipant(e.dataTransfer, rowDropPlace(e.currentTarget.getBoundingClientRect(), e.clientY));
+      }}
     >
       <div className="combatant__main">
-        <div className="combatant__head">
+        <div
+          className="combatant__head"
+          draggable={live}
+          title={live ? 'Drag to reorder' : undefined}
+          onDragStart={(e) => {
+            e.dataTransfer.setData(PARTICIPANT_DRAG_TYPE, dragData);
+            e.dataTransfer.effectAllowed = 'move';
+          }}
+        >
           <Avatar name={p.name} sheet={sheet} />
 
           <div className="combatant__identity">

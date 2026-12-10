@@ -156,6 +156,38 @@ export function moveParticipant(init: Initiative, id: string, delta: -1 | 1): In
   return { ...init, participants, currentTurn: active ? participants.indexOf(active) : 0 };
 }
 
+/** The new order, with the turn staying with whoever had it. */
+function reordered(init: Initiative, participants: Participant[]): Initiative {
+  const active = activeParticipant(init);
+  return { ...init, participants, currentTurn: active ? participants.indexOf(active) : 0 };
+}
+
+/**
+ * Drag and drop in the Initiative view: `id` dropped on `target` swaps places with it, or goes before / after it.
+ * Only within a group (with or without initiative); Next / Previous keep following initiative order, so this
+ * changes the display order and the order of ties. See docs/ui/Initiative View.md#Reordering
+ */
+export function dropParticipant(
+  init: Initiative,
+  id: string,
+  target: string,
+  place: 'swap' | 'before' | 'after',
+): Initiative {
+  const from = init.participants.findIndex((p) => p.id === id);
+  const onto = init.participants.findIndex((p) => p.id === target);
+  if (from < 0 || onto < 0 || from === onto) return init;
+  if (hasInitiative(init.participants[from]) !== hasInitiative(init.participants[onto])) return init;
+  const participants = [...init.participants];
+  if (place === 'swap') {
+    [participants[from], participants[onto]] = [participants[onto], participants[from]];
+    return reordered(init, participants);
+  }
+  const [moved] = participants.splice(from, 1);
+  const at = participants.indexOf(init.participants[onto]) + (place === 'after' ? 1 : 0);
+  participants.splice(at, 0, moved);
+  return reordered(init, participants);
+}
+
 /** A name not used by another participant: "Goblin", then "Goblin 2", "Goblin 3", … */
 export function uniqueName(name: string, taken: Iterable<string>): string {
   const used = new Set(taken);

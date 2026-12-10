@@ -754,3 +754,24 @@ button.turn-action {
 .app[data-layout='phone'] .initiative__turns {
   display: none;
 }
+
+/* ---- Reordering by drag and drop (Initiative View.md#Reordering) ---- */
+.combatant__head[draggable='true'] {
+  cursor: grab;
+}
+
+/* Over the middle of a card: the two swap places. */
+.combatant--drop-swap {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: 2px;
+  transition: outline-color var(--duration) var(--ease);
+}
+
+/* Near the top or bottom edge: the card goes before or after it, shown as a mana bar on that edge. */
+.combatant--drop-before {
+  box-shadow: inset 0 3px 0 var(--color-mana-1);
+}
+
+.combatant--drop-after {
+  box-shadow: inset 0 -3px 0 var(--color-mana-1);
+}
