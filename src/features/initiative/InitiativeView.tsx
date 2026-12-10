@@ -618,168 +618,172 @@ function ParticipantRow({
       aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
     >
       <div className="combatant__main">
-        <div className="combatant__frame combatant__initiative" title="Initiative">
-          {live && !active && p.initiative !== null ? (
-            <button
-              type="button"
-              className="combatant__turn"
-              title={`Make it ${p.name}'s turn`}
-              aria-label={`Make it ${p.name}'s turn`}
-              onClick={onActivate}
-            />
-          ) : (
-            <span
-              className={`combatant__turn${p.initiative === null ? ' combatant__turn--none' : ''}`}
-              aria-hidden="true"
-            />
-          )}
-          <Icon name="hourglass" size={14} label="Initiative" />
-          <NumberField
-            label={`${p.name} initiative`}
-            value={p.initiative ?? 0}
-            blank={p.initiative === null}
-            min={-20}
-            max={99}
-            editable={live}
-            className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
-            onChange={(initiative) => onUpdate({ initiative })}
-            onClear={() => onUpdate({ initiative: null })}
-            arrows={false}
-          />
-          {live && (
-            <Rollable
-              dice={d20(bonus)}
-              label={`${p.name} · Initiative`}
-              name={`${p.name} initiative`}
-              className="combatant__bonus"
-              onRolled={onRolled}
-              target="Entered as initiative"
-            >
-              {formatModifier(bonus)}
-            </Rollable>
-          )}
-        </div>
+        <div className="combatant__head">
+          <Avatar name={p.name} sheet={sheet} />
 
-        <Avatar name={p.name} sheet={sheet} />
-
-        <div className="combatant__identity">
-          <span className="combatant__name-row">
-            {edit ? (
-              <TextField
-                label="Participant name"
-                value={p.name}
-                editable
-                onChange={(name) => onUpdate({ name })}
-                className="combatant__name-input"
-              />
-            ) : p.statSheet && sheet ? (
-              <button
-                type="button"
-                className="combatant__name combatant__name--link"
-                title={`Open ${displayName(p.statSheet)}`}
-                onClick={() => openSheet(p.statSheet!, groupId)}
-              >
-                {p.name}
-              </button>
-            ) : (
-              <span className="combatant__name">{p.name}</span>
-            )}
-            {p.statSheet && linked?.status !== 'missing' && <SheetSourceIcon path={p.statSheet} synced={synced} />}
-          </span>
-          {(!p.statSheet || linked?.status === 'missing' || down || dead) && (
-            <span className="combatant__meta text-muted">
-              {!p.statSheet
-                ? 'Ad hoc'
-                : linked?.status === 'missing' && (
-                    <span className="combatant__broken" title={p.statSheet}>
-                      <Icon name="alert" size={12} /> Sheet not found
-                    </span>
-                  )}
-              {(down || dead) && <span className="combatant__down-label">{dead ? 'Dead' : 'Down'}</span>}
-            </span>
-          )}
-          {edit && p.statSheet && (
-            <span className="combatant__link-edit">
-              <label className="check-label">
-                <input
-                  type="checkbox"
-                  checked={!!p.sync}
-                  onChange={(e) => onUpdate(e.target.checked ? { sync: true, ...syncCopy(sheet) } : { sync: false })}
-                />
-                Sync HP and conditions
-              </label>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => onUpdate({ statSheet: undefined, sync: undefined })}
-              >
-                Unlink
-              </button>
-            </span>
-          )}
-        </div>
-
-        <div className="combatant__frame combatant__ac" title="Armor Class">
-          <Icon name="shield" size={14} label="Armor Class" />
-          {edit && !sheet ? (
-            <NumberField
-              label={`${p.name} armor class`}
-              value={p.armorClass ?? 10}
-              min={0}
-              max={99}
-              editable
-              onChange={(armorClass) => onUpdate({ armorClass })}
-            />
-          ) : (
-            <span className="num-value">{armorClass ?? '—'}</span>
-          )}
-        </div>
-
-        {live && <StrikeTools name={p.name} onHit={onStrike} />}
-
-        <HitPointsBlock
-          name={p.name}
-          hp={values.hp}
-          live={live}
-          maxEditable={edit && !synced}
-          onChange={(hp, damage) => onLive({ hp }, damage)}
-        />
-
-        {edit && (
-          <div className="combatant__edit">
-            {!sheet && (
-              <span className="stat__inline" title="Dexterity modifier: initiative bonus and tie-breaker">
-                <span className="text-muted">Dex</span>
-                <NumberField
-                  label={`${p.name} dexterity modifier`}
-                  value={p.dexModifier ?? 0}
-                  min={-10}
-                  max={20}
+          <div className="combatant__identity">
+            <span className="combatant__name-row">
+              {edit ? (
+                <TextField
+                  label="Participant name"
+                  value={p.name}
                   editable
-                  onChange={(dexModifier) => onUpdate({ dexModifier })}
+                  onChange={(name) => onUpdate({ name })}
+                  className="combatant__name-input"
                 />
+              ) : p.statSheet && sheet ? (
+                <button
+                  type="button"
+                  className="combatant__name combatant__name--link"
+                  title={`Open ${displayName(p.statSheet)}`}
+                  onClick={() => openSheet(p.statSheet!, groupId)}
+                >
+                  {p.name}
+                </button>
+              ) : (
+                <span className="combatant__name">{p.name}</span>
+              )}
+              {p.statSheet && linked?.status !== 'missing' && <SheetSourceIcon path={p.statSheet} synced={synced} />}
+            </span>
+            {(!p.statSheet || linked?.status === 'missing' || down || dead) && (
+              <span className="combatant__meta text-muted">
+                {!p.statSheet
+                  ? 'Ad hoc'
+                  : linked?.status === 'missing' && (
+                      <span className="combatant__broken" title={p.statSheet}>
+                        <Icon name="alert" size={12} /> Sheet not found
+                      </span>
+                    )}
+                {(down || dead) && <span className="combatant__down-label">{dead ? 'Dead' : 'Down'}</span>}
               </span>
             )}
-            <button
-              type="button"
-              className="icon-button icon-button--small"
-              title="Move up"
-              disabled={first}
-              onClick={() => onMove(-1)}
-            >
-              <Icon name="chevron-up" size={14} label={`Move ${p.name} up`} />
-            </button>
-            <button
-              type="button"
-              className="icon-button icon-button--small"
-              title="Move down"
-              disabled={last}
-              onClick={() => onMove(1)}
-            >
-              <Icon name="chevron-down" size={14} label={`Move ${p.name} down`} />
-            </button>
+            {edit && p.statSheet && (
+              <span className="combatant__link-edit">
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={!!p.sync}
+                    onChange={(e) => onUpdate(e.target.checked ? { sync: true, ...syncCopy(sheet) } : { sync: false })}
+                  />
+                  Sync HP and conditions
+                </label>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => onUpdate({ statSheet: undefined, sync: undefined })}
+                >
+                  Unlink
+                </button>
+              </span>
+            )}
           </div>
-        )}
+
+          {edit && (
+            <div className="combatant__edit">
+              {!sheet && (
+                <span className="stat__inline" title="Dexterity modifier: initiative bonus and tie-breaker">
+                  <span className="text-muted">Dex</span>
+                  <NumberField
+                    label={`${p.name} dexterity modifier`}
+                    value={p.dexModifier ?? 0}
+                    min={-10}
+                    max={20}
+                    editable
+                    onChange={(dexModifier) => onUpdate({ dexModifier })}
+                  />
+                </span>
+              )}
+              <button
+                type="button"
+                className="icon-button icon-button--small"
+                title="Move up"
+                disabled={first}
+                onClick={() => onMove(-1)}
+              >
+                <Icon name="chevron-up" size={14} label={`Move ${p.name} up`} />
+              </button>
+              <button
+                type="button"
+                className="icon-button icon-button--small"
+                title="Move down"
+                disabled={last}
+                onClick={() => onMove(1)}
+              >
+                <Icon name="chevron-down" size={14} label={`Move ${p.name} down`} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="combatant__stats">
+          <div className="combatant__frame combatant__initiative" title="Initiative">
+            {live && !active && p.initiative !== null ? (
+              <button
+                type="button"
+                className="combatant__turn"
+                title={`Make it ${p.name}'s turn`}
+                aria-label={`Make it ${p.name}'s turn`}
+                onClick={onActivate}
+              />
+            ) : (
+              <span
+                className={`combatant__turn${p.initiative === null ? ' combatant__turn--none' : ''}`}
+                aria-hidden="true"
+              />
+            )}
+            <Icon name="hourglass" size={14} label="Initiative" />
+            <NumberField
+              label={`${p.name} initiative`}
+              value={p.initiative ?? 0}
+              blank={p.initiative === null}
+              min={-20}
+              max={99}
+              editable={live}
+              className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
+              onChange={(initiative) => onUpdate({ initiative })}
+              onClear={() => onUpdate({ initiative: null })}
+              arrows={false}
+            />
+            {live && (
+              <Rollable
+                dice={d20(bonus)}
+                label={`${p.name} · Initiative`}
+                name={`${p.name} initiative`}
+                className="combatant__bonus"
+                onRolled={onRolled}
+                target="Entered as initiative"
+              >
+                {formatModifier(bonus)}
+              </Rollable>
+            )}
+          </div>
+
+          <div className="combatant__frame combatant__ac" title="Armor Class">
+            <Icon name="shield" size={14} label="Armor Class" />
+            {edit && !sheet ? (
+              <NumberField
+                label={`${p.name} armor class`}
+                value={p.armorClass ?? 10}
+                min={0}
+                max={99}
+                editable
+                onChange={(armorClass) => onUpdate({ armorClass })}
+              />
+            ) : (
+              <span className="num-value">{armorClass ?? '—'}</span>
+            )}
+          </div>
+
+          {live && <StrikeTools name={p.name} onHit={onStrike} />}
+
+          <HitPointsBlock
+            name={p.name}
+            hp={values.hp}
+            live={live}
+            maxEditable={edit && !synced}
+            onChange={(hp, damage) => onLive({ hp }, damage)}
+          />
+        </div>
       </div>
 
       <div className="combatant__conditions">

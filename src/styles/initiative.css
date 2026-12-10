@@ -122,11 +122,25 @@
   text-decoration: line-through;
 }
 
+/* Portrait and name on top; initiative, AC, damage tools and HP below in one left-aligned row that wraps. */
 .combatant__main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.combatant__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 12px;
+}
+
+.combatant__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; /* top edges line up; only the taller HP frame ends lower */
+  gap: 8px 12px;
 }
 
 .combatant__initiative {
@@ -225,6 +239,7 @@ button.combatant__turn:hover {
 .combatant__name-row > .combatant__name-input {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 22em;
 }
 
 .combatant__source {
