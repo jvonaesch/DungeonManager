@@ -96,6 +96,26 @@ describe('workspace in the phone layout', () => {
     expect(paths()).toEqual(['b.json']);
   });
 
+  it('keeps the focused desktop tab as the phone tab and remembers it', async () => {
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().openFile('b.json');
+    api.panels[0].api.setActive();
+    useUi.setState({ phone: true });
+    await useWorkspace.getState().switchLayout();
+    expect(paths()).toEqual(['a.json']);
+    expect(localStorage.getItem('dm-phone-file:folder:Test')).toBe('a.json');
+  });
+
+  it('keeps the phone tab as one desktop tile instead of restoring the saved tiles', async () => {
+    await fs.writeText(LAYOUT_FILE, JSON.stringify({ version: 1, layout: { panels: ['a.json', 'b.json'] } }));
+    useUi.setState({ phone: true });
+    useWorkspace.getState().openFile('b.json');
+    useUi.setState({ phone: false });
+    await useWorkspace.getState().switchLayout();
+    expect(paths()).toEqual(['b.json']);
+    expect((await fs.readText(LAYOUT_FILE)).text).not.toContain('a.json');
+  });
+
   it('never overwrites the saved desktop layout', async () => {
     useUi.setState({ phone: true });
     useWorkspace.getState().openFile('a.json');

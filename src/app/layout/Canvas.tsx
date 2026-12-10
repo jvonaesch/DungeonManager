@@ -36,13 +36,12 @@ export function Canvas() {
     if (api) void useWorkspace.getState().restoreLayout();
   }, [api, fs]);
 
-  // Switching layouts (rotating a tablet, resizing a window): the phone keeps only the active tab,
-  // the desktop gets its saved tiles back. See docs/ui/Phone Layout.md#One tab
+  // Switching layouts (rotating a tablet, resizing a window) keeps the file on screen.
+  // See docs/ui/Phone Layout.md#Switching layouts
   useEffect(() => {
     if (wasPhone.current === phone) return;
     wasPhone.current = phone;
-    if (phone) useWorkspace.getState().keepActiveTab();
-    else void useWorkspace.getState().restoreLayout();
+    void useWorkspace.getState().switchLayout();
   }, [phone]);
 
   return (

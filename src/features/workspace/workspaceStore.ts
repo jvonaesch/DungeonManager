@@ -32,6 +32,12 @@ interface WorkspaceState {
   saveLayout: () => Promise<void>;
   /** Phone layout: closes every tab but the active one. See docs/ui/Phone Layout.md#One tab */
   keepActiveTab: () => void;
+  /**
+   * Switching between the phone and desktop layouts keeps the file on screen: the focused desktop tab
+   * becomes the phone's one tab, and the phone's tab becomes one large desktop tile.
+   * See docs/ui/Phone Layout.md#Switching layouts
+   */
+  switchLayout: () => Promise<void>;
 }
 
 let restoring = false;
@@ -117,6 +123,22 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     if (!api) return;
     const keep = api.activePanel ?? api.panels[0];
     for (const panel of [...api.panels]) if (panel !== keep) panel.api.close();
+  },
+
+  switchLayout: async () => {
+    const api = get().api;
+    if (!api) return;
+    if (isPhone()) {
+      get().keepActiveTab();
+      const kept = documentPanels(api)[0];
+      const key = phoneFileKey();
+      if (kept && key) localStorage.setItem(key, panelPath(kept));
+      return;
+    }
+    // Back on the desktop: the phone's tab stays as the only tile (and is saved as the desktop layout).
+    // Only an empty canvas gets the saved desktop tiles back.
+    if (documentPanels(api).length > 0) await get().saveLayout();
+    else await get().restoreLayout();
   },
 
   restoreLayout: async () => {
