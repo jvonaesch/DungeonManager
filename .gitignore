@@ -21,3 +21,6 @@ coverage/
 
 # Desktop app packages (npm run desktop:dist)
 release/
+
+# Private key for signing desktop updates (scripts/generate-update-key.mjs): goes into a secret, never into git
+update-signing-key.pem

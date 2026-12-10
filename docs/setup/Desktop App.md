@@ -59,7 +59,7 @@ Script installers for every system (on Windows an alternative to the [[#Setup wi
 | Shortcuts | Start menu, desktop (new installs), *Settings → Apps* entry | Application menu entry, `~/.local/bin/dungeon-manager` | Launchpad finds the app |
 | Uninstall | *Settings → Apps → Dungeon Manager*, or `Uninstall.cmd` in the install folder | `uninstall.sh` in the install folder | `Uninstall.command` / `uninstall.sh` in the install folder |
 
-**Updating**: download the new version, unpack it and run its install script again. The installer sees the existing install (`version.txt` in the install folder), says *Updating Dungeon Manager 0.1.0 → 0.2.0*, closes a running Dungeon Manager after asking (open files autosave, see [[Documents]]), and replaces the app files. It copies into `DungeonManager.new` first, so a failed copy leaves the old install working. On Windows a desktop shortcut you deleted stays deleted.
+**Updating**: installed copies offer new releases themselves, see [[Auto Updates#Desktop]]. By hand: download the new version, unpack it and run its install script again. The installer sees the existing install (`version.txt` in the install folder), says *Updating Dungeon Manager 0.1.0 → 0.2.0*, closes a running Dungeon Manager after asking (open files autosave, see [[Documents]]), and replaces the app files. It copies into `DungeonManager.new` first, so a failed copy leaves the old install working. On Windows a desktop shortcut you deleted stays deleted.
 
 **Uninstalling** asks for confirmation, removes the install folder, shortcuts, menu entry and the *Apps* entry, and asks whether to delete the settings too (kept by default).
 
@@ -91,6 +91,7 @@ Shortcuts (there is no menu bar on Windows and Linux): **F11** fullscreen, **Ctr
 | File | Contents |
 | --- | --- |
 | `desktop/main.cjs` | Electron main process: window, `app://` protocol, permissions, external links, single instance, shortcuts |
+| `desktop/updater.cjs`, `desktop/updateCore.cjs` | Auto-updater: checks GitHub releases on start, verifies the signed manifest, installs after asking ([[Auto Updates]]); `update-public-key.pem` is its key |
 | `desktop/assetPath.cjs` | Maps request paths to files in `dist/` and refuses paths that leave it (tested in `assetPath.test.mjs`) |
 | `desktop/installer/` | Install, update and uninstall scripts (`windows/`, `unix/`) and their smoke tests, copied next to the app when packaging; `windows/DungeonManager.iss`, the setup wizard |
 | `desktop/icons/` | `icon.ico` (Windows), `icon.icns` (macOS), `icon.png`, generated from `public/favicon.svg` |
@@ -100,6 +101,7 @@ Shortcuts (there is no menu bar on Windows and Linux): **F11** fullscreen, **Ctr
 - **Origin.** The app is served from the custom scheme `app://dungeon-manager`, registered as *standard* and *secure*. That gives a secure context (needed by the File System Access API) and a fixed origin, so IndexedDB (recent folders) and `localStorage` (settings, layout) survive updates. A `file://` page would have neither.
 - **Permissions.** Only `fileSystem`, clipboard and fullscreen requests from the app's own origin are granted; everything else is refused. Electron has no permission prompts of its own, so reopening a recent folder after a restart is granted without a dialog.
 - **No service worker.** The files ship with the app and updates come as a new download, so `registerPwa()` (see [[PWA and Release]]) returns early in the desktop app: no service worker, no update notice and no *Install app* button. The *App* section of [[Settings]] says it runs as the desktop app instead.
+- **Unsaved changes.** With autosave off, closing the window with unsaved changes asks *Save and close / Close without saving / Cancel* (Electron would otherwise ignore the close silently).
 - **Security.** `contextIsolation`, `sandbox` and no Node integration in the page; no preload script. Navigation away from the app is blocked and opened in the system browser instead.
 - **Package contents.** Only `package.json`, `desktop/` (without `installer/` and `icons/`) and `dist/` go into the package (as `resources/app.asar`). All libraries are already bundled into `dist/` by Vite, so no `node_modules` are shipped.
 
@@ -121,6 +123,7 @@ node scripts/package-desktop.mjs --platform=win32 --arch=x64   # after `npm run 
 - **On pull requests** that change `desktop/`, the packaging script, the workflow or `package.json`: the same build runs as a check, and its archives are downloadable from the run.
 - **As a GitHub release, by hand**: the separate **Release** workflow (`.github/workflows/release.yml`). *Actions → Release → Run workflow* with a new **tag** (e.g. `v0.2.0`), an optional **title** and **prerelease** (on by default). It builds all packages by calling the Desktop workflow and the APK by calling the Android workflow ([[Android App#Building]]), then creates the tag on the built commit and publishes the release with every package attached. To keep releases fast, the Release workflow calls both with `skip-tests: true`: the package jobs only build, the unit tests and lint run once in a `check` job beside them, and the installer smoke tests (including the setup wizard test) are left to the Desktop runs on pull requests and by hand. Run *Actions → Desktop → Run workflow* before a release if `desktop/` changed without a pull request. Every package job stops after 30 minutes at most.
 - **As a GitHub release, with a version tag**: `git tag v0.2.0 && git push origin v0.2.0` runs the Release workflow too; tags with a `-` (e.g. `v0.2.0-beta.1`) become pre-releases.
+- **Update manifest**: with the `UPDATE_SIGNING_KEY` secret, the release also gets the signed `update-manifest.json` that installed apps update from, see [[Auto Updates]].
 - **Release notes** come from `.github/release-notes/<tag>.md` when that file exists (write it before releasing), otherwise GitHub generates them from the merged PRs.
 - **Version from the tag**: the Release workflow passes its tag to the Desktop and Android workflows (input `version`), which set it as the version (`npm version`, `v0.2.0` → `0.2.0`) before building. The packages, their file names (`DungeonManager-0.2.0-…`), the installers and the APK's version name therefore always match the tag, even when `package.json` was not bumped; still bump it after a release so local builds and runs by hand show the right version. Windows version resources only hold numbers, so for a pre-release tag such as `v0.2.0-beta.1` the file version of the `.exe` and the setup is `0.2.0` while names and texts keep the full version.
 
@@ -144,6 +147,7 @@ Checked on Linux (Electron 45) with the packaged app, driving the real GTK folde
 Windows and macOS packages are built by the workflow; the first run on those systems is still to be checked by hand.
 
 ## Related
+- [[Auto Updates]]
 - [[PWA and Release]]
 - [[Tech Stack]]
 - [[Getting Started]]

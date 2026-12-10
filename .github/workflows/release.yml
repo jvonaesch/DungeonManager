@@ -4,6 +4,11 @@
 # (git tag v0.2.0 && git push origin v0.2.0) does the same; tags with a "-" (v0.2.0-beta.1) become pre-releases.
 # The packages are named after the tag: the Desktop and Android workflows set the version from it (v0.2.0 → 0.2.0).
 # Release notes come from .github/release-notes/<tag>.md when that file exists, otherwise GitHub generates them.
+# Updates: with the repository secret UPDATE_SIGNING_KEY, the release also gets update-manifest.json and its
+# signature (.sig), which installed desktop apps check on start (docs/setup/Auto Updates.md). Without the secret
+# the release is published as before and the run shows a warning.
+# Secrets: this workflow only runs on tag pushes and by hand (both need write access), never for pull requests, so
+# forks never see the signing secrets.
 # Speed: the package jobs only build (skip-tests). The unit tests run once, in the check job beside them, and the
 # installer smoke tests (Windows setup wizard included) run in the Desktop workflow on pull requests and by hand.
 name: Release
@@ -65,13 +70,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/release-notes
+          sparse-checkout: |
+            .github/release-notes
+            scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
           # The artifacts are the plain package files; keep the .zip archives as they are.
           skip-decompress: true
+      # Signed list of the packages with their SHA-256 sums, for the apps' updaters.
+      - name: Sign the update manifest
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            msg="No UPDATE_SIGNING_KEY secret: the release has no signed update manifest, so installed desktop apps will not offer it as an update. See docs/setup/Auto Updates.md#One-time setup."
+            echo "::warning title=No update manifest::$msg"
+            echo "> [!WARNING]" >> "$GITHUB_STEP_SUMMARY"
+            echo "> $msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node scripts/update-manifest.mjs --dir=release --tag="$TAG" --repo="$GITHUB_REPOSITORY"
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

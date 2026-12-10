@@ -19,6 +19,7 @@ import { LibraryDialog } from './features/library/LibraryDialog';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
 import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
+import { ApkUpdateNotice } from './app/pwa/ApkUpdateNotice';
 import './features/documents/references';
 
 /**
@@ -52,6 +53,7 @@ export default function App() {
       <SrdEquipmentDialog />
       <SrdCreatureDialog />
       <PwaNotice />
+      <ApkUpdateNotice />
     </div>
   );
 }

@@ -4,6 +4,7 @@
 #   ./install.sh --quiet          no questions (closes a running Dungeon Manager)
 #   ./install.sh --dir <path>     install somewhere else (the folder is called DungeonManager by default)
 #   ./install.sh --no-shortcut    Linux: no application menu entry
+#   ./install.sh --launch         start the app when done (used by the app's own updater)
 # Linux:  ~/.local/share/DungeonManager, launcher ~/.local/bin/dungeon-manager, application menu entry
 # macOS:  /Applications/DungeonManager (or ~/Applications/DungeonManager when /Applications isn't writable)
 set -eu
@@ -12,14 +13,16 @@ VERSION='@VERSION@'
 SOURCE=$(cd "$(dirname "$0")" && pwd -P)
 QUIET=0
 SHORTCUT=1
+LAUNCH=0
 DIR=''
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -q | --quiet) QUIET=1 ;;
     --no-shortcut) SHORTCUT=0 ;;
+    --launch) LAUNCH=1 ;;
     --dir) shift; DIR=${1:?--dir needs a path} ;;
-    -h | --help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -144,3 +147,7 @@ DESKTOP
   case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "(Add $BIN_DIR to your PATH to use the 'dungeon-manager' command.)" ;; esac
 fi
 echo 'You can delete the downloaded folder now.'
+
+if [ "$LAUNCH" = 1 ]; then
+  if [ "$OS" = mac ]; then open "$DIR/$APP"; else nohup "$DIR/$APP" >/dev/null 2>&1 & fi
+fi

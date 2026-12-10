@@ -20,7 +20,7 @@ DungeonManager/
 ├── tsconfig.json           TypeScript config (strict)
 ├── vite.config.ts          Vite, PWA and Vitest config
 ├── public/                 Static assets copied as-is (favicon, PWA icons in icons/)
-├── scripts/                Maintenance scripts (generate-icons.mjs, package-desktop.mjs)
+├── scripts/                Maintenance scripts (generate-icons.mjs, package-desktop.mjs, update-manifest.mjs, generate-update-key.mjs)
 ├── desktop/                Electron main process, icons and install scripts (installer/) of the desktop app
 ├── android/                Capacitor Android project of the Android app, with the folder plugin (CampaignFolderPlugin.java)
 ├── capacitor.config.json   App id and name of the Android app
@@ -78,7 +78,8 @@ DungeonManager/
 | `src/app/pwa` | [[PWA and Release]], [[Desktop App]] (`desktop.ts`) |
 | `desktop/`, `scripts/package-desktop.mjs` | [[Desktop App]] |
 | `android/`, `capacitor.config.json`, `src/app/pwa/native.ts` | [[Android App]] |
-| `src/app/pwa` | [[PWA and Release]] |
+| `src/app/pwa` | [[PWA and Release]]; `apkUpdate.ts`, `ApkUpdateNotice.tsx`: [[Auto Updates]] |
+| `desktop/updater.cjs`, `scripts/update-manifest.mjs`, `scripts/generate-update-key.mjs` | [[Auto Updates]] |
 | `public/icons`, `scripts/generate-icons.mjs`, `.github/workflows/deploy.yml` | [[PWA and Release]] |
 | `src/icons` | [[Icons]] |
 | `src/types` | [[Data Files]] |

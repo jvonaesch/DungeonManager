@@ -13,7 +13,7 @@ What it adds over the website on Android: **real campaign folders through Androi
 
 1. Download the APK: from a GitHub release (`DungeonManager-<version>-android.apk`), or from a run of the **Android** workflow (Actions → Android → the run → Artifacts).
 2. Open it on the phone. Android asks once to allow installing apps from that source (the browser or file manager).
-3. Updating: open a newer APK; it installs over the old one and keeps all data, **as long as both were signed with the same key** (see [[#Signing]]). Builds without the signing secrets each use a new throw-away key, so Android refuses to update them ("App not installed" / "package conflicts with an existing package"): uninstall first, which deletes campaigns stored in the app (folders on the phone stay). The releases up to v0.2.3-alpha were all built that way, so the first APK signed with the real key also needs one uninstall; export or *Save as…* app-stored campaigns before.
+3. Updating: the app offers new releases itself and opens Android's installer, see [[Auto Updates#Android]]. By hand: open a newer APK; it installs over the old one and keeps all data, **as long as both were signed with the same key** (see [[#Signing]]). Builds without the signing secrets each use a new throw-away key, so Android refuses to update them ("App not installed" / "package conflicts with an existing package"): uninstall first, which deletes campaigns stored in the app (folders on the phone stay). The releases up to v0.2.3-alpha were all built that way, so the first APK signed with the real key also needs one uninstall; export or *Save as…* app-stored campaigns before.
 
 ## Campaign folders
 
@@ -101,6 +101,7 @@ Not testable in CI, to check by hand on a phone:
 - iOS (needs a Mac and an Apple developer account, and security-scoped bookmarks instead of SAF).
 
 ## Related
+- [[Auto Updates]]
 - [[Mobile Rollout]]
 - [[Phone Layout]]
 - [[Desktop App]]

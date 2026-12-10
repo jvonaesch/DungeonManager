@@ -55,6 +55,7 @@ flowchart LR
 - [[Mobile Rollout]]: plan for phones and tablets (mobile web, PWA, later a store app)
 - [[Android App]]: the Capacitor APK, its native folder picker, building, signing and installing it
 - [[Desktop App]]: the portable Electron app for Windows, Linux and macOS, installing and updating it, building and releasing it
+- [[Auto Updates]]: how the desktop and Android apps find, check and install new releases (experimental), and the keys it needs
 
 ### Concepts
 - [[Campaign Vault]]: campaign folders on disk
