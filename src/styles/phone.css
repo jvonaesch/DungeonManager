@@ -258,14 +258,14 @@ html:has(.app[data-layout='phone']) body {
 }
 
 /* ---- Portrait banner (Stat Sheet View.md#Portrait banner) ----
-   Phones, view mode, sheets with an image: the portrait is a full-width square at the top. Scrolling down, the page
+   Phones, view mode, sheets with an image: the portrait is a full-width square at the top, at most 40 % of the screen high. Scrolling down, the page
    sweeps up over it with a clear edge; the image stays put and fills only the part still visible, centred there.
    `--banner-covered` (set by usePortraitBanner) is how much of the square has scrolled out of view. */
 .app[data-layout='phone'] .sheet--view .sheet__top > .portrait:has(img) {
   flex-basis: calc(100% + 28px + env(safe-area-inset-left) + env(safe-area-inset-right));
   width: auto;
-  height: auto;
-  aspect-ratio: 1;
+  /* Square, but never more than 40 % of the screen height (the image is then cropped around its centre). */
+  height: min(100vw, 40dvh);
   margin-inline: calc(-14px - env(safe-area-inset-left)) calc(-14px - env(safe-area-inset-right));
   border: 0;
   border-bottom: 2px solid var(--color-border-strong);
