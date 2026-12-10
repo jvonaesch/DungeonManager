@@ -7,6 +7,7 @@ import { exampleFiles } from '../campaign/example';
 import type { StatSheet } from '../../types/statSheet';
 import { useRoller } from '../dice/rollerStore';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
+import { DRAG_TYPE } from '../campaign/actions';
 
 const aria = (() => {
   const parsed = parseDataFile(exampleFiles['characters/aria-windrunner.json']);
@@ -37,6 +38,15 @@ describe('StatSheetView', () => {
     expect(screen.getByRole('heading', { name: 'Aria Windrunner' })).toBeInTheDocument();
     expect(screen.getByText('A')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Roll Dexterity check: 1d20 + 3' })).toHaveTextContent('+3');
+  });
+
+  it('drags the sheet by its name, like its file', () => {
+    renderSheet('view');
+    const data: Record<string, string> = {};
+    fireEvent.dragStart(screen.getByRole('heading', { name: 'Aria Windrunner' }), {
+      dataTransfer: { setData: (type: string, value: string) => (data[type] = value), effectAllowed: 'none' },
+    });
+    expect(data[DRAG_TYPE]).toBe('characters/aria-windrunner.json');
   });
 
   it('opens the dice popup with the roll and a caption when a value is clicked', () => {

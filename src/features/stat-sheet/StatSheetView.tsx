@@ -51,6 +51,7 @@ import {
 import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
+import { DRAG_TYPE } from '../campaign/actions';
 import { usePortraitBanner } from './portraitBanner';
 import { useUi } from '../../app/uiStore';
 import { restMessage, restSheet, type RestKind } from './rest';
@@ -140,7 +141,18 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                 className="sheet__name-input"
               />
             ) : (
-              <h2 className="sheet__name">{who}</h2>
+              // Dragging the name drags the sheet, like its file in the sidebar (Stat Sheet View.md#Dragging the name).
+              <h2
+                className="sheet__name sheet__name--drag"
+                draggable
+                title="Drag into an initiative or a party"
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(DRAG_TYPE, path);
+                  e.dataTransfer.effectAllowed = 'copy';
+                }}
+              >
+                {who}
+              </h2>
             )}
             {/* Saves the whole sheet as a template; works in view mode and in read-only campaigns too. */}
             <SaveToLibraryButton entry={sheet} library={useSheetLibrary} noun="stat sheet" />

@@ -174,7 +174,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
           ) : (
             // Dragging the name drags the whole party, like its file in the sidebar (Party View.md#Into an initiative).
             <h2
-              className="sheet__name party__name"
+              className="sheet__name sheet__name--drag"
               draggable
               title="Drag into an initiative or another party"
               onDragStart={(e) => {
