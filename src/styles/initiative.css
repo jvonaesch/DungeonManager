@@ -159,8 +159,13 @@
 .combatant__initiative {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   color: var(--color-text-muted);
+}
+
+/* Same 2px padding on every side as the damage tools (.strike); the hourglass fills a square as tall as the field. */
+.combatant__frame.combatant__initiative {
+  padding: 2px;
 }
 
 /* Initiative, armor class and hit points each sit on the same slightly darker frame as the damage tools (.strike).
@@ -182,8 +187,8 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: calc(2.2rem - 4px);
+  height: calc(2.2rem - 4px);
   padding: 0;
   border-radius: 6px;
   color: var(--color-text-muted);
