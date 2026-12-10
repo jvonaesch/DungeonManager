@@ -50,6 +50,9 @@ jobs:
 
   deploy:
     needs: build
+    # A skipped job skips everything after it unless the condition says otherwise: test is skipped when CI calls
+    # this workflow (skip-tests), so check the build's result instead of the default success().
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

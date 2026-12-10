@@ -67,6 +67,8 @@ The build is static (`dist/`), so any static host works. The repository ships a 
 
 Since then, `index.html` contains a hidden note in the app's root element. The app replaces it as soon as it starts; if the scripts never load, the note becomes visible after 5 seconds and says to publish `dist/` instead of the source files.
 
+**"Could not start: its scripts did not load" after a push (December 2026).** Two causes together: the Pages source was still *Deploy from a branch*, and after the deploy moved into CI the workflow's `deploy` job was skipped on every push (the skipped `test` job, `skip-tests`, made GitHub skip every job after it). Only the raw branch build was left. Fixed in `deploy.yml` by giving the `deploy` job its own condition on the build's result. With the source on *Deploy from a branch* the two deployments race after every push, so set the source to *GitHub Actions*.
+
 The File System Access API needs a secure context, which GitHub Pages (HTTPS) provides.
 
 ## Code
