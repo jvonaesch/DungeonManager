@@ -132,6 +132,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: *Edit* in the ⋯ menu; in edit mode a tick replaces the menu and switches back to view mode
 - [x] Phone: the portrait banner also shows without a picture (big initial)
 - [x] Settings: the App section links to the GitHub releases; hidden in the desktop app
+- [x] Settings: *Show JSON data options* (off by default) shows *Show JSON source* in the tile menu; turning it off switches tabs back to their view
 - [x] Party: drag the party name in the view to drop the whole party into an initiative or another party
 - [x] Toolbar: New initiative, New stat sheet and New party buttons (create the file at once, focus and select its name in the view, rename the file after it)
 - [x] Phone: edit mode keeps the portrait banner (tap to change the image, × in its corner removes it); × instead of the Remove text on the desktop too
