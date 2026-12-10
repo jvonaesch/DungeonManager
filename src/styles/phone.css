@@ -268,7 +268,7 @@ html:has(.app[data-layout='phone']) body {
    Phones, view and edit mode: the portrait (image, or the big initial without one) is a full-width square at the
    top, at most 40 % of the screen high. Scrolling down, the page sweeps up over it with a clear edge; the picture
    stays put and fills only the part still visible, centred there. In edit mode the whole banner chooses a new image
-   and an × in its corner removes it, so both modes look the same.
+   (dimmed, image icon in the middle) and an × in its corner removes it, so both modes look the same.
    `--banner-covered` (set by usePortraitBanner) is how much of the square has scrolled out of view. */
 .app[data-layout='phone'] .sheet__top > .portrait,
 .app[data-layout='phone'] .sheet__top > .portrait-edit {
@@ -310,15 +310,19 @@ html:has(.app[data-layout='phone']) body {
   font-size: min(9rem, 20dvh);
 }
 
-/* Edit mode: instead of a hover overlay over the whole banner, a round image badge in its bottom-left corner
-   says that tapping changes the image; the × sits in the bottom-right corner (the top-right one belongs to the
-   floating tile menu). */
+/* Edit mode: the banner is dimmed a little with the image icon in the middle of its visible part, so it reads as
+   "tap to change the image". The × (only when there is an image) sits in the bottom-right corner (the top-right
+   one belongs to the floating tile menu). */
 .app[data-layout='phone'] .sheet__top .portrait > .portrait__overlay {
-  inset: auto auto 12px 14px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  inset: var(--banner-covered, 0px) 0 0;
+  background: rgb(10 14 20 / 0.3);
   opacity: 1;
+}
+
+.app[data-layout='phone'] .sheet__top .portrait > .portrait__overlay svg {
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.5));
 }
 
 .app[data-layout='phone'] .sheet__top .portrait__remove {
