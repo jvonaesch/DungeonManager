@@ -49,7 +49,7 @@ import { ResourcePanel } from './ResourcePanel';
 import { AddFold } from './AddFold';
 import { StrikeTools } from './StrikeTools';
 import { hitPointsAfter, type StrikeKind } from './strike';
-import { Avatar, HitPointsBlock } from './CombatantParts';
+import { Avatar, HitPointsBlock, SheetSourceIcon } from './CombatantParts';
 import { sheetWithResourceUsed, sheetWithTurnStarted, startTurn, withResourceUsed } from './resources';
 import { useDocuments } from '../documents/documentStore';
 import {
@@ -633,70 +633,72 @@ function ParticipantRow({
               aria-hidden="true"
             />
           )}
-          <NumberField
-            label={`${p.name} initiative`}
-            value={p.initiative ?? 0}
-            blank={p.initiative === null}
-            min={-20}
-            max={99}
-            editable={live}
-            className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
-            onChange={(initiative) => onUpdate({ initiative })}
-            onClear={() => onUpdate({ initiative: null })}
-          />
-          {live && (
-            <Rollable
-              dice={d20(bonus)}
-              label={`${p.name} · Initiative`}
-              name={`${p.name} initiative`}
-              className="combatant__bonus"
-              onRolled={onRolled}
-              target="Entered as initiative"
-            >
-              {formatModifier(bonus)}
-            </Rollable>
-          )}
+          <span className="combatant__frame combatant__init-frame" title="Initiative">
+            <NumberField
+              label={`${p.name} initiative`}
+              value={p.initiative ?? 0}
+              blank={p.initiative === null}
+              min={-20}
+              max={99}
+              editable={live}
+              className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
+              onChange={(initiative) => onUpdate({ initiative })}
+              onClear={() => onUpdate({ initiative: null })}
+              arrows={false}
+            />
+            {live && (
+              <Rollable
+                dice={d20(bonus)}
+                label={`${p.name} · Initiative`}
+                name={`${p.name} initiative`}
+                className="combatant__bonus"
+                onRolled={onRolled}
+                target="Entered as initiative"
+              >
+                {formatModifier(bonus)}
+              </Rollable>
+            )}
+          </span>
         </div>
 
         <Avatar name={p.name} sheet={sheet} />
 
         <div className="combatant__identity">
-          {edit ? (
-            <TextField
-              label="Participant name"
-              value={p.name}
-              editable
-              onChange={(name) => onUpdate({ name })}
-              className="combatant__name-input"
-            />
-          ) : p.statSheet && sheet ? (
-            <button
-              type="button"
-              className="combatant__name combatant__name--link"
-              title={`Open ${displayName(p.statSheet)}`}
-              onClick={() => openSheet(p.statSheet!, groupId)}
-            >
-              {p.name}
-            </button>
-          ) : (
-            <span className="combatant__name">{p.name}</span>
-          )}
-          <span className="combatant__meta text-muted">
-            {p.statSheet ? (
-              linked?.status === 'missing' ? (
-                <span className="combatant__broken" title={p.statSheet}>
-                  <Icon name="alert" size={12} /> Sheet not found
-                </span>
-              ) : (
-                <span title={p.statSheet}>
-                  <Icon name="link" size={12} /> {synced ? 'Synced with sheet' : 'From sheet'}
-                </span>
-              )
+          <span className="combatant__name-row">
+            {edit ? (
+              <TextField
+                label="Participant name"
+                value={p.name}
+                editable
+                onChange={(name) => onUpdate({ name })}
+                className="combatant__name-input"
+              />
+            ) : p.statSheet && sheet ? (
+              <button
+                type="button"
+                className="combatant__name combatant__name--link"
+                title={`Open ${displayName(p.statSheet)}`}
+                onClick={() => openSheet(p.statSheet!, groupId)}
+              >
+                {p.name}
+              </button>
             ) : (
-              'Ad hoc'
+              <span className="combatant__name">{p.name}</span>
             )}
-            {(down || dead) && <span className="combatant__down-label">{dead ? 'Dead' : 'Down'}</span>}
+            {p.statSheet && linked?.status !== 'missing' && <SheetSourceIcon path={p.statSheet} synced={synced} />}
           </span>
+          {(!p.statSheet || linked?.status === 'missing' || down || dead) && (
+            <span className="combatant__meta text-muted">
+              {!p.statSheet
+                ? 'Ad hoc'
+                : linked?.status === 'missing' && (
+                    <span className="combatant__broken" title={p.statSheet}>
+                      <Icon name="alert" size={12} /> Sheet not found
+                    </span>
+                  )}
+              {(down || dead) && <span className="combatant__down-label">{dead ? 'Dead' : 'Down'}</span>}
+            </span>
+          )}
           {edit && p.statSheet && (
             <span className="combatant__link-edit">
               <label className="check-label">
@@ -718,7 +720,7 @@ function ParticipantRow({
           )}
         </div>
 
-        <div className="combatant__ac" title="Armor Class">
+        <div className="combatant__frame combatant__ac" title="Armor Class">
           <Icon name="shield" size={14} label="Armor Class" />
           {edit && !sheet ? (
             <NumberField
@@ -1045,7 +1047,7 @@ function AddParticipantsCard({
           </span>
         )}
         <button type="button" className="secondary-button" disabled={!chosen && !chosenParty} onClick={addFromSheet}>
-          <Icon name="link" size={14} />
+          <Icon name="file-plus" size={14} />
           Add
         </button>
       </div>

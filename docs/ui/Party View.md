@@ -12,10 +12,10 @@ The tab view of party files: one card per member with what matters between fight
 │ The Party                          [⌛ Short rest] [☾ Long rest] │
 │ 2 members                                                      │
 ├──────────────────────────────┬───────────────────────────────┤
-│ (A) Aria Windrunner   ⛉15  🗑 │ (T) Torch bearer      ⛉11  🗑  │
-│     🔗 Synced with sheet      │     Ad hoc                     │
-│ Character · Level 3 · Half-Elf│ ♡ [ 8 ] / 8  Temp [0]          │
-│ ♡ [24] / 28  Temp [0]         │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │
+│ (A) Aria Windrunner 🔗 [⛉15] 🗑│ (T) Torch bearer     [⛉11]  🗑 │
+│                               │     Ad hoc                     │
+│ Character · Level 3 · Half-Elf│ ♡ [ 8 ] / 8  + [0]             │
+│ ♡ [24] / 28  + [0]            │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │
 │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │ ⚗                              │
 │ ⚗                             │                                │
 │ Spells                        │                                │
@@ -28,10 +28,10 @@ The tab view of party files: one card per member with what matters between fight
 
 The cards use the same parts as the [[Initiative View]] turn order (`CombatantParts.tsx`):
 
-- **Header**: the portrait (or initial) of the linked sheet, which enlarges on click like everywhere ([[Stat Sheet View#Portrait]]), the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), a line saying how the member is linked (*Synced with sheet*, *From sheet*, *Ad hoc* or *Sheet not found*, with the link icon), the **AC** in a shield and, in edit mode, *Move up* / *Move down*.
+- **Header**: the portrait (or initial) of the linked sheet, which enlarges on click like everywhere ([[Stat Sheet View#Portrait]]), the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), the link icon after the name (synced or copy, explained in its hover text, see [[Initiative View#Link icon]]) or a line saying *Ad hoc* / *Sheet not found*, the **AC** with a shield on its own frame and, in edit mode, *Move up* / *Move down*.
 - The sheet's **summary** (character level or CR, race).
-- **Hit points**: current, max and temporary HP with the health bar, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
-- The **button bar**, the same widget as in the initiative ([[Initiative View#Button bar]]): the status effect flask, the spell list and the feature list on the left, remove and the expand arrow for the resources (action economy, slots, resources) on the right. Lists and resources unfold below the bar inside the card, one at a time; status effects are added and shown below the bar, in view mode too.
+- **Hit points**: current, max and temporary HP (after a **+**) with the health bar on a frame, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
+- The **button bar**, the same widget as in the initiative ([[Initiative View#Button bar]]): the status effect flask, the spell list, the feature list and the bolt for the resources (action economy, slots, resources) on the left, remove on the right. Lists and resources unfold below the bar inside the card, one at a time; status effects are added and shown below the bar, in view mode too.
 - **Spell slots**, set apart from the vitals by a thin rule (so are custom resources), and a concentration line only while the member concentrates (*Concentrating on Bless*, with *End*); concentration starts from the spell list's *Concentrate* buttons.
 - **Custom resources** (ki points, rages …) as pips, the same list as in the [[Initiative View#Resource panel]].
 

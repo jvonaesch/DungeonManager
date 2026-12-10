@@ -84,8 +84,13 @@ describe('InitiativeView', () => {
     expect(items[3]).toHaveAttribute('role', 'separator');
     expect(within(row('Wolf')).queryByRole('button', { name: /Make it Wolf's turn/ })).toBeNull();
     expect(items[0]).toHaveAttribute('aria-current', 'step');
-    expect(screen.getByText('Synced with sheet')).toBeInTheDocument();
-    expect(screen.getAllByText('From sheet')).toHaveLength(2);
+    // The source shows as an icon next to the name with the text as its label and hover title.
+    expect(within(row('Aria Windrunner')).getByRole('img', { name: 'Synced with stat sheet' })).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: 'Copy of stat sheet' })).toHaveLength(2);
+    expect(within(row('Wolf')).getByText('Ad hoc')).toBeInTheDocument();
+    // The initiative field has no up / down buttons; temporary hit points are marked with a plus.
+    expect(screen.queryByRole('button', { name: /Increase .* initiative/ })).toBeNull();
+    expect(within(row('Wolf')).getByRole('img', { name: 'Temporary hit points' })).toBeInTheDocument();
   });
 
   it('advances turns and rounds', async () => {

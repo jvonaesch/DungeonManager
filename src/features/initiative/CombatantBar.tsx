@@ -9,8 +9,8 @@ type Panel = 'spells' | 'features' | 'resources';
 
 /**
  * The button bar of an initiative participant or party member, the same widget in both views: on the left the
- * status effect flask, the spell list and the feature list, on the right the remove button and the expand arrow for
- * the resources (action economy, slots, resources). The lists and the resources unfold below the bar, one at a time,
+ * status effect flask, the spell list, the feature list and the bolt for the resources (action economy, slots,
+ * resources), on the right the remove button. The lists and the resources unfold below the bar, one at a time,
  * followed by the status effect input (while the flask is pressed) and the status effect chips.
  * See docs/ui/Initiative View.md#Button bar
  */
@@ -42,7 +42,7 @@ export function CombatantBar({
   onConcentrate: (spell: string | null) => void;
   onRemove?: () => void;
   removeLabel?: string;
-  /** The resource panel, unfolded by the expand arrow at the right end. */
+  /** The resource panel, unfolded by the bolt, the rightmost button on the left. */
   resources?: ReactNode;
 }) {
   const [adding, setAdding] = useState(false);
@@ -88,23 +88,19 @@ export function CombatantBar({
               <Icon name="list" size={16} label={`${name} feature list`} />
             </button>
           )}
+          {resources && (
+            <button
+              type="button"
+              className="icon-button icon-button--small"
+              aria-expanded={panel === 'resources'}
+              title="Actions and resources"
+              onClick={() => toggle('resources')}
+            >
+              <Icon name="bolt" size={16} label={`${panel === 'resources' ? 'Hide' : 'Show'} ${name} resources`} />
+            </button>
+          )}
           <span className="combatant-bar__end">
             {onRemove && <RemoveButton label={removeLabel ?? `Remove ${name}`} onClick={onRemove} />}
-            {resources && (
-              <button
-                type="button"
-                className={`icon-button icon-button--small combatant__expand${panel === 'resources' ? ' combatant__expand--open' : ''}`}
-                aria-expanded={panel === 'resources'}
-                title={panel === 'resources' ? 'Hide resources' : 'Show resources'}
-                onClick={() => toggle('resources')}
-              >
-                <Icon
-                  name="chevron-right"
-                  size={16}
-                  label={`${panel === 'resources' ? 'Hide' : 'Show'} ${name} resources`}
-                />
-              </button>
-            )}
           </span>
         </div>
       )}

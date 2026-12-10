@@ -31,11 +31,11 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | --- | --- |
 | `sidebar-collapse`, `sidebar-expand` | Toolbar sidebar toggle ([[Window Layout#Toolbar]]) |
 | `settings` | Toolbar settings button |
-| `folder-plus`, `file-plus` | Sidebar "new folder" / "new file" |
+| `folder-plus`, `file-plus` | Sidebar "new folder" / "new file"; `file-plus` also on the *From stat sheet* add buttons of initiative and party |
 | `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open), collapsible spells and roll history |
 | `sun`, `moon`, `monitor` | Theme choice in [[Settings]]; `monitor` also marks campaigns stored in this browser ([[Browser Support#Browser copies]]) |
 | `close` | Closing dialogs, tabs, notices |
-| `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]), *Add* buttons, the dice roller's *Advanced* toggle |
+| `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]), *Add* buttons, the dice roller's *Advanced* toggle; `plus` marks temporary HP on initiative and party cards |
 | `chevron-up` | Up arrow of number fields in the [[Stat Sheet View]] (with `chevron-down`) |
 | `stop` | **Stop** button of the [[Dice Roller]] when *Keep rolling* is on |
 | `eye` | *View* side of the stat sheet Edit/View toggle (the *Edit* side uses `pencil`) |
@@ -45,7 +45,8 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `chevron-left` | Spare left arrow (pairs with `chevron-right`) |
 | `skip-back`, `skip-forward` | *Previous* / *Next turn* in the [[Initiative View]] and its floating buttons on phones |
 | `sort` | *Sort* turn order in the [[Initiative View]] |
-| `link` | Participants linked to a stat sheet, *Add from stat sheet* |
+| `link` | Participants and party members synced with a stat sheet (icon after the name, [[Initiative View#Link icon]]) |
+| `bolt` | *Actions and resources* in the button bar of initiative and party cards ([[Initiative View#Resource panel]]) |
 | `shield` | Armor Class in the [[Initiative View]] |
 | `sword`, `heal` | Damage and heal buttons next to the AC in the [[Initiative View#Damage and heal buttons]] (sword, healing cross) |
 | `heart` | Hit points in the [[Initiative View]] |
@@ -59,7 +60,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `zzz` | Rest drop-up among the floating buttons of the [[Phone Layout#Tab buttons]] |
-| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
+| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |

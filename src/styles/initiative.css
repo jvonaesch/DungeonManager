@@ -135,6 +135,20 @@
   gap: 4px;
 }
 
+/* Initiative, armor class and hit points each sit on the same slightly darker frame as the damage tools (.strike) */
+.combatant__frame {
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.combatant__init-frame {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2.6rem;
+}
+
 .combatant__turn {
   flex: none;
   width: 14px;
@@ -196,6 +210,24 @@ button.combatant__turn:hover {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.combatant__name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.combatant__name-row > .combatant__name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.combatant__source {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-text-muted);
 }
 
 .combatant__name {
@@ -290,7 +322,8 @@ button.combatant__turn:hover {
   gap: 4px;
 }
 
-.combatant__hp .hp > .icon {
+.combatant__hp .hp > .icon,
+.combatant__hp .hp__temp > .icon {
   color: var(--color-text-muted);
 }
 
@@ -531,7 +564,7 @@ button.combatant__turn:hover {
   gap: 2px;
 }
 
-/* Remove and the expand arrow sit at the right end; the expand arrow is the rightmost. */
+/* The remove button sits at the right end. */
 .combatant-bar__end {
   display: inline-flex;
   align-items: center;
@@ -557,21 +590,10 @@ button.combatant__turn:hover {
   margin: 0 0 4px;
 }
 
-.combatant__expand {
-  flex: none;
-  color: var(--color-text-muted);
-}
-
-.combatant__expand .icon {
-  transition: transform var(--duration) var(--ease);
-}
-
-.combatant__expand--open {
+/* The open list or panel and the pressed status effect flask are marked in the accent colour. */
+.combatant-bar__buttons .icon-button[aria-expanded='true'],
+.combatant-bar__buttons .icon-button[aria-pressed='true'] {
   color: var(--color-mana-1);
-}
-
-.combatant__expand--open .icon {
-  transform: rotate(90deg);
 }
 
 .resource-panel__section {
