@@ -73,6 +73,10 @@ When the window crosses the phone width (rotating a tablet, resizing a window), 
 - **Desktop → phone**: the focused tab (the active tab of the focused tile) becomes the phone's one tab, all others close. It is also remembered as the phone's file.
 - **Phone → desktop**: the phone's tab stays as **one large tile**; the saved desktop tiles are not brought back, and the single tile is saved as the new desktop layout. Only when no file was open does the desktop restore its saved layout.
 
+## Stat sheets
+
+Sheets with a portrait open with a full-width portrait banner, see [[Stat Sheet View#Portrait banner]].
+
 ## Not done yet
 
 Touch input (long-press for context menus, *Move to…* instead of drag & drop, bigger targets under `pointer: coarse`) and full-screen dialogs are still open; see [[Mobile Rollout#Touch]] and the `Mobile:` items in `todo.md`.
