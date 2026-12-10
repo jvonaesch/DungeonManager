@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { StatSheet } from '../../types/statSheet';
 import { NumberField } from '../stat-sheet/fields';
 import { PortraitButton } from '../stat-sheet/PortraitButton';
 import type { LiveValues } from './linkedSheets';
-import { applyDamage, applyHealing } from './turnOrder';
 
 /** Parts of an initiative participant row that the party view shares. See docs/ui/Initiative View.md */
 
@@ -13,33 +11,21 @@ export function Avatar({ name, sheet }: { name: string; sheet: StatSheet | undef
   return <PortraitButton name={name} portrait={sheet?.portrait} className="combatant__avatar" />;
 }
 
-/** Current / max HP and temp with a bar, plus (with `adjust`) an amount field with Damage and Heal buttons. */
+/** Current / max HP and temp with a bar. Damage and healing in initiative use the sword and cross (StrikeTools). */
 export function HitPointsBlock({
   name,
   hp,
   live,
   maxEditable,
-  adjust = true,
   onChange,
 }: {
   name: string;
   hp: LiveValues['hp'];
   live: boolean;
   maxEditable: boolean;
-  /** Show the damage / healing field (initiative); the party view edits the numbers only. */
-  adjust?: boolean;
-  /** `damage` is set when the Damage button dealt it (death saves at 0 HP need the full amount). */
+  /** `damage` is set for a hit (death saves at 0 HP need the full amount); typed numbers have none. */
   onChange: (hp: LiveValues['hp'], damage?: number) => void;
 }) {
-  const [amount, setAmount] = useState('');
-  const value = Number(amount);
-  const valid = /^\d+$/.test(amount.trim()) && value > 0;
-  const apply = (kind: 'damage' | 'heal') => {
-    if (!valid) return;
-    if (kind === 'damage') onChange(applyDamage(hp, value), value);
-    else onChange(applyHealing(hp, value));
-    setAmount('');
-  };
   const ratio = hp.max > 0 ? Math.max(0, Math.min(1, hp.current / hp.max)) : 0;
 
   return (
@@ -79,29 +65,6 @@ export function HitPointsBlock({
       <span className="hp-bar" aria-hidden="true">
         <span className="hp-bar__fill" style={{ width: `${ratio * 100}%` }} />
       </span>
-      {live && adjust && (
-        <span className="hp-adjust">
-          <input
-            className="text-input hp-adjust__input"
-            inputMode="numeric"
-            aria-label={`Damage or healing for ${name}`}
-            placeholder="Amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') apply(e.shiftKey ? 'heal' : 'damage');
-            }}
-          />
-          <button type="button" className="text-button" disabled={!valid} onClick={() => apply('damage')}>
-            <Icon name="minus" size={14} />
-            Damage
-          </button>
-          <button type="button" className="text-button" disabled={!valid} onClick={() => apply('heal')}>
-            <Icon name="plus" size={14} />
-            Heal
-          </button>
-        </span>
-      )}
     </div>
   );
 }

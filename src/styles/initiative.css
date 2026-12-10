@@ -313,17 +313,6 @@ button.combatant__turn:hover {
   background: var(--color-danger);
 }
 
-.hp-adjust {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-
-.hp-adjust__input {
-  width: 6em;
-}
-
 .combatant__edit {
   display: flex;
   align-items: center;
@@ -703,17 +692,14 @@ button.turn-action {
   border-top: var(--stroke) solid var(--color-border);
 }
 
-/* Damage and heal tools next to the AC (StrikeTools.tsx) */
+/* Damage and heal buttons next to the AC, with the amount field right next to them (StrikeTools.tsx) */
 .strike {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 
 .strike__tool {
-  touch-action: none;
-  cursor: grab;
   color: var(--color-text-muted);
   transition:
     color var(--duration) var(--ease),
@@ -734,63 +720,15 @@ button.turn-action {
   background: var(--color-hover);
 }
 
-/* A small popover below the tools, so opening it does not reflow the row. */
-.strike__field {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
-  border: var(--stroke) solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-dialog);
-}
-
 .strike__input {
-  width: 5em;
+  width: 5.5em;
+  margin-left: 4px;
 }
 
-.strike__field--damage .strike__input {
+.strike__input--damage {
   border-color: var(--color-danger);
 }
 
-.strike__field--heal .strike__input {
+.strike__input--heal {
   border-color: var(--color-mana-1);
-}
-
-.strike__hint {
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.combatant.combatant--strike-target {
-  border-color: var(--color-mana-1);
-  box-shadow: 0 0 0 2px var(--color-mana-soft);
-}
-
-.strike-ghost {
-  position: fixed;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: var(--stroke) solid var(--color-border-strong);
-  border-radius: 50%;
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-dialog);
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-
-.strike-ghost--damage {
-  color: var(--color-danger);
-}
-
-.strike-ghost--heal {
-  color: var(--color-mana-1);
 }

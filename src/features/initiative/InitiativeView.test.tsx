@@ -53,6 +53,14 @@ async function renderView(mode: 'edit' | 'view' = 'view', writable = true) {
 
 const row = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
 const ariaSheet = () => useDocuments.getState().docs[ARIA].parsed as { data: StatSheet };
+/** Deals damage or healing with a participant's sword or cross: click it, type the amount, Enter. */
+function hit(item: HTMLElement, name: string, kind: 'damage' | 'heal', amount: string) {
+  const label = kind === 'damage' ? 'Damage' : 'Heal';
+  fireEvent.click(within(item).getByRole('button', { name: `${label} ${name}` }));
+  const field = within(item).getByLabelText(`${label} for ${name}`);
+  fireEvent.change(field, { target: { value: amount } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+}
 
 beforeEach(async () => {
   useSettings.setState({ ...defaultSettings, diceAnimation: false });
@@ -133,81 +141,59 @@ describe('InitiativeView', () => {
   it('applies damage to a creature copy without touching its sheet', async () => {
     await renderView();
     const goblin = row('Goblin 1');
-    fireEvent.change(within(goblin).getByLabelText('Damage or healing for Goblin 1'), { target: { value: '9' } });
-    fireEvent.click(within(goblin).getByRole('button', { name: 'Damage' }));
+    hit(goblin, 'Goblin 1', 'damage', '9');
     expect(latest.participants[1].hp.current).toBe(0);
     expect(row('Goblin 1')).toHaveAccessibleName('Goblin 1, down');
   });
 
-  describe('damage and heal tools', () => {
-    /** Drags a tool with pointer events onto a row (jsdom has no layout, so the row under the pointer is stubbed). */
-    const dragOnto = (tool: HTMLElement, target: HTMLElement) => {
-      const original = document.elementFromPoint;
-      document.elementFromPoint = () => target;
-      try {
-        fireEvent.pointerDown(tool, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
-        fireEvent.pointerMove(tool, { pointerId: 1, clientX: 40, clientY: 60 });
-        expect(target).toHaveClass('combatant--strike-target');
-        fireEvent.pointerUp(tool, { pointerId: 1, clientX: 40, clientY: 60 });
-        fireEvent.click(tool);
-      } finally {
-        document.elementFromPoint = original;
-      }
-    };
-    const hp = (i: number) => latest.participants[i].hp.current;
-
-    it('drag first, then the amount: Enter deals the damage', async () => {
+  describe('damage and heal buttons', () => {
+    it('opens the amount field next to the button; Enter applies it to that participant', async () => {
       await renderView();
-      const before = hp(1);
-      dragOnto(within(row('Wolf')).getByRole('button', { name: 'Damage tool of Wolf' }), row('Goblin 1'));
-      expect(row('Goblin 1')).not.toHaveClass('combatant--strike-target');
-      const field = within(row('Wolf')).getByLabelText('Damage for Goblin 1');
+      const goblin = row('Goblin 1');
+      const sword = within(goblin).getByRole('button', { name: 'Damage Goblin 1' });
+      fireEvent.click(sword);
+      expect(sword).toHaveAttribute('aria-pressed', 'true');
+      const field = within(goblin).getByLabelText('Damage for Goblin 1');
       expect(field).toHaveFocus();
+      fireEvent.change(field, { target: { value: 'x' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(field).toBeInTheDocument();
       fireEvent.change(field, { target: { value: '2' } });
       fireEvent.keyDown(field, { key: 'Enter' });
-      expect(hp(1)).toBe(before - 2);
-      expect(within(row('Wolf')).queryByLabelText('Damage for Goblin 1')).not.toBeInTheDocument();
+      expect(latest.participants[1].hp.current).toBe(5);
+      expect(within(goblin).queryByLabelText('Damage for Goblin 1')).not.toBeInTheDocument();
     });
 
-    it('amount first, then the drag: heals the participant it is dropped on', async () => {
+    it('heals and updates a synced sheet', async () => {
       await renderView();
-      const aria = row('Aria Windrunner');
-      fireEvent.change(within(aria).getByLabelText('Damage or healing for Aria Windrunner'), {
-        target: { value: '5' },
-      });
-      fireEvent.click(within(aria).getByRole('button', { name: 'Damage' }));
+      hit(row('Aria Windrunner'), 'Aria Windrunner', 'damage', '5');
       expect(ariaSheet().data.hitPoints.current).toBe(19);
-
-      const cross = within(row('Goblin 2')).getByRole('button', { name: 'Heal tool of Goblin 2' });
-      fireEvent.click(cross);
-      expect(cross).toHaveAttribute('aria-pressed', 'true');
-      fireEvent.change(within(row('Goblin 2')).getByLabelText(/Heal amount/), { target: { value: '3' } });
-      dragOnto(cross, row('Aria Windrunner'));
+      hit(row('Aria Windrunner'), 'Aria Windrunner', 'heal', '3');
       expect(ariaSheet().data.hitPoints.current).toBe(22);
-      expect(cross).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it('keeps at most one amount field open', async () => {
+    it('keeps at most one amount field open and switches between sword and cross', async () => {
       await renderView();
-      fireEvent.click(within(row('Goblin 1')).getByRole('button', { name: 'Damage tool of Goblin 1' }));
-      fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Heal tool of Wolf' }));
-      expect(screen.queryByLabelText(/Damage amount/)).not.toBeInTheDocument();
-      expect(screen.getByLabelText(/Heal amount/)).toBeInTheDocument();
-      fireEvent.keyDown(screen.getByLabelText(/Heal amount/), { key: 'Escape' });
-      expect(screen.queryByLabelText(/Heal amount/)).not.toBeInTheDocument();
+      fireEvent.click(within(row('Goblin 1')).getByRole('button', { name: 'Damage Goblin 1' }));
+      fireEvent.change(screen.getByLabelText('Damage for Goblin 1'), { target: { value: '4' } });
+      fireEvent.click(within(row('Goblin 1')).getByRole('button', { name: 'Heal Goblin 1' }));
+      expect(screen.getByLabelText('Heal for Goblin 1')).toHaveValue('4');
+      fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Heal Wolf' }));
+      expect(screen.queryByLabelText('Heal for Goblin 1')).not.toBeInTheDocument();
+      fireEvent.keyDown(screen.getByLabelText('Heal for Wolf'), { key: 'Escape' });
+      expect(screen.queryByLabelText('Heal for Wolf')).not.toBeInTheDocument();
     });
 
     it('is hidden in read-only campaigns', async () => {
       await renderView('view', false);
-      expect(screen.queryByRole('button', { name: /Damage tool/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Damage Wolf' })).not.toBeInTheDocument();
     });
   });
 
   it('writes live values of synced characters to their stat sheet', async () => {
     await renderView();
     const aria = row('Aria Windrunner');
-    fireEvent.change(within(aria).getByLabelText('Damage or healing for Aria Windrunner'), { target: { value: '5' } });
-    fireEvent.click(within(aria).getByRole('button', { name: 'Damage' }));
+    hit(aria, 'Aria Windrunner', 'damage', '5');
     expect(ariaSheet().data.hitPoints.current).toBe(19);
     expect(latest.participants[0].hp.current).toBe(19);
 
@@ -295,10 +281,7 @@ describe('InitiativeView', () => {
     fireEvent.change(within(aria()).getByLabelText('Aria Windrunner concentrating on'), {
       target: { value: "Hunter's Mark" },
     });
-    fireEvent.change(within(aria()).getByLabelText('Damage or healing for Aria Windrunner'), {
-      target: { value: '22' },
-    });
-    fireEvent.click(within(aria()).getByRole('button', { name: 'Damage' }));
+    hit(aria(), 'Aria Windrunner', 'damage', '22');
 
     // The dice roller opens right away and rolls the save.
     expect(useRoller.getState()).toMatchObject({
@@ -325,10 +308,7 @@ describe('InitiativeView', () => {
     expect(defaultSettings.concentrationPrompt).toBe('hint');
     await renderView();
     const damageWolf = (amount: string) => {
-      fireEvent.change(within(row('Wolf')).getByLabelText('Damage or healing for Wolf'), {
-        target: { value: amount },
-      });
-      fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Damage' }));
+      hit(row('Wolf'), 'Wolf', 'damage', amount);
     };
     fireEvent.change(within(row('Wolf')).getByLabelText('Wolf concentrating on'), { target: { value: 'Bless' } });
     damageWolf('3');
@@ -350,10 +330,7 @@ describe('InitiativeView', () => {
     fireEvent.change(within(aria).getByLabelText('Aria Windrunner concentrating on'), {
       target: { value: "Hunter's Mark" },
     });
-    fireEvent.change(within(aria).getByLabelText('Damage or healing for Aria Windrunner'), {
-      target: { value: '30' },
-    });
-    fireEvent.click(within(aria).getByRole('button', { name: 'Damage' }));
+    hit(aria, 'Aria Windrunner', 'damage', '30');
   };
   const failDeathSave = (n: number) =>
     fireEvent.click(within(row('Aria Windrunner')).getByRole('button', { name: `Aria Windrunner Failures ${n}` }));
@@ -369,18 +346,14 @@ describe('InitiativeView', () => {
     expect(latest.participants[0].deathSaves).toEqual({ successes: 0, failures: 2 });
 
     // Healing above 0 resets them and hides the track.
-    fireEvent.change(within(row('Aria Windrunner')).getByLabelText('Damage or healing for Aria Windrunner'), {
-      target: { value: '5' },
-    });
-    fireEvent.click(within(row('Aria Windrunner')).getByRole('button', { name: 'Heal' }));
+    hit(row('Aria Windrunner'), 'Aria Windrunner', 'heal', '5');
     expect(ariaSheet().data.deathSaves).toEqual({ successes: 0, failures: 0 });
     expect(within(row('Aria Windrunner')).queryByText('Death saves')).not.toBeInTheDocument();
     // Back above 0 HP: the end-concentration reminder is gone too.
     expect(within(row('Aria Windrunner')).queryByRole('status')).not.toBeInTheDocument();
 
     // Creatures and ad-hoc participants have no death saves.
-    fireEvent.change(within(row('Wolf')).getByLabelText('Damage or healing for Wolf'), { target: { value: '99' } });
-    fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Damage' }));
+    hit(row('Wolf'), 'Wolf', 'damage', '99');
     expect(within(row('Wolf')).queryByText('Death saves')).not.toBeInTheDocument();
   });
 
@@ -422,8 +395,7 @@ describe('InitiativeView', () => {
     for (let i = 0; i < n; i++) fireEvent.click(screen.getByRole('button', { name: /Next turn/ }));
   };
   const damage = (name: string, amount: string) => {
-    fireEvent.change(within(row(name)).getByLabelText(`Damage or healing for ${name}`), { target: { value: amount } });
-    fireEvent.click(within(row(name)).getByRole('button', { name: 'Damage' }));
+    hit(row(name), `${name}`, 'damage', amount);
   };
 
   it('asks a dying character for a death save on their turn', async () => {
@@ -588,7 +560,7 @@ describe('InitiativeView', () => {
   it('is fully read-only in a read-only campaign', async () => {
     await renderView('edit', false);
     expect(screen.queryByRole('button', { name: /Next turn/ })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Damage or healing for Wolf')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Damage Wolf' })).not.toBeInTheDocument();
   });
 
   describe('resource panel', () => {

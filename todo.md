@@ -30,6 +30,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
 - [x] Remove a participant's initiative (empty the field); participants without initiative are listed below a small separator and never get a turn (objects, people out of combat)
 - [x] Sword and healing cross next to each participant's AC: drag one onto someone and type the amount (Enter applies), or click it, type the amount and then drag it onto anyone
+- [x] Sword and cross are plain buttons for the participant's own HP: the amount field appears right next to them (no dragging); they replace the old Damage/Heal field. Symmetrical scroll icon
 - [x] Add a whole party (all its members) from the *From stat sheet* list of *Add participants*
 - [x] On a turn change the new active participant scrolls to the top of the view (or the view scrolls all the way down near the end)
 
@@ -180,4 +181,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
-- [ ] Initiative: apply one damage/heal tool drop to several selected participants at once (area spells)
+- [ ] Initiative: deal one damage/heal amount to several selected participants at once (area spells)

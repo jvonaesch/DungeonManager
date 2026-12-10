@@ -2,24 +2,22 @@ import type { HitPoints } from '../../types/statSheet';
 import { applyDamage, applyHealing } from './turnOrder';
 
 /**
- * Damage and heal tools (sword and healing cross next to a participant's AC). At most one amount field is open in a
- * view: either a tool was dragged onto a target first (the amount follows, Enter applies), or a tool was clicked
- * first (the amount is typed, then dragging the tool onto any participant applies it). See docs/ui/Initiative View.md
+ * Damage and heal buttons (sword and healing cross next to a participant's AC). Clicking one opens an amount field
+ * right next to it; Enter deals the damage or healing to that participant. At most one field is open in a view.
+ * See docs/ui/Initiative View.md#Damage and heal buttons
  */
 export type StrikeKind = 'damage' | 'heal';
 
 export interface Strike {
-  /** Participant whose tool was used; the amount field shows next to it. */
-  source: string;
+  /** Participant whose button was clicked; the amount applies to them. */
+  participant: string;
   kind: StrikeKind;
-  /** Participant the tool was dragged onto, or null while the amount comes first. */
-  target: string | null;
   amount: string;
 }
 
 /** A hit or healing to apply now. */
 export interface StrikeHit {
-  target: string;
+  participant: string;
   kind: StrikeKind;
   amount: number;
 }
@@ -32,34 +30,20 @@ export function parseAmount(text: string): number | null {
   return value > 0 ? value : null;
 }
 
-const isOpen = (strike: Strike | null, source: string, kind: StrikeKind): strike is Strike =>
-  !!strike && strike.source === source && strike.kind === kind;
-
-/** Clicking a tool opens its amount field (closing any other one); clicking it again closes it. */
-export function strikeAfterClick(strike: Strike | null, source: string, kind: StrikeKind): Strike | null {
-  return isOpen(strike, source, kind) ? null : { source, kind, target: null, amount: '' };
-}
-
 /**
- * A tool dropped onto a participant: with an amount typed first (click mode) it applies right away and closes,
- * otherwise the amount field opens next to the tool, aimed at that participant.
+ * Clicking a button opens its field (closing any other one); clicking it again closes it. Switching between sword
+ * and cross of the same participant keeps the typed amount.
  */
-export function strikeAfterDrop(
-  strike: Strike | null,
-  source: string,
-  kind: StrikeKind,
-  target: string,
-): { strike: Strike | null; hit?: StrikeHit } {
-  const amount = isOpen(strike, source, kind) && strike.target === null ? parseAmount(strike.amount) : null;
-  if (amount !== null) return { strike: null, hit: { target, kind, amount } };
-  return { strike: { source, kind, target, amount: '' } };
+export function strikeAfterClick(strike: Strike | null, participant: string, kind: StrikeKind): Strike | null {
+  if (strike?.participant !== participant) return { participant, kind, amount: '' };
+  return strike.kind === kind ? null : { ...strike, kind };
 }
 
-/** Enter in the amount field: applies to the target if there is one and the amount is valid. */
+/** Enter in the field: applies a valid amount and closes; otherwise nothing happens. */
 export function strikeAfterEnter(strike: Strike): { strike: Strike | null; hit?: StrikeHit } {
   const amount = parseAmount(strike.amount);
-  if (strike.target === null || amount === null) return { strike };
-  return { strike: null, hit: { target: strike.target, kind: strike.kind, amount } };
+  if (amount === null) return { strike };
+  return { strike: null, hit: { participant: strike.participant, kind: strike.kind, amount } };
 }
 
 /** Hit points after the hit (temporary HP absorb damage first). */
