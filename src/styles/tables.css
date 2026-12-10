@@ -1,0 +1,206 @@
+/* Tables view (experimental): see docs/ui/Tables View.md */
+.tables {
+  max-width: 1100px;
+}
+
+.tables__top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 4px;
+  background: var(--color-surface);
+}
+
+.tables__badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: var(--stroke) solid var(--color-mana-1);
+  border-radius: 999px;
+  color: var(--color-mana-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.tables__empty {
+  margin: 16px 0;
+}
+
+/* Tables as cards that wrap into columns on wide tiles, like the party members. */
+.tables__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tables__card {
+  gap: 10px;
+  padding: 14px 16px 10px;
+  background: var(--color-surface-raised);
+}
+
+.tables__card--target {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: 2px;
+  transition: outline-color var(--duration) var(--ease);
+}
+
+/* A card dragged near an edge of another card goes before or after it: a mana bar on that edge. */
+.tables__card--drop-top {
+  box-shadow: inset 0 3px 0 var(--color-mana-1);
+}
+
+.tables__card--drop-bottom {
+  box-shadow: inset 0 -3px 0 var(--color-mana-1);
+}
+
+.tables__card--drop-left {
+  box-shadow: inset 3px 0 0 var(--color-mana-1);
+}
+
+.tables__card--drop-right {
+  box-shadow: inset -3px 0 0 var(--color-mana-1);
+}
+
+.tables__card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tables__card-head[draggable='true'] {
+  cursor: grab;
+}
+
+.tables__name,
+.tables__name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tables__name {
+  border-bottom: none;
+  padding-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+.tables__roll {
+  flex: none;
+  padding: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tables__roll:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tables__card-tools {
+  display: inline-flex;
+  flex: none;
+}
+
+.tables__card .card-edit-toggle[aria-pressed='true'] {
+  color: var(--color-mana-1);
+}
+
+.tables__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: var(--color-mana-soft);
+}
+
+.tables__empty-rows {
+  margin: 0;
+}
+
+.tables__rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--stroke) solid var(--color-border);
+}
+
+.tables__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 2rem;
+  padding: 3px 6px;
+  border-bottom: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  transition:
+    background-color var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease);
+}
+
+.tables__row-number {
+  flex: none;
+  min-width: 2ch;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.tables__row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tables__row-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The rolled row: mana background and a bar on its left edge. */
+.tables__row--rolled {
+  background: var(--color-mana-soft);
+  box-shadow: inset 3px 0 0 var(--color-mana-1);
+}
+
+.tables__row--rolled .tables__row-number {
+  color: var(--color-mana-1);
+  font-weight: 700;
+}
+
+/* The plus below the last row only shows while hovering there (or when it has keyboard focus). */
+.tables__row-adder {
+  display: flex;
+  justify-content: center;
+  min-height: 28px;
+}
+
+.tables__row-add {
+  opacity: 0;
+  transition: opacity var(--duration) var(--ease);
+}
+
+.tables__row-adder:hover .tables__row-add,
+.tables__row-add:focus-visible {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: keep the plus visible there. */
+@media (hover: none) {
+  .tables__row-add {
+    opacity: 1;
+  }
+}
+
+.tables__add {
+  display: flex;
+  margin: 20px auto 8px;
+}

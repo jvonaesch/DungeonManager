@@ -13,7 +13,7 @@ beforeEach(async () => {
 });
 
 describe('toolbar new-file buttons', () => {
-  it('creates an initiative, stat sheet or party right away under a free default name', async () => {
+  it('creates an initiative, stat sheet, party or tables file right away under a free default name', async () => {
     render(<Toolbar />);
     fireEvent.click(screen.getByRole('button', { name: 'New stat sheet' }));
     await waitFor(async () => expect(await fs.exists('New stat sheet.json')).toBe(true));
@@ -23,5 +23,7 @@ describe('toolbar new-file buttons', () => {
     await waitFor(async () => expect(await fs.exists('New initiative.json')).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'New party' }));
     await waitFor(async () => expect(await fs.exists('New party.json')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'New tables (experimental)' }));
+    await waitFor(async () => expect(await fs.exists('New tables.json')).toBe(true));
   });
 });

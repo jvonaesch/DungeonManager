@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { statSheetSchema, newStatSheet } from './statSheet';
 import { initiativeSchema, newInitiative } from './initiative';
 import { newParty, partySchema } from './party';
+import { newTables, tablesSchema } from './tables';
 
 /**
  * Every campaign data file is JSON with a `type` discriminator and a schema `version`.
@@ -12,6 +13,7 @@ export const dataFileSchemas = {
   statSheet: statSheetSchema,
   initiative: initiativeSchema,
   party: partySchema,
+  tables: tablesSchema,
 } as const;
 
 export type DataFileType = keyof typeof dataFileSchemas;
@@ -21,6 +23,7 @@ export const dataFileLabels: Record<DataFileType, string> = {
   statSheet: 'Stat Sheet',
   initiative: 'Initiative',
   party: 'Party',
+  tables: 'Tables',
 };
 
 export type ParsedFile =
@@ -38,7 +41,10 @@ export function parseDataFile(text: string): ParsedFile {
   }
   const type = (json as { type?: unknown } | null)?.type;
   if (typeof type !== 'string' || !(type in dataFileSchemas)) {
-    return { status: 'unknown', errors: ['No known "type" field (expected "statSheet", "initiative" or "party").'] };
+    return {
+      status: 'unknown',
+      errors: ['No known "type" field (expected "statSheet", "initiative", "party" or "tables").'],
+    };
   }
   const result = dataFileSchemas[type as DataFileType].safeParse(json);
   if (result.success) return { status: 'valid', type: type as DataFileType, data: result.data };
@@ -51,7 +57,16 @@ export function parseDataFile(text: string): ParsedFile {
 
 /** Content of a newly created file of the given type. */
 export function newDataFile(type: DataFileType, name: string): DataFile {
-  return type === 'statSheet' ? newStatSheet(name) : type === 'party' ? newParty(name) : newInitiative(name);
+  switch (type) {
+    case 'statSheet':
+      return newStatSheet(name);
+    case 'party':
+      return newParty(name);
+    case 'tables':
+      return newTables(name);
+    default:
+      return newInitiative(name);
+  }
 }
 
 export function serializeDataFile(data: unknown): string {

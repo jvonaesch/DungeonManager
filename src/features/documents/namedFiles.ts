@@ -5,17 +5,18 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { flushAll } from './documentStore';
 
 /**
- * The toolbar's New initiative / stat sheet / party buttons create the file right away under a default name and
+ * The toolbar's New initiative / stat sheet / party / tables buttons create the file right away under a default name and
  * open it in edit mode with the name field focused and selected. When the name field is left (or Enter), the file
  * is renamed after the typed name. The sidebar's *New file* still asks for the name first.
  * See docs/ui/Window Layout.md#Toolbar
  */
-export type QuickKind = 'initiative' | 'statSheet' | 'party';
+export type QuickKind = 'initiative' | 'statSheet' | 'party' | 'tables';
 
 export const DEFAULT_NAMES: Record<QuickKind, string> = {
   initiative: 'New initiative',
   statSheet: 'New stat sheet',
   party: 'New party',
+  tables: 'New tables',
 };
 
 /** Files whose name field still waits for its name: focused when it appears, renamed after when left. */

@@ -9,6 +9,8 @@ import type { Initiative } from '../../types/initiative';
 import { InitiativeView } from '../initiative/InitiativeView';
 import { PartyView } from '../party/PartyView';
 import type { Party } from '../../types/party';
+import { TablesView } from '../tables/TablesView';
+import type { Tables } from '../../types/tables';
 import type { DocumentParams } from '../workspace/workspaceStore';
 import { isImagePath } from '../campaign/fs/paths';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
@@ -71,7 +73,15 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
         <span className="doc__type">
           <Icon
             name={
-              type === 'statSheet' ? 'user' : type === 'initiative' ? 'hourglass' : type === 'party' ? 'users' : 'file'
+              type === 'statSheet'
+                ? 'user'
+                : type === 'initiative'
+                  ? 'hourglass'
+                  : type === 'party'
+                    ? 'users'
+                    : type === 'tables'
+                      ? 'table'
+                      : 'file'
             }
             size={16}
           />
@@ -124,6 +134,16 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
             mode={mode}
             writable={writable}
             groupId={api.group?.id}
+            onChange={(next) => setText(path, serializeDataFile(next))}
+          />
+        </div>
+      ) : parsed.status === 'valid' && parsed.type === 'tables' && !showSource ? (
+        <div className="doc__scroll">
+          <TablesView
+            path={path}
+            tables={parsed.data as Tables}
+            mode={mode}
+            writable={writable}
             onChange={(next) => setText(path, serializeDataFile(next))}
           />
         </div>

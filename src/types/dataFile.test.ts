@@ -12,6 +12,9 @@ describe('parseDataFile', () => {
   it('accepts newly created files', () => {
     expect(parseDataFile(serializeDataFile(newDataFile('statSheet', 'New'))).status).toBe('valid');
     expect(parseDataFile(serializeDataFile(newDataFile('initiative', 'Fight'))).status).toBe('valid');
+    expect(parseDataFile(serializeDataFile(newDataFile('party', 'Heroes'))).status).toBe('valid');
+    const tables = parseDataFile(serializeDataFile(newDataFile('tables', 'Loot')));
+    expect(tables.status === 'valid' && tables.type).toBe('tables');
   });
 
   it('keeps unknown fields so other tools do not lose data', () => {
