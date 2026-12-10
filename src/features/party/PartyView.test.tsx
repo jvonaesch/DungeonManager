@@ -81,7 +81,7 @@ describe('PartyView', () => {
     expect(within(card).getByLabelText('Mira current hit points')).toHaveValue('4');
     expect(card.querySelector('.combatant__hp')).toHaveTextContent(/\/\s*12/);
     expect(within(card).getByLabelText('Armor Class')).toBeInTheDocument();
-    expect(within(card).getByText('Synced with sheet')).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: 'Synced with stat sheet' })).toBeInTheDocument();
     // No damage field, and no spells section for a member without spells.
     expect(within(card).queryByRole('button', { name: 'Damage Mira' })).toBeNull();
     expect(within(card).queryByRole('region', { name: 'Mira spells' })).toBeNull();

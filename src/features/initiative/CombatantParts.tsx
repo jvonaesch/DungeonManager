@@ -11,6 +11,23 @@ export function Avatar({ name, sheet }: { name: string; sheet: StatSheet | undef
   return <PortraitButton name={name} portrait={sheet?.portrait} className="combatant__avatar" />;
 }
 
+/**
+ * Small icon next to the name of a participant or member from a stat sheet: a link when it is synced with the
+ * sheet, a page when it is a copy that tracks its own values. The text is in the hover title.
+ */
+export function SheetSourceIcon({ path, synced }: { path: string; synced: boolean }) {
+  const text = synced ? `Synced with stat sheet ${path}` : `Copy of stat sheet ${path}`;
+  return (
+    <span className="combatant__source" title={text}>
+      <Icon
+        name={synced ? 'link' : 'file'}
+        size={14}
+        label={synced ? 'Synced with stat sheet' : 'Copy of stat sheet'}
+      />
+    </span>
+  );
+}
+
 /** Current / max HP and temp with a bar. Damage and healing in initiative use the sword and cross (StrikeTools). */
 export function HitPointsBlock({
   name,
@@ -29,7 +46,7 @@ export function HitPointsBlock({
   const ratio = hp.max > 0 ? Math.max(0, Math.min(1, hp.current / hp.max)) : 0;
 
   return (
-    <div className="combatant__hp">
+    <div className="combatant__frame combatant__hp">
       <span className="hp">
         <Icon name="heart" size={14} label="Hit points" />
         <NumberField
@@ -50,8 +67,8 @@ export function HitPointsBlock({
           onChange={(max) => onChange({ ...hp, max })}
         />
         {(live || hp.temp > 0) && (
-          <span className="hp__temp">
-            <span className="text-muted">Temp</span>
+          <span className="hp__temp" title="Temporary hit points">
+            <Icon name="plus" size={12} label="Temporary hit points" />
             <NumberField
               label={`${name} temporary hit points`}
               value={hp.temp}

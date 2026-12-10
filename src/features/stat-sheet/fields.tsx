@@ -24,6 +24,7 @@ export function NumberField({
   className,
   blank = false,
   onClear,
+  arrows = true,
 }: {
   label: string;
   value: number;
@@ -36,6 +37,8 @@ export function NumberField({
   min?: number;
   max?: number;
   className?: string;
+  /** Shows the up / down buttons next to the field (the arrow keys work either way). */
+  arrows?: boolean;
 }) {
   // While typing, keep the raw text so "-" or an empty field are possible on the way to a number. The draft
   // remembers the value it left behind; once the value changes from elsewhere (e.g. undo), the value shows again.
@@ -74,26 +77,28 @@ export function NumberField({
         onBlur={() => setDraft(null)}
         onKeyDown={onKeyDown}
       />
-      <span className="num-field__arrows">
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={`Increase ${label}`}
-          disabled={value >= max}
-          onClick={() => commit(value + 1)}
-        >
-          <Icon name="chevron-up" size={12} />
-        </button>
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={`Decrease ${label}`}
-          disabled={value <= min}
-          onClick={() => commit(value - 1)}
-        >
-          <Icon name="chevron-down" size={12} />
-        </button>
-      </span>
+      {arrows && (
+        <span className="num-field__arrows">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`Increase ${label}`}
+            disabled={value >= max}
+            onClick={() => commit(value + 1)}
+          >
+            <Icon name="chevron-up" size={12} />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`Decrease ${label}`}
+            disabled={value <= min}
+            onClick={() => commit(value - 1)}
+          >
+            <Icon name="chevron-down" size={12} />
+          </button>
+        </span>
+      )}
     </span>
   );
 }

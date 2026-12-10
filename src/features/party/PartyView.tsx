@@ -10,7 +10,7 @@ import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
 import { CombatantBar } from '../initiative/CombatantBar';
-import { Avatar, HitPointsBlock } from '../initiative/CombatantParts';
+import { Avatar, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
 import {
   isSynced,
   linkedSheetOf,
@@ -302,43 +302,44 @@ function MemberCard({
       >
         <Avatar name={name} sheet={sheet} />
         <div className="combatant__identity">
-          {edit && !synced ? (
-            <TextField
-              label="Member name"
-              value={member.name}
-              editable
-              onChange={(next) => onUpdate({ name: next })}
-              className="combatant__name-input"
-            />
-          ) : member.statSheet && sheet ? (
-            <button
-              type="button"
-              className="combatant__name combatant__name--link"
-              title={`Open ${displayName(member.statSheet)}`}
-              onClick={() => openSheet(member.statSheet!, groupId)}
-            >
-              {name}
-            </button>
-          ) : (
-            <span className="combatant__name">{name}</span>
-          )}
-          <span className="combatant__meta text-muted">
-            {member.statSheet ? (
-              linked?.status === 'missing' ? (
+          <span className="combatant__name-row">
+            {edit && !synced ? (
+              <TextField
+                label="Member name"
+                value={member.name}
+                editable
+                onChange={(next) => onUpdate({ name: next })}
+                className="combatant__name-input"
+              />
+            ) : member.statSheet && sheet ? (
+              <button
+                type="button"
+                className="combatant__name combatant__name--link"
+                title={`Open ${displayName(member.statSheet)}`}
+                onClick={() => openSheet(member.statSheet!, groupId)}
+              >
+                {name}
+              </button>
+            ) : (
+              <span className="combatant__name">{name}</span>
+            )}
+            {member.statSheet && linked?.status !== 'missing' && (
+              <SheetSourceIcon path={member.statSheet} synced={synced} />
+            )}
+          </span>
+          {(!member.statSheet || linked?.status === 'missing') && (
+            <span className="combatant__meta text-muted">
+              {member.statSheet ? (
                 <span className="combatant__broken" title={member.statSheet}>
                   <Icon name="alert" size={12} /> Sheet not found
                 </span>
               ) : (
-                <span title={member.statSheet}>
-                  <Icon name="link" size={12} /> {synced ? 'Synced with sheet' : 'From sheet'}
-                </span>
-              )
-            ) : (
-              'Ad hoc'
-            )}
-          </span>
+                'Ad hoc'
+              )}
+            </span>
+          )}
         </div>
-        <div className="combatant__ac" title="Armor Class">
+        <div className="combatant__frame combatant__ac" title="Armor Class">
           <Icon name="shield" size={14} label="Armor Class" />
           {edit && !sheet ? (
             <NumberField
@@ -526,7 +527,7 @@ function AddMember({ party, enabled, onChange }: { party: Party; enabled: boolea
             setSelected('');
           }}
         >
-          <Icon name="plus" size={14} />
+          <Icon name="file-plus" size={14} />
           Add
         </button>
       </span>
