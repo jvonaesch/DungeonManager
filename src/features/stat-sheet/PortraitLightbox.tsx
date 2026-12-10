@@ -1,10 +1,14 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../../icons/Icon';
 import '../../styles/stat-sheet.css';
 
 /**
  * A portrait shown large in a modal dialog (the image, or the initial when there is none); closes with ×, Esc or a
  * click beside it. Opened by every portrait button (`PortraitButton.tsx`). See docs/ui/Stat Sheet View.md#Portrait
+ *
+ * Rendered into `<body>` so the styles of wherever the portrait sits (the phone portrait banner styles every
+ * `.portrait` inside `.sheet__top`) can't reach it: they once laid the big initial over the × and broke closing.
  */
 export function PortraitLightbox({
   url,
@@ -27,7 +31,7 @@ export function PortraitLightbox({
     if (!open && dialog.open) dialog.close?.();
   }, [open]);
 
-  return (
+  return createPortal(
     <dialog
       ref={ref}
       className="dialog portrait-lightbox"
@@ -49,6 +53,7 @@ export function PortraitLightbox({
           </button>
         </>
       )}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

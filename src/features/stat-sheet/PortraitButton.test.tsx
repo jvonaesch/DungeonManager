@@ -18,4 +18,18 @@ describe('PortraitButton', () => {
     expect(onClick).toHaveBeenCalledOnce();
     expect(screen.queryByRole('img', { name: 'Portrait of Mira', hidden: true })).toBeNull();
   });
+
+  it('closes the enlarged portrait with ×, outside the styles of where the portrait sits', () => {
+    const { container } = render(
+      <div className="sheet__top">
+        <PortraitButton name="Mira" portrait={undefined} />
+      </div>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge portrait of Mira' }));
+    const enlarged = screen.getByRole('img', { name: 'Portrait of Mira', hidden: true });
+    expect(container.contains(enlarged)).toBe(false);
+    expect(enlarged.closest('dialog')?.parentElement).toBe(document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Close portrait', hidden: true }));
+    expect(screen.queryByRole('img', { name: 'Portrait of Mira', hidden: true })).toBeNull();
+  });
 });

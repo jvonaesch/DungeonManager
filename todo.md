@@ -29,6 +29,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
 - [x] The enlarged portrait shows only the image (no dialog frame) with the close button in its corner
+- [x] Fix: the × of the enlarged portrait works again on phones when the portrait has no image (the banner styles laid the initial over it)
 - [x] Remove a participant's initiative (empty the field); participants without initiative are listed below a small separator and never get a turn (objects, people out of combat)
 - [x] Sword and healing cross next to each participant's AC: drag one onto someone and type the amount (Enter applies), or click it, type the amount and then drag it onto anyone
 - [x] Sword and cross are plain buttons for the participant's own HP: the amount field appears right next to them (no dragging); they replace the old Damage/Heal field. Symmetrical scroll icon
