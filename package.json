@@ -18,6 +18,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:mandatory": "vitest run --project core",
+    "test:voluntary": "vitest run --reporter=default --reporter=json --outputFile=test-results/voluntary.json",
+    "test:report": "node scripts/test-report.mjs test-results/voluntary.json",
     "test:watch": "vitest"
   },
   "dependencies": {

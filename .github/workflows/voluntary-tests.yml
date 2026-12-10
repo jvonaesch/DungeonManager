@@ -1,0 +1,34 @@
+# The full test suite (mandatory and voluntary tests) with a report of which features broke.
+# See docs/setup/Tooling.md#Test suites
+# Run it by hand (Actions → Voluntary tests → Run workflow, pick a branch) before merging changes to views or
+# before a release; it also runs every night on main. The run's summary page lists every area of the app with ✅ or
+# ❌ and, for each broken one, the failing tests and their first error line.
+# It never blocks a merge, deploy or release: the mandatory checks (test.yml) do that.
+name: Voluntary tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every night at 02:30 UTC, on main.
+    - cron: '30 2 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run all tests
+        run: npm run test:voluntary
+      # Runs after failing tests too: that is when the report matters.
+      - name: Report which features broke
+        if: ${{ !cancelled() }}
+        run: npm run test:report
