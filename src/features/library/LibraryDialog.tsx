@@ -302,7 +302,6 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
       message: `${elsewhere} This cannot be undone. Stat sheets that already use it keep their own copy.`,
       confirmLabel: 'Delete for good',
       danger: true,
-      focusCancel: true,
     });
     if (ok) await adapter.useStore.getState().remove(scope, entry.name);
   }

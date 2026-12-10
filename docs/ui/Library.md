@@ -45,7 +45,7 @@ The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] op
 - **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9, damage or healing dice such as `8d6`, the casting details and a *Concentration* checkbox).
 - Clicking an entry opens it in an inline editor; *Save* writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
 - The book / bookmark button next to an entry copies it into the other library (asks before replacing an entry with the same name there).
-- The trash button deletes it, after a confirmation dialog that says which library it is deleted from and that this cannot be undone. *Cancel* has the focus, so a stray Enter keeps the entry.
+- The trash button deletes it, after a confirmation dialog that says which library it is deleted from and that this cannot be undone. Enter confirms the deletion, Escape or *Cancel* keeps the entry.
 - In *Search the SRD*, a result can be saved to the campaign or the global library ([[SRD Import#Saving results]]).
 
 Without an open campaign only the global library is shown. Edits never change stat sheets that already use an entry.

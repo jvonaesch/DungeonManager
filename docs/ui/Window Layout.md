@@ -53,7 +53,7 @@ All operations are described in [[Campaign Vault#File operations]].
 ## Menus and dialogs
 
 - `src/app/menu/`: one shared popup menu (`openMenu(at, items)`), used for context menus, the new-file menu, the campaign menu and the tile menu. `openMenu(button, items, label, { above: true })` opens it as a drop-up above the button, right-aligned to it (the rest menu of the [[Phone Layout#Tab buttons]]). Arrow keys move, Enter picks, Escape or a click outside closes.
-- `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting, and to end the concentration of a downed character in the [[Initiative View]]). `focusCancel: true` puts the focus on *Cancel* for deletions that matter, such as [[Library]] entries; `cancelLabel` renames *Cancel* where it reads better (e.g. *Keep it* after [[Browser Support#Save as]]).
+- `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting, and to end the concentration of a downed character in the [[Initiative View]]). The confirm button is the default action and has the focus, so Enter confirms (also for deletions, e.g. [[Library]] entries) and Escape cancels; `cancelLabel` renames *Cancel* where it reads better (e.g. *Keep it* after [[Browser Support#Save as]]).
 
 ## UI state
 
