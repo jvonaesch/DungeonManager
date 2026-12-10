@@ -160,7 +160,7 @@ const LIMITS = {
   /** The whole download (packages are 100–160 MB). */
   downloadMs: 15 * 60_000,
   /** Waiting for the old app to exit before the installer starts. */
-  exitWaitS: 30,
+  exitWaitS: 60,
   /** The installer itself. After this it is stopped and the app reports the failure. */
   installS: 10 * 60,
 };
@@ -174,15 +174,26 @@ const shQuote = (text) => `'${String(text).replace(/'/g, "'\\''")}'`;
  * hangs, starts the old app again with --update-failed=<reason> so the failure is shown instead of nothing.
  * On success the installer starts the new app itself (Setup's /Relaunch=1, install.sh --launch).
  */
-function installScript({ platform, inner, pid, appExe, logFile }) {
+function installScript({ platform, inner, pid, appExe, logFile, setupLogFile = logFile }) {
   if (platform === 'win32') {
+    const log = (text) => `Add-Content -LiteralPath ${psQuote(logFile)} -Value ("$(Get-Date -Format o) " + ${text})`;
     // Inno Setup reads /DIR="C:\with spaces"; quote every argument that has a value.
-    const args = [...inner.args, `/LOG=${logFile}`]
+    const args = [...inner.args, `/LOG=${setupLogFile}`]
       .map((a) => a.replace(/^(\/[A-Za-z]+=)(.*)$/, (all, key, value) => (/\s/.test(value) ? `${key}"${value}"` : all)))
       .join(' ');
     return [
       "$ErrorActionPreference = 'Continue'",
+      // First thing: proof that the helper runs at all (the app checks nothing after it quits).
+      log("'Update helper started, waiting for the app to close'"),
       `Wait-Process -Id ${Number(pid)} -Timeout ${LIMITS.exitWaitS} -ErrorAction SilentlyContinue`,
+      // Electron's helper processes (GPU, renderer, crash handler) can outlive the main process for a moment and
+      // keep files locked; Setup then aborts silently. Wait until no process runs from the install folder.
+      `$dir = ${psQuote(appExe.replace(/[\\/][^\\/]+$/, '') + '\\')}`,
+      `$until = (Get-Date).AddSeconds(${LIMITS.exitWaitS})`,
+      'function Get-AppProcesses { @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase) }) }',
+      'while ((Get-AppProcesses).Count -gt 0 -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 500 }',
+      `$left = Get-AppProcesses; if ($left.Count -gt 0) { ${log('"Still running from the app folder: $(($left | ForEach-Object { $_.ProcessId }) -join \', \')"')} }`,
+      log("'Starting the installer'"),
       '$reason = $null',
       'try {',
       `  $p = Start-Process -FilePath ${psQuote(inner.command)} -ArgumentList ${psQuote(args)} -PassThru`,
@@ -195,6 +206,7 @@ function installScript({ platform, inner, pid, appExe, logFile }) {
       '} catch {',
       '  $reason = "The installer could not start: $($_.Exception.Message)"',
       '}',
+      `if ($reason) { ${log('$reason')} } else { ${log("'Installer finished'")} }`,
       `if ($reason) { Start-Process -FilePath ${psQuote(appExe)} -ArgumentList ('"--update-failed=' + $reason.Replace('"', "'") + '"') }`,
       '',
     ].join('\r\n');
@@ -202,8 +214,13 @@ function installScript({ platform, inner, pid, appExe, logFile }) {
   const command = [inner.command, ...inner.args].map(shQuote).join(' ');
   return [
     '#!/bin/sh',
+    `log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $1" >>${shQuote(logFile)}; }`,
+    "log 'Update helper started, waiting for the app to close'",
     `i=0; while kill -0 ${Number(pid)} 2>/dev/null && [ $i -lt ${LIMITS.exitWaitS} ]; do sleep 1; i=$((i+1)); done`,
-    `${command} >${shQuote(logFile)} 2>&1 &`,
+    // Also wait for the app's helper processes, which can keep files open for a moment.
+    `i=0; while pgrep -f -- ${shQuote(appExe)} >/dev/null 2>&1 && [ $i -lt ${LIMITS.exitWaitS} ]; do sleep 1; i=$((i+1)); done`,
+    "log 'Starting the installer'",
+    `${command} >>${shQuote(setupLogFile)} 2>&1 &`,
     'child=$!; reason=""',
     `i=0; while kill -0 $child 2>/dev/null && [ $i -lt ${LIMITS.installS} ]; do sleep 1; i=$((i+1)); done`,
     'if kill -0 $child 2>/dev/null; then',
@@ -213,17 +230,29 @@ function installScript({ platform, inner, pid, appExe, logFile }) {
     '  wait $child; code=$?',
     '  [ "$code" -eq 0 ] || reason="The installer stopped with exit code $code."',
     'fi',
+    'if [ -n "$reason" ]; then log "$reason"; else log \'Installer finished\'; fi',
     `[ -z "$reason" ] || nohup ${shQuote(appExe)} "--update-failed=$reason" >/dev/null 2>&1 &`,
     '',
   ].join('\n');
 }
 
-/** How the helper script is started: hidden PowerShell on Windows, sh elsewhere. */
-function scriptLauncher(platform, scriptFile) {
+/**
+ * How the helper is started: on Windows as a hidden PowerShell with the script passed inline (-EncodedCommand,
+ * UTF-16LE base64). PowerShell's execution policy only applies to script files, and a policy set by Group
+ * Policy overrides -ExecutionPolicy Bypass, so a .ps1 file can be blocked silently. Elsewhere: sh with the file.
+ */
+function scriptLauncher(platform, scriptFile, script) {
   return platform === 'win32'
     ? {
         command: 'powershell.exe',
-        args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', scriptFile],
+        args: [
+          '-NoProfile',
+          '-NonInteractive',
+          '-WindowStyle',
+          'Hidden',
+          '-EncodedCommand',
+          Buffer.from(script, 'utf16le').toString('base64'),
+        ],
       }
     : { command: '/bin/sh', args: [scriptFile] };
 }

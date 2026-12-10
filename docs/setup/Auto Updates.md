@@ -53,7 +53,7 @@ Without the `UPDATE_SIGNING_KEY` secret the step is skipped with a warning and t
 5. *Restart now* or *When I quit*: the app saves open files, quits, and a detached installer takes over:
    - **Windows** (setup wizard or `Install.cmd` installs): the new setup runs with `/SILENT /SUPPRESSMSGBOXES /DIR=<this folder>` (and `/ALLUSERS` when the app is in Program Files, which shows the admin prompt). `/Relaunch=1` makes the setup start the app again (a `[Run]` entry in `DungeonManager.iss`).
    - **Linux, macOS** (installed with `install.sh`): the archive is unpacked and its `install.sh --quiet --launch --dir <this folder>` replaces the install and starts the app.
-6. **Handoff**: the installer does not start straight from the quitting app. A small helper script next to the download (`run-update.ps1` on Windows, `run-update.sh` elsewhere, written by `installScript()` in `updateCore.cjs`) waits up to 30 s for the app to exit, runs the installer with a 10-minute limit and logs to `install.log`. If the installer fails, hangs or cannot start, the script starts the old app again with `--update-failed=<reason>`, which shows the reason with **Retry**, **Open release page** and **Close**.
+6. **Handoff**: the installer does not start straight from the quitting app. A small helper script (`installScript()` in `updateCore.cjs`, also saved next to the download as `run-update.ps1` / `run-update.sh`) is started **before** the app quits: *Restart now* waits until the system confirms the helper started, and shows an error instead of quitting if it didn't. The helper waits up to 60 s for the app to exit, and then until no process runs from the install folder any more (Electron's GPU, renderer and crash-handler processes can outlive the main process and keep files locked, which makes a silent Setup give up), runs the installer with a 10-minute limit, and logs its steps to `update.log` (the installer's own log is `install.log`). On Windows it runs as `powershell -EncodedCommand`, not as a `.ps1` file: PowerShell's execution policy only applies to script files, and a policy set by Group Policy overrides `-ExecutionPolicy Bypass`, which silently blocked the first version on a real PC. If the installer fails, hangs or cannot start, the script starts the old app again with `--update-failed=<reason>`, which shows the reason with **Retry**, **Open release page** and **Close**.
 7. **Portable copies** (run from an unpacked folder, without `version.txt` or `unins000.exe`), and Linux systems that restrict user namespaces ([[Desktop App#Linux sandbox]], where an update needs sudo), get **Open download page** instead.
 
 **Time limits** (`LIMITS` in `updateCore.cjs`). A check on start stays silent on errors. Once you chose *Update now*, every failure shows a dialog with **Retry**, **Open release page** (install by hand) and **Close**.
@@ -66,6 +66,16 @@ Without the `UPDATE_SIGNING_KEY` secret the step is skipped with a warning and t
 | Unpacking (Linux, macOS) | 2 min |
 | Old app exiting before the installer starts | 30 s |
 | Installer (Setup or `install.sh`) | 10 min, then it is stopped and the failure shown |
+
+**Logs** for tracing a failed update:
+
+| File | Written by |
+| --- | --- |
+| `updater.log` in the user profile (`%APPDATA%\dungeon-manager`, `~/.config/dungeon-manager`, `~/Library/Application Support/dungeon-manager`) | The app: offer, download, helper started (with its process id) or not, quitting |
+| `update.log` in the temp folder's `dungeon-manager-update` (`%TEMP%\dungeon-manager-update` on Windows) | The helper: started, installer started, finished or the reason it failed |
+| `install.log` next to it | Inno Setup on Windows, `install.sh` output elsewhere |
+
+A new download keeps the logs of the previous attempt as `*.old.log`.
 
 The updater is off when the app runs from the repository (`npm run desktop`), when `desktop/update-public-key.pem` is missing, or with the environment variable `DUNGEON_MANAGER_NO_UPDATE=1`.
 
