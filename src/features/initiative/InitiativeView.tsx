@@ -48,14 +48,7 @@ import { CombatantBar } from './CombatantBar';
 import { ResourcePanel } from './ResourcePanel';
 import { AddFold } from './AddFold';
 import { StrikeTools } from './StrikeTools';
-import {
-  hitPointsAfter,
-  strikeAfterClick,
-  strikeAfterEnter,
-  type Strike,
-  type StrikeHit,
-  type StrikeKind,
-} from './strike';
+import { hitPointsAfter, type StrikeKind } from './strike';
 import { Avatar, HitPointsBlock } from './CombatantParts';
 import { sheetWithResourceUsed, sheetWithTurnStarted, startTurn, withResourceUsed } from './resources';
 import { useDocuments } from '../documents/documentStore';
@@ -247,15 +240,12 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     update(p.id, patch);
   };
 
-  // Damage and heal buttons: at most one amount field open in the view (not saved in the file).
-  const [strike, setStrike] = useState<Strike | null>(null);
-  const settle = ({ strike: next, hit }: { strike: Strike | null; hit?: StrikeHit }) => {
-    setStrike(next);
-    if (!hit) return;
-    const target = latest.current.participants.find((x) => x.id === hit.participant);
+  /** Sword or cross of a participant: damage (which death saves at 0 HP count) or healing. */
+  const strike = (id: string, kind: StrikeKind, amount: number) => {
+    const target = latest.current.participants.find((x) => x.id === id);
     if (!target) return;
     const { hp } = liveValues(target, latestSheets.current);
-    setLive(target, { hp: hitPointsAfter(hp, hit) }, hit.kind === 'damage' ? hit.amount : undefined);
+    setLive(target, { hp: hitPointsAfter(hp, kind, amount) }, kind === 'damage' ? amount : undefined);
   };
 
   // Death save of the downed character whose turn it is (not saved in the file). `base` are the saves before the
@@ -522,11 +512,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   flashy={prompt === 'hint'}
                   onSaveRolled={(total) => setSaveResult(p.id, total)}
                   onDismissCheck={() => setCheck(p.id, null)}
-                  strike={live && strike?.participant === p.id ? strike : undefined}
-                  onStrikeClick={(kind) => setStrike(strikeAfterClick(strike, p.id, kind))}
-                  onStrikeAmount={(amount) => setStrike((s) => (s ? { ...s, amount } : s))}
-                  onStrikeEnter={() => strike && settle(strikeAfterEnter(strike))}
-                  onStrikeClose={() => setStrike(null)}
+                  onStrike={(kind, amount) => strike(p.id, kind, amount)}
                   onResource={(key, used) => setResource(p.id, key, used)}
                 />
               );
@@ -579,11 +565,7 @@ function ParticipantRow({
   damageFail,
   onMarkDamageFail,
   onDismissDamageFail,
-  strike,
-  onStrikeClick,
-  onStrikeAmount,
-  onStrikeEnter,
-  onStrikeClose,
+  onStrike,
   onResource,
 }: {
   participant: Participant;
@@ -613,11 +595,7 @@ function ParticipantRow({
   damageFail?: DamageFail;
   onMarkDamageFail: () => void;
   onDismissDamageFail: () => void;
-  strike?: Strike;
-  onStrikeClick: (kind: StrikeKind) => void;
-  onStrikeAmount: (amount: string) => void;
-  onStrikeEnter: () => void;
-  onStrikeClose: () => void;
+  onStrike: (kind: StrikeKind, amount: number) => void;
   /** Sets how much of a spell slot level or custom resource is used (resource panel). */
   onResource: (key: string, used: number) => void;
 }) {
@@ -756,16 +734,7 @@ function ParticipantRow({
           )}
         </div>
 
-        {live && (
-          <StrikeTools
-            name={p.name}
-            strike={strike}
-            onClick={onStrikeClick}
-            onAmount={onStrikeAmount}
-            onEnter={onStrikeEnter}
-            onClose={onStrikeClose}
-          />
-        )}
+        {live && <StrikeTools name={p.name} onHit={onStrike} />}
 
         <HitPointsBlock
           name={p.name}

@@ -31,6 +31,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Remove a participant's initiative (empty the field); participants without initiative are listed below a small separator and never get a turn (objects, people out of combat)
 - [x] Sword and healing cross next to each participant's AC: drag one onto someone and type the amount (Enter applies), or click it, type the amount and then drag it onto anyone
 - [x] Sword and cross are plain buttons for the participant's own HP: the amount field appears right next to them (no dragging); they replace the old Damage/Heal field. Symmetrical scroll icon
+- [x] Amount field always shown between sword and cross on a shared darker background; sword/cross apply and clear it, or focus it when empty
 - [x] Add a whole party (all its members) from the *From stat sheet* list of *Add participants*
 - [x] On a turn change the new active participant scrolls to the top of the view (or the view scrolls all the way down near the end)
 

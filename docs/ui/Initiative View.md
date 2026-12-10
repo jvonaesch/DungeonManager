@@ -12,7 +12,7 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 │ Goblin Ambush                     ROUND   [⏮ Previous] [Next ⏭] │  encounter bar
 │ 4 participants · 1 without init.    2       ⬡ Roll initiative ⇣ Sort│
 ├──────────────────────────────────────────────────────────────────┤
-│ ● 18 +3 [A] Aria Windrunner  ⛉ 15 ⚔ ✚ [5]  ♡ 24 / 28  Temp 0     │  active row
+│ ● 18 +3 [A] Aria Windrunner  ⛉ 15 ⚔[5]✚  ♡ 24 / 28  Temp 0     │  active row
 │              ⛓ Synced with sheet          ▬▬▬▬▬▬▬▬▬▬▭             │
 │   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
 │   ⚠ Took 22 damage: concentration save DC 11  [+2]  ×             │  after damage
@@ -59,13 +59,14 @@ Like on the sheet, everything needed during play stays usable in view mode, incl
 
 ## Damage and heal buttons
 
-Next to each participant's AC sit a **sword** (damage) and a **healing cross** (`sword` and `heal` in [[Icons]]), in edit and view mode, hidden in read-only campaigns. They are the way to deal damage or healing to that participant:
+Next to each participant's AC sit a **sword** (damage), a small **amount field** and a **healing cross** (`sword` and `heal` in [[Icons]]), joined on one slightly darker background (`--color-surface`) so they read as one control. They show in edit and view mode and are hidden in read-only campaigns.
 
-- Click the sword or cross: an amount field (placeholder *Damage* or *Heal*, red or mana border) appears right next to the buttons, focused. Type the amount and press **Enter**; it applies to this participant and the field closes. Anything but a positive whole number is ignored.
-- Clicking the other button while the field is open switches between damage and healing and keeps the typed amount; clicking the same button again or **Escape** closes the field.
-- At most **one** field is open in the view: opening one on another participant closes the previous one.
+- The amount field is always visible (placeholder *0*). Type an amount, then press the **sword** to deal that much damage to this participant or the **cross** to heal them; the field clears afterwards.
+- Pressing the sword or cross while the field is empty (or holds anything but a positive whole number) applies nothing and focuses the field instead.
+- In the field, **Enter** deals damage and **Shift+Enter** heals; **Escape** clears it.
+- Each participant has their own field; what is typed is not saved.
 
-Temporary HP absorb damage first, synced sheets are updated, and [[#Concentration saves]] and [[#Death saves]] follow. Current, maximum and temporary HP can still be typed directly. The state transitions are pure helpers in `strike.ts`; the open field belongs to the tab and is not saved.
+Temporary HP absorb damage first, synced sheets are updated, and [[#Concentration saves]] and [[#Death saves]] follow. Current, maximum and temporary HP can still be typed directly.
 
 ## Rolling initiative
 
@@ -190,7 +191,7 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 | `turnOrder.ts` | Pure helpers for turns, rounds, line-up, HP and effect durations ([[Initiative Format#Turn order]]) |
 | `concentration.ts` | Concentration save DC and when a hit causes a check or, for the downed and dead, a reminder ([[#Concentration saves]]) |
 | `deathSaves.ts` | Dead and stable, death saves after damage, rolls and healing ([[#Death saves]]) |
-| `StrikeTools.tsx`, `strike.ts` | The [[#Damage and heal buttons]]: sword and cross with the amount field; which field is open and when a hit applies |
+| `StrikeTools.tsx`, `strike.ts` | The [[#Damage and heal buttons]]: sword, amount field and cross; parsing the amount and the HP after a hit |
 | `ResourcePanel.tsx` | The [[#Resource panel]] |
 | `CombatantBar.tsx` | The [[#Button bar]] with the spell and feature lists, shared with the [[Party View]] |
 | `resources.ts` | Per-turn resources, speed and movement, `startTurn`, reading and writing spell slots and custom resources ([[#Resource panel]]) |
