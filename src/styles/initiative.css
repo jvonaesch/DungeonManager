@@ -335,6 +335,7 @@ button.combatant__turn:hover {
 .combatant__hp {
   display: flex;
   flex: 0 1 300px;
+  margin-left: auto; /* right end of the stats row */
   flex-direction: column;
   gap: 4px;
 }
