@@ -49,6 +49,16 @@ The hover text also names the sheet's path. The *From stat sheet* add button use
 - Below the main line, the [[#Button bar]] with the status effect flask, the spell and feature lists, the bolt for the [[#Resource panel]] and remove.
 - On tiles narrower than 640 px (container query) the HP block and conditions take full rows.
 
+## Reordering
+
+In a writable campaign the cards can be reordered by **dragging a card's head** (portrait and name row), in view and edit mode, like the [[Party View#Adding, moving and removing members|party cards]]:
+
+- Dropped over the **middle** of another card (the middle third), the two **swap** places; the target gets a dashed mana outline.
+- Dropped near its **top** or **bottom** edge (the outer thirds), the card goes **before** or **after** it and the cards in between shift; a mana bar shows on that edge.
+- Only within a group: a card with initiative cannot be dropped among those without one, or the other way round.
+
+The turn stays with whoever had it. *Next turn* / *Previous* keep following initiative order ([[#Layout]]), so reordering changes the display order and which of two participants with the same initiative goes first. Code: `dropParticipant()` in `turnOrder.ts`, `rowDropPlace()` in `rowDrop.ts`.
+
 ## Turn change scrolling
 
 When the turn changes (*Next turn*, *Previous*, or the **N**/**P** keys), the new active card scrolls smoothly to just below the sticky encounter bar, leaving a few pixels above it. Cards near the end of the list cannot reach the top, so the tile scrolls all the way down instead. Other changes (rolling, sorting, editing the round, an outside change to the file) do not scroll. With reduced motion ([[Visual Style#Accessibility]]) it jumps instead of animating. The nearest scrolling ancestor is used, so it also works in the phone layout.

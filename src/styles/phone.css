@@ -265,16 +265,26 @@ html:has(.app[data-layout='phone']) body {
 }
 
 /* ---- Portrait banner (Stat Sheet View.md#Portrait banner) ----
-   Phones, view mode: the portrait (image, or the big initial without one) is a full-width square at the top, at
-   most 40 % of the screen high. Scrolling down, the page sweeps up over it with a clear edge; the picture stays put
-   and fills only the part still visible, centred there.
+   Phones, view and edit mode: the portrait (image, or the big initial without one) is a full-width square at the
+   top, at most 40 % of the screen high. Scrolling down, the page sweeps up over it with a clear edge; the picture
+   stays put and fills only the part still visible, centred there. In edit mode the whole banner chooses a new image
+   and an × in its corner removes it, so both modes look the same.
    `--banner-covered` (set by usePortraitBanner) is how much of the square has scrolled out of view. */
-.app[data-layout='phone'] .sheet--view .sheet__top > .portrait {
+.app[data-layout='phone'] .sheet__top > .portrait,
+.app[data-layout='phone'] .sheet__top > .portrait-edit {
   flex-basis: calc(100% + 28px + env(safe-area-inset-left) + env(safe-area-inset-right));
+  margin-inline: calc(-14px - env(safe-area-inset-left)) calc(-14px - env(safe-area-inset-right));
+}
+
+.app[data-layout='phone'] .sheet__top > .portrait-edit > .portrait {
+  align-self: stretch;
+}
+
+.app[data-layout='phone'] .sheet__top > .portrait,
+.app[data-layout='phone'] .sheet__top > .portrait-edit > .portrait {
   width: auto;
   /* Square, but never more than 40 % of the screen height (the image is then cropped around its centre). */
   height: min(100vw, 40dvh);
-  margin-inline: calc(-14px - env(safe-area-inset-left)) calc(-14px - env(safe-area-inset-right));
   border: 0;
   border-bottom: 2px solid var(--color-border-strong);
   border-radius: 0;
@@ -283,8 +293,8 @@ html:has(.app[data-layout='phone']) body {
 
 /* Pinned to the top of the visible area, and only as tall as what is left of the square: object-fit: cover
    (or the centred initial) keeps it centred in that strip. */
-.app[data-layout='phone'] .sheet--view .sheet__top > .portrait > img,
-.app[data-layout='phone'] .sheet--view .sheet__top > .portrait > .portrait__initial {
+.app[data-layout='phone'] .sheet__top .portrait > img,
+.app[data-layout='phone'] .sheet__top .portrait > .portrait__initial {
   position: absolute;
   top: var(--banner-covered, 0px);
   left: 0;
@@ -292,10 +302,35 @@ html:has(.app[data-layout='phone']) body {
   height: calc(100% - var(--banner-covered, 0px));
 }
 
-.app[data-layout='phone'] .sheet--view .sheet__top > .portrait > .portrait__initial {
+.app[data-layout='phone'] .sheet__top .portrait > .portrait__initial {
   display: grid;
   place-items: center;
   overflow: hidden;
   background: linear-gradient(135deg, var(--color-mana-soft), color-mix(in srgb, var(--color-mana-2) 14%, transparent));
   font-size: min(9rem, 20dvh);
+}
+
+/* Edit mode: instead of a hover overlay over the whole banner, a round image badge in its bottom-left corner
+   says that tapping changes the image; the × sits in the bottom-right corner (the top-right one belongs to the
+   floating tile menu). */
+.app[data-layout='phone'] .sheet__top .portrait > .portrait__overlay {
+  inset: auto auto 12px 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  opacity: 1;
+}
+
+.app[data-layout='phone'] .sheet__top .portrait__remove {
+  top: auto;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: 12px;
+  width: 44px;
+  height: 44px;
+  box-shadow: var(--shadow-dialog);
+}
+
+.app[data-layout='phone'] .sheet__top > .portrait-edit > .sheet__error {
+  max-width: none;
+  padding-inline: 14px;
 }

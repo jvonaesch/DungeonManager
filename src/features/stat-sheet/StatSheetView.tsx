@@ -120,10 +120,10 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const focusNew = useFocusNew();
   /** Features start collapsed: one open at a time in view mode, each on its own in edit mode. */
   const featureFolds = useFoldedRows();
-  /** Phones, view mode: the portrait is a banner the page sweeps over (phone.css). */
+  /** Phones: the portrait is a banner the page sweeps over, in view and edit mode (phone.css). */
   const phone = useUi((s) => s.phone);
   const topRef = useRef<HTMLElement>(null);
-  usePortraitBanner(topRef, phone && !edit);
+  usePortraitBanner(topRef, phone);
 
   return (
     <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>
@@ -899,8 +899,14 @@ function Portrait({
         }}
       />
       {sheet.portrait && (
-        <button type="button" className="text-button portrait__remove" onClick={() => void remove()}>
-          Remove
+        // An × in the portrait's corner (on phones in the banner's corner, see Stat Sheet View.md#Portrait).
+        <button
+          type="button"
+          className="icon-button icon-button--small portrait__remove"
+          title="Remove portrait"
+          onClick={() => void remove()}
+        >
+          <Icon name="close" size={14} label="Remove portrait" />
         </button>
       )}
       {error && (

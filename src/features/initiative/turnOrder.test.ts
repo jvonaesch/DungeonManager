@@ -9,6 +9,7 @@ import {
   applyDamage,
   applyHealing,
   creatureNames,
+  dropParticipant,
   hasPreviousTurn,
   isSorted,
   moveParticipant,
@@ -309,5 +310,26 @@ describe('participantsFromTemplate', () => {
     const init = addParticipants(newInitiative('Test'), [adHocParticipant(newInitiative('Test'), 'Aria')]);
     const added = participantsFromTemplate(init, newStatSheet('Aria'), 3);
     expect(added.map((p) => p.name)).toEqual(['Aria 2']);
+  });
+});
+
+describe('dropParticipant', () => {
+  const init = (): Initiative => ({
+    ...encounter(['a', 'b', 'c', 'd'], 0),
+    participants: [participant('a', 20), participant('b', 15), participant('c', 10), participant('d', null)],
+  });
+
+  it('swaps, inserts before and after, and keeps the turn with the same participant', () => {
+    expect(ids(dropParticipant(init(), 'a', 'c', 'swap'))).toEqual(['c', 'b', 'a', 'd']);
+    expect(activeParticipant(dropParticipant(init(), 'a', 'c', 'swap'))?.id).toBe('a');
+    expect(ids(dropParticipant(init(), 'c', 'a', 'before'))).toEqual(['c', 'a', 'b', 'd']);
+    expect(ids(dropParticipant(init(), 'a', 'b', 'after'))).toEqual(['b', 'a', 'c', 'd']);
+    expect(ids(dropParticipant(init(), 'a', 'c', 'after'))).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it('stays within the group and ignores drops on itself', () => {
+    const start = init();
+    expect(dropParticipant(start, 'a', 'd', 'swap')).toBe(start);
+    expect(dropParticipant(start, 'a', 'a', 'before')).toBe(start);
   });
 });

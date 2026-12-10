@@ -119,6 +119,7 @@
 }
 
 .portrait-edit {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -147,8 +148,16 @@
   opacity: 1;
 }
 
-.portrait__remove {
-  font-size: 0.8rem;
+/* × in the top-right corner of the portrait (edit mode). */
+.portrait-edit > .portrait__remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
 }
 
 .sheet__error {
