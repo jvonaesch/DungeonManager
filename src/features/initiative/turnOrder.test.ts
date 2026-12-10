@@ -83,6 +83,25 @@ describe('turns and rounds', () => {
     expect([init.currentTurn, init.round]).toEqual([0, 1]);
   });
 
+  it('follows initiative order, not the stored order', () => {
+    let init: Initiative = {
+      ...encounter(['a', 'b', 'c'], 1),
+      participants: [participant('a', 5), participant('b', 18), participant('c', 12)],
+    };
+    const turns: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      init = nextTurn(init);
+      turns.push(activeParticipant(init)!.id);
+    }
+    expect(turns).toEqual(['c', 'a', 'b']);
+    expect(init.round).toBe(2);
+    init = previousTurn(init);
+    expect([activeParticipant(init)?.id, init.round]).toEqual(['a', 1]);
+    init = previousTurn(previousTurn(init));
+    expect([activeParticipant(init)?.id, init.round]).toEqual(['b', 1]);
+    expect(hasPreviousTurn(init)).toBe(false);
+  });
+
   it('counts effect durations down each round and back up when going back', () => {
     const start = encounter(['a', 'b']);
     start.participants[0] = { ...start.participants[0], statusEffects: ['Bless'], effectRounds: { Bless: 2 } };

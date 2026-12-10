@@ -38,7 +38,7 @@ Initiative:        (⏮)  (📖)  ( ⬢ )  (📂)  (⏭)
 Stat sheet, party:       (📖)  ( ⬢ )  (📂)  (🔥)
 ```
 
-- **Initiative**: **Previous turn** (`skip-back`) on the far left and **Next turn** (`skip-forward`) on the far right. They are disabled exactly when the view's own *Previous* / *Next turn* buttons are (e.g. *Previous* in the first turn of round 1).
+- **Initiative**: **Previous turn** (`skip-back`) on the far left and **Next turn** (`skip-forward`) on the far right. They are disabled exactly when the view's own *Previous* / *Next turn* buttons are (e.g. *Previous* in the first turn of round 1). On phones the view's own Previous / Next turn buttons in the encounter bar are hidden, so these are the only ones (they still press the hidden buttons, so the result is the same).
 - **Stat sheet and party** (writable campaigns): the *Short rest* / *Long rest* buttons in the header are hidden on the phone and replaced by one **campfire** button on the far right. It opens a **drop-up** (the shared menu with `openMenu(…, { above: true })`, see [[Window Layout#Menus and dialogs]]) with *Short rest* and *Long rest*.
 - With only a right-hand button, an invisible spacer on the left keeps the Roll button centred.
 - While the files popup is open the tab buttons are hidden.
