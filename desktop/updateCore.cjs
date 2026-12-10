@@ -184,7 +184,7 @@ function installScript({ platform, inner, pid, appExe, logFile, setupLogFile = l
     return [
       "$ErrorActionPreference = 'Continue'",
       // First thing: proof that the helper runs at all (the app checks nothing after it quits).
-      log("'Update helper started, waiting for the app to close'"),
+      log(`'${HELPER_STARTED}, waiting for the app to close'`),
       `Wait-Process -Id ${Number(pid)} -Timeout ${LIMITS.exitWaitS} -ErrorAction SilentlyContinue`,
       // Electron's helper processes (GPU, renderer, crash handler) can outlive the main process for a moment and
       // keep files locked; Setup then aborts silently. Wait until no process runs from the install folder.
@@ -215,7 +215,7 @@ function installScript({ platform, inner, pid, appExe, logFile, setupLogFile = l
   return [
     '#!/bin/sh',
     `log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $1" >>${shQuote(logFile)}; }`,
-    "log 'Update helper started, waiting for the app to close'",
+    `log '${HELPER_STARTED}, waiting for the app to close'`,
     `i=0; while kill -0 ${Number(pid)} 2>/dev/null && [ $i -lt ${LIMITS.exitWaitS} ]; do sleep 1; i=$((i+1)); done`,
     // Also wait for the app's helper processes, which can keep files open for a moment.
     `i=0; while pgrep -f -- ${shQuote(appExe)} >/dev/null 2>&1 && [ $i -lt ${LIMITS.exitWaitS} ]; do sleep 1; i=$((i+1)); done`,
@@ -237,25 +237,32 @@ function installScript({ platform, inner, pid, appExe, logFile, setupLogFile = l
 }
 
 /**
- * How the helper is started: on Windows as a hidden PowerShell with the script passed inline (-EncodedCommand,
- * UTF-16LE base64). PowerShell's execution policy only applies to script files, and a policy set by Group
- * Policy overrides -ExecutionPolicy Bypass, so a .ps1 file can be blocked silently. Elsewhere: sh with the file.
+ * How the helper is started.
+ * - Windows: a short PowerShell asks WMI (Win32_Process.Create) to start the helper, then exits. Processes the app
+ *   starts itself are killed together with it when it quits (seen on a real PC: the helper and Setup vanished as
+ *   the app closed), while a process created by WMI belongs to Windows, not to the app. The app runs this launcher
+ *   to its end (`waitForExit`) and checks its exit code. Both scripts are passed inline (-EncodedCommand, UTF-16LE
+ *   base64), so no execution policy applies.
+ * - Linux / macOS: sh with the script file, detached.
  */
 function scriptLauncher(platform, scriptFile, script) {
-  return platform === 'win32'
-    ? {
-        command: 'powershell.exe',
-        args: [
-          '-NoProfile',
-          '-NonInteractive',
-          '-WindowStyle',
-          'Hidden',
-          '-EncodedCommand',
-          Buffer.from(script, 'utf16le').toString('base64'),
-        ],
-      }
-    : { command: '/bin/sh', args: [scriptFile] };
+  if (platform !== 'win32') return { command: '/bin/sh', args: [scriptFile], waitForExit: false };
+  const encode = (text) => Buffer.from(text, 'utf16le').toString('base64');
+  const helper = `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ${encode(script)}`;
+  const launcher = [
+    `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${psQuote(helper)} }`,
+    'if ($null -eq $r -or $r.ReturnValue -ne 0) { exit 10 + [int]$r.ReturnValue }',
+    'exit 0',
+  ].join('; ');
+  return {
+    command: 'powershell.exe',
+    args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', encode(launcher)],
+    waitForExit: true,
+  };
 }
+
+/** The first line every helper writes to its log, which the app waits for before it quits. */
+const HELPER_STARTED = 'Update helper started';
 
 /** The reason passed by a failed install (--update-failed=<reason>), or null. */
 function updateFailure(argv) {
@@ -264,6 +271,7 @@ function updateFailure(argv) {
 }
 
 module.exports = {
+  HELPER_STARTED,
   LIMITS,
   installScript,
   scriptLauncher,

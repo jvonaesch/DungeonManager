@@ -200,12 +200,20 @@ describe('installScript', () => {
 
 describe('scriptLauncher and updateFailure', () => {
   it('starts the script hidden and reads the failure back', () => {
-    // Inline (no script file), so PowerShell's execution policy cannot block it.
+    // Windows: an inline launcher asks WMI to start the inline helper, so the helper does not belong to the app.
     const win = scriptLauncher('win32', 'C:\\t\\run.ps1', "Write-Output 'ü'");
+    expect(win.waitForExit).toBe(true);
     expect(win.args).not.toContain('-File');
     expect(win.args).toEqual(expect.arrayContaining(['-WindowStyle', 'Hidden', '-EncodedCommand']));
-    expect(Buffer.from(win.args.at(-1), 'base64').toString('utf16le')).toBe("Write-Output 'ü'");
-    expect(scriptLauncher('linux', '/t/run.sh')).toEqual({ command: '/bin/sh', args: ['/t/run.sh'] });
+    const launcher = Buffer.from(win.args.at(-1), 'base64').toString('utf16le');
+    expect(launcher).toContain('Invoke-CimMethod -ClassName Win32_Process -MethodName Create');
+    const inner = /-EncodedCommand ([A-Za-z0-9+/=]+)/.exec(launcher)[1];
+    expect(Buffer.from(inner, 'base64').toString('utf16le')).toBe("Write-Output 'ü'");
+    expect(scriptLauncher('linux', '/t/run.sh')).toEqual({
+      command: '/bin/sh',
+      args: ['/t/run.sh'],
+      waitForExit: false,
+    });
     expect(updateFailure(['app', '--update-failed=The installer stopped with exit code 3.'])).toBe(
       'The installer stopped with exit code 3.',
     );

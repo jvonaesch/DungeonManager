@@ -273,14 +273,45 @@ function prepareInstall({ dir, file }, install) {
   // Kept on disk to look at (and run by hand); Windows passes it inline, see scriptLauncher.
   fs.writeFileSync(scriptFile, script, { mode: 0o755 });
   log(`Update ready: ${file}; helper ${scriptFile}`);
-  return core.scriptLauncher(process.platform, scriptFile, script);
+  return { ...core.scriptLauncher(process.platform, scriptFile, script), logFile: path.join(dir, 'update.log') };
 }
 
-/**
- * Starts the helper detached and resolves once the system really started it (rejects if it could not). The helper
- * waits for this app to exit before it runs the installer.
- */
-function startHelper({ command, args }) {
+/** Resolves once `file` contains `text`; rejects after `ms`. */
+async function waitForLogLine(file, text, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    try {
+      if (fs.readFileSync(file, 'utf8').includes(text)) return;
+    } catch {
+      // not written yet
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`The update helper did not report back within ${ms / 1000} seconds.`);
+}
+
+/** Runs a launcher to its end (Windows WMI launcher) and rejects unless it exits with 0. */
+function runLauncher({ command, args }) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: 'ignore', windowsHide: true });
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error('Starting the update helper took too long.'));
+    }, 20_000);
+    child.once('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(`Windows did not start the update helper (code ${code}).`));
+    });
+  });
+}
+
+/** Starts a detached helper (Linux, macOS) and resolves once the system started it. */
+function spawnDetached({ command, args }) {
   return new Promise((resolve, reject) => {
     let child;
     try {
@@ -290,15 +321,27 @@ function startHelper({ command, args }) {
       return;
     }
     child.once('spawn', () => {
-      log(`Helper started (pid ${child.pid})`);
       child.unref();
       resolve();
     });
-    child.once('error', (error) => {
-      log(`Helper could not start: ${error.message}`);
-      reject(error);
-    });
+    child.once('error', reject);
   });
+}
+
+/**
+ * Starts the helper and resolves only once the helper itself wrote its first log line, so the app never quits
+ * for an update that is not on its way. The helper then waits for this app to exit before it runs the installer.
+ */
+async function startHelper(helper) {
+  try {
+    if (helper.waitForExit) await runLauncher(helper);
+    else await spawnDetached(helper);
+    await waitForLogLine(helper.logFile, core.HELPER_STARTED, 15_000);
+    log('Helper started and reported back');
+  } catch (error) {
+    log(`Helper did not start: ${error.message}`);
+    throw error;
+  }
 }
 
 /** "When I quit": starts the waiting helper as the app quits (all windows closed). */
@@ -308,7 +351,17 @@ function runPendingOnQuit() {
     const helper = pending;
     pending = null;
     log('Quitting with an update waiting');
-    startHelper(helper).catch(() => undefined);
+    try {
+      // Synchronous: the app is about to exit. The WMI launcher returns within a second or two.
+      if (helper.waitForExit) {
+        const result = spawnSync(helper.command, helper.args, { stdio: 'ignore', windowsHide: true, timeout: 20_000 });
+        log(`Launcher exited with ${result.status}`);
+      } else {
+        spawn(helper.command, helper.args, { detached: true, stdio: 'ignore' }).unref();
+      }
+    } catch (error) {
+      log(`Helper did not start: ${error.message}`);
+    }
   });
 }
 
