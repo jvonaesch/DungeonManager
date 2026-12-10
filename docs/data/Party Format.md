@@ -27,6 +27,7 @@ The same fields as an [[Initiative Format#Participant|initiative participant]], 
 | `armorClass` | number? | AC of members without a sheet. |
 | `hp` | `{current, max, temp}` | Own hit points of copies and ad-hoc members. |
 | `statusEffects` | string[] | Conditions such as *Poisoned*. |
+| `effectRounds` | `{ [effect]: number }`? | Rounds left of effects with a duration (copies and ad-hoc members; synced members use the sheet's). See [[Status Effect Durations]]. |
 | `concentration` | string \| null | The spell the member concentrates on. |
 | `resourcesUsed` | record? | Copies: used spell slots and resources by key (`slot:3`, `resource:Ki points`). |
 

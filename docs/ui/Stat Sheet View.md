@@ -28,7 +28,7 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 
 - **Top bar**: portrait (or the name's initial letter), name and a subtitle (race · classes, or CR for creatures), then the six ability scores: modifier large, score small.
 - **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception. The Proficiency tile is shown for characters; creatures only show it in edit mode (see [[#Proficiency bonus]]). Hit Dice and XP are shown for characters only, in both modes: a creature's challenge rating stands for both. Values already in a creature's file are kept, just not shown.
-- **Conditions**: concentration (text with an *End* button), status effects (chips), and for characters death saves and inspiration (see [[#Death saves and inspiration]]).
+- **Conditions**: concentration (text with an *End* button), status effects (chips, each with its rounds left, see [[Status Effect Durations]]), and for characters death saves and inspiration (see [[#Death saves and inspiration]]).
 - **Body**: three columns that wrap on narrow tiles (CSS grid, `auto-fit`): saving throws and skills; attacks and spellcasting; proficiencies, equipment, features and notes. Equipment is shown for characters, and for creatures once they have items or coins. On tiles narrower than 640 px the abilities wrap into two rows (container query).
 - Proficiency markers: an empty ring (none), a filled dot (proficient), a dot with an outer ring (expertise), with a dashed outline when the skill has a manual value (see [[#Manual proficiency values]]).
 
@@ -139,7 +139,7 @@ Every portrait in the app, here, in the [[Initiative View]] and in the [[Party V
 | `NumberField` | Number with up/down arrow buttons; typing and the ↑/↓ keys (Shift: ±5) work too. Plain text when locked. `blank` shows an empty field ("—" when locked), e.g. for initiative not rolled yet. |
 | `TextField`, `TextArea` | Inputs in edit mode, plain text otherwise. |
 | `Rollable`, `RollableNotation` | Buttons that open the [[Dice Roller]]. `onRolled` (with a `target` note) receives the total, used by the [[Initiative View#Rolling initiative]]. |
-| `TagList` | Chips with × and an input that adds on Enter (status effects, proficiencies). `renderExtra` and `itemClassName` let the [[Initiative View#Status effect durations]] add a rounds field to each chip. With `collapsed` the input hides behind a small icon button that expands it, focused, when pressed and folds back on blur or Escape; status effects use it with the `flask` icon on the stat sheet, in the initiative and in the party. |
+| `TagList` | Chips with × and an input that adds on Enter (status effects, proficiencies). `renderExtra` and `itemClassName` add the rounds field of [[Status Effect Durations]] (`EffectRoundsField`) to each status effect chip. With `collapsed` the input hides behind a small icon button that expands it, focused, when pressed and folds back on blur or Escape; status effects use it with the `flask` icon on the stat sheet, in the initiative and in the party. |
 | `DeathSavesTrack` | The death save pips ([[#Death saves and inspiration]]); also used for downed characters in the [[Initiative View#Death saves]]. |
 
 ## Code

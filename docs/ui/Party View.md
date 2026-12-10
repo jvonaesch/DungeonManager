@@ -26,14 +26,13 @@ The tab view of party files: one card per member with what matters between fight
 
 ## Member cards
 
-The cards use the same parts as the [[Initiative View]] turn order (`CombatantParts.tsx`):
+The cards use the same parts and the same background (`--color-surface-raised`) as the [[Initiative View]] turn order (`CombatantParts.tsx`):
 
 - **Header**: the portrait (or initial) of the linked sheet, which enlarges on click like everywhere ([[Stat Sheet View#Portrait]]), the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), the link icon after the name (synced or copy, explained in its hover text, see [[Initiative View#Link icon]]) or a line saying *Ad hoc* / *Sheet not found*, the **AC** with a shield on its own frame and, in edit mode, *Move up* / *Move down*.
 - The sheet's **summary** (character level or CR, race).
 - **Hit points**: current, max and temporary HP (*Temp*, right-aligned) with the health bar on a frame, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
-- The **button bar**, the same widget as in the initiative ([[Initiative View#Button bar]]): the status effect flask, the spell list, the feature list and the bolt for the resources (action economy, slots, resources) on the left, remove on the right. Lists and resources unfold below the bar inside the card, one at a time; status effects are added and shown below the bar, in view mode too.
-- **Spell slots**, set apart from the vitals by a thin rule (so are custom resources), and a concentration line only while the member concentrates (*Concentrating on Bless*, with *End*); concentration starts from the spell list's *Concentrate* buttons.
-- **Custom resources** (ki points, rages …) as pips, the same list as in the [[Initiative View#Resource panel]].
+- The **button bar**, the same widget as in the initiative ([[Initiative View#Button bar]]): the status effect flask, the spell list, the feature list and the bolt for the resources (action economy, slots, resources) on the left, remove on the right. Spell slots and custom resources (ki points, rages …) are only in that resource panel, not repeated on the card. Lists and resources unfold below the bar inside the card, one at a time; status effects are added and shown below the bar, in view mode too, each with its rounds left ([[Status Effect Durations]]).
+- A **concentration line** only while the member concentrates (*Concentrating on Bless*, with *End*); concentration starts from the spell list's *Concentrate* buttons.
 
 Changes to synced members write the stat sheet; copies and ad-hoc members store their values in the party file ([[Party Format#Member]]). Linked sheets are loaded like those of an initiative (`useLinkedSheets()`), so they autosave, follow outside changes and stay in step with open stat sheet tabs.
 
@@ -44,7 +43,7 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 ## Adding, moving and removing members
 
 - **Dragging** a stat sheet from the sidebar onto the view adds it (edit and view mode; the view gets a dashed mana outline while something is over it, cleared by any drop or drag end, `useDropHighlight.ts`): a character as a synced member, a creature as a copy with full HP. **Dragging a party** adds all of its members. Sheets that are already synced members are skipped; other files are refused with a message. Several files selected in the sidebar can be dragged at once (`readDroppedFiles()`).
-- **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
+- **Dragging a card** by its header onto another card of the same party **swaps** the two when dropped on the middle of the card (dashed mana outline), or moves it **before or after** that card when dropped near its top / left or bottom / right edge (a mana bar on that edge, the outer 20 % of the card; `dropZone.ts`); the others shift to make room. Dropped on the view outside the cards it moves to the end. Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
 - An **Add members** plus button at the bottom (edit and view mode, writable campaigns) unfolds the add card, the same element as *Add participants* in the [[Initiative View#Adding participants|initiative]] (`AddFold.tsx`); it folds back after something was added. The card offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
 - The remove button in the button bar takes a member out of the party in view and edit mode; the file stays.
 - In view mode the **pencil** at the right end of a card's header switches just that card to edit mode (rename, sync, AC, max HP, *Move up* / *Move down*); the check next to it switches back. See [[Initiative View#Modes]].

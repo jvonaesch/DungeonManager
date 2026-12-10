@@ -40,6 +40,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Initiative, AC and damage frames share one height and font size
 - [x] The hourglass in the initiative frame rolls initiative and replaces the turn dot and bonus; the active participant's portrait gets a mana frame and glow
 - [x] Pencil at the top right of each initiative and party card switches just that card to edit mode
+- [x] Concentrate pill no longer crosses the spell level rule; party cards show slots and resources only in the bolt panel; after the cross focused the amount field Enter heals; party cards dropped on a card swap, near its edge they are inserted; party cards use the initiative card background
 - [x] Initiative, AC, damage tools and HP in one left-aligned, wrapping row below portrait and name, top edges aligned, HP at the right end with Temp right-aligned inside it
 
 ## Rests & Parties
@@ -52,6 +53,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Spell slots of a level can recharge on a short rest instead of a long rest (e.g. pact magic)
 - [x] Party: concentration only as a small line while concentrating (set from the spell list); the spell list unfolds inside the card
 - [x] Shared button bar on initiative and party cards: status effect flask, spell list (scroll), feature list (list), remove on the right and the resources (action economy) as a dropdown from the rightmost arrow
+- [x] Status effect durations everywhere: rounds left stored with the effects (stat sheet, party member, participant), shown on sheets, parties and initiatives, counted down by initiative rounds
 
 ## Dice Roller
 

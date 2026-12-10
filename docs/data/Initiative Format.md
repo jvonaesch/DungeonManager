@@ -31,13 +31,13 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 | `statusEffects` | string[] | |
 | `concentration` | string \| null | |
 | `deathSaves` | `{ successes, failures }`? | Death saves of a downed character, 0 to 3 each (see [[Initiative View#Death saves]]). Synced participants keep them on the sheet and a copy here. |
-| `effectEnds` | `{ [effect]: round }`? | Status effects with a duration: the round in which each ends; rounds left = that round − `round` (0 or less: expired). See [[Initiative View#Status effect durations]]. |
+| `effectRounds` | `{ [effect]: number }`? | Status effects with a duration (participants without a synced sheet): rounds left, counted down with every new round (0 or less: expired). Files from before stored `effectEnds` (the round in which each ends); they are read as rounds left from the file's `round` on. See [[Status Effect Durations]]. |
 
 | `speed` | number? | Walking speed in feet without a linked sheet (linked ones use the sheet's). Default 30. |
 | `turnUsed` | `{ action?, bonusAction?, reaction?, interaction?: boolean, movement?: number }`? | What was used this turn (movement in feet spent); cleared when the participant's turn starts. Absent: everything available. See [[Initiative View#Resource panel]]. |
 | `resourcesUsed` | `{ [key]: number }`? | Template copies only: used spell slots (`slot:3`) and custom resources (`resource:Ki points`). Synced participants use the amounts on the sheet. |
 
-`sync`, `armorClass`, `deathSaves`, `effectEnds`, `speed`, `turnUsed` and `resourcesUsed` were added later as optional fields, so files written before stay valid at version 1.
+`sync`, `armorClass`, `deathSaves`, `effectEnds` (now `effectRounds`), `speed`, `turnUsed` and `resourcesUsed` were added later as optional fields, so files written before stay valid at version 1.
 
 ## Turn order
 

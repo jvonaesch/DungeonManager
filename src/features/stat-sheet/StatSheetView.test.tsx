@@ -70,6 +70,23 @@ describe('StatSheetView', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ statusEffects: ['Poisoned'] }));
   });
 
+  it('shows and edits status effect durations, and drops them with the effect', () => {
+    const onChange = renderSheet('view', {
+      ...aria,
+      statusEffects: ['Bless', 'Hex'],
+      effectRounds: { Bless: 3, Hex: -1 },
+    });
+    expect(screen.getByLabelText('Bless rounds left')).toHaveValue('3');
+    expect(screen.getByLabelText('Hex rounds left')).toHaveValue('0');
+    expect(screen.getByText('expired')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Bless rounds left'), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ effectRounds: { Hex: -1 } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Hex' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statusEffects: ['Bless'], effectRounds: { Bless: 3 } }),
+    );
+  });
+
   it('changes scores with the arrows or by typing in edit mode', () => {
     const onChange = renderSheet('edit');
     fireEvent.click(screen.getByRole('button', { name: 'Increase Strength score' }));

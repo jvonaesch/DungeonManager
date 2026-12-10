@@ -33,10 +33,10 @@ export const participantSchema = z.looseObject({
   /** Death saves of a downed character without a synced sheet (synced ones use the sheet's). */
   deathSaves: deathSavesSchema.optional(),
   /**
-   * Status effects with a duration: the round in which each one ends, by effect name.
-   * Rounds left = that round minus the current round; at 0 or below the effect is expired.
+   * Status effects with a duration (participants without a synced sheet): rounds left by effect name, counted down
+   * with every new round; 0 or less: expired. Files from before stored `effectEnds` (the round each one ends).
    */
-  effectEnds: z.record(z.string(), z.number().int()).optional(),
+  effectRounds: z.record(z.string(), z.number().int()).optional(),
   /** Walking speed in feet of participants without a linked sheet (linked ones use the sheet's). Default 30. */
   speed: z.number().int().min(0).optional(),
   /** What the participant used this turn; cleared when their turn starts. Absent: everything available. */
@@ -49,15 +49,41 @@ export const participantSchema = z.looseObject({
 });
 export type Participant = z.infer<typeof participantSchema>;
 
-export const initiativeSchema = z.looseObject({
-  type: z.literal('initiative'),
-  version: z.literal(1),
-  name: z.string(),
-  round: z.number().int().min(1),
-  /** Index into `participants` of whose turn it is. Participants are stored in turn order. */
-  currentTurn: z.number().int().min(0),
-  participants: z.array(participantSchema),
-});
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+/**
+ * Files from before stored a participant's durations as `effectEnds` (the round in which each effect ends); they are
+ * read as rounds left from the file's current round on.
+ */
+function migrateEffectEnds(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.participants) || typeof value.round !== 'number') return value;
+  const round = value.round;
+  if (!value.participants.some((p) => isRecord(p) && isRecord(p.effectEnds))) return value;
+  return {
+    ...value,
+    participants: value.participants.map((p: unknown) => {
+      if (!isRecord(p) || !isRecord(p.effectEnds)) return p;
+      const { effectEnds, ...rest } = p;
+      const rounds = Object.entries(effectEnds).filter((e): e is [string, number] => typeof e[1] === 'number');
+      return rounds.length > 0
+        ? { ...rest, effectRounds: Object.fromEntries(rounds.map(([n, end]) => [n, end - round])) }
+        : rest;
+    }),
+  };
+}
+
+export const initiativeSchema = z.preprocess(
+  migrateEffectEnds,
+  z.looseObject({
+    type: z.literal('initiative'),
+    version: z.literal(1),
+    name: z.string(),
+    round: z.number().int().min(1),
+    /** Index into `participants` of whose turn it is. Participants are stored in turn order. */
+    currentTurn: z.number().int().min(0),
+    participants: z.array(participantSchema),
+  }),
+);
 export type Initiative = z.infer<typeof initiativeSchema>;
 
 export function newInitiative(name: string): Initiative {

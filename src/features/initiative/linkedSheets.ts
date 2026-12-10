@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { Participant } from '../../types/initiative';
+import type { Initiative, Participant } from '../../types/initiative';
+import { effectRoundsAfter, passRounds, type EffectRounds } from '../stat-sheet/effectRounds';
+import { passEffectRounds } from './turnOrder';
 import type { DeathSaves, HitPoints, StatSheet } from '../../types/statSheet';
 import { initiativeBonus, savingThrowBonus } from '../stat-sheet/abilities';
 import { serializeDataFile } from '../../types/dataFile';
@@ -17,6 +19,8 @@ export type LinkedSheet = { status: 'loading' } | { status: 'missing' } | { stat
 export interface LiveValues {
   hp: HitPoints;
   statusEffects: string[];
+  /** Rounds left of status effects with a duration. */
+  effectRounds?: EffectRounds;
   concentration: string | null;
   deathSaves?: DeathSaves;
 }
@@ -79,10 +83,17 @@ export function liveValues(p: Participant, sheets: Record<string, LinkedSheet>):
     ? {
         hp: sheet.hitPoints,
         statusEffects: sheet.statusEffects,
+        effectRounds: sheet.effectRounds,
         concentration: sheet.concentration,
         deathSaves: sheet.deathSaves,
       }
-    : { hp: p.hp, statusEffects: p.statusEffects, concentration: p.concentration, deathSaves: p.deathSaves };
+    : {
+        hp: p.hp,
+        statusEffects: p.statusEffects,
+        effectRounds: p.effectRounds,
+        concentration: p.concentration,
+        deathSaves: p.deathSaves,
+      };
 }
 
 /** Characters track death saves at 0 HP (creatures and ad-hoc participants just drop), and anyone who has some. */
@@ -90,14 +101,47 @@ export function hasDeathSaves(p: Participant, sheets: Record<string, LinkedSheet
   return linkedSheetOf(p, sheets)?.kind === 'character' || !!liveValues(p, sheets).deathSaves;
 }
 
-/** Writes live values to a synced participant's stat sheet (autosaved like any edit). */
-export function writeLiveValues(path: string, sheet: StatSheet, values: Partial<LiveValues>): void {
+/** A stat sheet with live values applied. */
+export function sheetWithLiveValues(sheet: StatSheet, values: Partial<LiveValues>): StatSheet {
   const next: StatSheet = { ...sheet };
   if (values.hp) next.hitPoints = values.hp;
   if (values.statusEffects) next.statusEffects = values.statusEffects;
   if (values.concentration !== undefined) next.concentration = values.concentration;
   if (values.deathSaves) next.deathSaves = values.deathSaves;
-  useDocuments.getState().setText(path, serializeDataFile(next));
+  const rounds = effectRoundsAfter(sheet.effectRounds, values);
+  if (rounds) next.effectRounds = rounds;
+  else delete next.effectRounds;
+  return next;
+}
+
+/** Writes live values to a synced participant's stat sheet (autosaved like any edit). */
+export function writeLiveValues(path: string, sheet: StatSheet, values: Partial<LiveValues>): void {
+  useDocuments.getState().setText(path, serializeDataFile(sheetWithLiveValues(sheet, values)));
+}
+
+/**
+ * Status effect durations after the round number changed from `from` to `next.round`: counted down (or back up) on
+ * the participants and on the sheets of synced ones. Returns the encounter and the sheets to write, by path.
+ */
+export function passLinkedRounds(
+  from: number,
+  next: Initiative,
+  sheets: Record<string, LinkedSheet>,
+): { initiative: Initiative; sheets: Map<string, StatSheet> } {
+  const changed = new Map<string, StatSheet>();
+  const passed = next.round - from;
+  if (passed !== 0)
+    for (const p of next.participants) {
+      const sheet = p.sync && p.statSheet ? linkedSheetOf(p, sheets) : undefined;
+      if (sheet?.effectRounds && p.statSheet && !changed.has(p.statSheet))
+        changed.set(p.statSheet, { ...sheet, effectRounds: passRounds(sheet.effectRounds, passed) });
+    }
+  return { initiative: passEffectRounds(from, next), sheets: changed };
+}
+
+/** Writes stat sheets (autosaved like any edit). */
+export function writeSheets(sheets: Map<string, StatSheet>): void {
+  for (const [path, sheet] of sheets) useDocuments.getState().setText(path, serializeDataFile(sheet));
 }
 
 /** Initiative bonus used for rolling: from the linked sheet, else the dexterity modifier. */

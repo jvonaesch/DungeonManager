@@ -20,8 +20,9 @@ import {
   type LinkedSheet,
   type LiveValues,
 } from '../initiative/linkedSheets';
-import { ResourceList, ResourcePanel } from '../initiative/ResourcePanel';
-import { participantResources, sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
+import { effectRoundsAfter } from '../stat-sheet/effectRounds';
+import { ResourcePanel } from '../initiative/ResourcePanel';
+import { sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary } from '../library/sheetLibrary';
 import { NumberField, TextField } from '../stat-sheet/fields';
@@ -29,6 +30,7 @@ import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
+import { dropZone, isAfter, type DropZone } from './dropZone';
 import { useDropHighlight } from './useDropHighlight';
 import {
   MEMBER_DRAG_TYPE,
@@ -37,6 +39,7 @@ import {
   memberAsParticipant,
   memberFromSheet,
   moveMember,
+  swapMembers,
   readMemberDrag,
   restMembers,
 } from './partyMembers';
@@ -47,7 +50,7 @@ import '../../styles/party.css';
 /**
  * The view of a party file: its members as cards with portrait, hit points, armor class, status effects, spells and
  * resources, with group rests. Stat sheets, parties and members of other parties dragged here join the party; members
- * can be dragged into initiatives and other parties, and dragged onto each other to reorder. See docs/ui/Party View.md
+ * can be dragged into initiatives and other parties, and onto each other to swap or between each other to move. See docs/ui/Party View.md
  */
 export interface PartyViewProps {
   path: string;
@@ -102,6 +105,8 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
     if (values.hp) patch.hp = values.hp;
     if (values.statusEffects) patch.statusEffects = values.statusEffects;
     if (values.concentration !== undefined) patch.concentration = values.concentration;
+    const rounds = effectRoundsAfter(member.effectRounds, values);
+    if (rounds !== member.effectRounds) patch.effectRounds = rounds;
     update(member.id, patch);
   };
   const setResource = (member: PartyMember, key: string, used: number) => {
@@ -113,13 +118,18 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
 
   const acceptsDrag = (e: DragEvent) =>
     writable && (e.dataTransfer.types.includes(DRAG_TYPE) || e.dataTransfer.types.includes(MEMBER_DRAG_TYPE));
-  /** A drop on the view adds what was dropped; a member of this party dropped on a card moves before that card. */
-  const drop = async (data: DataTransfer, before?: number) => {
+  /**
+   * A drop on the view adds what was dropped. A member of this party dropped on a card swaps places with it (middle)
+   * or moves before / after it (edges, see dropZone.ts); dropped on the view outside the cards it moves to the end.
+   */
+  const drop = async (data: DataTransfer, on?: { index: number; zone: DropZone }) => {
     const dragged = data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null;
     if (dragged) {
       if (dragged.party !== path) return onChange(addMembers(party, [dragged.member]));
+      const onto = on ? party.members[on.index] : undefined;
+      if (on && onto && on.zone === 'swap') return onChange(swapMembers(party, dragged.member.id, onto.id));
       const from = party.members.findIndex((m) => m.id === dragged.member.id);
-      const target = before ?? party.members.length;
+      const target = on ? on.index + (isAfter(on.zone) ? 1 : 0) : party.members.length;
       return onChange(moveMember(party, dragged.member.id, from >= 0 && from < target ? target - 1 : target));
     }
     const fs = useCampaign.getState().fs;
@@ -199,7 +209,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
               onResource={(key, used) => setResource(member, key, used)}
               onMove={(by) => onChange(moveMember(party, member.id, i + by))}
               onRemove={() => onChange({ ...party, members: party.members.filter((m) => m.id !== member.id) })}
-              onDropBefore={(data) => void drop(data, i)}
+              onDropMember={(data, zone) => void drop(data, { index: i, zone })}
               acceptsDrag={acceptsDrag}
             />
           ))}
@@ -238,7 +248,7 @@ function MemberCard({
   onResource,
   onMove,
   onRemove,
-  onDropBefore,
+  onDropMember,
   acceptsDrag,
 }: {
   member: PartyMember;
@@ -254,34 +264,31 @@ function MemberCard({
   onResource: (key: string, used: number) => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
-  onDropBefore: (data: DataTransfer) => void;
+  onDropMember: (data: DataTransfer, zone: DropZone) => void;
   acceptsDrag: (e: DragEvent) => boolean;
 }) {
   // The pencil puts just this card into edit mode while the tab is in view mode.
   const [editing, setEditing] = useState(false);
   const edit = tabEdit || (live && editing);
-  const [target, setTarget] = useDropHighlight();
+  const [target, setTarget] = useDropHighlight<DropZone>();
   const p = memberAsParticipant(member);
   const linked = member.statSheet ? sheets[member.statSheet] : undefined;
   const sheet = linkedSheetOf(p, sheets);
   const synced = isSynced(p, sheets);
   const values = liveValues(p, sheets);
   const name = (synced && sheet?.name.trim()) || member.name;
-  const resources = participantResources(p, sheet);
-  const slots = resources.filter((r) => r.group === 'slot');
-  const custom = resources.filter((r) => r.group === 'custom');
   const armorClass = sheet ? sheet.armorClass : member.armorClass;
-  // Spells: a concentration line while concentrating (it starts from the spell list in the button bar) and the slots.
+  // A concentration line while concentrating (it starts from the spell list in the button bar). Spell slots and
+  // custom resources are in the resource panel behind the bolt.
   const spells = sheet?.spellcasting?.spells ?? [];
-  const casts = slots.length > 0 || !!values.concentration;
 
   return (
     <li
-      className={`card party__member${target ? ' party__member--target' : ''}`}
+      className={`card party__member${target ? ` party__member--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       onDragOver={(e) => {
         if (!acceptsDrag(e) || !e.dataTransfer.types.includes(MEMBER_DRAG_TYPE)) return;
-        setTarget(true);
+        setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(false);
@@ -291,7 +298,7 @@ function MemberCard({
         if (!acceptsDrag(e) || !e.dataTransfer.types.includes(MEMBER_DRAG_TYPE)) return;
         e.preventDefault();
         e.stopPropagation();
-        onDropBefore(e.dataTransfer);
+        onDropMember(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
     >
       <header
@@ -436,6 +443,8 @@ function MemberCard({
             live={live}
             statusEffects={values.statusEffects}
             onStatusEffects={(statusEffects) => onLive({ statusEffects })}
+            effectRounds={values.effectRounds}
+            onEffectRounds={(effectRounds) => onLive({ effectRounds })}
             spells={spells}
             features={sheet?.features ?? []}
             concentration={values.concentration}
@@ -453,33 +462,23 @@ function MemberCard({
               />
             }
           />
-          {casts && (
-            <section className="party__spells" aria-label={`${name} spells`}>
-              {values.concentration && (
-                <p className="party__concentration">
-                  <span className="spell__conc-dot party__concentration-dot" aria-hidden="true" />
-                  <span>
-                    Concentrating on <strong>{values.concentration}</strong>
-                  </span>
-                  {live && (
-                    <button
-                      type="button"
-                      className="text-button"
-                      aria-label={`End ${name}'s concentration on ${values.concentration}`}
-                      onClick={() => onLive({ concentration: null })}
-                    >
-                      End
-                    </button>
-                  )}
-                </p>
+          {values.concentration && (
+            <p className="party__concentration">
+              <span className="spell__conc-dot party__concentration-dot" aria-hidden="true" />
+              <span>
+                Concentrating on <strong>{values.concentration}</strong>
+              </span>
+              {live && (
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-label={`End ${name}'s concentration on ${values.concentration}`}
+                  onClick={() => onLive({ concentration: null })}
+                >
+                  End
+                </button>
               )}
-              {slots.length > 0 && (
-                <ResourceList title="Spell slots" name={name} items={slots} live={live} onResource={onResource} />
-              )}
-            </section>
-          )}
-          {custom.length > 0 && (
-            <ResourceList title="Resources" name={name} items={custom} live={live} onResource={onResource} />
+            </p>
           )}
         </>
       )}

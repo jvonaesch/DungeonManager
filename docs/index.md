@@ -75,6 +75,7 @@ flowchart LR
 - [[Stat Sheet View]]
 - [[Initiative View]]
 - [[Party View]]: a group of stat sheets with their resources and group rests
+- [[Status Effect Durations]]: rounds left of status effects on sheets, parties and initiatives
 - [[Dice Roller]]
 - [[Library]]: re-usable features, spells and stat sheets, campaign and global
 - [[SRD Import]]: search the D&D 5e SRD API (2014 and 2024) and import feats, class features, invocations, spells, equipment, magic items and creatures
