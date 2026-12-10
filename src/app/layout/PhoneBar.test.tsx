@@ -73,7 +73,7 @@ describe('phone bar tab buttons', () => {
     expect(barTitles()).toEqual(['Library', 'Roll dice', 'Close files']);
   });
 
-  it('collapses the rests into a zzz drop-up on the right, keeping Roll centred', () => {
+  it('collapses the rests into a campfire drop-up on the right, keeping Roll centred', () => {
     const tab = fakeTab('<button data-shortcut="short-rest"></button><button data-shortcut="long-rest"></button>');
     const long = vi.fn();
     tab.querySelector<HTMLButtonElement>('[data-shortcut="long-rest"]')!.onclick = long;
