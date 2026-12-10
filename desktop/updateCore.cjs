@@ -151,7 +151,94 @@ function installCommand({ platform, kind, dir, file, unpackedDir, programFiles }
   return null;
 }
 
+/** Time limits of the desktop updater: every step ends, or shows an error with Retry and the release page. */
+const LIMITS = {
+  /** GitHub API, manifest and signature requests. */
+  requestMs: 15_000,
+  /** No data on the download for this long: stalled. */
+  stallMs: 30_000,
+  /** The whole download (packages are 100–160 MB). */
+  downloadMs: 15 * 60_000,
+  /** Waiting for the old app to exit before the installer starts. */
+  exitWaitS: 30,
+  /** The installer itself. After this it is stopped and the app reports the failure. */
+  installS: 10 * 60,
+};
+
+const psQuote = (text) => `'${String(text).replace(/'/g, "''")}'`;
+const shQuote = (text) => `'${String(text).replace(/'/g, "'\\''")}'`;
+
+/**
+ * The helper script that runs the installer after the app quits (written next to the download and started
+ * detached). It waits for the app to exit, runs the installer with a time limit and, when the installer fails or
+ * hangs, starts the old app again with --update-failed=<reason> so the failure is shown instead of nothing.
+ * On success the installer starts the new app itself (Setup's /Relaunch=1, install.sh --launch).
+ */
+function installScript({ platform, inner, pid, appExe, logFile }) {
+  if (platform === 'win32') {
+    // Inno Setup reads /DIR="C:\with spaces"; quote every argument that has a value.
+    const args = [...inner.args, `/LOG=${logFile}`]
+      .map((a) => a.replace(/^(\/[A-Za-z]+=)(.*)$/, (all, key, value) => (/\s/.test(value) ? `${key}"${value}"` : all)))
+      .join(' ');
+    return [
+      "$ErrorActionPreference = 'Continue'",
+      `Wait-Process -Id ${Number(pid)} -Timeout ${LIMITS.exitWaitS} -ErrorAction SilentlyContinue`,
+      '$reason = $null',
+      'try {',
+      `  $p = Start-Process -FilePath ${psQuote(inner.command)} -ArgumentList ${psQuote(args)} -PassThru`,
+      `  if (-not $p.WaitForExit(${LIMITS.installS * 1000})) {`,
+      '    $p.Kill()',
+      `    $reason = 'The installer did not finish within ${LIMITS.installS / 60} minutes.'`,
+      '  } elseif ($p.ExitCode -ne 0) {',
+      '    $reason = "The installer stopped with exit code $($p.ExitCode)."',
+      '  }',
+      '} catch {',
+      '  $reason = "The installer could not start: $($_.Exception.Message)"',
+      '}',
+      `if ($reason) { Start-Process -FilePath ${psQuote(appExe)} -ArgumentList ('"--update-failed=' + $reason.Replace('"', "'") + '"') }`,
+      '',
+    ].join('\r\n');
+  }
+  const command = [inner.command, ...inner.args].map(shQuote).join(' ');
+  return [
+    '#!/bin/sh',
+    `i=0; while kill -0 ${Number(pid)} 2>/dev/null && [ $i -lt ${LIMITS.exitWaitS} ]; do sleep 1; i=$((i+1)); done`,
+    `${command} >${shQuote(logFile)} 2>&1 &`,
+    'child=$!; reason=""',
+    `i=0; while kill -0 $child 2>/dev/null && [ $i -lt ${LIMITS.installS} ]; do sleep 1; i=$((i+1)); done`,
+    'if kill -0 $child 2>/dev/null; then',
+    '  kill $child',
+    `  reason='The installer did not finish within ${LIMITS.installS / 60} minutes.'`,
+    'else',
+    '  wait $child; code=$?',
+    '  [ "$code" -eq 0 ] || reason="The installer stopped with exit code $code."',
+    'fi',
+    `[ -z "$reason" ] || nohup ${shQuote(appExe)} "--update-failed=$reason" >/dev/null 2>&1 &`,
+    '',
+  ].join('\n');
+}
+
+/** How the helper script is started: hidden PowerShell on Windows, sh elsewhere. */
+function scriptLauncher(platform, scriptFile) {
+  return platform === 'win32'
+    ? {
+        command: 'powershell.exe',
+        args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', scriptFile],
+      }
+    : { command: '/bin/sh', args: [scriptFile] };
+}
+
+/** The reason passed by a failed install (--update-failed=<reason>), or null. */
+function updateFailure(argv) {
+  const arg = argv.find((a) => a.startsWith('--update-failed='));
+  return arg ? arg.slice('--update-failed='.length) || 'The update failed.' : null;
+}
+
 module.exports = {
+  LIMITS,
+  installScript,
+  scriptLauncher,
+  updateFailure,
   MANIFEST_NAME,
   SIGNATURE_NAME,
   parseVersion,

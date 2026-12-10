@@ -29,9 +29,16 @@ const writeState = (state) => fs.writeFileSync(stateFile(), JSON.stringify(state
 /** The install command waiting for the app to quit (set after a download). */
 let pending = null;
 
-async function fetchOk(url, accept) {
-  const response = await net.fetch(url, { headers: { Accept: accept, 'User-Agent': 'DungeonManager-updater' } });
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+/** A request with a time limit (`signal` overrides it, for the download's own stall watch). */
+async function fetchOk(url, accept, signal = AbortSignal.timeout(core.LIMITS.requestMs)) {
+  let response;
+  try {
+    response = await net.fetch(url, { headers: { Accept: accept, 'User-Agent': 'DungeonManager-updater' }, signal });
+  } catch (error) {
+    if (signal.aborted) throw new Error(`GitHub did not answer in time (${new URL(url).host})`, { cause: error });
+    throw error;
+  }
+  if (!response.ok) throw new Error(`GitHub answered HTTP ${response.status} (${new URL(url).host})`);
   return response;
 }
 
@@ -57,18 +64,40 @@ async function download(win, asset) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, path.basename(asset.name));
-  const response = await fetchOk(asset.url, 'application/octet-stream');
+  // Two limits: no data for LIMITS.stallMs, or the whole download longer than LIMITS.downloadMs.
+  const controller = new AbortController();
+  let reason = null;
+  const abort = (why) => {
+    reason = why;
+    controller.abort();
+  };
+  let stall;
+  const watch = () => {
+    clearTimeout(stall);
+    stall = setTimeout(() => abort(`no data for ${core.LIMITS.stallMs / 1000} seconds`), core.LIMITS.stallMs);
+  };
+  const overall = setTimeout(
+    () => abort(`it took longer than ${core.LIMITS.downloadMs / 60000} minutes`),
+    core.LIMITS.downloadMs,
+  );
   const hash = crypto.createHash('sha256');
   let received = 0;
-  const body = Readable.fromWeb(response.body);
-  body.on('data', (chunk) => {
-    hash.update(chunk);
-    received += chunk.length;
-    if (!win.isDestroyed()) win.setProgressBar(Math.min(received / asset.size, 1));
-  });
   try {
-    await pipeline(body, fs.createWriteStream(file));
+    watch();
+    const response = await fetchOk(asset.url, 'application/octet-stream', controller.signal);
+    const body = Readable.fromWeb(response.body);
+    body.on('data', (chunk) => {
+      watch();
+      hash.update(chunk);
+      received += chunk.length;
+      if (!win.isDestroyed()) win.setProgressBar(Math.min(received / asset.size, 1));
+    });
+    await pipeline(body, fs.createWriteStream(file), { signal: controller.signal });
+  } catch (error) {
+    throw reason ? new Error(`The download stopped: ${reason}.`, { cause: error }) : error;
   } finally {
+    clearTimeout(stall);
+    clearTimeout(overall);
     if (!win.isDestroyed()) win.setProgressBar(-1);
   }
   if (received !== asset.size || hash.digest('hex') !== asset.sha256)
@@ -92,8 +121,8 @@ function unpack(dir, file) {
   fs.mkdirSync(out);
   const result =
     process.platform === 'darwin'
-      ? spawnSync('ditto', ['-x', '-k', file, out])
-      : spawnSync('tar', ['-xzf', file, '-C', out]);
+      ? spawnSync('ditto', ['-x', '-k', file, out], { timeout: 120_000 })
+      : spawnSync('tar', ['-xzf', file, '-C', out], { timeout: 120_000 });
   if (result.status !== 0) throw new Error('Could not unpack the update');
   const folder = fs.readdirSync(out).find((name) => fs.existsSync(path.join(out, name, 'install.sh')));
   if (!folder) throw new Error('The update has no install.sh');
@@ -141,26 +170,14 @@ async function offer(win, update, install) {
   if (choice === 'Open download page') void shell.openExternal(notesUrl ?? RELEASES_PAGE);
   if (choice !== 'Update now') return;
 
-  try {
-    const { dir, file } = await download(win, asset);
-    const unpackedDir = process.platform === 'win32' ? null : unpack(dir, file);
-    pending = core.installCommand({
-      platform: process.platform,
-      kind: install.kind,
-      dir: install.dir,
-      file,
-      unpackedDir,
-      programFiles: process.env.ProgramFiles,
-    });
-  } catch (error) {
-    // The user asked for this one, so say what went wrong (the start check itself stays silent).
-    await dialog.showMessageBox(win, {
-      type: 'warning',
-      title: 'Update failed',
-      message: 'The update could not be downloaded.',
-      detail: `${error.message}\n\nDungeon Manager keeps running as before; it tries again on the next start.`,
-    });
-    return;
+  for (;;) {
+    try {
+      pending = prepareInstall(await download(win, asset), install);
+      break;
+    } catch (error) {
+      // The user asked for this one, so say what went wrong (the start check itself stays silent).
+      if (!(await showFailure(win, 'The update could not be downloaded.', error.message, notesUrl))) return;
+    }
   }
   if (!pending) return;
   const ready = await dialog.showMessageBox(win, {
@@ -179,14 +196,83 @@ async function offer(win, update, install) {
   }
 }
 
-/** Starts the waiting installer once the app really quits (all windows closed). */
+/**
+ * Error dialog with Retry, the release page (to install by hand) and Close. Resolves true for Retry.
+ */
+async function showFailure(win, message, detail, notesUrl) {
+  if (!win || win.isDestroyed()) return false;
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    title: 'Update failed',
+    message,
+    detail: `${detail}\n\nDungeon Manager keeps working as before. You can retry, or download the new version from the release page and install it by hand.`,
+    buttons: ['Retry', 'Open release page', 'Close'],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true,
+  });
+  if (response === 1) void shell.openExternal(notesUrl ?? RELEASES_PAGE);
+  return response === 0;
+}
+
+/**
+ * After the download: the installer command, wrapped in a helper script next to the download. The script waits
+ * for the app to exit, runs the installer with a time limit, and starts the old app with --update-failed=<reason>
+ * if it fails or hangs (updateCore.installScript).
+ */
+function prepareInstall({ dir, file }, install) {
+  const unpackedDir = process.platform === 'win32' ? null : unpack(dir, file);
+  const inner = core.installCommand({
+    platform: process.platform,
+    kind: install.kind,
+    dir: install.dir,
+    file,
+    unpackedDir,
+    programFiles: process.env.ProgramFiles,
+  });
+  if (!inner) return null;
+  const scriptFile = path.join(dir, process.platform === 'win32' ? 'run-update.ps1' : 'run-update.sh');
+  const script = core.installScript({
+    platform: process.platform,
+    inner,
+    pid: process.pid,
+    appExe: process.execPath,
+    logFile: path.join(dir, 'install.log'),
+  });
+  fs.writeFileSync(scriptFile, script, { mode: 0o755 });
+  return core.scriptLauncher(process.platform, scriptFile);
+}
+
+/** Starts the waiting installer script once the app really quits (all windows closed). */
 function runPendingOnQuit() {
   app.on('will-quit', () => {
     if (!pending) return;
     const { command, args } = pending;
     pending = null;
-    spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+    try {
+      const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
+      child.on('error', (error) => console.warn('Could not start the update:', error));
+      child.unref();
+    } catch (error) {
+      console.warn('Could not start the update:', error);
+    }
   });
+}
+
+/** Looks for an update and offers it. `manual`: also offered when skipped, and errors are shown. */
+async function checkAndOffer(getWindow, publicKey, { manual = false } = {}) {
+  try {
+    const update = await findUpdate(publicKey);
+    if (!update || (!manual && readState().skipped === update.manifest.version)) return;
+    const win = getWindow();
+    if (!win || win.isDestroyed()) return;
+    const install = core.installKind({ platform: process.platform, execPath: process.execPath, exists: fs.existsSync });
+    await offer(win, update, install);
+  } catch (error) {
+    console.warn('Update check failed:', error);
+    if (manual && (await showFailure(getWindow(), 'Could not check for updates.', error.message)))
+      await checkAndOffer(getWindow, publicKey, { manual });
+  }
 }
 
 /**
@@ -199,22 +285,16 @@ function setUpUpdater(getWindow) {
   runPendingOnQuit();
   if (!app.isPackaged || process.env.DUNGEON_MANAGER_NO_UPDATE === '1' || !fs.existsSync(PUBLIC_KEY_FILE)) return;
   const publicKey = fs.readFileSync(PUBLIC_KEY_FILE, 'utf8');
-  setTimeout(async () => {
-    try {
-      const update = await findUpdate(publicKey);
-      if (!update || readState().skipped === update.manifest.version) return;
-      const win = getWindow();
-      if (!win || win.isDestroyed()) return;
-      const install = core.installKind({
-        platform: process.platform,
-        execPath: process.execPath,
-        exists: fs.existsSync,
-      });
-      await offer(win, update, install);
-    } catch (error) {
-      console.warn('Update check failed:', error);
-    }
-  }, START_DELAY_MS);
+  // Started again by the helper script after a failed or hung install: say so, and offer to retry.
+  const failure = core.updateFailure(process.argv);
+  setTimeout(
+    async () => {
+      if (!failure) return checkAndOffer(getWindow, publicKey);
+      if (await showFailure(getWindow(), 'The update was not installed.', failure))
+        await checkAndOffer(getWindow, publicKey, { manual: true });
+    },
+    failure ? 1500 : START_DELAY_MS,
+  );
 }
 
 module.exports = { flushPage, setUpUpdater };

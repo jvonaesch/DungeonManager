@@ -53,7 +53,19 @@ Without the `UPDATE_SIGNING_KEY` secret the step is skipped with a warning and t
 5. *Restart now* or *When I quit*: the app saves open files, quits, and a detached installer takes over:
    - **Windows** (setup wizard or `Install.cmd` installs): the new setup runs with `/SILENT /SUPPRESSMSGBOXES /DIR=<this folder>` (and `/ALLUSERS` when the app is in Program Files, which shows the admin prompt). `/Relaunch=1` makes the setup start the app again (a `[Run]` entry in `DungeonManager.iss`).
    - **Linux, macOS** (installed with `install.sh`): the archive is unpacked and its `install.sh --quiet --launch --dir <this folder>` replaces the install and starts the app.
-6. **Portable copies** (run from an unpacked folder, without `version.txt` or `unins000.exe`), and Linux systems that restrict user namespaces ([[Desktop App#Linux sandbox]], where an update needs sudo), get **Open download page** instead.
+6. **Handoff**: the installer does not start straight from the quitting app. A small helper script next to the download (`run-update.ps1` on Windows, `run-update.sh` elsewhere, written by `installScript()` in `updateCore.cjs`) waits up to 30 s for the app to exit, runs the installer with a 10-minute limit and logs to `install.log`. If the installer fails, hangs or cannot start, the script starts the old app again with `--update-failed=<reason>`, which shows the reason with **Retry**, **Open release page** and **Close**.
+7. **Portable copies** (run from an unpacked folder, without `version.txt` or `unins000.exe`), and Linux systems that restrict user namespaces ([[Desktop App#Linux sandbox]], where an update needs sudo), get **Open download page** instead.
+
+**Time limits** (`LIMITS` in `updateCore.cjs`). A check on start stays silent on errors. Once you chose *Update now*, every failure shows a dialog with **Retry**, **Open release page** (install by hand) and **Close**.
+
+| Step | Limit |
+| --- | --- |
+| GitHub API, manifest, signature | 15 s each |
+| Download: no data | 30 s |
+| Whole download | 15 min |
+| Unpacking (Linux, macOS) | 2 min |
+| Old app exiting before the installer starts | 30 s |
+| Installer (Setup or `install.sh`) | 10 min, then it is stopped and the failure shown |
 
 The updater is off when the app runs from the repository (`npm run desktop`), when `desktop/update-public-key.pem` is missing, or with the environment variable `DUNGEON_MANAGER_NO_UPDATE=1`.
 
