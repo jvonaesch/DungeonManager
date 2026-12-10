@@ -76,6 +76,8 @@ base64 -w0 dungeon-manager.keystore   # on Windows: [Convert]::ToBase64String([I
 
 `keytool` comes with any JDK, including the one inside Android Studio (`C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe` on Windows). It asks for a keystore password; with the default PKCS12 keystore the key password is the same one.
 
+Never commit the keystore: `*.keystore` and `*.jks` are git-ignored. A keystore that was ever pushed to the public repository should be replaced with a new one (it stays in the git history).
+
 Then add the repository secrets (Settings → Secrets and variables → Actions → New repository secret): `ANDROID_KEYSTORE_BASE64` (the base64 text), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`dungeon-manager`) and `ANDROID_KEY_PASSWORD` (the same password again for PKCS12). `android/app/build.gradle` reads them from the environment; nothing secret is in the repository, which is public, so never commit the keystore. The Release workflow passes the secrets on (`secrets: inherit`); runs from pull requests of forks don't get them and build the debug APK.
 
 To check which key an APK has: `keytool -printcert -jarfile DungeonManager-<version>-android.apk` (or `apksigner verify --print-certs`); two APKs update each other only when the certificate fingerprints match.

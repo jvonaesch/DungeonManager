@@ -95,6 +95,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Check the first start of the macOS package on real machines
 - [x] Auto-updater (experimental): signed update manifest in every release, the app checks it on start and installs the new version after asking (setup wizard on Windows, install.sh on Linux and macOS)
 - [ ] Auto-updater: create the update signing key and add the `UPDATE_SIGNING_KEY` secret (see docs/setup/Auto Updates.md#One-time setup)
+- [x] Auto-updater (desktop): time limits on every step, Retry / release page on failure, and a helper script that reports a failed or hung installer by restarting the old app
 - [ ] Auto-updater: check a real update on Windows (setup and script installs), Linux and macOS
 - [x] Store which campaign vault is currently open (reopened on start; folders that need a click show *Continue with …*)
 
@@ -122,7 +123,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Android app: version code that rises across the Android and Release workflows, warning when a build has no signing key
 - [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing); uninstall the old app once after that
 - [x] Android app: looks for a newer APK on GitHub releases on start, downloads it and opens Android's installer (experimental)
+- [x] Android app: in-app update installs through a PackageInstaller session (the first version's installer could spin on *Installing…* forever) and every step has a time limit with a visible error
 - [ ] Android app: check the in-app update on a real phone (download, "install unknown apps" permission, install over the old app)
+- [ ] Android app: replace the signing key that was committed to the repository, and update the secrets
 
 ## Canvas
 

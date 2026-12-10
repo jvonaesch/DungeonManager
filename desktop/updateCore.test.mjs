@@ -1,7 +1,11 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
+  LIMITS,
   compareVersions,
+  installScript,
+  scriptLauncher,
+  updateFailure,
   installCommand,
   installKind,
   newestManifestRelease,
@@ -153,5 +157,50 @@ describe('installCommand', () => {
 
   it('has nothing to run for portable copies', () => {
     expect(installCommand({ platform: 'linux', kind: 'portable', dir: '/x' })).toBeNull();
+  });
+});
+
+describe('installScript', () => {
+  it('Windows: waits for the app, runs Setup with a time limit and reports failures by restarting the app', () => {
+    const inner = { command: 'C:\\t\\setup.exe', args: ['/SILENT', '/DIR=C:\\Users\\a b\\DM', '/Relaunch=1'] };
+    const script = installScript({
+      platform: 'win32',
+      inner,
+      pid: 42,
+      appExe: "C:\\Users\\o'neil\\DM\\Dungeon Manager.exe",
+      logFile: 'C:\\t\\install.log',
+    });
+    expect(script).toContain('Wait-Process -Id 42 -Timeout 30');
+    expect(script).toContain(`-ArgumentList '/SILENT /DIR="C:\\Users\\a b\\DM" /Relaunch=1 /LOG=C:\\t\\install.log'`);
+    expect(script).toContain('WaitForExit(600000)');
+    expect(script).toContain("'C:\\Users\\o''neil\\DM\\Dungeon Manager.exe'");
+    expect(script).toContain('--update-failed=');
+  });
+
+  it('Linux / macOS: the same with sh, quoting every argument', () => {
+    const script = installScript({
+      platform: 'linux',
+      inner: { command: '/bin/sh', args: ["/tmp/it's/install.sh", '--quiet'] },
+      pid: 7,
+      appExe: '/opt/DM/dungeon-manager',
+      logFile: '/tmp/log',
+    });
+    expect(script).toContain("'/bin/sh' '/tmp/it'\\''s/install.sh' '--quiet' >'/tmp/log' 2>&1 &");
+    expect(script).toContain('kill -0 7');
+    expect(script).toContain(`[ $i -lt ${LIMITS.installS} ]`);
+    expect(script).toContain('"--update-failed=$reason"');
+  });
+});
+
+describe('scriptLauncher and updateFailure', () => {
+  it('starts the script hidden and reads the failure back', () => {
+    expect(scriptLauncher('win32', 'C:\\t\\run.ps1').args).toEqual(
+      expect.arrayContaining(['-WindowStyle', 'Hidden', '-File', 'C:\\t\\run.ps1']),
+    );
+    expect(scriptLauncher('linux', '/t/run.sh')).toEqual({ command: '/bin/sh', args: ['/t/run.sh'] });
+    expect(updateFailure(['app', '--update-failed=The installer stopped with exit code 3.'])).toBe(
+      'The installer stopped with exit code 3.',
+    );
+    expect(updateFailure(['app'])).toBeNull();
   });
 });
