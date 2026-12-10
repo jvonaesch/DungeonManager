@@ -6,7 +6,8 @@ import { parseAmount, type StrikeKind } from './strike';
  * Sword, amount field and healing cross next to a participant's AC, on one shared background. Pressing the sword or
  * cross applies the amount to this participant and clears the field; when the field is empty (or not a positive
  * whole number) it is focused instead. Enter deals damage and Shift+Enter heals; after the cross focused the field,
- * Enter heals and Shift+Enter deals damage until the field loses focus.
+ * Enter heals and Shift+Enter deals damage until the field loses focus. While the field has focus, the button that
+ * Enter applies is marked.
  * See docs/ui/Initiative View.md#Damage and heal buttons
  */
 const LABELS: Record<StrikeKind, string> = { damage: 'Damage', heal: 'Heal' };
@@ -28,7 +29,8 @@ export function StrikeTools({ name, onHit }: { name: string; onHit: (kind: Strik
   const button = (kind: StrikeKind) => (
     <button
       type="button"
-      className={`icon-button icon-button--small strike__tool strike__tool--${kind}${kind === 'heal' && primary === 'heal' ? ' strike__tool--primary' : ''}`}
+      className={`icon-button icon-button--small strike__tool strike__tool--${kind}${primary === kind ? ' strike__tool--primary' : ''}`}
+      aria-pressed={primary === kind}
       title={`${LABELS[kind]} ${name} by the amount`}
       onClick={() => apply(kind)}
     >

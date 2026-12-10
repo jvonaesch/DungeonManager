@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { Feature, Spell } from '../../types/statSheet';
 import { SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
@@ -50,11 +50,29 @@ export function CombatantBar({
   const [adding, setAdding] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const toggle = (next: Panel) => setPanel(panel === next ? null : next);
+  // An open list or the resources fold back when the user clicks or taps anywhere else (not in a dialog or menu
+  // opened from it, e.g. the dice popup), or presses Escape.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!panel) return;
+    const outside = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target || bar.current?.contains(target) || target.closest('dialog, [role="dialog"], [role="menu"]')) return;
+      setPanel(null);
+    };
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && setPanel(null);
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [panel]);
   const hasButtons = live || spells.length > 0 || features.length > 0 || !!resources;
   if (!hasButtons && statusEffects.length === 0) return null;
 
   return (
-    <div className="combatant-bar">
+    <div className="combatant-bar" ref={bar}>
       {hasButtons && (
         <div className="combatant-bar__buttons" role="toolbar" aria-label={`${name} tools`}>
           {live && (

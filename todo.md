@@ -44,6 +44,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Concentrate pill no longer crosses the spell level rule; party cards show slots and resources only in the bolt panel; after the cross focused the amount field Enter heals; party cards dropped on a card swap, near its edge they are inserted; party cards use the initiative card background
 - [x] Ad-hoc participants and members get a quill icon with hover text; sheets, parties and member cards can be dropped on an initiative/party tab header or sidebar row
 - [x] Initiative, AC, damage tools and HP in one left-aligned, wrapping row below portrait and name, top edges aligned, HP at the right end with Temp right-aligned inside it
+- [x] While the amount field has focus, the button that Enter applies (sword or cross) is marked; open spell, feature and resource panels fold back on a click or tap elsewhere (or Escape)
 
 ## Rests & Parties
 

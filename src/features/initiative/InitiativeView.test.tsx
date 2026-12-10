@@ -222,7 +222,13 @@ describe('InitiativeView', () => {
       const hp = within(goblin).getByLabelText('Goblin 1 current hit points');
       fireEvent.change(hp, { target: { value: '3' } });
       fireEvent.blur(hp);
-      fireEvent.click(within(goblin).getByRole('button', { name: 'Heal Goblin 1' }));
+      const damage = within(goblin).getByRole('button', { name: 'Damage Goblin 1' });
+      const heal = within(goblin).getByRole('button', { name: 'Heal Goblin 1' });
+      expect(damage).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(heal);
+      // The button that Enter applies is marked.
+      expect(heal).toHaveAttribute('aria-pressed', 'true');
+      expect(damage).toHaveAttribute('aria-pressed', 'false');
       fireEvent.change(field, { target: { value: '2' } });
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(latest.participants[1].hp.current).toBe(5);
@@ -690,6 +696,19 @@ describe('InitiativeView', () => {
       // The remove button sits in the same bar, left of the expand arrow.
       const bar = screen.getByRole('toolbar', { name: 'Aria Windrunner tools' });
       expect(within(bar).getByRole('button', { name: 'Remove Aria Windrunner' })).toBeInTheDocument();
+    });
+
+    it('folds back when the user clicks elsewhere or presses Escape', async () => {
+      await renderView();
+      fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
+      // A press inside the panel keeps it open.
+      fireEvent.pointerDown(panel('Aria Windrunner'));
+      expect(panel('Aria Windrunner')).toBeInTheDocument();
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole('region', { name: 'Aria Windrunner resources' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Show Aria Windrunner resources' }));
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('region', { name: 'Aria Windrunner resources' })).not.toBeInTheDocument();
     });
 
     it('marks per-turn resources and resets them when the turn starts', async () => {
