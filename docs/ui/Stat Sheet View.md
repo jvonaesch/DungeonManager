@@ -130,6 +130,10 @@ Advantage and disadvantage are chosen in the popup ([[Dice Roller#Common rolls]]
 
 Every portrait in the app, here, in the [[Initiative View]] and in the [[Party View]], is the same element (`PortraitButton.tsx`): a button showing the image, or the name's initial when there is none. In view mode clicking it opens the portrait enlarged over the dimmed app: just the image, with no dialog frame around it, and a × button in its top right corner (closes with `Esc`, the × button or a click outside; `PortraitLightbox.tsx`); without an image the initial is shown large. In edit mode the portrait is a button: it opens a file picker for an image (PNG, JPEG, WebP, GIF, AVIF or SVG, at most 5 MB). The image is copied into the campaign folder as `portraits/<sheet name>.<ext>` (a number is added if that name is taken) and its path is stored in `portrait`. *Remove* asks for confirmation, clears the reference and deletes the image file; choosing a new image deletes the replaced one. Only images inside `portraits/` are deleted, and only when no other JSON file in the campaign references the same image (`deleteUnusedPortrait()` in `portrait.ts`). Image files, and folders that only contain images, are hidden in the sidebar unless *Show images in the file tree* is on in [[Settings]] (see [[Window Layout#Sidebar]]). If the image cannot be read, the initial letter is shown.
 
+### Portrait banner
+
+In the [[Phone Layout]] (narrower than 700 px, i.e. a phone held upright) a sheet **with an image** in **view mode** shows the portrait as a banner, like the header of a store page: a square filling the whole width at the top, with a short gradient (the bottom 28 %) into the page background. The name (larger) and the identity line float up over that fade. Tapping the image still enlarges it. Without an image, in edit mode or on the desktop the normal header stays. Pure CSS in `phone.css` (`.sheet__top:has(> .portrait img)`), so an image that fails to load falls back to the normal header too. Initiative and party cards keep their small portraits.
+
 ## Controls
 
 `fields.tsx` holds the small controls used by the view:
