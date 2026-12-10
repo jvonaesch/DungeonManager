@@ -28,6 +28,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] In the same resource thread, add a bonus action, reaction, action, interaction, movement resources at the top which reset per turn. (one per turn for the first four, show a number for movement resources)
 - [x] Make changing the combat round a log entry, too (Ctrl+Z now also works while the cursor is in the round or any other number field)
 - [x] All portraits are the same clickable element (image or initial; enlarges on click) on stat sheets, initiatives and parties
+- [x] The enlarged portrait shows only the image (no dialog frame) with the close button in its corner
 - [x] Remove a participant's initiative (empty the field); participants without initiative are listed below a small separator and never get a turn (objects, people out of combat)
 - [x] Sword and healing cross next to each participant's AC: drag one onto someone and type the amount (Enter applies), or click it, type the amount and then drag it onto anyone
 - [x] Sword and cross are plain buttons for the participant's own HP: the amount field appears right next to them (no dragging); they replace the old Damage/Heal field. Symmetrical scroll icon
@@ -109,7 +110,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Phone: an empty strip may still show at the top in some Android browsers, and the floating buttons may move with the page (on hold; check on a real phone)
 - [x] Phone: the files popup fills the screen with bigger text; Settings is a gear icon in its header
 - [x] Phone: larger text overall (18 px root font size instead of 16 px)
-- [x] Phone: floating Previous / Next turn buttons left and right of the bottom buttons for an initiative; the rest buttons of stat sheets and parties become one zzz drop-up on the right
+- [x] Phone: floating Previous / Next turn buttons left and right of the bottom buttons for an initiative; the rest buttons of stat sheets and parties become one campfire drop-up on the right
 - [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
 - [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing)
