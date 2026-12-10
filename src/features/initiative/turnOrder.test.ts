@@ -22,7 +22,8 @@ import {
   resetEncounter,
   sortByInitiative,
   sortTurnOrder,
-  splitByInitiative,
+  noInitiativeStart,
+  setInitiative,
   turnIndex,
   uniqueId,
   uniqueName,
@@ -146,10 +147,23 @@ describe('participants without initiative', () => {
     participants: [participant('a', 20), participant('b', null), participant('c', 18), participant('d', null)],
   });
 
-  it('splits the participants and keeps the stored order', () => {
-    const { ranked, unranked } = splitByInitiative(mixed().participants);
-    expect(ranked.map((p) => p.id)).toEqual(['a', 'c']);
-    expect(unranked.map((p) => p.id)).toEqual(['b', 'd']);
+  it('finds the block without initiative at the end of the stored order', () => {
+    expect(noInitiativeStart(mixed().participants)).toBe(3);
+    expect(noInitiativeStart([participant('a', 20)])).toBe(1);
+    expect(noInitiativeStart([participant('b', null), participant('d', null)])).toBe(0);
+  });
+
+  it('moves cleared participants into the block and rolled ones out of it', () => {
+    const cleared = setInitiative(mixed(), 'c', null);
+    expect(ids(cleared)).toEqual(['a', 'c', 'b', 'd']);
+    expect(noInitiativeStart(cleared.participants)).toBe(1);
+    // The active participant loses their initiative: the turn passes to the next one with a value.
+    const turn = setInitiative({ ...mixed(), participants: [...mixed().participants, participant('e', 5)] }, 'a', null);
+    expect(activeParticipant(turn)?.id).toBe('c');
+    const rolled = setInitiative(setInitiative(mixed(), 'c', null), 'c', 12);
+    expect(ids(rolled)).toEqual(['a', 'c', 'b', 'd']);
+    // Outside the block a participant keeps its place.
+    expect(ids(setInitiative(mixed(), 'b', 7))).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('skips them when turns move forwards and backwards', () => {
@@ -181,13 +195,14 @@ describe('participants without initiative', () => {
     expect(hasPreviousTurn(init)).toBe(false);
   });
 
-  it('moves participants only within their own group', () => {
+  it('moves participants past each other; moving into the block clears the initiative', () => {
     const init = moveParticipant(mixed(), 'c', -1);
-    expect(ids(init)).toEqual(['c', 'b', 'a', 'd']);
+    expect(ids(init)).toEqual(['a', 'c', 'b', 'd']);
     expect(activeParticipant(init)?.id).toBe('a');
-    expect(ids(moveParticipant(mixed(), 'b', 1))).toEqual(['a', 'd', 'c', 'b']);
-    const top = moveParticipant(mixed(), 'b', -1);
-    expect(top.participants).toEqual(mixed().participants);
+    const down = moveParticipant(mixed(), 'c', 1);
+    expect(ids(down)).toEqual(['a', 'b', 'd', 'c']);
+    expect(down.participants[3].initiative).toBeNull();
+    expect(moveParticipant(mixed(), 'a', -1)).toEqual(mixed());
   });
 });
 
@@ -332,33 +347,20 @@ describe('dropParticipant', () => {
     expect(dropParticipant(start, 'a', 'a', 'before')).toBe(start);
   });
 
-  it('gives a participant without initiative one that fits where it is dropped', () => {
+  it('keeps no initiative when a participant is dragged up, and clears it when dropped into the block', () => {
     const value = (i: Initiative, id: string) => i.participants.find((p) => p.id === id)?.initiative;
-    const before = dropParticipant(init(), 'd', 'b', 'before');
-    expect(ids(before)).toEqual(['a', 'd', 'b', 'c']);
-    expect(value(before, 'd')).toBe(16);
-    expect(value(dropParticipant(init(), 'd', 'b', 'after'), 'd')).toBe(14);
-    expect(value(dropParticipant(init(), 'd', 'a', 'before'), 'd')).toBe(21);
-    expect(value(dropParticipant(init(), 'd', 'c', 'after'), 'd')).toBe(9);
-    // No room between the neighbours: it ties with the target.
-    const tight: Initiative = {
-      ...init(),
-      participants: [participant('a', 11), participant('b', 10), participant('c', 9), participant('d', null)],
-    };
-    expect(value(dropParticipant(tight, 'd', 'b', 'before'), 'd')).toBe(10);
-    expect(value(dropParticipant(tight, 'd', 'b', 'after'), 'd')).toBe(10);
-    // The turn stays with whoever had it.
-    expect(activeParticipant(before)?.id).toBe('a');
-  });
-
-  it('clears the initiative of a participant dropped among those without one, and swaps trade values', () => {
-    const value = (i: Initiative, id: string) => i.participants.find((p) => p.id === id)?.initiative;
-    const out = dropParticipant(init(), 'b', 'd', 'after');
-    expect(ids(out)).toEqual(['a', 'c', 'd', 'b']);
-    expect(value(out, 'b')).toBeNull();
-    const swapped = dropParticipant(init(), 'd', 'b', 'swap');
-    expect(ids(swapped)).toEqual(['a', 'd', 'c', 'b']);
-    expect(value(swapped, 'd')).toBe(15);
-    expect(value(swapped, 'b')).toBeNull();
+    const up = dropParticipant(init(), 'd', 'b', 'before');
+    expect(ids(up)).toEqual(['a', 'd', 'b', 'c']);
+    expect(value(up, 'd')).toBeNull();
+    expect(noInitiativeStart(up.participants)).toBe(4);
+    const down = dropParticipant(init(), 'b', 'd', 'before');
+    expect(ids(down)).toEqual(['a', 'c', 'b', 'd']);
+    expect(value(down, 'b')).toBeNull();
+    expect(noInitiativeStart(down.participants)).toBe(2);
+    const swapped = dropParticipant(init(), 'a', 'd', 'swap');
+    expect(ids(swapped)).toEqual(['d', 'b', 'c', 'a']);
+    expect(value(swapped, 'a')).toBeNull();
+    // The turn stays with a participant that still has initiative.
+    expect(activeParticipant(up)?.id).toBe('a');
   });
 });

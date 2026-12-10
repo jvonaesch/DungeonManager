@@ -25,9 +25,35 @@ export function hasInitiative(p: Participant): boolean {
   return p.initiative !== null;
 }
 
-/** Splits the participants into those with initiative (in turn order) and those without, keeping the stored order. */
-export function splitByInitiative(participants: Participant[]): { ranked: Participant[]; unranked: Participant[] } {
-  return { ranked: participants.filter(hasInitiative), unranked: participants.filter((p) => !hasInitiative(p)) };
+/**
+ * Index where the *Without initiative* block starts: the participants without initiative at the very end of the
+ * stored order (the length when the last one has initiative). Participants without initiative can also sit
+ * further up between the others; the block is only a visual grouping. See docs/ui/Initiative View.md#Layout
+ */
+export function noInitiativeStart(participants: Participant[]): number {
+  let start = participants.length;
+  while (start > 0 && !hasInitiative(participants[start - 1])) start--;
+  return start;
+}
+
+/**
+ * Sets or clears a participant's initiative. Cleared, the participant moves to the top of the
+ * *Without initiative* block at the end; given a value while in that block, it moves to just above the block (the
+ * end of the order, until *Sort*). Anywhere else it keeps its place.
+ */
+export function setInitiative(init: Initiative, id: string, value: number | null): Initiative {
+  const from = init.participants.findIndex((p) => p.id === id);
+  if (from < 0) return init;
+  const changed = { ...init.participants[from], initiative: value };
+  const participants = init.participants.filter((p) => p.id !== id);
+  const inBlock = from >= noInitiativeStart(init.participants);
+  const at = value === null || inBlock ? noInitiativeStart(participants) : from;
+  participants.splice(at, 0, changed);
+  const active = activeParticipant(init);
+  if (value !== null || active?.id !== id) return reordered(init, participants);
+  // The active participant left the order: the turn passes to the next one with initiative.
+  const after = [...init.participants.slice(from + 1), ...init.participants.slice(0, from)].find(hasInitiative);
+  return { ...init, participants, currentTurn: after ? participants.indexOf(after) : 0 };
 }
 
 /**
@@ -140,51 +166,21 @@ export function removeParticipant(init: Initiative, id: string): Initiative {
 }
 
 /**
- * Moves a participant one place up (-1) or down (+1) among the participants on the same side of the separator
- * (with or without initiative), e.g. to settle a tie by hand.
+ * Moves a participant one place up (-1) or down (+1), like dropping it before the card above or after the card
+ * below (`dropParticipant`): moving into the *Without initiative* block clears its initiative.
  */
 export function moveParticipant(init: Initiative, id: string, delta: -1 | 1): Initiative {
   const from = init.participants.findIndex((p) => p.id === id);
-  if (from < 0) return init;
-  const ranked = hasInitiative(init.participants[from]);
-  let to = from + delta;
-  while (to >= 0 && to < init.participants.length && hasInitiative(init.participants[to]) !== ranked) to += delta;
-  if (to < 0 || to >= init.participants.length) return init;
-  const participants = [...init.participants];
-  [participants[from], participants[to]] = [participants[to], participants[from]];
-  const active = activeParticipant(init);
-  return { ...init, participants, currentTurn: active ? participants.indexOf(active) : 0 };
-}
-
-/**
- * The initiative for a participant dropped before / after `target` among those with initiative: between the
- * neighbours in the shown order (one above the target, one below it), or the target's own value when they leave
- * no room, so the participant takes its turn about where it was dropped.
- */
-export function initiativeAt(
-  participants: Participant[],
-  target: Participant,
-  place: 'before' | 'after',
-  moving?: Participant,
-): number {
-  const ranked = participants.filter((p) => hasInitiative(p) && p !== moving);
-  const at = ranked.indexOf(target);
-  const value = target.initiative ?? 0;
-  if (place === 'before') {
-    const above = ranked[at - 1]?.initiative;
-    return above === undefined || above === null || above > value + 1 ? value + 1 : value;
-  }
-  const below = ranked[at + 1]?.initiative;
-  return below === undefined || below === null || below < value - 1 ? value - 1 : value;
+  const neighbour = init.participants[from + delta];
+  if (from < 0 || !neighbour) return init;
+  return dropParticipant(init, id, neighbour.id, delta < 0 ? 'before' : 'after');
 }
 
 /**
  * Drag and drop in the Initiative view: `id` dropped on `target` swaps places with it, or goes before / after it.
- * Within a group (with or without initiative) only the display order and the order of ties change; Next /
- * Previous keep following initiative order. Across the separator the participant joins the other group: dropped
- * before / after a participant with initiative it gets an initiative that fits there (`initiativeAt`), dropped
- * among those without initiative its initiative is cleared, and a swap trades the two initiative values.
- * See docs/ui/Initiative View.md#Reordering
+ * This changes the display order and the order of ties; Next / Previous keep following initiative order, and a
+ * participant keeps its initiative (or the lack of one) wherever it goes, except that landing in the
+ * *Without initiative* block at the end (`noInitiativeStart`) clears it. See docs/ui/Initiative View.md#Reordering
  */
 export function dropParticipant(
   init: Initiative,
@@ -196,24 +192,17 @@ export function dropParticipant(
   const onto = init.participants.findIndex((p) => p.id === target);
   if (from < 0 || onto < 0 || from === onto) return init;
   const dragged = init.participants[from];
-  const dropTarget = init.participants[onto];
-  const across = hasInitiative(dragged) !== hasInitiative(dropTarget);
+  const intoBlock = onto >= noInitiativeStart(init.participants);
+  const moved = intoBlock && hasInitiative(dragged) ? { ...dragged, initiative: null } : dragged;
   const participants = [...init.participants];
   if (place === 'swap') {
-    if (across) {
-      participants[from] = { ...dropTarget, initiative: dragged.initiative };
-      participants[onto] = { ...dragged, initiative: dropTarget.initiative };
-    } else [participants[from], participants[onto]] = [participants[onto], participants[from]];
+    participants[from] = init.participants[onto];
+    participants[onto] = moved;
     return reordered(init, participants);
   }
-  const initiative = !across
-    ? dragged.initiative
-    : hasInitiative(dropTarget)
-      ? initiativeAt(init.participants, dropTarget, place, dragged)
-      : null;
   participants.splice(from, 1);
-  const at = participants.indexOf(dropTarget) + (place === 'after' ? 1 : 0);
-  participants.splice(at, 0, initiative === dragged.initiative ? dragged : { ...dragged, initiative });
+  const at = participants.indexOf(init.participants[onto]) + (place === 'after' ? 1 : 0);
+  participants.splice(at, 0, moved);
   return reordered(init, participants);
 }
 

@@ -140,11 +140,16 @@ describe('InitiativeView', () => {
     expect(ids().slice(0, 3)).toEqual([first, third, second]);
     // The turn stays with whoever had it.
     expect(latest.participants[latest.currentTurn].id).toBe(ambush.participants[ambush.currentTurn].id);
-    // Dragged from below the separator to the top edge of the first card, the wolf joins the turn order there.
-    const top = latest.participants[0];
-    dragAndDrop('Wolf', top.name, 5);
-    expect(latest.participants[0]).toMatchObject({ name: 'Wolf', initiative: (top.initiative ?? 0) + 1 });
+    // Dragged up from below the separator, the wolf sits at the top but still has no initiative (and no turn).
+    dragAndDrop('Wolf', name(first), 5);
+    expect(latest.participants[0]).toMatchObject({ name: 'Wolf', initiative: null });
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    // Swapped back to the end, the wolf forms the block again; a card dropped into it loses its initiative.
+    dragAndDrop(name(second), 'Wolf', 45);
+    expect(ids().at(-1)).toBe('wolf');
+    expect(screen.getByRole('separator')).toBeInTheDocument();
+    dragAndDrop(name(first), 'Wolf', 5);
+    expect(latest.participants.at(-2)).toMatchObject({ id: first, initiative: null });
   });
 
   it('advances turns and rounds', async () => {
@@ -156,6 +161,15 @@ describe('InitiativeView', () => {
     expect(latest.currentTurn).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
     expect([latest.round, latest.currentTurn]).toEqual([1, 2]);
+  });
+
+  it('keeps the separator above everyone while nobody has initiative', async () => {
+    await renderView();
+    for (const name of ['Aria Windrunner', 'Goblin 1', 'Goblin 2'])
+      fireEvent.change(screen.getByLabelText(`${name} initiative`), { target: { value: '' } });
+    const items = [...screen.getByRole('list', { name: 'Turn order' }).children];
+    expect(items[0]).toHaveAttribute('role', 'separator');
+    expect(items).toHaveLength(5);
   });
 
   it('clears an initiative so the participant moves below the separator and gets no turn', async () => {
@@ -177,7 +191,7 @@ describe('InitiativeView', () => {
 
     // Typing a value brings the wolf back into the turn order.
     fireEvent.change(screen.getByLabelText('Wolf initiative'), { target: { value: '5' } });
-    expect(latest.participants[3].initiative).toBe(5);
+    expect(latest.participants.find((p) => p.name === 'Wolf')?.initiative).toBe(5);
     expect(row('Wolf')).toBeInTheDocument();
   });
 

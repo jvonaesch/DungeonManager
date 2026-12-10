@@ -71,7 +71,8 @@ import {
   removeParticipant,
   resetEncounter,
   sortTurnOrder,
-  splitByInitiative,
+  noInitiativeStart,
+  setInitiative,
   turnIndex,
   updateParticipant,
 } from './turnOrder';
@@ -136,7 +137,9 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   const { participants } = initiative;
   /** Index of the active participant, -1 while nobody has initiative (those without never get a turn). */
   const current = turnIndex(initiative);
-  const { ranked, unranked: unrolled } = splitByInitiative(participants);
+  /** Participants without initiative (they can sit anywhere); the block at the end gets the separator. */
+  const unrolled = participants.filter((p) => p.initiative === null);
+  const blockStart = noInitiativeStart(participants);
 
   // Rolls from the dice popup arrive later (after the shuffle, or on a reroll): apply them to the latest file.
   const latest = useRef(initiative);
@@ -146,8 +149,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     latestSheets.current = sheets;
   });
   const update = (id: string, patch: Partial<Participant>) => onChange(updateParticipant(latest.current, id, patch));
-  const setRolled = (id: string, total: number) =>
-    onChange(updateParticipant(latest.current, id, { initiative: total }));
+  const setRolled = (id: string, total: number) => onChange(setInitiative(latest.current, id, total));
 
   // Concentration saves caused by damage, by participant id (not saved in the file).
   const prompt = useSettings((s) => s.concentrationPrompt);
@@ -508,21 +510,23 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
       ) : (
         <div className="initiative__body">
           <ol ref={listRef} className="initiative__list" aria-label="Turn order">
-            {[...ranked, ...unrolled].map((p) => {
-              const i = participants.indexOf(p);
-              const group = p.initiative === null ? unrolled : ranked;
+            {participants.map((p, i) => {
               const row = (
                 <ParticipantRow
                   key={p.id}
                   participant={p}
-                  first={group[0] === p}
-                  last={group[group.length - 1] === p}
+                  first={i === 0}
+                  last={i === participants.length - 1}
                   active={i === current}
                   sheets={sheets}
                   edit={edit}
                   live={live}
                   groupId={groupId}
-                  onUpdate={(patch) => update(p.id, patch)}
+                  onUpdate={(patch) =>
+                    'initiative' in patch && patch.initiative !== undefined
+                      ? onChange(setInitiative(latest.current, p.id, patch.initiative))
+                      : update(p.id, patch)
+                  }
                   onRolled={(total) => setRolled(p.id, total)}
                   onLive={(values, damage) => setLive(p, values, damage)}
                   onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
@@ -552,7 +556,9 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   onResource={(key, used) => setResource(p.id, key, used)}
                 />
               );
-              return p === unrolled[0] && ranked.length > 0 ? (
+              // The separator shows even while nobody has initiative yet, so new participants visibly wait
+              // below it until they roll.
+              return i === blockStart ? (
                 <Fragment key={p.id}>
                   <li className="initiative__separator" role="separator">
                     Without initiative
@@ -605,7 +611,7 @@ function ParticipantRow({
   onResource,
 }: {
   participant: Participant;
-  /** First / last in its group (with or without initiative); participants move within their group. */
+  /** First / last card; *Move up* / *Move down* cross the separator like a drag (`moveParticipant`). */
   first: boolean;
   last: boolean;
   active: boolean;
