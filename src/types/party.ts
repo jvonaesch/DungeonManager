@@ -17,6 +17,8 @@ export const partyMemberSchema = z.looseObject({
   armorClass: z.number().optional(),
   hp: hitPointsSchema,
   statusEffects: z.array(z.string()),
+  /** Status effects with a duration: rounds left by effect name (0 or less: expired). See docs/ui/Status Effect Durations.md */
+  effectRounds: z.record(z.string(), z.number().int()).optional(),
   concentration: z.string().nullable(),
   /** Copies from a sheet: used spell slots and resources by key (`slot:3`, `resource:Ki points`). */
   resourcesUsed: z.record(z.string(), z.number().int().min(0)).optional(),

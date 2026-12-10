@@ -33,6 +33,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `spellcasting` | object? | See [[#Spellcasting]]. Absent for non-casters. |
 | `resources` | `{ name, max, used, recharge? }[]`? | Custom resources such as ki points, see [[#Resources]]. |
 | `statusEffects` | string[] | Editable in view mode. |
+| `effectRounds` | `{ [effect]: number }`? | Rounds left of status effects with a duration, counted down by synced initiative participants (0 or less: expired). Editable in view mode. See [[Status Effect Durations]]. |
 | `concentration` | string \| null | Spell being concentrated on. Editable in view mode. |
 | `deathSaves` | `{ successes, failures }`? | 0–3 each. Editable in view mode; reset when the character is healed above 0 HP. |
 | `inspiration` | boolean? | Heroic inspiration. Editable in view mode. |

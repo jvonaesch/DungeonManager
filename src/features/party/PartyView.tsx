@@ -20,6 +20,7 @@ import {
   type LinkedSheet,
   type LiveValues,
 } from '../initiative/linkedSheets';
+import { effectRoundsAfter } from '../stat-sheet/effectRounds';
 import { ResourceList, ResourcePanel } from '../initiative/ResourcePanel';
 import { participantResources, sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
@@ -102,6 +103,8 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
     if (values.hp) patch.hp = values.hp;
     if (values.statusEffects) patch.statusEffects = values.statusEffects;
     if (values.concentration !== undefined) patch.concentration = values.concentration;
+    const rounds = effectRoundsAfter(member.effectRounds, values);
+    if (rounds !== member.effectRounds) patch.effectRounds = rounds;
     update(member.id, patch);
   };
   const setResource = (member: PartyMember, key: string, used: number) => {
@@ -436,6 +439,8 @@ function MemberCard({
             live={live}
             statusEffects={values.statusEffects}
             onStatusEffects={(statusEffects) => onLive({ statusEffects })}
+            effectRounds={values.effectRounds}
+            onEffectRounds={(effectRounds) => onLive({ effectRounds })}
             spells={spells}
             features={sheet?.features ?? []}
             concentration={values.concentration}

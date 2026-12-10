@@ -511,12 +511,33 @@ describe('InitiativeView', () => {
     const rounds = () => within(wolf()).getByLabelText('Wolf Bless rounds left');
     expect(rounds()).toHaveValue('');
     fireEvent.change(rounds(), { target: { value: '1' } });
-    expect(latest.participants.at(-1)?.effectEnds).toEqual({ Bless: 2 });
+    expect(latest.participants.at(-1)?.effectRounds).toEqual({ Bless: 1 });
     nextTurns(3);
     expect(rounds()).toHaveValue('0');
     expect(within(wolf()).getByText('expired')).toBeInTheDocument();
     fireEvent.click(within(wolf()).getByRole('button', { name: 'Remove Bless' }));
-    expect(latest.participants.at(-1)?.effectEnds).toBeUndefined();
+    expect(latest.participants.at(-1)?.effectRounds).toBeUndefined();
+  });
+
+  it('keeps durations of synced participants on the sheet and counts them there', async () => {
+    await renderView();
+    const aria = () => row('Aria Windrunner');
+    fireEvent.click(within(aria()).getByRole('button', { name: 'Add a status effect to Aria Windrunner' }));
+    const input = within(aria()).getByLabelText('Add to aria windrunner status effects');
+    fireEvent.change(input, { target: { value: 'Bless' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(ariaSheet().data.statusEffects).toContain('Bless'));
+    fireEvent.change(within(aria()).getByLabelText('Aria Windrunner Bless rounds left'), { target: { value: '2' } });
+    await waitFor(() => expect(ariaSheet().data.effectRounds).toEqual({ Bless: 2 }));
+    // A full round (three turns) later one round is left; back to the previous round restores it.
+    nextTurns(3);
+    await waitFor(() => expect(ariaSheet().data.effectRounds).toEqual({ Bless: 1 }));
+    fireEvent.click(screen.getByRole('button', { name: /^Previous/ }));
+    await waitFor(() => expect(ariaSheet().data.effectRounds).toEqual({ Bless: 2 }));
+    // The round set by hand counts too.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Round' }), { target: { value: '4' } });
+    await waitFor(() => expect(ariaSheet().data.effectRounds).toEqual({ Bless: -1 }));
+    expect(within(aria()).getByText('expired')).toBeInTheDocument();
   });
 
   it('adds stat sheets dragged from the sidebar, in view mode too', async () => {

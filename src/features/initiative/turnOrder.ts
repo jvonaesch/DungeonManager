@@ -1,6 +1,7 @@
 import type { Initiative, Participant } from '../../types/initiative';
 import type { HitPoints, StatSheet } from '../../types/statSheet';
 import { abilityModifier, initiativeBonus } from '../stat-sheet/abilities';
+import { passRounds } from '../stat-sheet/effectRounds';
 
 /**
  * Pure helpers for Initiative files: turn order, rounds, adding/removing participants and HP changes.
@@ -71,33 +72,20 @@ export function hasPreviousTurn(init: Initiative): boolean {
   return current >= 0 && (init.round > 1 || init.participants.slice(0, current).some(hasInitiative));
 }
 
-/** Rounds left of a status effect with a duration (0 = expired), or null for effects without one. */
-export function effectRoundsLeft(p: Participant, effect: string, round: number): number | null {
-  const end = p.effectEnds?.[effect];
-  return end === undefined ? null : Math.max(0, end - round);
-}
-
-/** Sets (or with null clears) how many rounds a status effect lasts from the current round on. */
-export function setEffectRounds(
-  p: Participant,
-  effect: string,
-  rounds: number | null,
-  round: number,
-): Record<string, number> | undefined {
-  const ends = { ...p.effectEnds };
-  if (rounds === null) delete ends[effect];
-  else ends[effect] = round + rounds;
-  return Object.keys(ends).length > 0 ? ends : undefined;
-}
-
-/** Durations of the given effects only (removed effects lose theirs); undefined when none is left. */
-export function pruneEffectEnds(
-  ends: Record<string, number> | undefined,
-  effects: string[],
-): Record<string, number> | undefined {
-  if (!ends) return undefined;
-  const kept = Object.entries(ends).filter(([name]) => effects.includes(name));
-  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+/**
+ * Status effect durations after the round number changed from `from` to `to.round` (next or previous turn, or the
+ * round set by hand): every participant's rounds left go down (or back up) by the difference. Synced participants keep
+ * theirs on the sheet, see `passSheetRounds`.
+ */
+export function passEffectRounds(from: number, to: Initiative): Initiative {
+  const passed = to.round - from;
+  if (passed === 0 || !to.participants.some((p) => p.effectRounds)) return to;
+  return {
+    ...to,
+    participants: to.participants.map((p) =>
+      p.effectRounds ? { ...p, effectRounds: passRounds(p.effectRounds, passed) } : p,
+    ),
+  };
 }
 
 /** Index of the last participant with initiative before `end`, or -1. */

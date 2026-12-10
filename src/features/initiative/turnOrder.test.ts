@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { newInitiative, type Initiative, type Participant } from '../../types/initiative';
+import { initiativeSchema, newInitiative, type Initiative, type Participant } from '../../types/initiative';
+import { roundsLeft } from '../stat-sheet/effectRounds';
 import { newStatSheet } from '../../types/statSheet';
 import {
   activeParticipant,
@@ -8,7 +9,6 @@ import {
   applyDamage,
   applyHealing,
   creatureNames,
-  effectRoundsLeft,
   hasPreviousTurn,
   isSorted,
   moveParticipant,
@@ -16,8 +16,7 @@ import {
   participantsFromSheet,
   participantsFromTemplate,
   previousTurn,
-  pruneEffectEnds,
-  setEffectRounds,
+  passEffectRounds,
   removeParticipant,
   resetEncounter,
   sortByInitiative,
@@ -85,27 +84,30 @@ describe('turns and rounds', () => {
   });
 
   it('counts effect durations down each round and back up when going back', () => {
-    const start = encounter(['a', 'b'], 1);
-    const bless = { ...start.participants[0], statusEffects: ['Bless'] };
-    start.participants[0] = { ...bless, effectEnds: setEffectRounds(bless, 'Bless', 2, start.round) };
-    const left = (init: Initiative) => effectRoundsLeft(init.participants[0], 'Bless', init.round);
+    const start = encounter(['a', 'b']);
+    start.participants[0] = { ...start.participants[0], statusEffects: ['Bless'], effectRounds: { Bless: 2 } };
+    const step = (init: Initiative, move: (i: Initiative) => Initiative) => passEffectRounds(init.round, move(init));
+    const left = (init: Initiative) => roundsLeft(init.participants[0].effectRounds, 'Bless');
     expect(left(start)).toBe(2);
-    let init = nextTurn(start);
+    let init = step(start, nextTurn);
+    expect(left(init)).toBe(2);
+    init = step(init, nextTurn);
     expect(left(init)).toBe(1);
-    init = nextTurn(nextTurn(init));
+    for (let i = 0; i < 4; i++) init = step(init, nextTurn);
     expect(left(init)).toBe(0);
-    init = nextTurn(nextTurn(init));
-    expect(left(init)).toBe(0);
-    init = previousTurn(previousTurn(previousTurn(init)));
+    for (let i = 0; i < 3; i++) init = step(init, previousTurn);
     expect(left(init)).toBe(1);
-    expect(effectRoundsLeft(init.participants[0], 'Hex', init.round)).toBeNull();
-    expect(setEffectRounds(init.participants[0], 'Bless', null, init.round)).toBeUndefined();
+    expect(passEffectRounds(init.round, init)).toBe(init);
+    expect(init.participants[1].effectRounds).toBeUndefined();
   });
 
-  it('drops durations of removed effects', () => {
-    expect(pruneEffectEnds({ Bless: 3, Hex: 1 }, ['Hex'])).toEqual({ Hex: 1 });
-    expect(pruneEffectEnds({ Bless: 3 }, [])).toBeUndefined();
-    expect(pruneEffectEnds(undefined, ['Bless'])).toBeUndefined();
+  it('migrates durations stored as end rounds', () => {
+    const parsed = initiativeSchema.parse({
+      ...encounter(['a'], 1, 3),
+      participants: [{ ...encounter(['a'], 1).participants[0], effectEnds: { Bless: 5, Hex: 2 } }],
+    });
+    expect(parsed.participants[0].effectRounds).toEqual({ Bless: 2, Hex: -1 });
+    expect(parsed.participants[0]).not.toHaveProperty('effectEnds');
   });
 
   it('does nothing without participants and resets to round 1', () => {

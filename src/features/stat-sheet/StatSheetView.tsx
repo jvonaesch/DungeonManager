@@ -73,6 +73,8 @@ import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
 import { sourceEdition } from '../srd/srdSources';
 import { isPack, unpackItem } from './equipment';
+import { EffectRoundsField } from './EffectRoundsField';
+import { effectRoundsAfter, isExpired, roundsLeft, withRoundsLeft } from './effectRounds';
 import '../../styles/stat-sheet.css';
 
 const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -357,7 +359,18 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             placeholder="Add a status effect…"
             collapsed={{ icon: 'flask', title: 'Add a status effect' }}
             empty="None"
-            onChange={(statusEffects) => set({ statusEffects })}
+            onChange={(statusEffects) =>
+              set({ statusEffects, effectRounds: effectRoundsAfter(sheet.effectRounds, { statusEffects }) })
+            }
+            renderExtra={(effect) => (
+              <EffectRoundsField
+                name={effect}
+                left={roundsLeft(sheet.effectRounds, effect)}
+                editable={live}
+                onChange={(left) => set({ effectRounds: withRoundsLeft(sheet.effectRounds, effect, left) })}
+              />
+            )}
+            itemClassName={(effect) => (isExpired(sheet.effectRounds, effect) ? 'tag--expired' : '')}
           />
         </div>
         {(character || sheet.deathSaves) && (

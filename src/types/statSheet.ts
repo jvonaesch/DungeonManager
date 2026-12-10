@@ -150,6 +150,8 @@ export const statSheetSchema = z.looseObject({
   /** Custom resources (ki points, rages, channel divinity…). */
   resources: z.array(resourceSchema).optional(),
   statusEffects: z.array(z.string()),
+  /** Status effects with a duration: rounds left by effect name (0 or less: expired). See docs/ui/Status Effect Durations.md */
+  effectRounds: z.record(z.string(), z.number().int()).optional(),
   concentration: z.string().nullable(),
   deathSaves: deathSavesSchema.optional(),
   inspiration: z.boolean().optional(),
