@@ -719,15 +719,15 @@ function ParticipantRow({
                 dice={d20(bonus)}
                 label={`${p.name} · Initiative`}
                 name={`${p.name} initiative`}
-                className={`combatant__d20${active ? ' combatant__d20--active' : ''}`}
+                className="combatant__roll"
                 onRolled={onRolled}
                 target="Entered as initiative"
               >
-                <Icon name="d20" size={18} />
+                <Icon name="hourglass" size={16} />
               </Rollable>
             ) : (
-              <span className={`combatant__d20${active ? ' combatant__d20--active' : ''}`}>
-                <Icon name="d20" size={18} />
+              <span className="combatant__roll">
+                <Icon name="hourglass" size={16} label="Initiative" />
               </span>
             )}
             <NumberField

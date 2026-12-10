@@ -89,13 +89,9 @@ describe('InitiativeView', () => {
     expect(within(row('Wolf')).getByText('Ad hoc')).toBeInTheDocument();
     // The initiative field has no up / down buttons; temporary hit points are labelled Temp.
     expect(screen.queryByRole('button', { name: /Increase .* initiative/ })).toBeNull();
-    // The d20 in the initiative frame rolls initiative and is highlighted on the participant's turn.
-    const d20 = within(row('Goblin 1')).getByRole('button', { name: 'Roll Goblin 1 initiative: 1d20 + 2' });
-    expect(d20.closest('.combatant__initiative')).not.toBeNull();
-    expect(d20).not.toHaveClass('combatant__d20--active');
-    expect(within(row('Aria Windrunner')).getByRole('button', { name: /Roll Aria Windrunner initiative/ })).toHaveClass(
-      'combatant__d20--active',
-    );
+    // The hourglass in the initiative frame rolls initiative.
+    const roll = within(row('Goblin 1')).getByRole('button', { name: 'Roll Goblin 1 initiative: 1d20 + 2' });
+    expect(roll.closest('.combatant__initiative')).not.toBeNull();
     expect(within(row('Wolf')).getByLabelText('Wolf temporary hit points')).toBeInTheDocument();
   });
 
