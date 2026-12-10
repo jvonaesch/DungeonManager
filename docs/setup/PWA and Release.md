@@ -58,7 +58,7 @@ Checked with Playwright against a production build served under `/DungeonManager
 The build is static (`dist/`), so any static host works. The repository ships a **GitHub Pages** workflow, `.github/workflows/deploy.yml`:
 
 - It builds with `--base=/<repository name>/` (project pages live under a sub-path; the manifest and service worker use relative paths, so nothing else changes) and copies `index.html` to `404.html`.
-- It runs on every push to `main` and when started by hand (*Actions → Deploy → Run workflow*). Set the repository variable `DEPLOY_PAGES` to `false` to deploy by hand only.
+- It runs on every push to `main` and when started by hand (*Actions → Deploy → Run workflow*). On pushes the CI workflow calls it after its checks passed (with `skip-tests`, so the tests run once); a run by hand runs the checks first ([[Tooling#CI]]). Set the repository variable `DEPLOY_PAGES` to `false` to deploy by hand only.
 - **One-time setup**: *Settings → Pages → Build and deployment → Source: GitHub Actions*. GitHub Pages for a private repository needs a paid GitHub plan; alternatively make the repository public or use Netlify/Vercel/Cloudflare Pages with build command `npm run build` and output folder `dist` (no base path needed on their own domains).
 
 ### Troubleshooting

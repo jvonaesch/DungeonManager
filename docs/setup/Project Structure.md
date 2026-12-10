@@ -11,7 +11,7 @@ DungeonManager/
 ├── project.md              Product specification (what we build)
 ├── todo.md                 Phased roadmap
 ├── CLAUDE.md               Working rules for AI assistants (docs must stay in sync)
-├── .github/workflows/      CI (lint, format, test, build), GitHub Pages deploy, desktop packages, Android APK, releases
+├── .github/workflows/      checks (test.yml, called by CI and the others), GitHub Pages deploy, desktop packages, Android APK, releases
 ├── .vscode/                Recommended editor extensions
 ├── eslint.config.js        ESLint flat config
 ├── .prettierrc.json        Prettier settings (+ .prettierignore)

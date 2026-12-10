@@ -9,8 +9,9 @@
 # the release is published as before and the run shows a warning.
 # Secrets: this workflow only runs on tag pushes and by hand (both need write access), never for pull requests, so
 # forks never see the signing secrets.
-# Speed: the package jobs only build (skip-tests). The unit tests run once, in the check job beside them, and the
-# installer smoke tests (Windows setup wizard included) run in the Desktop workflow on pull requests and by hand.
+# Speed: the package jobs only build (skip-tests). The checks (audit, lint, format, unit tests, build: test.yml) run
+# once, in the check job beside them, and the installer smoke tests (Windows setup wizard included) run in the Desktop
+# workflow on pull requests and by hand.
 name: Release
 
 on:
@@ -36,17 +37,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
+    uses: ./.github/workflows/test.yml
 
   build:
     uses: ./.github/workflows/desktop.yml

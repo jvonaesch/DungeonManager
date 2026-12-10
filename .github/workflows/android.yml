@@ -1,8 +1,10 @@
 # Builds the Android app (Capacitor) as an APK. See docs/setup/Android App.md#Building
 # Run it by hand (Actions → Android → Run workflow) and download the APK from the run's artifacts.
 # Pull requests that change the Android shell or its packaging build it too, as a check.
-# The Release workflow (release.yml) calls this one with skip-tests (it runs the tests once itself) and attaches
+# The Release workflow (release.yml) calls this one with skip-tests (it runs the checks once itself) and attaches
 # the APK to the release.
+# The checks (lint, format, unit tests, build: test.yml) run in the test job on runs by hand; on pull requests the
+# CI workflow already runs them, so this workflow does not repeat them.
 #
 # Signing: with the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
 # ANDROID_KEY_PASSWORD, the APK is a release build signed with that key, so every new APK installs over the last
@@ -19,7 +21,7 @@ on:
   workflow_call:
     inputs:
       skip-tests:
-        description: 'Only build the APK: skip npm test'
+        description: 'Only build the APK: skip the checks'
         type: boolean
         default: false
       version:
@@ -49,7 +51,14 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    if: ${{ github.event_name != 'pull_request' && !inputs.skip-tests }}
+    uses: ./.github/workflows/test.yml
+
   apk:
+    needs: test
+    # Runs after the checks passed, or when they were skipped (pull requests, skip-tests).
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -70,8 +79,6 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
-      - run: npm test
-        if: ${{ !inputs.skip-tests }}
       # Builds dist/ and copies it into the Android project.
       - run: npm run android:sync
       - name: Prepare the signing key

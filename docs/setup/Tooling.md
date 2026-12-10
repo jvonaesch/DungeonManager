@@ -36,11 +36,22 @@ Current tests cover dice rolling ([[Dice Roller]]), ability modifiers ([[Stat Sh
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `main` and on pull requests: `npm ci`, `npm audit --audit-level=high` (fails on high or critical vulnerabilities in the dependencies), lint, format check, tests, build. When the audit step fails, try `npm audit fix`; if a package pins a vulnerable range, add an `overrides` entry in `package.json` and document it in [[Tech Stack]]. `npm ci` needs a `package-lock.json` that matches `package.json`, so commit the lock file after every `npm install`.
+The checks live in one reusable workflow, `.github/workflows/test.yml`: `npm ci`, `npm audit --audit-level=high` (fails on high or critical vulnerabilities in the dependencies), lint, format check, tests, build, with a 15 minute time limit. It has no trigger of its own; the other workflows call it so that every check runs **once** per push, pull request or tag:
+
+| Event | Checks (`test.yml`) run in | Then |
+| --- | --- | --- |
+| Pull request | CI | Desktop and Android, when the PR touches their paths, only package (plus the desktop installer smoke tests); they don't repeat the checks. |
+| Push to `main` | CI | CI deploys to GitHub Pages by calling `deploy.yml` with `skip-tests` ([[PWA and Release#Deploying]]). |
+| Version tag / Release by hand | Release (`check` job) | Desktop and Android are called with `skip-tests` and only package. |
+| Desktop, Android or Deploy run by hand | that workflow's `test` job | The packaging or deploy job waits for the checks. |
+
+The packaging jobs still run their own `npm run build` (or `npm run android:sync`, or the Pages build with `--base`), because that output is what they ship; only the check runs are shared.
+
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests and calls `test.yml`. When the audit step fails, try `npm audit fix`; if a package pins a vulnerable range, add an `overrides` entry in `package.json` and document it in [[Tech Stack]]. `npm ci` needs a `package-lock.json` that matches `package.json`, so commit the lock file after every `npm install`.
 
 The workflows use the Node 24 versions of the GitHub actions (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`); the Node 20 ones are deprecated on GitHub's runners.
 
-`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop and Android workflows to build (without their tests, `skip-tests: true`), runs lint and the unit tests once beside them, then attaches the packages.
+`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop and Android workflows to build (without their checks, `skip-tests: true`), runs `test.yml` once beside them, then attaches the packages.
 
 ## Editor
 
