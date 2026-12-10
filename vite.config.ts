@@ -55,5 +55,15 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Two suites, see docs/setup/Tooling.md#Test suites:
+    // - core (mandatory, `npm run test:mandatory`): logic, data formats, stores, desktop updater and build scripts.
+    //   Fast; runs in every CI, deploy and release run.
+    // - ui (voluntary): component tests that render views in jsdom. Most of the test time; the Voluntary tests
+    //   workflow runs them together with core and reports which feature broke.
+    // `npm test` runs both.
+    projects: [
+      { extends: true, test: { name: 'core', include: ['**/*.test.{ts,mjs}'], exclude: ['**/node_modules/**'] } },
+      { extends: true, test: { name: 'ui', include: ['**/*.test.tsx'], exclude: ['**/node_modules/**'] } },
+    ],
   },
 });

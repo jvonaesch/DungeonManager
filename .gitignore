@@ -18,6 +18,7 @@ docs/.obsidian/workspace*.json
 docs/.obsidian/cache
 
 coverage/
+test-results/
 
 # Desktop app packages (npm run desktop:dist)
 release/

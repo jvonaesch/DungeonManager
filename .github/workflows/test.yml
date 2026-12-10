@@ -1,4 +1,6 @@
-# The project's checks, in one place: dependency audit, lint, format check, unit tests and build.
+# The mandatory checks, in one place: dependency audit, lint, format check, the mandatory test suite and build.
+# The mandatory suite is the fast logic tests (npm run test:mandatory); the component tests that render views run in
+# the Voluntary tests workflow (voluntary-tests.yml), see docs/setup/Tooling.md#Test suites.
 # Not triggered on its own: CI calls it on every push to main and every pull request, and the Deploy, Desktop,
 # Android and Release workflows call it (or rely on CI) so each check runs once per push, pull request or tag.
 # See docs/setup/Tooling.md#CI
@@ -26,5 +28,5 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run format:check
-      - run: npm test
+      - run: npm run test:mandatory
       - run: npm run build

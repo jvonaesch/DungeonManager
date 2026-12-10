@@ -11,7 +11,7 @@ DungeonManager/
 ├── project.md              Product specification (what we build)
 ├── todo.md                 Phased roadmap
 ├── CLAUDE.md               Working rules for AI assistants (docs must stay in sync)
-├── .github/workflows/      checks (test.yml, called by CI and the others), GitHub Pages deploy, desktop packages, Android APK, releases
+├── .github/workflows/      checks (test.yml, called by CI and the others), voluntary tests, GitHub Pages deploy, desktop packages, Android APK, releases
 ├── .vscode/                Recommended editor extensions
 ├── eslint.config.js        ESLint flat config
 ├── .prettierrc.json        Prettier settings (+ .prettierignore)
@@ -20,7 +20,7 @@ DungeonManager/
 ├── tsconfig.json           TypeScript config (strict)
 ├── vite.config.ts          Vite, PWA and Vitest config
 ├── public/                 Static assets copied as-is (favicon, PWA icons in icons/)
-├── scripts/                Maintenance scripts (generate-icons.mjs, package-desktop.mjs, update-manifest.mjs, generate-update-key.mjs)
+├── scripts/                Maintenance scripts (generate-icons.mjs, package-desktop.mjs, update-manifest.mjs, generate-update-key.mjs, test-report.mjs)
 ├── desktop/                Electron main process, icons and install scripts (installer/) of the desktop app
 ├── android/                Capacitor Android project of the Android app, with the folder plugin (CampaignFolderPlugin.java)
 ├── capacitor.config.json   App id and name of the Android app
