@@ -72,8 +72,10 @@ describe('stat sheet library', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Stat sheets', hidden: true }));
-    expect(screen.queryByRole('button', { name: /^New/, hidden: true })).not.toBeInTheDocument();
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
+    // No "New" button in the library editor (the toolbar has its own new-file buttons).
+    const library = global.closest('dialog') as HTMLElement;
+    expect(within(library).queryByRole('button', { name: /^New/, hidden: true })).not.toBeInTheDocument();
     expect(within(global).getByText(/Creature · CR 1\/4/)).toBeInTheDocument();
 
     fireEvent.click(within(global).getByRole('button', { name: /^Goblin/, hidden: true }));
