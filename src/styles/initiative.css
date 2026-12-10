@@ -692,11 +692,14 @@ button.turn-action {
   border-top: var(--stroke) solid var(--color-border);
 }
 
-/* Damage and heal buttons next to the AC, with the amount field right next to them (StrikeTools.tsx) */
+/* Sword, amount field and healing cross next to the AC on one shared, slightly darker background (StrikeTools.tsx) */
 .strike {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
 
 .strike__tool {
@@ -706,29 +709,15 @@ button.turn-action {
     background-color var(--duration) var(--ease);
 }
 
-.strike__tool--damage:hover,
-.strike__tool--damage.strike__tool--open {
+.strike__tool--damage:hover {
   color: var(--color-danger);
 }
 
-.strike__tool--heal:hover,
-.strike__tool--heal.strike__tool--open {
+.strike__tool--heal:hover {
   color: var(--color-mana-1);
 }
 
-.strike__tool--open {
-  background: var(--color-hover);
-}
-
 .strike__input {
-  width: 5.5em;
-  margin-left: 4px;
-}
-
-.strike__input--damage {
-  border-color: var(--color-danger);
-}
-
-.strike__input--heal {
-  border-color: var(--color-mana-1);
+  width: 3.5em;
+  text-align: center;
 }

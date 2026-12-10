@@ -53,13 +53,10 @@ async function renderView(mode: 'edit' | 'view' = 'view', writable = true) {
 
 const row = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
 const ariaSheet = () => useDocuments.getState().docs[ARIA].parsed as { data: StatSheet };
-/** Deals damage or healing with a participant's sword or cross: click it, type the amount, Enter. */
+/** Deals damage or healing: type the amount between the sword and the cross, then press one of them. */
 function hit(item: HTMLElement, name: string, kind: 'damage' | 'heal', amount: string) {
-  const label = kind === 'damage' ? 'Damage' : 'Heal';
-  fireEvent.click(within(item).getByRole('button', { name: `${label} ${name}` }));
-  const field = within(item).getByLabelText(`${label} for ${name}`);
-  fireEvent.change(field, { target: { value: amount } });
-  fireEvent.keyDown(field, { key: 'Enter' });
+  fireEvent.change(within(item).getByLabelText(`Damage or healing amount for ${name}`), { target: { value: amount } });
+  fireEvent.click(within(item).getByRole('button', { name: `${kind === 'damage' ? 'Damage' : 'Heal'} ${name}` }));
 }
 
 beforeEach(async () => {
@@ -147,41 +144,37 @@ describe('InitiativeView', () => {
   });
 
   describe('damage and heal buttons', () => {
-    it('opens the amount field next to the button; Enter applies it to that participant', async () => {
+    it('applies the amount with the sword and clears the field', async () => {
       await renderView();
       const goblin = row('Goblin 1');
-      const sword = within(goblin).getByRole('button', { name: 'Damage Goblin 1' });
-      fireEvent.click(sword);
-      expect(sword).toHaveAttribute('aria-pressed', 'true');
-      const field = within(goblin).getByLabelText('Damage for Goblin 1');
-      expect(field).toHaveFocus();
-      fireEvent.change(field, { target: { value: 'x' } });
-      fireEvent.keyDown(field, { key: 'Enter' });
-      expect(field).toBeInTheDocument();
+      const field = within(goblin).getByLabelText('Damage or healing amount for Goblin 1');
       fireEvent.change(field, { target: { value: '2' } });
-      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.click(within(goblin).getByRole('button', { name: 'Damage Goblin 1' }));
       expect(latest.participants[1].hp.current).toBe(5);
-      expect(within(goblin).queryByLabelText('Damage for Goblin 1')).not.toBeInTheDocument();
+      expect(field).toHaveValue('');
     });
 
-    it('heals and updates a synced sheet', async () => {
+    it('focuses the empty field instead of applying anything', async () => {
+      await renderView();
+      const goblin = row('Goblin 1');
+      fireEvent.click(within(goblin).getByRole('button', { name: 'Heal Goblin 1' }));
+      expect(within(goblin).getByLabelText('Damage or healing amount for Goblin 1')).toHaveFocus();
+      expect(latest.participants[1].hp.current).toBe(7);
+    });
+
+    it('heals with the cross and updates a synced sheet; Enter damages, Shift+Enter heals', async () => {
       await renderView();
       hit(row('Aria Windrunner'), 'Aria Windrunner', 'damage', '5');
       expect(ariaSheet().data.hitPoints.current).toBe(19);
       hit(row('Aria Windrunner'), 'Aria Windrunner', 'heal', '3');
       expect(ariaSheet().data.hitPoints.current).toBe(22);
-    });
-
-    it('keeps at most one amount field open and switches between sword and cross', async () => {
-      await renderView();
-      fireEvent.click(within(row('Goblin 1')).getByRole('button', { name: 'Damage Goblin 1' }));
-      fireEvent.change(screen.getByLabelText('Damage for Goblin 1'), { target: { value: '4' } });
-      fireEvent.click(within(row('Goblin 1')).getByRole('button', { name: 'Heal Goblin 1' }));
-      expect(screen.getByLabelText('Heal for Goblin 1')).toHaveValue('4');
-      fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Heal Wolf' }));
-      expect(screen.queryByLabelText('Heal for Goblin 1')).not.toBeInTheDocument();
-      fireEvent.keyDown(screen.getByLabelText('Heal for Wolf'), { key: 'Escape' });
-      expect(screen.queryByLabelText('Heal for Wolf')).not.toBeInTheDocument();
+      const field = within(row('Aria Windrunner')).getByLabelText('Damage or healing amount for Aria Windrunner');
+      fireEvent.change(field, { target: { value: '4' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(ariaSheet().data.hitPoints.current).toBe(18);
+      fireEvent.change(field, { target: { value: '1' } });
+      fireEvent.keyDown(field, { key: 'Enter', shiftKey: true });
+      expect(ariaSheet().data.hitPoints.current).toBe(19);
     });
 
     it('is hidden in read-only campaigns', async () => {
