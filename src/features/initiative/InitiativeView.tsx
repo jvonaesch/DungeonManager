@@ -448,39 +448,40 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
             </button>
           </div>
         )}
+      </header>
 
-        {live && participants.length > 0 && (
-          <div className="initiative__tools">
-            {unrolled.length > 0 && (
-              <button type="button" className="text-button" onClick={rollAll} title="Roll d20 + initiative bonus">
-                <Icon name="d20" size={16} />
-                Roll initiative
-              </button>
-            )}
+      {/* Below the sticky bar on purpose: Roll and Sort scroll away with the cards. */}
+      {live && participants.length > 0 && (
+        <div className="initiative__tools">
+          {unrolled.length > 0 && (
+            <button type="button" className="text-button" onClick={rollAll} title="Roll d20 + initiative bonus">
+              <Icon name="d20" size={16} />
+              Roll initiative
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-button"
+            disabled={isSorted(participants)}
+            onClick={() => onChange(sortTurnOrder(initiative))}
+            title="Sort by initiative, highest first"
+          >
+            <Icon name="sort" size={16} />
+            Sort
+          </button>
+          {edit && (
             <button
               type="button"
               className="text-button"
-              disabled={isSorted(participants)}
-              onClick={() => onChange(sortTurnOrder(initiative))}
-              title="Sort by initiative, highest first"
+              onClick={() => onChange(resetEncounter(initiative))}
+              title="Back to round 1 and clear all initiative values"
             >
-              <Icon name="sort" size={16} />
-              Sort
+              <Icon name="refresh" size={16} />
+              Reset
             </button>
-            {edit && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => onChange(resetEncounter(initiative))}
-                title="Back to round 1 and clear all initiative values"
-              >
-                <Icon name="refresh" size={16} />
-                Reset
-              </button>
-            )}
-          </div>
-        )}
-      </header>
+          )}
+        </div>
+      )}
 
       {participants.length === 0 ? (
         <p className="text-muted initiative__empty">
