@@ -774,7 +774,8 @@ button.turn-action {
   color: var(--color-danger);
 }
 
-.strike__tool--heal:hover {
+.strike__tool--heal:hover,
+.strike__tool--primary {
   color: var(--color-mana-1);
 }
 

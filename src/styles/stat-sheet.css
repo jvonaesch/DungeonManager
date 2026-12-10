@@ -733,7 +733,8 @@ button.pip {
 
 .spell {
   display: flex;
-  align-items: baseline;
+  /* Top-aligned, so the taller Concentrate pill stays inside the row and never crosses a level rule below it. */
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }

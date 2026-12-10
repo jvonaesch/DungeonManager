@@ -78,7 +78,7 @@ Next to each participant's AC sit a **sword** (damage), a small **amount field**
 
 - The amount field is always visible (placeholder *0*). Type an amount, then press the **sword** to deal that much damage to this participant or the **cross** to heal them; the field clears afterwards.
 - Pressing the sword or cross while the field is empty (or holds anything but a positive whole number) applies nothing and focuses the field instead.
-- In the field, **Enter** deals damage and **Shift+Enter** heals; **Escape** clears it.
+- In the field, **Enter** deals damage and **Shift+Enter** heals; **Escape** clears it. After the **cross** focused the empty field, Enter heals and Shift+Enter deals damage instead (the cross is tinted meanwhile) until the field loses focus or the sword is pressed.
 - Each participant has their own field; what is typed is not saved.
 
 Temporary HP absorb damage first, synced sheets are updated, and [[#Concentration saves]] and [[#Death saves]] follow. Current, maximum and temporary HP can still be typed directly.

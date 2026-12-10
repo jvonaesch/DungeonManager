@@ -186,6 +186,30 @@ describe('InitiativeView', () => {
       expect(latest.participants[1].hp.current).toBe(7);
     });
 
+    it('makes Enter heal after the cross focused the field, until it loses focus', async () => {
+      await renderView();
+      const goblin = row('Goblin 1');
+      const field = within(goblin).getByLabelText('Damage or healing amount for Goblin 1');
+      fireEvent.change(within(goblin).getByLabelText('Goblin 1 current hit points'), { target: { value: '3' } });
+      fireEvent.click(within(goblin).getByRole('button', { name: 'Heal Goblin 1' }));
+      fireEvent.change(field, { target: { value: '2' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(latest.participants[1].hp.current).toBe(5);
+      fireEvent.change(field, { target: { value: '1' } });
+      fireEvent.keyDown(field, { key: 'Enter', shiftKey: true });
+      expect(latest.participants[1].hp.current).toBe(4);
+      // The sword keeps Enter on damage; so does leaving the field.
+      fireEvent.click(within(goblin).getByRole('button', { name: 'Damage Goblin 1' }));
+      fireEvent.change(field, { target: { value: '1' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(latest.participants[1].hp.current).toBe(3);
+      fireEvent.click(within(goblin).getByRole('button', { name: 'Heal Goblin 1' }));
+      fireEvent.blur(field);
+      fireEvent.change(field, { target: { value: '1' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(latest.participants[1].hp.current).toBe(2);
+    });
+
     it('heals with the cross and updates a synced sheet; Enter damages, Shift+Enter heals', async () => {
       await renderView();
       hit(row('Aria Windrunner'), 'Aria Windrunner', 'damage', '5');

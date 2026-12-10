@@ -37,19 +37,31 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px 16px;
-}
-
-/* Spells and resources are set apart from the vitals by a thin rule. */
-.party__member > .party__spells,
-.party__member > .resource-panel__section {
-  padding-top: 12px;
-  border-top: var(--stroke) solid var(--color-border);
+  /* Same background as the initiative cards, so the darker frames (AC, HP) stand out the same way. */
+  background: var(--color-surface-raised);
 }
 
 .party__member--target {
   outline: var(--focus-width) dashed var(--color-mana-1);
   outline-offset: 2px;
   transition: outline-color var(--duration) var(--ease);
+}
+
+/* A member dragged near an edge of another card goes before or after it: a mana bar on that edge. */
+.party__member--drop-top {
+  box-shadow: inset 0 3px 0 var(--color-mana-1);
+}
+
+.party__member--drop-bottom {
+  box-shadow: inset 0 -3px 0 var(--color-mana-1);
+}
+
+.party__member--drop-left {
+  box-shadow: inset 3px 0 0 var(--color-mana-1);
+}
+
+.party__member--drop-right {
+  box-shadow: inset -3px 0 0 var(--color-mana-1);
 }
 
 /* Portrait, name, armor class and tools, like an initiative row; dragging it moves the member. */
@@ -77,17 +89,6 @@
 .party__member .combatant__hp {
   flex: none;
   width: 100%;
-}
-
-/* Concentration and spell slots together. */
-.party__spells {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.party__spells .sheet__subhead {
-  margin: 0;
 }
 
 /* Shown only while concentrating: one small line with the spell and End. */
