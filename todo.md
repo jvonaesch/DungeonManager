@@ -127,6 +127,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: the portrait banner also shows without a picture (big initial)
 - [x] Settings: the App section links to the GitHub releases; hidden in the desktop app
 - [x] Party: drag the party name in the view to drop the whole party into an initiative or another party
+- [x] Toolbar: New initiative, New stat sheet and New party buttons
 - [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
 - [x] Android app: version code that rises across the Android and Release workflows, warning when a build has no signing key

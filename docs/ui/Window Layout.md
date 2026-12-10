@@ -23,7 +23,7 @@ On windows narrower than 700 px the toolbar and the sidebar column are replaced 
 
 `Toolbar.tsx`, the narrow bar on the far left.
 
-- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]], and the **Library** button (`book`), which opens the [[Library#Editing the libraries|library editor]].
+- **Top**: expand/collapse the sidebar (`sidebar-collapse` / `sidebar-expand` [[Icons|icons]]), then the **Roll dice** button (`d20`), which opens the [[Dice Roller]], and the **Library** button (`book`), which opens the [[Library#Editing the libraries|library editor]]. Below them three **new file** buttons: **New initiative** (`hourglass`), **New stat sheet** (`user`) and **New party** (`users`). Each works like the same entry in the sidebar's *New file* menu: it opens the sidebar if it is collapsed and asks for the name in the file tree, in the current folder (`startCreate()` in `features/campaign/actions.ts`). Disabled without a writable campaign.
 - **Bottom**: an **Install app** button (`download` icon) while the browser offers installing ([[PWA and Release#Install]]), then the **settings** button, which opens the [[Settings]] dialog.
 
 The update / offline notice of the PWA appears in the bottom-right corner of the window ([[PWA and Release#Updates]]).
