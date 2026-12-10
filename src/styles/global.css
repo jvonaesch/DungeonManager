@@ -866,6 +866,13 @@ select {
   box-shadow: inset 0 2px 0 var(--color-mana-1);
 }
 
+/* A stat sheet or party dragged over an initiative or party tab (dropIntoFile.ts). */
+.dm-tab.dm-tab--drop {
+  border-color: var(--color-mana-1);
+  border-style: dashed;
+  background: var(--color-mana-soft);
+}
+
 .dv-inactive-group .dv-active-tab .dm-tab {
   box-shadow: inset 0 2px 0 var(--color-border-strong);
 }

@@ -21,6 +21,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 - **Both top corners rounded**, a mana-coloured top line on the active tab of the active tile.
 - **Closeable**: × button (visible on the active and hovered tab, always in high contrast), or middle click.
 - A dot replaces the × while the file has unsaved changes; hovering shows the × again.
+- Stat sheets, parties and party member cards dropped on the tab of an initiative or party are added to it ([[Initiative View#Adding participants]]).
 - Drag tabs to reorder them, into another tile, or onto a tile edge to create a new split (dockview).
 
 ## Tile menu

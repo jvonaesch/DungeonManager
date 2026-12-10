@@ -33,14 +33,15 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - Each card's top: the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]) and the name with its [[#Link icon]] (in edit mode also the sync options and *Move up* / *Move down*).
 - Below it, left-aligned in one row that wraps onto more rows when the tile is narrow, top edges aligned (only the taller HP frame ends lower), in this order: **initiative** followed by an **hourglass** (clicking it rolls initiative with the participant's bonus in the dice popup and enters the result; the bonus shows in its hover text; the field is blank until rolled, empty it to remove the initiative; typed or changed with the arrow keys, without up / down buttons), **AC** with a shield, the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, *Temp* HP at the right end of the HP frame and a small HP bar), pushed to the right end of the row.
 - Initiative (with the hourglass), AC, the damage tools and hit points each sit on their own slightly darker, rounded **frame** (`--color-surface`), so the numbers read as separate groups. Initiative, AC and the damage tools share one height and the body font size; the initiative frame has the same 2px padding on every side as the damage tools, with the hourglass in a square as tall as the field.
-- Below the name, *Ad hoc* for participants without a sheet, *Sheet not found* for a broken link, and *Down* / *Dead*.
+- Below the name, *Sheet not found* for a broken link, and *Down* / *Dead*.
 
 ### Link icon
 
-Participants from a stat sheet show a small icon right after the name instead of a text line. Its hover text (and screen reader label) says what it means:
+Every participant shows a small icon right after the name that says where it comes from, instead of a text line. Its hover text (and screen reader label) says what it means:
 
 - **Link** (`link`): *Synced with stat sheet*: HP, conditions and resources live on the sheet.
 - **Page** (`file`): *Copy of stat sheet*: the sheet is a template and the participant tracks its own values.
+- **Quill** (`quill`): *Ad hoc, without a stat sheet*: a participant added by name only (or from the SRD or the library).
 
 The hover text also names the sheet's path. The *From stat sheet* add button uses `file-plus`, so it doesn't look like the synced icon.
 - Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
@@ -147,6 +148,8 @@ A **plus button** (*Add participants*) at the bottom, in edit and view mode, unf
 - **From library**: *Choose…* opens the stat sheet [[Library]]. The picked sheet is added as unlinked copies (like ad-hoc participants) with its max hit points, armor class, speed and initiative bonus (`participantsFromTemplate` in `turnOrder.ts`); its **Count** adds several numbered creatures, characters are added once. See [[Library#Stat sheets]].
 
 Stat sheets can also be **dragged from the sidebar** onto the view, in edit and view mode (the view gets a dashed mana outline while a file is over it). A dropped sheet is added like with *From stat sheet* with a count of 1. A dropped **party** ([[Party View]]) adds each of its members the same way, in the party's order; members whose files are missing are skipped. A single **party member card** dragged from a party adds that member: a synced character synced, a creature as a numbered copy, copies and ad-hoc members with their values. Other files are refused with a message. Several sheets and parties selected in the sidebar ([[Window Layout#Sidebar]]) can be dragged in at once; files that cannot be added are skipped with a message.
+
+They can also be dropped onto the initiative's **tab header** or its **row in the sidebar**, without the view being open or visible: the same sheets, party members and member cards are added and the file is saved (`dropIntoFile.ts`; the tab gets a dashed mana outline, the row a mana frame). Sidebar rows only light up for initiatives and parties; the type of a closed file is read in the background on the first drag over it.
 
 ## Status effect durations
 

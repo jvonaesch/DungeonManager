@@ -333,19 +333,13 @@ function MemberCard({
             ) : (
               <span className="combatant__name">{name}</span>
             )}
-            {member.statSheet && linked?.status !== 'missing' && (
-              <SheetSourceIcon path={member.statSheet} synced={synced} />
-            )}
+            {linked?.status !== 'missing' && <SheetSourceIcon path={member.statSheet} synced={synced} />}
           </span>
-          {(!member.statSheet || linked?.status === 'missing') && (
+          {member.statSheet && linked?.status === 'missing' && (
             <span className="combatant__meta text-muted">
-              {member.statSheet ? (
-                <span className="combatant__broken" title={member.statSheet}>
-                  <Icon name="alert" size={12} /> Sheet not found
-                </span>
-              ) : (
-                'Ad hoc'
-              )}
+              <span className="combatant__broken" title={member.statSheet}>
+                <Icon name="alert" size={12} /> Sheet not found
+              </span>
             </span>
           )}
         </div>

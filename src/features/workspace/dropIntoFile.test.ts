@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MemoryFs } from '../campaign/fs/memoryFs';
+import { useCampaign } from '../campaign/campaignStore';
+import { useDocuments } from '../documents/documentStore';
+import { newStatSheet } from '../../types/statSheet';
+import { newParty } from '../../types/party';
+import { newInitiative } from '../../types/initiative';
+import { serializeDataFile } from '../../types/dataFile';
+import { adHocMember } from '../party/partyMembers';
+import { dropIntoFile, readDropPayload, sidebarFileType } from './dropIntoFile';
+import { DRAG_TYPE } from '../campaign/actions';
+import { MEMBER_DRAG_TYPE } from '../party/partyMembers';
+
+const ARIA = 'characters/aria.json';
+const GOBLIN = 'creatures/goblin.json';
+const PARTY = 'parties/heroes.json';
+const AMBUSH = 'encounters/ambush.json';
+
+let fs: MemoryFs;
+const read = async (path: string) => JSON.parse((await fs.readText(path)).text);
+
+beforeEach(async () => {
+  useDocuments.setState({ docs: {} });
+  fs = new MemoryFs('Test', {
+    [ARIA]: serializeDataFile({ ...newStatSheet('Aria'), kind: 'character' }),
+    [GOBLIN]: serializeDataFile({ ...newStatSheet('Goblin'), kind: 'creature' }),
+    [PARTY]: serializeDataFile({ ...newParty('Heroes'), members: [ARIA] }),
+    [AMBUSH]: serializeDataFile(newInitiative('Ambush')),
+  });
+  await useCampaign.getState().openFs(fs, 'folder');
+});
+
+describe('dropIntoFile', () => {
+  it('adds dropped sheets and parties to an initiative that is not open, and saves it', async () => {
+    await dropIntoFile(AMBUSH, { paths: [GOBLIN, PARTY], member: null });
+    const init = await read(AMBUSH);
+    expect(init.participants.map((p: { name: string }) => p.name)).toEqual(['Goblin', 'Aria']);
+    expect(useDocuments.getState().docs[AMBUSH]).toBeUndefined();
+  });
+
+  it('adds sheets and member cards to a party, but not the party itself or its own members', async () => {
+    const guard = { ...adHocMember('Guard'), id: 'guard' };
+    await dropIntoFile(PARTY, { paths: [GOBLIN, PARTY], member: { party: 'parties/others.json', member: guard } });
+    const party = await read(PARTY);
+    expect(party.members.map((m: { name?: string; statSheet?: string }) => m.statSheet ?? m.name)).toEqual([
+      ARIA,
+      GOBLIN,
+      'Guard',
+    ]);
+    await dropIntoFile(PARTY, { paths: [], member: { party: PARTY, member: guard } });
+    expect((await read(PARTY)).members).toHaveLength(3);
+  });
+
+  it('refuses files that are not an initiative or a party', async () => {
+    await dropIntoFile(GOBLIN, { paths: [ARIA], member: null });
+    expect(useCampaign.getState().error).toMatch(/only be dropped onto an initiative or a party/);
+    expect((await read(GOBLIN)).name).toBe('Goblin');
+  });
+
+  it('reads the dragged paths and member from the drag data', () => {
+    const data = {
+      [DRAG_TYPE]: ARIA,
+      [MEMBER_DRAG_TYPE]: JSON.stringify({ party: PARTY, member: adHocMember('Guard') }),
+    };
+    const payload = readDropPayload({ types: Object.keys(data), getData: (t: string) => data[t as keyof typeof data] });
+    expect(payload.paths).toEqual([ARIA]);
+    expect(payload.member?.party).toBe(PARTY);
+  });
+
+  it('learns the type of sidebar files in the background', async () => {
+    expect(sidebarFileType(AMBUSH, 1)).toBeUndefined();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sidebarFileType(AMBUSH, 1)).toBe('initiative');
+  });
+});

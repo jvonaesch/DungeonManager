@@ -20,6 +20,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { dataFileLabels } from '../../types/dataFile';
 import { useSettings } from '../settings/settingsStore';
 import { hideImages } from './treeFilter';
+import { carriesSheets, dropIntoFile, readDropPayload, sidebarFileType, takesDrops } from '../workspace/dropIntoFile';
 
 /** Campaign file tree. See docs/ui/Window Layout.md#Sidebar */
 export function FileTree() {
@@ -118,7 +119,25 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
           if (paths.length) void moveMany(paths, node.path);
         },
       }
-    : {};
+    : {
+        // Stat sheets, parties and member cards dropped on an initiative or party row are added to that file.
+        onDragOver: (e: DragEvent) => {
+          if (!carriesSheets(e.dataTransfer.types) || !useCampaign.getState().fs?.writable) return;
+          if (!takesDrops(sidebarFileType(node.path, node.lastModified))) return;
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = 'copy';
+          setDropTarget(true);
+        },
+        onDragLeave: () => setDropTarget(false),
+        onDrop: (e: DragEvent) => {
+          setDropTarget(false);
+          if (!carriesSheets(e.dataTransfer.types)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          void dropIntoFile(node.path, readDropPayload(e.dataTransfer));
+        },
+      };
 
   return (
     <li role="treeitem" aria-expanded={isDir ? open : undefined} aria-selected={selected} className="file-tree__item">

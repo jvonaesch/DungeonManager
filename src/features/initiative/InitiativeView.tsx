@@ -651,17 +651,15 @@ function ParticipantRow({
               ) : (
                 <span className="combatant__name">{p.name}</span>
               )}
-              {p.statSheet && linked?.status !== 'missing' && <SheetSourceIcon path={p.statSheet} synced={synced} />}
+              {linked?.status !== 'missing' && <SheetSourceIcon path={p.statSheet} synced={synced} />}
             </span>
-            {(!p.statSheet || linked?.status === 'missing' || down || dead) && (
+            {((p.statSheet && linked?.status === 'missing') || down || dead) && (
               <span className="combatant__meta text-muted">
-                {!p.statSheet
-                  ? 'Ad hoc'
-                  : linked?.status === 'missing' && (
-                      <span className="combatant__broken" title={p.statSheet}>
-                        <Icon name="alert" size={12} /> Sheet not found
-                      </span>
-                    )}
+                {p.statSheet && linked?.status === 'missing' && (
+                  <span className="combatant__broken" title={p.statSheet}>
+                    <Icon name="alert" size={12} /> Sheet not found
+                  </span>
+                )}
                 {(down || dead) && <span className="combatant__down-label">{dead ? 'Dead' : 'Down'}</span>}
               </span>
             )}

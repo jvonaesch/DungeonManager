@@ -12,18 +12,19 @@ export function Avatar({ name, sheet }: { name: string; sheet: StatSheet | undef
 }
 
 /**
- * Small icon next to the name of a participant or member from a stat sheet: a link when it is synced with the
- * sheet, a page when it is a copy that tracks its own values. The text is in the hover title.
+ * Small icon next to the name of a participant or member that says where it comes from: a link when it is synced with
+ * a stat sheet, a page when it is a copy of one, a quill for an ad-hoc entry without a sheet (`path` left out). The
+ * text is in the hover title and the screen reader label.
  */
-export function SheetSourceIcon({ path, synced }: { path: string; synced: boolean }) {
-  const text = synced ? `Synced with stat sheet ${path}` : `Copy of stat sheet ${path}`;
+export function SheetSourceIcon({ path, synced }: { path?: string; synced: boolean }) {
+  const [icon, label] = !path
+    ? (['quill', 'Ad hoc, without a stat sheet'] as const)
+    : synced
+      ? (['link', 'Synced with stat sheet'] as const)
+      : (['file', 'Copy of stat sheet'] as const);
   return (
-    <span className="combatant__source" title={text}>
-      <Icon
-        name={synced ? 'link' : 'file'}
-        size={14}
-        label={synced ? 'Synced with stat sheet' : 'Copy of stat sheet'}
-      />
+    <span className="combatant__source" title={path ? `${label} ${path}` : label}>
+      <Icon name={icon} size={14} label={label} />
     </span>
   );
 }

@@ -86,7 +86,7 @@ describe('InitiativeView', () => {
     // The source shows as an icon next to the name with the text as its label and hover title.
     expect(within(row('Aria Windrunner')).getByRole('img', { name: 'Synced with stat sheet' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Copy of stat sheet' })).toHaveLength(2);
-    expect(within(row('Wolf')).getByText('Ad hoc')).toBeInTheDocument();
+    expect(within(row('Wolf')).getByRole('img', { name: 'Ad hoc, without a stat sheet' })).toBeInTheDocument();
     // The initiative field has no up / down buttons; temporary hit points are labelled Temp.
     expect(screen.queryByRole('button', { name: /Increase .* initiative/ })).toBeNull();
     // The hourglass in the initiative frame rolls initiative.

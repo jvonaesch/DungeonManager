@@ -45,6 +45,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `chevron-left` | Spare left arrow (pairs with `chevron-right`) |
 | `skip-back`, `skip-forward` | *Previous* / *Next turn* in the [[Initiative View]] and its floating buttons on phones |
 | `sort` | *Sort* turn order in the [[Initiative View]] |
+| `quill` | Ad-hoc participants and party members, without a stat sheet (icon after the name, [[Initiative View#Link icon]]) |
 | `link` | Participants and party members synced with a stat sheet (icon after the name, [[Initiative View#Link icon]]) |
 | `bolt` | *Actions and resources* in the button bar of initiative and party cards ([[Initiative View#Resource panel]]) |
 | `shield` | Armor Class in the [[Initiative View]] |
