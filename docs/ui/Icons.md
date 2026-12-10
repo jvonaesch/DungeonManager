@@ -56,6 +56,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `check` | *Ready to work offline* notice |
 | `d20` | App mark on the welcome tile, toolbar **Roll dice** button, the [[Dice Roller]]'s roll button |
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]), the item menu on the stat sheet Equipment card |
+| `table` | Toolbar **New tables** button and the tab header of tables files ([[Tables View]]) |
 | `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets; deleting a browser copy |
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |

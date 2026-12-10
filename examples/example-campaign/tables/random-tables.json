@@ -1,0 +1,29 @@
+{
+  "type": "tables",
+  "version": 1,
+  "name": "Random Tables",
+  "tables": [
+    {
+      "id": "weather",
+      "name": "Weather on the road",
+      "rows": [
+        { "id": "w1", "text": "Clear skies and a warm breeze" },
+        { "id": "w2", "text": "Light drizzle; the road turns to mud by evening" },
+        { "id": "w3", "text": "Thick morning fog that lifts around noon" },
+        { "id": "w4", "text": "Strong winds; ranged attacks have disadvantage" },
+        { "id": "w5", "text": "A thunderstorm rolls in after dusk" },
+        { "id": "w6", "text": "Unseasonal snow, quiet and eerie" }
+      ]
+    },
+    {
+      "id": "rumours",
+      "name": "Tavern rumours",
+      "rows": [
+        { "id": "r1", "text": "The miller's daughter saw lights in the old watchtower." },
+        { "id": "r2", "text": "Goblins have been trading stolen silver in the hills." },
+        { "id": "r3", "text": "A travelling priest pays well for news of the lost shrine." },
+        { "id": "r4", "text": "The ferryman never takes coin after midnight." }
+      ]
+    }
+  ]
+}

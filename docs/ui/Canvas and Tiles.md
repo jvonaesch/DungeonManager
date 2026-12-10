@@ -32,11 +32,11 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 | --- | --- |
 | Undo (Ctrl+Z) / Redo (Ctrl+Y) | Undoes or redoes the last change of the active file, see [[Documents#Undo and redo]]; greyed out when there is nothing to undo or redo |
 | Split right / Split down | Opens the active file again in a new tile next to this one |
-| Show JSON source / Show sheet / Show initiative / Show party | Stat sheets, initiative and party files: switches the active tab between the [[Stat Sheet View]], [[Initiative View]] or [[Party View]] and the raw file. Only while Settings → *Show JSON data options* is on ([[Settings]]) |
+| Show JSON source / Show sheet / Show initiative / Show party / Show tables | Stat sheets, initiative, party and tables files: switches the active tab between the [[Stat Sheet View]], [[Initiative View]], [[Party View]] or [[Tables View]] and the raw file. Only while Settings → *Show JSON data options* is on ([[Settings]]) |
 | Close other tabs | Keeps only the active tab |
 | Close tile | Closes the tile and its tabs |
 
-When the active tab is a stat sheet, initiative or party file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button. In the [[Phone Layout]] there is no tab bar: the ⋯ button floats in the top-right corner, and the toggle is an item at the top of its menu.
+When the active tab is a stat sheet, initiative, party or tables file in a writable campaign, the **Edit/View toggle** ([[Stat Sheet View#Modes]], [[Initiative View#Modes]]) sits left of the ⋯ button. In the [[Phone Layout]] there is no tab bar: the ⋯ button floats in the top-right corner, and the toggle is an item at the top of its menu.
 
 ## Scrolling
 

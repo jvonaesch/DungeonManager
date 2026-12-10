@@ -13,7 +13,7 @@ Every data file is a JSON object with two required fields:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `type` | `"statSheet"` \| `"initiative"` \| `"party"` | Which data file type this is; decides which view opens it. |
+| `type` | `"statSheet"` \| `"initiative"` \| `"party"` \| `"tables"` | Which data file type this is; decides which view opens it. |
 | `version` | number | Schema version of that type, for future migrations. Currently `1`. |
 
 - File extension: `.json`. The sidebar hides the extension.
@@ -22,7 +22,7 @@ Every data file is a JSON object with two required fields:
 
 ## Validation
 
-Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSchema`, `partySchema`); the TypeScript types are inferred from them. Objects use `z.looseObject`, so unknown fields pass through and are kept.
+Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSchema`, `partySchema`, `tablesSchema`); the TypeScript types are inferred from them. Objects use `z.looseObject`, so unknown fields pass through and are kept.
 
 `parseDataFile(text)` in `dataFile.ts` returns one of:
 
@@ -41,12 +41,13 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 | `statSheet` | [[Stat Sheet Format]] | [[Stat Sheet View]] |
 | `initiative` | [[Initiative Format]] | [[Initiative View]] |
 | `party` | [[Party Format]] | [[Party View]] |
+| `tables` | [[Tables Format]] (experimental) | [[Tables View]] |
 
 ## Adding a new type
 
 1. Add a zod schema file in `src/types/` with `type: z.literal('…')` and `version`.
 2. Register it in `dataFileSchemas`, `dataFileLabels` and `newDataFile()` in `dataFile.ts`.
-3. Add a feature folder with its view.
+3. Add a feature folder with its view, and wire it into `DocumentPanel.tsx`, the tile menu (`TileMenu.tsx`), the new-file menu (`actions.ts`, `FileTree.tsx`) and, if it gets one, the toolbar (`Toolbar.tsx`, `namedFiles.ts`).
 4. Document the format in `docs/data/` and the view in `docs/ui/`, and link them here.
 
 ## Related

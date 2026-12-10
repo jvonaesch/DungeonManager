@@ -56,7 +56,13 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
           className="mode-toggle"
           role="radiogroup"
           aria-label={
-            viewType === 'initiative' ? 'Initiative mode' : viewType === 'party' ? 'Party mode' : 'Sheet mode'
+            viewType === 'initiative'
+              ? 'Initiative mode'
+              : viewType === 'party'
+                ? 'Party mode'
+                : viewType === 'tables'
+                  ? 'Tables mode'
+                  : 'Sheet mode'
           }
         >
           {(['view', 'edit'] as const).map((m) => (
@@ -72,12 +78,16 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                     ? 'Edit mode: add, remove and change participants'
                     : viewType === 'party'
                       ? 'Edit mode: add, remove and reorder members'
-                      : 'Edit mode: change everything'
+                      : viewType === 'tables'
+                        ? 'Edit mode: every table at once (each table also has its own pencil)'
+                        : 'Edit mode: change everything'
                   : viewType === 'initiative'
                     ? 'View mode: only live values (turns, initiative, HP, conditions)'
                     : viewType === 'party'
                       ? 'View mode: resources and rests'
-                      : 'View mode: only live values (HP, XP, conditions)'
+                      : viewType === 'tables'
+                        ? 'View mode: roll on the tables'
+                        : 'View mode: only live values (HP, XP, conditions)'
               }
               onClick={() => useSheetUi.getState().setMode(panelId, m)}
             >
@@ -144,14 +154,18 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                           ? 'Show initiative'
                           : viewType === 'party'
                             ? 'Show party'
-                            : 'Show sheet'
+                            : viewType === 'tables'
+                              ? 'Show tables'
+                              : 'Show sheet'
                         : 'Show JSON source',
                       icon: showSource
                         ? viewType === 'initiative'
                           ? ('hourglass' as const)
                           : viewType === 'party'
                             ? ('users' as const)
-                            : ('user' as const)
+                            : viewType === 'tables'
+                              ? ('table' as const)
+                              : ('user' as const)
                         : ('braces' as const),
                       onSelect: () => useSheetUi.getState().toggleSource(panelId),
                     },

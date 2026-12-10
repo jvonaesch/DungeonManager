@@ -215,6 +215,12 @@ export const icons = {
       <path d="M15.5 5.6a3.25 3.25 0 0 1 0 5.8M17.5 14.2a6 6 0 0 1 3.5 5.3" />
     </>
   ),
+  table: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M3 9.5h18M3 14.75h18M9 9.5V20" />
+    </>
+  ),
   hourglass: (
     <>
       <path d="M6.5 3.5h11M6.5 20.5h11" />

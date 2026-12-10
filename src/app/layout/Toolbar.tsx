@@ -3,15 +3,16 @@ import { useUi } from '../uiStore';
 import { useRoller } from '../../features/dice/rollerStore';
 import { InstallButton } from '../pwa/InstallButton';
 import { manageLibrary } from '../../features/library/libraryPicker';
-import { createNamed } from '../../features/documents/namedFiles';
+import { createNamed, type QuickKind } from '../../features/documents/namedFiles';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import type { IconName } from '../../icons/icons';
 
 /** Quick "new file" buttons: create the file at once and focus its name in the view (namedFiles.ts). */
-const NEW_FILES: { kind: 'initiative' | 'statSheet' | 'party'; icon: IconName; label: string }[] = [
+const NEW_FILES: { kind: QuickKind; icon: IconName; label: string }[] = [
   { kind: 'initiative', icon: 'hourglass', label: 'New initiative' },
   { kind: 'statSheet', icon: 'user', label: 'New stat sheet' },
   { kind: 'party', icon: 'users', label: 'New party' },
+  { kind: 'tables', icon: 'table', label: 'New tables (experimental)' },
 ];
 
 /** Narrow vertical bar on the far left. See docs/ui/Window Layout.md#Toolbar */
