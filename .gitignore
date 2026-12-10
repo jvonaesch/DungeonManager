@@ -24,3 +24,7 @@ release/
 
 # Private key for signing desktop updates (scripts/generate-update-key.mjs): goes into a secret, never into git
 update-signing-key.pem
+
+# Android signing keys: they go into repository secrets, never into git (docs/setup/Android App.md#Signing)
+*.keystore
+*.jks

@@ -65,9 +65,21 @@ Saving before quitting: the page exposes `window.__dungeonManagerFlush` in the d
 
 1. On start (`registerPwa()`), it reads the installed version name (`getInfo`) and asks the GitHub API for the latest releases. The newest non-draft release with a `…-android.apk` that is newer becomes the offer. Silent when offline or rate-limited.
 2. A notice at the bottom says *Dungeon Manager X is available* with **Update**, **Skip** (remembered in `localStorage`) and ✕ (later).
-3. *Update* downloads the APK natively into the app cache, with progress in the notice, and checks the SHA-256 that GitHub reports for the asset (`digest`), when there is one.
-4. It saves open files, then opens Android's installer on the APK (`FileProvider`, `ACTION_VIEW`). The first time, Android needs **Install unknown apps** allowed for Dungeon Manager: the app opens that setting, and the notice asks to allow it and tap **Install** again.
+3. *Update* downloads the APK natively into the app cache, with progress in the notice (percent and MB), and checks the SHA-256 that GitHub reports for the asset (`digest`), when there is one.
+4. It saves open files, then copies the APK into an Android **PackageInstaller session** and commits it. Android shows its confirmation dialog; the result comes back as `installStatus` events (`confirm`, `success`, `cancelled`, `failure` with a reason such as "signed with a different key"). The first time, Android needs **Install unknown apps** allowed for Dungeon Manager: the app opens that setting, and the notice asks to allow it and tap **Install** again.
+   - The first version opened the installer with `ACTION_VIEW` on a `FileProvider` link instead. Android kills the app to replace it while its installer may still read that link, and on recent Android versions the installer then spun on *Installing…* forever. The session holds its own copy of the APK, so that cannot happen.
 5. Android installs the APK over the app only when it is signed with the same key, so the signing key is what makes this safe. The manifest's signature is not checked on Android.
+
+**Time limits** (`LIMITS` in `apkUpdate.ts`; every step ends in a visible error with *Retry* and a link to the release page, never an endless spinner):
+
+| Step | Limit |
+| --- | --- |
+| Connecting / no data on the connection (native) | 15 s / 20 s |
+| No download progress (web) | 30 s |
+| Whole download | 5 min native, 6 min web |
+| Saving open files first | 5 s, then the install goes ahead |
+| Handing the APK to Android | 30 s |
+| Android's first answer after the handover | 30 s (the confirmation dialog itself waits for the user) |
 
 Needs `REQUEST_INSTALL_PACKAGES` in `AndroidManifest.xml`. That is fine for a sideloaded APK; a Play Store build would update through the store instead and should drop it.
 
