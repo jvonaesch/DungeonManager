@@ -13,7 +13,7 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 │ 4 participants · 1 without init.    2       ⬡ Roll initiative ⇣ Sort│
 ├──────────────────────────────────────────────────────────────────┤
 │ [A] Aria Windrunner ⛓                                             │  active row
-│ [⧗ 18]      [⛉ 15] [⚔[5]✚] [♡ 24 / 28   Temp 0]                        │
+│ [18 ⧗]      [⛉ 15] [⚔[5]✚] [♡ 24 / 28   Temp 0]                        │
 │                             [▬▬▬▬▬▬▬▬▬▬▭]                         │
 │   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
 │   ⚠ Took 22 damage: concentration save DC 11  [+2]  ×             │  after damage
@@ -31,7 +31,7 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and its portrait a mana frame with a soft glow. The turn changes with *Next turn* / *Previous* (or **N** / **P**).
 - **Without initiative**: participants without an initiative value are listed below everyone with one, after a small *Without initiative* separator. They **never get a turn** (*Next* and *Previous* skip them), which suits objects or people outside the combat. Emptying a participant's initiative field moves them there; typing a value brings them back into the order (at the end until *Sort*). If the active participant's initiative is cleared, the turn passes to the next one with a value. While nobody has initiative there is no active turn and *Next turn* is disabled. Moving a card up or down stays within its group.
 - Each card's top: the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]) and the name with its [[#Link icon]] (in edit mode also the sync options and *Move up* / *Move down*).
-- Below it, left-aligned in one row that wraps onto more rows when the tile is narrow, top edges aligned (only the taller HP frame ends lower), in this order: **initiative** with an **hourglass** in front (clicking it rolls initiative with the participant's bonus in the dice popup and enters the result; the bonus shows in its hover text; the field is blank until rolled, empty it to remove the initiative; typed or changed with the arrow keys, without up / down buttons), **AC** with a shield, the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, *Temp* HP at the right end of the HP frame and a small HP bar), pushed to the right end of the row.
+- Below it, left-aligned in one row that wraps onto more rows when the tile is narrow, top edges aligned (only the taller HP frame ends lower), in this order: **initiative** followed by an **hourglass** (clicking it rolls initiative with the participant's bonus in the dice popup and enters the result; the bonus shows in its hover text; the field is blank until rolled, empty it to remove the initiative; typed or changed with the arrow keys, without up / down buttons), **AC** with a shield, the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, *Temp* HP at the right end of the HP frame and a small HP bar), pushed to the right end of the row.
 - Initiative (with the hourglass), AC, the damage tools and hit points each sit on their own slightly darker, rounded **frame** (`--color-surface`), so the numbers read as separate groups. Initiative, AC and the damage tools share one height and the body font size; the initiative frame has the same 2px padding on every side as the damage tools, with the hourglass in a square as tall as the field.
 - Below the name, *Ad hoc* for participants without a sheet, *Sheet not found* for a broken link, and *Down* / *Dead*.
 
@@ -85,7 +85,7 @@ Temporary HP absorb damage first, synced sheets are updated, and [[#Concentratio
 
 ## Rolling initiative
 
-- The **hourglass** in front of a participant's initiative opens the [[Dice Roller]] with `1d20 + bonus`; the popup notes *Entered as initiative* and its total (also after rerolling or switching to advantage in the popup) becomes the participant's initiative.
+- The **hourglass** after a participant's initiative opens the [[Dice Roller]] with `1d20 + bonus`; the popup notes *Entered as initiative* and its total (also after rerolling or switching to advantage in the popup) becomes the participant's initiative.
 - **Roll initiative** in the encounter bar rolls for everyone without a value at once and sorts.
 - The bonus comes from the linked sheet (Dexterity modifier + initiative bonus, see [[Stat Sheet Format#Derived values]]), otherwise from `dexModifier`.
 - Values can always be typed, for players who roll their own dice.

@@ -718,6 +718,18 @@ function ParticipantRow({
 
         <div className="combatant__stats">
           <div className="combatant__frame combatant__initiative" title="Initiative">
+            <NumberField
+              label={`${p.name} initiative`}
+              value={p.initiative ?? 0}
+              blank={p.initiative === null}
+              min={-20}
+              max={99}
+              editable={live}
+              className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
+              onChange={(initiative) => onUpdate({ initiative })}
+              onClear={() => onUpdate({ initiative: null })}
+              arrows={false}
+            />
             {live ? (
               <Rollable
                 dice={d20(bonus)}
@@ -734,18 +746,6 @@ function ParticipantRow({
                 <Icon name="hourglass" size={16} label="Initiative" />
               </span>
             )}
-            <NumberField
-              label={`${p.name} initiative`}
-              value={p.initiative ?? 0}
-              blank={p.initiative === null}
-              min={-20}
-              max={99}
-              editable={live}
-              className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
-              onChange={(initiative) => onUpdate({ initiative })}
-              onClear={() => onUpdate({ initiative: null })}
-              arrows={false}
-            />
           </div>
 
           <div className="combatant__frame combatant__ac" title="Armor Class">
