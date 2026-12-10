@@ -182,9 +182,9 @@ export function SettingsDialog() {
         <div className="setting">
           <p className="setting__hint">
             {android
-              ? 'Running as the Android app. It works offline; to update, install the new APK over this one.'
+              ? 'Running as the Android app. It works offline and looks for a new version on start; you are asked before it downloads.'
               : desktop
-                ? 'Running as the desktop app. It works offline; to update, download the new version and replace the app folder.'
+                ? 'Running as the desktop app. It works offline and looks for a new version on start; you are asked before it installs.'
                 : installed
                   ? 'Running as an installed app. It works offline and updates itself; you are asked before a new version loads.'
                   : installable

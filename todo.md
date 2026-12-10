@@ -92,6 +92,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Faster releases: the Release workflow skips the per-package tests and installer smoke tests (they run on PRs and by hand); the setup wizard test has time limits instead of hanging
 - [x] Check the first start of the Windows package on real machines
 - [ ] Check the first start of the macOS package on real machines
+- [x] Auto-updater (experimental): signed update manifest in every release, the app checks it on start and installs the new version after asking (setup wizard on Windows, install.sh on Linux and macOS)
+- [ ] Auto-updater: create the update signing key and add the `UPDATE_SIGNING_KEY` secret (see docs/setup/Auto Updates.md#One-time setup)
+- [ ] Auto-updater: check a real update on Windows (setup and script installs), Linux and macOS
 - [x] Store which campaign vault is currently open (reopened on start; folders that need a click show *Continue with …*)
 
 ## Library
@@ -117,6 +120,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
 - [x] Android app: version code that rises across the Android and Release workflows, warning when a build has no signing key
 - [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing); uninstall the old app once after that
+- [x] Android app: looks for a newer APK on GitHub releases on start, downloads it and opens Android's installer (experimental)
+- [ ] Android app: check the in-app update on a real phone (download, "install unknown apps" permission, install over the old app)
 
 ## Canvas
 
@@ -164,7 +169,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Dice Roller: common rolls that roll a stat sheet value (e.g. "Aria · Perception") by referencing the sheet
 - [ ] Dice Roller: a global common rolls list that campaigns can start from
 - [ ] Desktop: remember window size, position and maximised state between starts
-- [ ] Desktop: check for a new version on GitHub releases and offer the download
 - [ ] Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
 - [ ] Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)
 - [ ] Desktop: find out why the setup wizard test sometimes never returns on the runner (update with the app running?) once a timed-out run prints its Inno Setup log
@@ -194,3 +198,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
 - [ ] Initiative: deal one damage/heal amount to several selected participants at once (area spells)
+- [ ] Desktop: *Check for updates* button in Settings (today the check only runs on start)
+- [ ] Desktop: Linux auto-update on systems that restrict user namespaces (needs sudo for `chrome-sandbox`; today they get the download page)

@@ -63,10 +63,17 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; The app's own updater runs Setup silently with /Relaunch=1: start the app again afterwards (as the user, not admin).
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
 
 [Code]
 const
   ScriptUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\DungeonManager';
+
+function RelaunchRequested: Boolean;
+begin
+  Result := ExpandConstant('{param:Relaunch|0}') = '1';
+end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin

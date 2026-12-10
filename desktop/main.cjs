@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, Menu, dialog, nativeTheme, net, protocol, session, shell } = require('electron');
 const { resolveAsset } = require('./assetPath.cjs');
+const { flushPage, setUpUpdater } = require('./updater.cjs');
 
 const SCHEME = 'app';
 const HOST = 'dungeon-manager';
@@ -20,6 +21,9 @@ protocol.registerSchemesAsPrivileged([
   // files ship with the package, and updates come as a new download.
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ]);
+
+/** Set once the app is quitting (not just a window closing), so "Save and close" quits too. */
+let quitting = false;
 
 const isOwnUrl = (url) => typeof url === 'string' && (url === ORIGIN || url.startsWith(`${ORIGIN}/`));
 
@@ -76,6 +80,22 @@ function createWindow() {
   });
   win.once('ready-to-show', () => win.show());
 
+  // Without autosave, the page's beforeunload handler holds back closing while files have unsaved changes.
+  // Electron would then silently ignore the close button, so ask like a browser does.
+  win.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      title: 'Unsaved changes',
+      message: 'Some files have unsaved changes.',
+      buttons: ['Save and close', 'Close without saving', 'Cancel'],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (choice === 1) event.preventDefault(); // ignore beforeunload: close
+    if (choice === 0) void flushPage(win).then(() => (quitting ? app.quit() : win.close()));
+  });
+
   // Links to websites open in the system browser; the app window only ever shows the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     openExternal(url);
@@ -118,6 +138,8 @@ if (!app.requestSingleInstanceLock()) {
 
   if (process.platform === 'win32') app.setAppUserModelId('app.dungeonmanager.desktop');
 
+  app.on('before-quit', () => (quitting = true));
+
   app.whenReady().then(() => {
     // macOS needs the Edit menu roles for copy/paste shortcuts; Windows and Linux get no menu bar.
     Menu.setApplicationMenu(
@@ -128,6 +150,7 @@ if (!app.requestSingleInstanceLock()) {
     serveApp();
     setUpPermissions();
     createWindow();
+    setUpUpdater(() => BrowserWindow.getAllWindows()[0]);
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

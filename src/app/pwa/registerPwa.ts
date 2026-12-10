@@ -5,6 +5,14 @@ import { confirm } from '../dialogs/confirmStore';
 import { isDesktopApp } from './desktop';
 import { isNativeApp } from './native';
 import { usePwa, type InstallPromptEvent } from './pwaStore';
+import { checkApkUpdate } from './apkUpdate';
+
+declare global {
+  interface Window {
+    /** Desktop app only: saves all open files; called by the Electron main process. */
+    __dungeonManagerFlush?: () => Promise<void>;
+  }
+}
 
 /**
  * Registers the service worker (vite-plugin-pwa, "prompt" mode) and listens for the install prompt.
@@ -15,11 +23,16 @@ export function registerPwa(): void {
   // The desktop app ships its files and updates by download: no service worker, no install prompt.
   if (isDesktopApp()) {
     usePwa.setState({ installed: true, desktop: true });
+    // The desktop updater and the "unsaved changes" question on closing save open files through this
+    // (desktop/updater.cjs, docs/setup/Auto Updates.md#Desktop).
+    window.__dungeonManagerFlush = async () => void (await flushAll());
     return;
   }
-  // The Android app ships its files inside the APK and updates by installing a new APK.
+  // The Android app ships its files inside the APK and updates by installing a new APK, which it looks for on
+  // GitHub releases (docs/setup/Auto Updates.md#Android).
   if (isNativeApp()) {
     usePwa.setState({ installed: true, android: true });
+    void checkApkUpdate();
     return;
   }
   const updateSW = registerSW({

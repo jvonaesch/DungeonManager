@@ -39,7 +39,7 @@ The first time the service worker is ready, a small notice says **Ready to work 
 2. When one is ready, the notice **A new version of Dungeon Manager is available** offers **Reload**.
 3. *Reload* first saves all open files (`flushAll()`, [[Documents]]), then activates the new service worker and reloads.
 
-Dismissing the notice keeps the current version until the next start.
+Dismissing the notice keeps the current version until the next start. The desktop and Android apps update differently, see [[Auto Updates]].
 
 ## Install
 
