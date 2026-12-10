@@ -55,9 +55,12 @@ In a writable campaign the cards can be reordered by **dragging a card's head** 
 
 - Dropped over the **middle** of another card (the middle third), the two **swap** places; the target gets a dashed mana outline.
 - Dropped near its **top** or **bottom** edge (the outer thirds), the card goes **before** or **after** it and the cards in between shift; a mana bar shows on that edge.
-- Only within a group: a card with initiative cannot be dropped among those without one, or the other way round.
+- Across the *Without initiative* separator the card joins the other group:
+  - A card **without initiative** dropped before or after a card with initiative gets an initiative that fits there: one more than the card it goes before (one less than the card it goes after), or the same value as that card when its neighbours leave no room (a tie). So it now takes turns about where it was dropped.
+  - A card **with initiative** dropped before or after a card without one loses its initiative and leaves the turn order (like emptying the field).
+  - A **swap** across the separator trades the two initiative values, so the two cards change groups.
 
-The turn stays with whoever had it. *Next turn* / *Previous* keep following initiative order ([[#Layout]]), so reordering changes the display order and which of two participants with the same initiative goes first. Code: `dropParticipant()` in `turnOrder.ts`, `rowDropPlace()` in `rowDrop.ts`.
+The turn stays with whoever had it. *Next turn* / *Previous* keep following initiative order ([[#Layout]]), so reordering changes the display order and which of two participants with the same initiative goes first. Code: `dropParticipant()` and `initiativeAt()` in `turnOrder.ts`, `rowDropPlace()` in `rowDrop.ts`.
 
 ## Turn change scrolling
 
@@ -91,7 +94,7 @@ Next to each participant's AC sit a **sword** (damage), a small **amount field**
 
 - The amount field is always visible (placeholder *0*). Type an amount, then press the **sword** to deal that much damage to this participant or the **cross** to heal them; the field clears afterwards.
 - Pressing the sword or cross while the field is empty (or holds anything but a positive whole number) applies nothing and focuses the field instead.
-- In the field, **Enter** deals damage and **Shift+Enter** heals; **Escape** clears it. After the **cross** focused the empty field, Enter heals and Shift+Enter deals damage instead (the cross is tinted meanwhile) until the field loses focus or the sword is pressed.
+- In the field, **Enter** deals damage and **Shift+Enter** heals; **Escape** clears it. After the **cross** focused the empty field, Enter heals and Shift+Enter deals damage instead (the cross is tinted meanwhile) until the field loses focus or the sword is pressed. While the field has focus, the button that Enter applies is marked: the sword with a red background by default, the cross with a mana background after the cross focused the field (`aria-pressed` on `StrikeTools`).
 - Each participant has their own field; what is typed is not saved.
 
 Temporary HP absorb damage first, synced sheets are updated, and [[#Concentration saves]] and [[#Death saves]] follow. Current, maximum and temporary HP can still be typed directly.
@@ -175,6 +178,7 @@ Below each card's main line sits the **button bar** (`CombatantBar.tsx`), the sa
 - Right: **remove**.
 - The pressed flask and the button of the open panel turn mana-coloured.
 - The spell list, the feature list and the resources unfold below the bar inside the card, one at a time. A list row expands to its details, one at a time; a concentration spell's *Concentrate* button sets the participant's concentration.
+- An open panel (with its expanded rows) folds back when the user clicks or taps anywhere outside the card's bar and panels, or presses Escape. Clicks inside a dialog or menu opened from it (such as the dice popup) keep it open.
 - Status effect chips follow below.
 
 ## Resource panel

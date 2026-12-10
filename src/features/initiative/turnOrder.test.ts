@@ -327,9 +327,38 @@ describe('dropParticipant', () => {
     expect(ids(dropParticipant(init(), 'a', 'c', 'after'))).toEqual(['b', 'c', 'a', 'd']);
   });
 
-  it('stays within the group and ignores drops on itself', () => {
+  it('ignores drops on itself', () => {
     const start = init();
-    expect(dropParticipant(start, 'a', 'd', 'swap')).toBe(start);
     expect(dropParticipant(start, 'a', 'a', 'before')).toBe(start);
+  });
+
+  it('gives a participant without initiative one that fits where it is dropped', () => {
+    const value = (i: Initiative, id: string) => i.participants.find((p) => p.id === id)?.initiative;
+    const before = dropParticipant(init(), 'd', 'b', 'before');
+    expect(ids(before)).toEqual(['a', 'd', 'b', 'c']);
+    expect(value(before, 'd')).toBe(16);
+    expect(value(dropParticipant(init(), 'd', 'b', 'after'), 'd')).toBe(14);
+    expect(value(dropParticipant(init(), 'd', 'a', 'before'), 'd')).toBe(21);
+    expect(value(dropParticipant(init(), 'd', 'c', 'after'), 'd')).toBe(9);
+    // No room between the neighbours: it ties with the target.
+    const tight: Initiative = {
+      ...init(),
+      participants: [participant('a', 11), participant('b', 10), participant('c', 9), participant('d', null)],
+    };
+    expect(value(dropParticipant(tight, 'd', 'b', 'before'), 'd')).toBe(10);
+    expect(value(dropParticipant(tight, 'd', 'b', 'after'), 'd')).toBe(10);
+    // The turn stays with whoever had it.
+    expect(activeParticipant(before)?.id).toBe('a');
+  });
+
+  it('clears the initiative of a participant dropped among those without one, and swaps trade values', () => {
+    const value = (i: Initiative, id: string) => i.participants.find((p) => p.id === id)?.initiative;
+    const out = dropParticipant(init(), 'b', 'd', 'after');
+    expect(ids(out)).toEqual(['a', 'c', 'd', 'b']);
+    expect(value(out, 'b')).toBeNull();
+    const swapped = dropParticipant(init(), 'd', 'b', 'swap');
+    expect(ids(swapped)).toEqual(['a', 'd', 'c', 'b']);
+    expect(value(swapped, 'd')).toBe(15);
+    expect(value(swapped, 'b')).toBeNull();
   });
 });
