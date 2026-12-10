@@ -3,6 +3,16 @@ import { useUi } from '../uiStore';
 import { useRoller } from '../../features/dice/rollerStore';
 import { InstallButton } from '../pwa/InstallButton';
 import { manageLibrary } from '../../features/library/libraryPicker';
+import { startCreate } from '../../features/campaign/actions';
+import { useCampaign } from '../../features/campaign/campaignStore';
+import type { IconName } from '../../icons/icons';
+
+/** Quick "new file" buttons; the name is typed in the sidebar, like *New file* there. */
+const NEW_FILES: { kind: 'initiative' | 'statSheet' | 'party'; icon: IconName; label: string }[] = [
+  { kind: 'initiative', icon: 'hourglass', label: 'New initiative' },
+  { kind: 'statSheet', icon: 'user', label: 'New stat sheet' },
+  { kind: 'party', icon: 'users', label: 'New party' },
+];
 
 /** Narrow vertical bar on the far left. See docs/ui/Window Layout.md#Toolbar */
 export function Toolbar() {
@@ -10,6 +20,7 @@ export function Toolbar() {
   const toggleSidebar = useUi((s) => s.toggleSidebar);
   const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   const openRoller = useRoller((s) => s.openRoller);
+  const writable = useCampaign((s) => !!s.fs?.writable);
 
   return (
     <nav className="toolbar" aria-label="Toolbar">
@@ -32,6 +43,22 @@ export function Toolbar() {
       <button type="button" className="icon-button" onClick={manageLibrary} title="Library">
         <Icon name="book" label="Library" />
       </button>
+      {NEW_FILES.map(({ kind, icon, label }) => (
+        <button
+          key={kind}
+          type="button"
+          className="icon-button"
+          disabled={!writable}
+          title={writable ? label : `${label} (open a writable campaign first)`}
+          onClick={() => {
+            // The name field appears in the sidebar's file tree, so the sidebar has to be open.
+            if (!useUi.getState().sidebarOpen) toggleSidebar();
+            startCreate(kind);
+          }}
+        >
+          <Icon name={icon} label={label} />
+        </button>
+      ))}
       <div className="toolbar__spacer" />
       <InstallButton variant="toolbar" />
       <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} title="Settings">

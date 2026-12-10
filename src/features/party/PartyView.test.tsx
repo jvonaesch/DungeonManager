@@ -195,6 +195,15 @@ describe('PartyView', () => {
     expect(data[DRAG_TYPE]).toBeUndefined();
   });
 
+  it('drags the whole party by its name, like its file', async () => {
+    render(<Harness initial={partyOf(MIRA)} />);
+    const data: Record<string, string> = {};
+    fireEvent.dragStart(await screen.findByRole('heading', { name: 'Heroes' }), {
+      dataTransfer: { setData: (type: string, value: string) => (data[type] = value), effectAllowed: 'none' },
+    });
+    expect(data[DRAG_TYPE]).toBe('parties/heroes.json');
+  });
+
   it('switches a single member card to edit mode with its pencil', async () => {
     render(<Harness initial={partyOf(ARIA, MIRA)} />);
     const card = await screen.findByRole('listitem', { name: 'Mira' });
