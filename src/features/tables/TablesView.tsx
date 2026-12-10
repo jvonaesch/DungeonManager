@@ -7,6 +7,8 @@ import { useRoller } from '../dice/rollerStore';
 import { openMenu } from '../../app/menu/menuStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { displayName } from '../campaign/fs/paths';
+import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
+import { useWorkspace } from '../workspace/workspaceStore';
 import { useNameField } from '../documents/namedFiles';
 import { CardEditToggle } from '../initiative/CombatantParts';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
@@ -15,6 +17,7 @@ import { TextField } from '../stat-sheet/fields';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import {
   TABLE_DRAG_TYPE,
+  addFileRows,
   addRow,
   addTable,
   copyTable,
@@ -112,6 +115,14 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   };
 
   const acceptsDrag = (e: DragEvent) => live && e.dataTransfer.types.includes(TABLE_DRAG_TYPE);
+  /** Files dragged from the sidebar (or a tab) become entries of the table they are dropped on, not of the file. */
+  const acceptsFiles = (e: DragEvent) => live && e.dataTransfer.types.includes(DRAG_TYPE);
+  const dropFiles = (table: RollTable, data: DataTransfer, index?: number) => {
+    const paths = draggedPaths(data).filter((p) => p !== path);
+    if (!paths.length) return;
+    clearRoll(table.id);
+    onChange(addFileRows(file, table.id, paths, displayName, index));
+  };
   /** A card dropped on a card: swap (middle) or before / after it (edges); from another file it is copied in. */
   const drop = (data: DataTransfer, onto?: { id: string; zone: DropZone }) => {
     const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
@@ -208,6 +219,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               }}
               onDropTable={(data, zone) => drop(data, { id: table.id, zone })}
               acceptsDrag={acceptsDrag}
+              acceptsFiles={acceptsFiles}
+              onDropFiles={(data, index) => dropFiles(table, data, index)}
             />
           ))}
         </ul>
@@ -245,6 +258,8 @@ function TableCard({
   onRemoveRow,
   onDropTable,
   acceptsDrag,
+  acceptsFiles,
+  onDropFiles,
 }: {
   table: RollTable;
   index: number;
@@ -267,9 +282,12 @@ function TableCard({
   onRemoveRow: (rowId: string) => void;
   onDropTable: (data: DataTransfer, zone: DropZone) => void;
   acceptsDrag: (e: DragEvent) => boolean;
+  acceptsFiles: (e: DragEvent) => boolean;
+  onDropFiles: (data: DataTransfer, index?: number) => void;
 }) {
   const edit = tabEdit || (live && editing);
   const [target, setTarget] = useDropHighlight<DropZone>();
+  const [fileTarget, setFileTarget] = useDropHighlight();
   const name = table.name.trim() || 'Untitled table';
   const sides = table.rows.length;
   const canRoll = sides >= 2;
@@ -305,17 +323,33 @@ function TableCard({
 
   return (
     <li
-      className={`card tables__card${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
+      className={`card tables__card${fileTarget ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       onDragOver={(e) => {
+        if (acceptsFiles(e)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          setFileTarget(true);
+          return;
+        }
         if (!acceptsDrag(e)) return;
         setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setTarget(false);
+          setFileTarget(false);
+        }
       }}
       onDrop={(e) => {
         setTarget(false);
+        setFileTarget(false);
+        if (acceptsFiles(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          onDropFiles(e.dataTransfer);
+          return;
+        }
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         e.stopPropagation();
@@ -411,6 +445,13 @@ function TableCard({
               className={`tables__row${rolled?.index === i ? ' tables__row--rolled' : ''}`}
               aria-current={rolled?.index === i ? 'true' : undefined}
               onContextMenu={(e) => rowMenu(e, i)}
+              draggable={!!row.file && !edit}
+              title={row.file && !edit ? `${row.file} · drag into an initiative or party` : undefined}
+              onDragStart={(e) => {
+                if (!row.file) return;
+                e.dataTransfer.setData(DRAG_TYPE, row.file);
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
             >
               <span className="tables__row-number num-value">{i + 1}</span>
               {edit ? (
@@ -423,6 +464,15 @@ function TableCard({
                   onChange={(e) => onRowText(row.id, e.target.value)}
                   onKeyDown={(e) => rowKeys(e, i)}
                 />
+              ) : row.file ? (
+                <button
+                  type="button"
+                  className="tables__row-text tables__row-link"
+                  title={`Open ${row.file}`}
+                  onClick={() => useWorkspace.getState().openFile(row.file!)}
+                >
+                  {row.text || displayName(row.file)}
+                </button>
               ) : (
                 <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
               )}
@@ -441,7 +491,7 @@ function TableCard({
         </ol>
       )}
 
-      {live && (
+      {edit && (
         <div className="tables__row-adder">
           <button
             type="button"

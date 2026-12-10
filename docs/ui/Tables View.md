@@ -40,10 +40,18 @@ The last roll is kept per open tab and is not saved. Adding, moving or removing 
 
 ## Adding rows
 
-- **At the bottom**: hovering below the last row shows a **plus** button that adds an empty row at the end. It is always visible on touch screens (`hover: none`) and when it has keyboard focus.
+- **At the bottom**: in a table's edit mode, hovering below the last row shows a **plus** button that adds an empty row at the end. It is always visible on touch screens (`hover: none`) and when it has keyboard focus. View mode has no such button.
 - **Between rows**: right-clicking a row opens a menu with **Add row before** and **Add row after**, plus *Move row up*, *Move row down* and *Remove row*.
 
-A new row switches its table to edit mode and focuses the new row, in view mode too.
+A new row switches its table to edit mode and focuses the new row, in view mode too (via the context menu).
+
+## File entries
+
+Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries at the bottom of that table, named after the file and stored with `file` ([[Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
+
+An entry with a file is a **link**: clicking it opens the file as a tab. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]) or into another table. In edit mode its text is the label.
+
+A **tab** can be used as such a handle too: dragging a tab also carries its file (`Tab.tsx`), so it can be dropped on an initiative or party row in the sidebar or on their tab headers. Dropping it onto a view inside the tile layout still moves the tab, as dockview handles those drops itself.
 
 ## Adding and reordering tables
 

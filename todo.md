@@ -156,6 +156,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Roll a table with 1d*n* (*n* = number of rows) in the dice popup; the card shows the roll and highlights the row
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
+- [x] Files (sheets, parties, initiatives) dropped on a table become clickable entries that can be dragged into initiatives and parties; no add-row plus in view mode; tabs carry their file when dragged
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
 - [ ] Decide whether the tables view leaves its experimental state
 
