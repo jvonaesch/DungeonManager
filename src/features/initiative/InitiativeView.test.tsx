@@ -140,6 +140,11 @@ describe('InitiativeView', () => {
     expect(ids().slice(0, 3)).toEqual([first, third, second]);
     // The turn stays with whoever had it.
     expect(latest.participants[latest.currentTurn].id).toBe(ambush.participants[ambush.currentTurn].id);
+    // Dragged from below the separator to the top edge of the first card, the wolf joins the turn order there.
+    const top = latest.participants[0];
+    dragAndDrop('Wolf', top.name, 5);
+    expect(latest.participants[0]).toMatchObject({ name: 'Wolf', initiative: (top.initiative ?? 0) + 1 });
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
   });
 
   it('advances turns and rounds', async () => {

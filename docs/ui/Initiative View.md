@@ -55,9 +55,12 @@ In a writable campaign the cards can be reordered by **dragging a card's head** 
 
 - Dropped over the **middle** of another card (the middle third), the two **swap** places; the target gets a dashed mana outline.
 - Dropped near its **top** or **bottom** edge (the outer thirds), the card goes **before** or **after** it and the cards in between shift; a mana bar shows on that edge.
-- Only within a group: a card with initiative cannot be dropped among those without one, or the other way round.
+- Across the *Without initiative* separator the card joins the other group:
+  - A card **without initiative** dropped before or after a card with initiative gets an initiative that fits there: one more than the card it goes before (one less than the card it goes after), or the same value as that card when its neighbours leave no room (a tie). So it now takes turns about where it was dropped.
+  - A card **with initiative** dropped before or after a card without one loses its initiative and leaves the turn order (like emptying the field).
+  - A **swap** across the separator trades the two initiative values, so the two cards change groups.
 
-The turn stays with whoever had it. *Next turn* / *Previous* keep following initiative order ([[#Layout]]), so reordering changes the display order and which of two participants with the same initiative goes first. Code: `dropParticipant()` in `turnOrder.ts`, `rowDropPlace()` in `rowDrop.ts`.
+The turn stays with whoever had it. *Next turn* / *Previous* keep following initiative order ([[#Layout]]), so reordering changes the display order and which of two participants with the same initiative goes first. Code: `dropParticipant()` and `initiativeAt()` in `turnOrder.ts`, `rowDropPlace()` in `rowDrop.ts`.
 
 ## Turn change scrolling
 

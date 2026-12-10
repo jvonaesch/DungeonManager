@@ -156,16 +156,35 @@ export function moveParticipant(init: Initiative, id: string, delta: -1 | 1): In
   return { ...init, participants, currentTurn: active ? participants.indexOf(active) : 0 };
 }
 
-/** The new order, with the turn staying with whoever had it. */
-function reordered(init: Initiative, participants: Participant[]): Initiative {
-  const active = activeParticipant(init);
-  return { ...init, participants, currentTurn: active ? participants.indexOf(active) : 0 };
+/**
+ * The initiative for a participant dropped before / after `target` among those with initiative: between the
+ * neighbours in the shown order (one above the target, one below it), or the target's own value when they leave
+ * no room, so the participant takes its turn about where it was dropped.
+ */
+export function initiativeAt(
+  participants: Participant[],
+  target: Participant,
+  place: 'before' | 'after',
+  moving?: Participant,
+): number {
+  const ranked = participants.filter((p) => hasInitiative(p) && p !== moving);
+  const at = ranked.indexOf(target);
+  const value = target.initiative ?? 0;
+  if (place === 'before') {
+    const above = ranked[at - 1]?.initiative;
+    return above === undefined || above === null || above > value + 1 ? value + 1 : value;
+  }
+  const below = ranked[at + 1]?.initiative;
+  return below === undefined || below === null || below < value - 1 ? value - 1 : value;
 }
 
 /**
  * Drag and drop in the Initiative view: `id` dropped on `target` swaps places with it, or goes before / after it.
- * Only within a group (with or without initiative); Next / Previous keep following initiative order, so this
- * changes the display order and the order of ties. See docs/ui/Initiative View.md#Reordering
+ * Within a group (with or without initiative) only the display order and the order of ties change; Next /
+ * Previous keep following initiative order. Across the separator the participant joins the other group: dropped
+ * before / after a participant with initiative it gets an initiative that fits there (`initiativeAt`), dropped
+ * among those without initiative its initiative is cleared, and a swap trades the two initiative values.
+ * See docs/ui/Initiative View.md#Reordering
  */
 export function dropParticipant(
   init: Initiative,
@@ -176,16 +195,33 @@ export function dropParticipant(
   const from = init.participants.findIndex((p) => p.id === id);
   const onto = init.participants.findIndex((p) => p.id === target);
   if (from < 0 || onto < 0 || from === onto) return init;
-  if (hasInitiative(init.participants[from]) !== hasInitiative(init.participants[onto])) return init;
+  const dragged = init.participants[from];
+  const dropTarget = init.participants[onto];
+  const across = hasInitiative(dragged) !== hasInitiative(dropTarget);
   const participants = [...init.participants];
   if (place === 'swap') {
-    [participants[from], participants[onto]] = [participants[onto], participants[from]];
+    if (across) {
+      participants[from] = { ...dropTarget, initiative: dragged.initiative };
+      participants[onto] = { ...dragged, initiative: dropTarget.initiative };
+    } else [participants[from], participants[onto]] = [participants[onto], participants[from]];
     return reordered(init, participants);
   }
-  const [moved] = participants.splice(from, 1);
-  const at = participants.indexOf(init.participants[onto]) + (place === 'after' ? 1 : 0);
-  participants.splice(at, 0, moved);
+  const initiative = !across
+    ? dragged.initiative
+    : hasInitiative(dropTarget)
+      ? initiativeAt(init.participants, dropTarget, place, dragged)
+      : null;
+  participants.splice(from, 1);
+  const at = participants.indexOf(dropTarget) + (place === 'after' ? 1 : 0);
+  participants.splice(at, 0, initiative === dragged.initiative ? dragged : { ...dragged, initiative });
   return reordered(init, participants);
+}
+
+/** The new order, with the turn staying with whoever had it (by id: a drop across the separator replaces objects). */
+function reordered(init: Initiative, participants: Participant[]): Initiative {
+  const active = activeParticipant(init);
+  const index = active ? participants.findIndex((p) => p.id === active.id) : -1;
+  return { ...init, participants, currentTurn: index >= 0 ? index : 0 };
 }
 
 /** A name not used by another participant: "Goblin", then "Goblin 2", "Goblin 3", … */
