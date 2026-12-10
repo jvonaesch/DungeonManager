@@ -64,7 +64,14 @@ The [[Canvas and Tiles|canvas]] still uses dockview, but shows a single tab:
 - The tile menu has no *Split right/down*, *Close other tabs* or *Close tile*; instead it has *Close*.
 - The **Edit/View toggle** of stat sheets and initiatives moves into that ⋯ menu (*Switch to edit mode* / *Switch to view mode*, at the top) so the top of the screen stays free.
 - The phone **never saves the dockview layout**, so the desktop layout of the campaign (`.dungeon-manager/workspace.json`, see [[Campaign Vault]]) stays as it was. Instead it remembers the one open file per campaign in `localStorage` (`dm-phone-file:<kind>:<campaign name>`) and reopens it. Without a remembered file it opens the active tab of the saved desktop layout.
-- Switching from the desktop layout to the phone keeps the active tab; switching back restores the saved desktop tiles.
+- Switching layouts keeps the file on screen, see [[#Switching layouts]].
+
+## Switching layouts
+
+When the window crosses the phone width (rotating a tablet, resizing a window), `switchLayout()` in `workspaceStore.ts` keeps what is on screen:
+
+- **Desktop → phone**: the focused tab (the active tab of the focused tile) becomes the phone's one tab, all others close. It is also remembered as the phone's file.
+- **Phone → desktop**: the phone's tab stays as **one large tile**; the saved desktop tiles are not brought back, and the single tile is saved as the new desktop layout. Only when no file was open does the desktop restore its saved layout.
 
 ## Not done yet
 
