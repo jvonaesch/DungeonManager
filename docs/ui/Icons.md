@@ -35,7 +35,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open), collapsible spells and roll history |
 | `sun`, `moon`, `monitor` | Theme choice in [[Settings]]; `monitor` also marks campaigns stored in this browser ([[Browser Support#Browser copies]]) |
 | `close` | Closing dialogs, tabs, notices |
-| `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]), *Add* buttons, the dice roller's *Advanced* toggle; `plus` marks temporary HP on initiative and party cards |
+| `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]), *Add* buttons, the dice roller's *Advanced* toggle |
 | `chevron-up` | Up arrow of number fields in the [[Stat Sheet View]] (with `chevron-down`) |
 | `stop` | **Stop** button of the [[Dice Roller]] when *Keep rolling* is on |
 | `eye` | *View* side of the stat sheet Edit/View toggle (the *Edit* side uses `pencil`) |

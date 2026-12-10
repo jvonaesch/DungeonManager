@@ -88,13 +88,13 @@ describe('InitiativeView', () => {
     expect(within(row('Aria Windrunner')).getByRole('img', { name: 'Synced with stat sheet' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Copy of stat sheet' })).toHaveLength(2);
     expect(within(row('Wolf')).getByText('Ad hoc')).toBeInTheDocument();
-    // The initiative field has no up / down buttons; temporary hit points are marked with a plus.
+    // The initiative field has no up / down buttons; temporary hit points are labelled Temp.
     expect(screen.queryByRole('button', { name: /Increase .* initiative/ })).toBeNull();
     // The turn dot sits in the initiative frame, after which comes an hourglass icon.
     const initiative = row('Goblin 1').querySelector('.combatant__initiative') as HTMLElement;
     expect(within(initiative).getByRole('button', { name: "Make it Goblin 1's turn" })).toBeInTheDocument();
     expect(within(initiative).getByRole('img', { name: 'Initiative' })).toBeInTheDocument();
-    expect(within(row('Wolf')).getByRole('img', { name: 'Temporary hit points' })).toBeInTheDocument();
+    expect(within(row('Wolf')).getByLabelText('Wolf temporary hit points')).toBeInTheDocument();
   });
 
   it('advances turns and rounds', async () => {

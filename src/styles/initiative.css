@@ -340,9 +340,13 @@ button.combatant__turn:hover {
   gap: 4px;
 }
 
-.combatant__hp .hp > .icon,
-.combatant__hp .hp__temp > .icon {
+.combatant__hp .hp > .icon {
   color: var(--color-text-muted);
+}
+
+/* Temp HP at the right end of the HP frame. */
+.combatant__hp .hp__temp {
+  margin-left: auto;
 }
 
 .hp-bar {

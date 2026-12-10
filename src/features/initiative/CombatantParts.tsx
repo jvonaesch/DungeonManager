@@ -68,7 +68,7 @@ export function HitPointsBlock({
         />
         {(live || hp.temp > 0) && (
           <span className="hp__temp" title="Temporary hit points">
-            <Icon name="plus" size={12} label="Temporary hit points" />
+            <span className="text-muted">Temp</span>
             <NumberField
               label={`${name} temporary hit points`}
               value={hp.temp}
