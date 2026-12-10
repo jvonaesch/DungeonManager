@@ -83,6 +83,9 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "file=$RUNNER_TEMP/release.keystore" >> "$GITHUB_OUTPUT"
           fi
+      # debug: check keystore
+      - name: Check keystore fingerprint
+        run: sha256sum $RUNNER_TEMP/release.keystore
       # The version name is package.json's (set from the release tag above in a release); the version code rises
       # with every build, whichever workflow ran it.
       - name: Pick the version
