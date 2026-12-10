@@ -43,13 +43,13 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 
 Participants are kept **in turn order** in the file, so `currentTurn` always points at the same row the view highlights. `sortByInitiative()` orders them by `initiative` descending, ties by `dexModifier`, participants without initiative last; it is stable, so manual reordering of ties survives. The view sorts after *Roll initiative* and on *Sort*; typing a value does not re-sort (rows would jump while typing).
 
-Participants **without initiative** (`null`) are not part of the turn order: they never get a turn and the view lists them below a separator, whatever their stored position (`splitByInitiative`). When `currentTurn` points at one of them (their value was cleared, or nobody has rolled yet), the turn is with the next participant who has initiative, wrapping around to the first (`turnIndex`); with nobody rolled there is no active participant.
+Participants **without initiative** (`null`) are not part of the turn order: they never get a turn. The view shows everyone in stored order; those at the very end form the *Without initiative* block below a separator (`noInitiativeStart`), others can sit between participants with initiative. When `currentTurn` points at one of them (their value was cleared, or nobody has rolled yet), the turn is with the next participant who has initiative, wrapping around to the first (`turnIndex`); with nobody rolled there is no active participant.
 
 | Helper (`turnOrder.ts`) | Does |
 | --- | --- |
 | `nextTurn` / `previousTurn` | Moves the turn, skipping participants without initiative; after the last participant `round` goes up, before the first it goes back (never below round 1). |
 | `turnIndex`, `activeParticipant`, `hasPreviousTurn` | Whose turn it is (never someone without initiative; -1 / `undefined` while nobody has one) and whether *Previous* can go back. |
-| `hasInitiative`, `splitByInitiative` | Participants with and without initiative, in stored order. |
+| `hasInitiative`, `noInitiativeStart`, `setInitiative` | Whether a participant has initiative; where the block without initiative starts; setting or clearing a value (moves the participant into or out of the block). |
 | `sortTurnOrder` | Sorts and keeps the active participant active. |
 | `addParticipants`, `removeParticipant`, `moveParticipant` | Change the line-up; the turn stays with the same participant (removing the active one passes the turn on). `moveParticipant` swaps with the neighbour on the same side of the separator. |
 | `resetEncounter` | Round 1, first turn, all initiative values cleared. |
