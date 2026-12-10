@@ -62,7 +62,7 @@ The [[Canvas and Tiles|canvas]] still uses dockview, but shows a single tab:
 - `openFile()` closes every other tab after opening a file (`keepActiveTab()`) and ignores split directions. Tab drag & drop is off (`disableDnd`).
 - **No tab bar.** dockview's header (`.dv-tabs-and-actions-container`) is hidden. The [[Canvas and Tiles#Tile menu|tile menu]] instead **floats** as a round ⋯ button in the top-right corner (`PhoneTileMenu.tsx`, styled like the bottom buttons), and the document header leaves room for it. *Close* in that menu closes the file.
 - The tile menu has no *Split right/down*, *Close other tabs* or *Close tile*; instead it has *Close*.
-- The **Edit/View toggle** of stat sheets and initiatives moves into that ⋯ menu (*Switch to edit mode* / *Switch to view mode*, at the top) so the top of the screen stays free.
+- Instead of the **Edit/View toggle**, stat sheets, initiatives and parties get **Edit** at the top of that ⋯ menu, so the top of the screen stays free. In edit mode the ⋯ button is replaced by a mana-coloured **tick** (*Done editing*) that switches back to view mode; undo, redo and the other menu entries are back once in view mode.
 - The phone **never saves the dockview layout**, so the desktop layout of the campaign (`.dungeon-manager/workspace.json`, see [[Campaign Vault]]) stays as it was. Instead it remembers the one open file per campaign in `localStorage` (`dm-phone-file:<kind>:<campaign name>`) and reopens it. Without a remembered file it opens the active tab of the saved desktop layout.
 - Switching layouts keeps the file on screen, see [[#Switching layouts]].
 

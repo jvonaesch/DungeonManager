@@ -29,6 +29,23 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
   const split = (direction: 'right' | 'below') =>
     path && useWorkspace.getState().openFile(path, { direction, referenceGroup: group.id });
 
+  const toggles = isSheet && !showSource && writable && !!panelId;
+
+  // Phone, edit mode: a tick that switches back to view mode replaces the ⋯ menu (Phone Layout.md#One tab).
+  if (phone && toggles && mode === 'edit')
+    return (
+      <div className="tile-actions">
+        <button
+          type="button"
+          className="icon-button icon-button--small tile-actions__done"
+          title="Done: back to view mode"
+          onClick={() => useSheetUi.getState().setMode(panelId, 'view')}
+        >
+          <Icon name="check" label="Done editing" />
+        </button>
+      </div>
+    );
+
   return (
     <div className="tile-actions">
       {isSheet && !showSource && writable && panelId && !phone && (
@@ -75,13 +92,13 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
           openMenu(
             e.currentTarget,
             [
-              // On the phone the Edit/View toggle lives here instead of next to the menu button.
-              ...(phone && isSheet && !showSource && writable && panelId
+              // On the phone *Edit* lives here instead of the Edit/View toggle; in edit mode a tick replaces this menu.
+              ...(phone && toggles
                 ? [
                     {
-                      label: mode === 'edit' ? 'Switch to view mode' : 'Switch to edit mode',
-                      icon: mode === 'edit' ? ('eye' as const) : ('pencil' as const),
-                      onSelect: () => useSheetUi.getState().setMode(panelId, mode === 'edit' ? 'view' : 'edit'),
+                      label: 'Edit',
+                      icon: 'pencil' as const,
+                      onSelect: () => useSheetUi.getState().setMode(panelId, 'edit'),
                     },
                     'separator' as const,
                   ]

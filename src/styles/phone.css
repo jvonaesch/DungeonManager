@@ -90,6 +90,13 @@ html:has(.app[data-layout='phone']) body {
   box-shadow: var(--shadow-dialog);
 }
 
+/* Edit mode: the tick that confirms and switches back to view mode, in the main (mana) colour. */
+.phone-tile-menu .tile-actions__done {
+  border-color: transparent;
+  background: var(--color-mana-1);
+  color: var(--color-on-mana);
+}
+
 /* ---- Floating buttons ---- */
 .phone-bar {
   position: fixed;
