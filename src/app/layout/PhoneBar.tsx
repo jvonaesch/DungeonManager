@@ -66,7 +66,7 @@ export function PhoneBar() {
       }
       title="Rests"
     >
-      <Icon name="zzz" size={22} label="Rests" />
+      <Icon name="campfire" size={22} label="Rests" />
     </button>
   ) : null;
   // An empty slot on the other side keeps the Roll button in the middle.
