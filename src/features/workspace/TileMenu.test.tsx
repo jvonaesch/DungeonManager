@@ -36,16 +36,18 @@ describe('tile menu', () => {
     expect(screen.getByRole('radiogroup', { name: 'Sheet mode' })).toBeInTheDocument();
   });
 
-  it('moves the Edit/View toggle into the ⋯ menu on the phone', () => {
+  it('puts Edit in the ⋯ menu on the phone and a tick back to view mode in its place', () => {
     useUi.setState({ phone: true });
     act(() => useSheetUi.getState().setMode('p1', 'view'));
     renderMenu();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Tile options' }));
     expect(screen.queryByRole('menuitem', { name: 'Split right' })).toBeNull();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Switch to edit mode' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     expect(useSheetUi.getState().modes['p1']).toBe('edit');
-    fireEvent.click(screen.getByRole('button', { name: 'Tile options' }));
-    expect(screen.getByRole('menuitem', { name: 'Switch to view mode' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tile options' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Done editing' }));
+    expect(useSheetUi.getState().modes['p1']).toBe('view');
+    expect(screen.getByRole('button', { name: 'Tile options' })).toBeInTheDocument();
   });
 });
