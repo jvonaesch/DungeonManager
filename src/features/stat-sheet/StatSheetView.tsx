@@ -51,6 +51,8 @@ import {
 import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
+import { usePortraitBanner } from './portraitBanner';
+import { useUi } from '../../app/uiStore';
 import { restMessage, restSheet, type RestKind } from './rest';
 import { RestButtons } from './RestButtons';
 import { useTimedNote } from './useTimedNote';
@@ -118,10 +120,14 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const focusNew = useFocusNew();
   /** Features start collapsed: one open at a time in view mode, each on its own in edit mode. */
   const featureFolds = useFoldedRows();
+  /** Phones, view mode: the portrait is a banner the page sweeps over (phone.css). */
+  const phone = useUi((s) => s.phone);
+  const topRef = useRef<HTMLElement>(null);
+  usePortraitBanner(topRef, phone && !edit && !!sheet.portrait);
 
   return (
     <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>
-      <header className="sheet__top">
+      <header className="sheet__top" ref={topRef}>
         <Portrait path={path} sheet={sheet} editable={edit} onChange={(portrait) => set({ portrait })} />
         <div className="sheet__identity">
           <div className="sheet__name-row">
