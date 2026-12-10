@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { PartyView } from './PartyView';
 import { exampleFiles } from '../campaign/example';
@@ -82,9 +82,10 @@ describe('PartyView', () => {
     expect(card.querySelector('.combatant__hp')).toHaveTextContent(/\/\s*12/);
     expect(within(card).getByLabelText('Armor Class')).toBeInTheDocument();
     expect(within(card).getByRole('img', { name: 'Synced with stat sheet' })).toBeInTheDocument();
-    // No damage field, and no spells section for a member without spells.
+    // No damage field; resources only behind the bolt, not repeated below it.
     expect(within(card).queryByRole('button', { name: 'Damage Mira' })).toBeNull();
-    expect(within(card).queryByRole('region', { name: 'Mira spells' })).toBeNull();
+    expect(within(card).queryByRole('group', { name: 'Mira Ki points: 0 of 2 left' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Show Mira resources' }));
     expect(within(card).getByRole('group', { name: 'Mira Ki points: 0 of 2 left' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Short rest/ }));
     await waitFor(() => expect(sheetOf(MIRA).resources![0].used).toBe(0));
@@ -99,10 +100,11 @@ describe('PartyView', () => {
     fireEvent.change(within(mira).getByLabelText('Mira current hit points'), { target: { value: '9' } });
     await waitFor(() => expect(sheetOf(MIRA).hitPoints.current).toBe(9));
     const aria = screen.getByRole('listitem', { name: 'Aria Windrunner' });
-    // No concentration line while not concentrating; the slots sit in the spells section.
-    const spells = within(aria).getByRole('region', { name: 'Aria Windrunner spells' });
-    expect(within(spells).queryByText(/Concentrating on/)).toBeNull();
-    expect(within(spells).getByRole('region', { name: 'Spell slots' })).toBeInTheDocument();
+    // No concentration line while not concentrating; the spell slots are only in the resource panel.
+    expect(within(aria).queryByText(/Concentrating on/)).toBeNull();
+    expect(within(aria).queryByRole('region', { name: 'Spell slots' })).toBeNull();
+    fireEvent.click(within(aria).getByRole('button', { name: 'Show Aria Windrunner resources' }));
+    expect(within(aria).getByRole('region', { name: 'Spell slots' })).toBeInTheDocument();
   });
 
   it('adds dropped stat sheets, the members of dropped parties and members dragged from other parties', async () => {
@@ -130,6 +132,41 @@ describe('PartyView', () => {
     expect(latest.members.map((m) => m.statSheet)).toEqual([MIRA, ARIA]);
     fireEvent.click(screen.getByRole('button', { name: 'Remove Aria Windrunner from the party' }));
     expect(latest.members.map((m) => m.statSheet)).toEqual([MIRA]);
+  });
+
+  it('swaps a member dropped on the middle of a card and inserts one dropped near its edge', async () => {
+    const initial = partyOf(ARIA, MIRA, MAGE);
+    render(<Harness initial={initial} />);
+    const box = { left: 0, top: 0, width: 300, height: 400, right: 300, bottom: 400, x: 0, y: 0, toJSON: () => ({}) };
+    const card = (name: string) => {
+      const element = screen.getByRole('listitem', { name });
+      element.getBoundingClientRect = () => box;
+      return element;
+    };
+    await screen.findByRole('listitem', { name: 'Mage' });
+    // jsdom has no DragEvent, so the pointer position is set on the event by hand.
+    const dropAt = (element: HTMLElement, init: object, clientX: number, clientY: number) => {
+      const event = createEvent.drop(element, init);
+      Object.defineProperties(event, { clientX: { value: clientX }, clientY: { value: clientY } });
+      fireEvent(element, event);
+    };
+    let members = initial.members;
+    const drag = (i: number) => ({
+      dataTransfer: dataTransfer({
+        [MEMBER_DRAG_TYPE]: JSON.stringify({ party: 'parties/heroes.json', member: members[i] }),
+      }),
+    });
+    // Middle of Mage's card: Aria and Mage swap, Mira stays.
+    dropAt(card('Mage'), drag(0), 150, 200);
+    expect(latest.members.map((m) => m.statSheet)).toEqual([MAGE, MIRA, ARIA]);
+    members = latest.members;
+    // Bottom edge of Mira's card: Mage moves after Mira, the others shift up.
+    dropAt(card('Mira'), drag(0), 150, 390);
+    expect(latest.members.map((m) => m.statSheet)).toEqual([MIRA, MAGE, ARIA]);
+    members = latest.members;
+    // Top edge of Mira's card: Aria moves before Mira, the others shift down.
+    dropAt(card('Mira'), drag(2), 150, 10);
+    expect(latest.members.map((m) => m.statSheet)).toEqual([ARIA, MIRA, MAGE]);
   });
 
   it('puts the dragged member into the drag data', async () => {

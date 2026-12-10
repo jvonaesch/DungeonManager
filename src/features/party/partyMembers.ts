@@ -96,6 +96,16 @@ export function moveMember(party: Party, id: string, to: number): Party {
   return { ...party, members };
 }
 
+/** The party with two members' places swapped (dropping a member card on the middle of another). */
+export function swapMembers(party: Party, a: string, b: string): Party {
+  const i = party.members.findIndex((m) => m.id === a);
+  const j = party.members.findIndex((m) => m.id === b);
+  if (i < 0 || j < 0 || i === j) return party;
+  const members = [...party.members];
+  [members[i], members[j]] = [members[j], members[i]];
+  return { ...party, members };
+}
+
 /** A member as a new initiative participant (unique name and id; the sheet's Dex for ties and rolls). */
 export function participantFromMember(init: Initiative, member: PartyMember, sheet?: StatSheet): Participant {
   const name = uniqueName(
