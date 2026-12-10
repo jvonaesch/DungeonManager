@@ -25,6 +25,7 @@ export function NumberField({
   blank = false,
   onClear,
   arrows = true,
+  deferred = false,
 }: {
   label: string;
   value: number;
@@ -39,6 +40,11 @@ export function NumberField({
   className?: string;
   /** Shows the up / down buttons next to the field (the arrow keys work either way). */
   arrows?: boolean;
+  /**
+   * Typing only changes the field; the value is set on Enter or when leaving the field (the arrows still set it
+   * at once). For values whose change has side effects, e.g. current HP: typing 43 over 50 must not pass 4.
+   */
+  deferred?: boolean;
 }) {
   // While typing, keep the raw text so "-" or an empty field are possible on the way to a number. The draft
   // remembers the value it left behind; once the value changes from elsewhere (e.g. undo), the value shows again.
@@ -51,7 +57,16 @@ export function NumberField({
     onChange(clamped);
     return clamped;
   };
+  /** Deferred fields: sets the typed number, if it is one. */
+  const commitDraft = () => {
+    if (deferred && draft && draft.value === value && /^-?\d+$/.test(draft.text.trim())) {
+      const next = Number(draft.text);
+      if (next !== value) commit(next);
+    }
+    setDraft(null);
+  };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (deferred && e.key === 'Enter') return commitDraft();
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
     setDraft(null);
@@ -72,9 +87,10 @@ export function NumberField({
         onChange={(e) => {
           const text = e.target.value.replace('−', '-');
           if (onClear && text.trim() === '' && !blank) onClear();
+          if (deferred) return setDraft({ text, value });
           setDraft({ text, value: /^-?\d+$/.test(text.trim()) ? commit(Number(text)) : value });
         }}
-        onBlur={() => setDraft(null)}
+        onBlur={commitDraft}
         onKeyDown={onKeyDown}
       />
       {arrows && (

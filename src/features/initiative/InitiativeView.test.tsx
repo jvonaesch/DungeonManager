@@ -219,7 +219,9 @@ describe('InitiativeView', () => {
       await renderView();
       const goblin = row('Goblin 1');
       const field = within(goblin).getByLabelText('Damage or healing amount for Goblin 1');
-      fireEvent.change(within(goblin).getByLabelText('Goblin 1 current hit points'), { target: { value: '3' } });
+      const hp = within(goblin).getByLabelText('Goblin 1 current hit points');
+      fireEvent.change(hp, { target: { value: '3' } });
+      fireEvent.blur(hp);
       fireEvent.click(within(goblin).getByRole('button', { name: 'Heal Goblin 1' }));
       fireEvent.change(field, { target: { value: '2' } });
       fireEvent.keyDown(field, { key: 'Enter' });
@@ -372,6 +374,22 @@ describe('InitiativeView', () => {
     fireEvent.click(within(check).getByRole('button', { name: 'End concentration' }));
     expect(ariaSheet().data.concentration).toBeNull();
     expect(within(aria()).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('checks concentration only once typed hit points are set, not for the digits on the way', async () => {
+    await renderView();
+    fireEvent.change(within(row('Wolf')).getByLabelText('Wolf concentrating on'), { target: { value: 'Bless' } });
+    const hp = within(row('Wolf')).getByLabelText('Wolf current hit points');
+    // Typing 10 over 11 passes through 1 first.
+    fireEvent.change(hp, { target: { value: '1' } });
+    fireEvent.change(hp, { target: { value: '10' } });
+    expect(within(row('Wolf')).queryByRole('status')).not.toBeInTheDocument();
+    expect(latest.participants.find((p) => p.name === 'Wolf')?.hp.current).toBe(11);
+    fireEvent.keyDown(hp, { key: 'Enter' });
+    expect(latest.participants.find((p) => p.name === 'Wolf')?.hp.current).toBe(10);
+    expect(within(row('Wolf')).getByRole('status', { name: 'Wolf concentration save' })).toHaveTextContent(
+      'Took 1 damage',
+    );
   });
 
   it('shows a hint instead of the popup, or nothing, depending on the setting', async () => {

@@ -85,6 +85,8 @@ Like on the sheet, everything needed during play stays usable in view mode, incl
 
 ## Damage and heal buttons
 
+The **current HP field** itself (initiative and party cards) takes a typed number only on **Enter** or when leaving the field; the arrows and arrow keys still set it at once. So the digits on the way are never applied: typing 43 over 50 does not count as damage down to 4, and the concentration check ([[#Concentration saves]]) and death saves only see the final value (`deferred` on `NumberField`).
+
 Next to each participant's AC sit a **sword** (damage), a small **amount field** and a **healing cross** (`sword` and `heal` in [[Icons]]), joined on one slightly darker background (`--color-surface`) so they read as one control. They show in edit and view mode and are hidden in read-only campaigns.
 
 - The amount field is always visible (placeholder *0*). Type an amount, then press the **sword** to deal that much damage to this participant or the **cross** to heal them; the field clears afterwards.

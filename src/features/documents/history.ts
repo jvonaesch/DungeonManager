@@ -18,6 +18,8 @@ export interface HistoryEntry extends TextPatch {
   group: number;
   /** When the entry was last extended (ms), for merging quick successive edits such as typing. */
   time: number;
+  /** What was typed into (e.g. the input element) when the edit came from typing; only such edits merge. */
+  typing?: unknown;
 }
 
 interface FileHistory {
@@ -27,7 +29,7 @@ interface FileHistory {
   touched: number;
 }
 
-/** Edits to the same file closer together than this become one undo step (typing a word, holding an arrow key). */
+/** Typing into the same field with pauses shorter than this becomes one undo step (typing a word). */
 export const MERGE_WINDOW_MS = 1000;
 /** Undo steps kept per file. */
 export const MAX_STEPS_PER_FILE = 100;
@@ -81,8 +83,12 @@ export class UndoHistory {
     return this.openGroup;
   }
 
-  /** Records that `path` changed from `before` to `after`. Clears that file's redo steps. */
-  record(path: string, before: string, after: string): void {
+  /**
+   * Records that `path` changed from `before` to `after`. Clears that file's redo steps. `typing` names the field
+   * typed into when the edit came from typing: consecutive typing into the same field merges into one step, every
+   * other edit (a button, a shortcut, a drop) is a step of its own, however quickly they follow each other.
+   */
+  record(path: string, before: string, after: string, typing?: unknown): void {
     if (before === after) return;
     if (this.maxFiles <= 0) return this.clear();
     const group = this.group();
@@ -93,6 +99,8 @@ export class UndoHistory {
     const last = file.undo[file.undo.length - 1];
     if (
       last &&
+      typing != null &&
+      last.typing === typing &&
       last.group !== group &&
       time - last.time < MERGE_WINDOW_MS &&
       !this.groupHasOtherFiles(last.group, path)
@@ -100,13 +108,13 @@ export class UndoHistory {
       // Merge into the previous step: patch from the text before that step to the new text.
       const start = applyPatch(before, last, 'backward');
       if (start !== null) {
-        file.undo[file.undo.length - 1] = { ...diffText(start, after), group: last.group, time };
+        file.undo[file.undo.length - 1] = { ...diffText(start, after), group: last.group, time, typing };
         if (start === after) file.undo.pop();
         this.files.set(path, file);
         return;
       }
     }
-    file.undo.push({ ...diffText(before, after), group, time });
+    file.undo.push({ ...diffText(before, after), group, time, ...(typing != null ? { typing } : {}) });
     if (file.undo.length > MAX_STEPS_PER_FILE) file.undo.shift();
     this.files.set(path, file);
     this.trim();

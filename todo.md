@@ -134,6 +134,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: edit mode keeps the portrait banner (tap to change the image, × in its corner removes it); × instead of the Remove text on the desktop too
 - [x] Initiative: reorder cards by dragging their head (swap in the middle, before / after near the edges)
 - [x] Stat sheet: drag the sheet name in the view into an initiative or party, like the party name
+- [x] Undo: only typing into one field merges into one step; Next turn, damage and other actions are each their own step
+- [x] Current HP on initiative and party cards is set on Enter or leaving the field, so typing does not trigger concentration checks on the way
 - [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
 - [x] Android app: version code that rises across the Android and Release workflows, warning when a build has no signing key
