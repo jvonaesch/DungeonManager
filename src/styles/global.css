@@ -1168,3 +1168,13 @@ select {
 .settings__section .setting > .secondary-button {
   margin-top: 10px;
 }
+
+/* Link to the app downloads (GitHub releases) in the App section. */
+.settings__releases {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  margin-left: -8px;
+  text-decoration: none;
+}

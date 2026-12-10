@@ -123,7 +123,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   /** Phones, view mode: the portrait is a banner the page sweeps over (phone.css). */
   const phone = useUi((s) => s.phone);
   const topRef = useRef<HTMLElement>(null);
-  usePortraitBanner(topRef, phone && !edit && !!sheet.portrait);
+  usePortraitBanner(topRef, phone && !edit);
 
   return (
     <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>

@@ -172,7 +172,18 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
               className="sheet__name-input"
             />
           ) : (
-            <h2 className="sheet__name">{title}</h2>
+            // Dragging the name drags the whole party, like its file in the sidebar (Party View.md#Into an initiative).
+            <h2
+              className="sheet__name party__name"
+              draggable
+              title="Drag into an initiative or another party"
+              onDragStart={(e) => {
+                e.dataTransfer.setData(DRAG_TYPE, path);
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
+            >
+              {title}
+            </h2>
           )}
           <p className="sheet__subtitle text-muted">
             {party.members.length === 1 ? '1 member' : `${party.members.length} members`}

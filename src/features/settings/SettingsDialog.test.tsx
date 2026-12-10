@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import App from '../../App';
 import { useUi } from '../../app/uiStore';
 import { defaultSettings, useSettings } from './settingsStore';
+import { usePwa } from '../../app/pwa/pwaStore';
+import { SettingsDialog } from './SettingsDialog';
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,6 +39,23 @@ describe('settings', () => {
     localStorage.setItem('dm-settings', JSON.stringify({ state: { concentrationPrompt: 'popup' }, version: 1 }));
     await useSettings.persist.rehydrate();
     expect(useSettings.getState().concentrationPrompt).toBe('hint');
+  });
+});
+
+describe('App section', () => {
+  it('links to the app downloads, except in the desktop app', () => {
+    useUi.setState({ settingsOpen: true });
+    usePwa.setState({ desktop: false });
+    const { unmount } = render(<SettingsDialog />);
+    expect(screen.getByRole('link', { name: /Desktop and Android apps/, hidden: true })).toHaveAttribute(
+      'href',
+      'https://github.com/jvonaesch/DungeonManager/releases',
+    );
+    unmount();
+    usePwa.setState({ desktop: true });
+    render(<SettingsDialog />);
+    expect(screen.queryByRole('heading', { name: 'App', hidden: true })).toBeNull();
+    usePwa.setState({ desktop: false });
   });
 });
 

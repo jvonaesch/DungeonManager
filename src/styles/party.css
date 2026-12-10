@@ -17,6 +17,10 @@
   gap: 8px 16px;
 }
 
+.party__name {
+  cursor: grab;
+}
+
 .party--drop {
   outline: var(--focus-width) dashed var(--color-mana-1);
   outline-offset: -6px;
