@@ -107,6 +107,18 @@ describe('PartyView', () => {
     expect(within(aria).getByRole('region', { name: 'Spell slots' })).toBeInTheDocument();
   });
 
+  it('gives status effects a duration, on the sheet for synced members', async () => {
+    render(<Harness initial={partyOf(ARIA, MIRA)} />);
+    const mira = await screen.findByRole('listitem', { name: 'Mira' });
+    fireEvent.click(within(mira).getByRole('button', { name: 'Add a status effect to Mira' }));
+    const input = within(mira).getByLabelText('Add to mira status effects');
+    fireEvent.change(input, { target: { value: 'Bless' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(sheetOf(MIRA).statusEffects).toContain('Bless'));
+    fireEvent.change(within(mira).getByLabelText('Mira Bless rounds left'), { target: { value: '10' } });
+    await waitFor(() => expect(sheetOf(MIRA).effectRounds).toEqual({ Bless: 10 }));
+  });
+
   it('adds dropped stat sheets, the members of dropped parties and members dragged from other parties', async () => {
     render(<Harness initial={newParty('Heroes')} />);
     const view = screen.getByText(/No members yet/).closest('.party') as HTMLElement;

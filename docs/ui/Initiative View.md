@@ -150,7 +150,7 @@ Stat sheets can also be **dragged from the sidebar** onto the view, in edit and 
 
 ## Status effect durations
 
-Each status effect chip has a small **rounds left** field (empty, shown as ∞, means no duration). Typing e.g. `10` for *Bless* stores the round in which it ends (`effectEnds`, see [[Initiative Format#Participant]]), so the count goes down by one with every new round and back up when *Previous* goes back a round, or when the round number is changed by hand. At 0 the chip gets a dashed danger border and the word *expired*; it stays until removed, so going back a round restores it. Removing an effect drops its duration. Durations belong to the encounter, also for synced participants whose effects live on the sheet. In a read-only campaign the chip shows e.g. *3 rnd*.
+Each status effect chip has a small **rounds left** field (empty, shown as ∞, means no duration). The count goes down by one with every new round and back up when *Previous* goes back a round, or when the round number is changed by hand (`passLinkedRounds` in `linkedSheets.ts`). Synced participants keep their durations on the sheet, so the [[Stat Sheet View]] and [[Party View]] show the same count; the others keep them on the participant (`effectRounds`, see [[Initiative Format#Participant]]). At 0 the chip is marked *expired* and stays until removed, so going back a round restores it. See [[Status Effect Durations]].
 
 ## Button bar
 

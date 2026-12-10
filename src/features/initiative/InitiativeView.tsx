@@ -28,6 +28,8 @@ import { useCampaign } from '../campaign/campaignStore';
 import { serializeDataFile } from '../../types/dataFile';
 import {
   concentrationBonus,
+  passLinkedRounds,
+  writeSheets,
   hasDeathSaves,
   isSynced,
   linkedSheetOf,
@@ -38,6 +40,7 @@ import {
   type LinkedSheet,
   type LiveValues,
 } from './linkedSheets';
+import { effectRoundsAfter } from '../stat-sheet/effectRounds';
 import { useCampaignFiles } from './sheetFiles';
 import { addDroppedEntries } from './droppedEntries';
 import { withShortcut } from '../documents/viewShortcuts';
@@ -56,7 +59,6 @@ import {
   activeParticipant,
   adHocParticipant,
   addParticipants,
-  effectRoundsLeft,
   hasPreviousTurn,
   isDown,
   isSorted,
@@ -65,10 +67,8 @@ import {
   participantsFromSheet,
   participantsFromTemplate,
   previousTurn,
-  pruneEffectEnds,
   removeParticipant,
   resetEncounter,
-  setEffectRounds,
   sortTurnOrder,
   splitByInitiative,
   turnIndex,
@@ -236,7 +236,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     if (values.statusEffects) patch.statusEffects = values.statusEffects;
     if (values.concentration !== undefined) patch.concentration = values.concentration;
     if (values.deathSaves) patch.deathSaves = values.deathSaves;
-    if (values.statusEffects && p.effectEnds) patch.effectEnds = pruneEffectEnds(p.effectEnds, values.statusEffects);
+    const rounds = effectRoundsAfter(p.effectRounds, values);
+    if (rounds !== p.effectRounds) patch.effectRounds = rounds;
     update(p.id, patch);
   };
 
@@ -296,17 +297,27 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     if (row) scrollIntoTop(row);
   }, [initiative.currentTurn, initiative.round]);
   /** A new turn begins: the active participant's per-turn resources come back, and a dying one rolls. */
-  const changeTurn = (next: Initiative) => {
+  const changeTurn = (moved: Initiative) => {
     scrollPending.current = true;
+    const passed = passLinkedRounds(latest.current.round, moved, latestSheets.current);
+    const next = passed.initiative;
     const active = activeParticipant(next);
-    const sheet = active ? linkedSheetOf(active, latestSheets.current) : undefined;
+    const linked = active ? linkedSheetOf(active, latestSheets.current) : undefined;
+    const sheet = (active?.statSheet && passed.sheets.get(active.statSheet)) || linked;
     const started = startTurn(next, sheet);
     onChange(started);
     if (active?.sync && active.statSheet && sheet) {
       const restored = sheetWithTurnStarted(sheet);
-      if (restored !== sheet) useDocuments.getState().setText(active.statSheet, serializeDataFile(restored));
+      if (restored !== linked) passed.sheets.set(active.statSheet, restored);
     }
+    writeSheets(passed.sheets);
     promptDeathSave(started);
+  };
+  /** The round changed without a new turn starting (Previous, or the round set by hand): durations follow. */
+  const changeRound = (moved: Initiative) => {
+    const passed = passLinkedRounds(latest.current.round, moved, latestSheets.current);
+    onChange(passed.initiative);
+    writeSheets(passed.sheets);
   };
 
   // The resource panel shows at most one participant at a time (not saved in the file).
@@ -401,7 +412,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
             max={9999}
             editable={live}
             className="initiative__round-value"
-            onChange={(round) => onChange({ ...initiative, round })}
+            onChange={(round) => changeRound({ ...initiative, round })}
           />
         </div>
 
@@ -415,7 +426,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
               disabled={!hasPreviousTurn(initiative)}
               onClick={() => {
                 scrollPending.current = true;
-                onChange(previousTurn(initiative));
+                changeRound(previousTurn(initiative));
                 setDeathRoll(null);
               }}
             >
@@ -495,7 +506,6 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   onLive={(values, damage) => setLive(p, values, damage)}
                   onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
                   onRemove={() => onChange(removeParticipant(initiative, p.id))}
-                  round={initiative.round}
                   deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
                   deathFlashy={deathPrompt === 'hint'}
                   onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
@@ -555,7 +565,6 @@ function ParticipantRow({
   flashy,
   onSaveRolled,
   onDismissCheck,
-  round,
   deathRoll,
   deathFlashy,
   onDeathRolled,
@@ -584,7 +593,6 @@ function ParticipantRow({
   flashy: boolean;
   onSaveRolled: (total: number) => void;
   onDismissCheck: () => void;
-  round: number;
   deathRoll?: { result: number | null };
   deathFlashy: boolean;
   onDeathRolled: (total: number) => void;
@@ -843,15 +851,8 @@ function ParticipantRow({
           live={live}
           statusEffects={values.statusEffects}
           onStatusEffects={(statusEffects) => onLive({ statusEffects })}
-          effectClassName={(effect) => (effectRoundsLeft(p, effect, round) === 0 ? 'tag--expired' : '')}
-          effectExtra={(effect) => (
-            <EffectRounds
-              name={`${p.name} ${effect}`}
-              left={effectRoundsLeft(p, effect, round)}
-              editable={live}
-              onChange={(rounds) => onUpdate({ effectEnds: setEffectRounds(p, effect, rounds, round) })}
-            />
-          )}
+          effectRounds={values.effectRounds}
+          onEffectRounds={(effectRounds) => onLive({ effectRounds })}
           spells={sheet?.spellcasting?.spells ?? []}
           features={sheet?.features ?? []}
           concentration={values.concentration}
@@ -1230,42 +1231,6 @@ function DeathSaveHint({
         <Icon name="close" size={12} label={`Dismiss ${name} death save`} />
       </button>
     </span>
-  );
-}
-
-/** Rounds left of a status effect inside its chip: a small field while playing, plain text otherwise. */
-function EffectRounds({
-  name,
-  left,
-  editable,
-  onChange,
-}: {
-  name: string;
-  left: number | null;
-  editable: boolean;
-  onChange: (rounds: number | null) => void;
-}) {
-  if (!editable)
-    return left === null ? null : (
-      <span className="tag__rounds text-muted">{left === 0 ? 'expired' : `${left} rnd`}</span>
-    );
-  return (
-    <>
-      <input
-        className="tag__rounds-input"
-        inputMode="numeric"
-        aria-label={`${name} rounds left`}
-        title="Rounds left (empty: no duration)"
-        placeholder="∞"
-        value={left ?? ''}
-        onChange={(e) => {
-          const text = e.target.value.trim();
-          if (text === '') onChange(null);
-          else if (/^\d{1,4}$/.test(text)) onChange(Number(text));
-        }}
-      />
-      {left === 0 && <span className="tag__expired">expired</span>}
-    </>
   );
 }
 

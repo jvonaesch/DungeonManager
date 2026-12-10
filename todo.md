@@ -53,6 +53,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Spell slots of a level can recharge on a short rest instead of a long rest (e.g. pact magic)
 - [x] Party: concentration only as a small line while concentrating (set from the spell list); the spell list unfolds inside the card
 - [x] Shared button bar on initiative and party cards: status effect flask, spell list (scroll), feature list (list), remove on the right and the resources (action economy) as a dropdown from the rightmost arrow
+- [x] Status effect durations everywhere: rounds left stored with the effects (stat sheet, party member, participant), shown on sheets, parties and initiatives, counted down by initiative rounds
 
 ## Dice Roller
 

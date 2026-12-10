@@ -4,6 +4,8 @@ import type { Feature, Spell } from '../../types/statSheet';
 import { SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
 import { ConcentrationMark } from '../stat-sheet/ConcentrationMark';
 import { RemoveButton, TagList } from '../stat-sheet/fields';
+import { EffectRoundsField } from '../stat-sheet/EffectRoundsField';
+import { isExpired, roundsLeft, withRoundsLeft, type EffectRounds } from '../stat-sheet/effectRounds';
 
 type Panel = 'spells' | 'features' | 'resources';
 
@@ -19,8 +21,8 @@ export function CombatantBar({
   live,
   statusEffects,
   onStatusEffects,
-  effectExtra,
-  effectClassName,
+  effectRounds,
+  onEffectRounds,
   spells,
   features,
   concentration,
@@ -33,9 +35,9 @@ export function CombatantBar({
   live: boolean;
   statusEffects: string[];
   onStatusEffects: (items: string[]) => void;
-  /** Extra content in a status effect chip, e.g. the rounds left in an initiative. */
-  effectExtra?: (effect: string) => ReactNode;
-  effectClassName?: (effect: string) => string;
+  /** Rounds left of status effects with a duration; each chip shows (and while live edits) its own. */
+  effectRounds?: EffectRounds;
+  onEffectRounds?: (rounds: EffectRounds | undefined) => void;
   spells: readonly Spell[];
   features: readonly Feature[];
   concentration: string | null;
@@ -123,8 +125,15 @@ export function CombatantBar({
         showInput={adding}
         onInputDone={() => setAdding(false)}
         onChange={onStatusEffects}
-        renderExtra={effectExtra}
-        itemClassName={effectClassName}
+        renderExtra={(effect) => (
+          <EffectRoundsField
+            name={`${name} ${effect}`}
+            left={roundsLeft(effectRounds, effect)}
+            editable={live && !!onEffectRounds}
+            onChange={(left) => onEffectRounds?.(withRoundsLeft(effectRounds, effect, left))}
+          />
+        )}
+        itemClassName={(effect) => (isExpired(effectRounds, effect) ? 'tag--expired' : '')}
       />
     </div>
   );

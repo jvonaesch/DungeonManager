@@ -18,6 +18,7 @@ const viewEditable: Record<string, string[][]> = {
     ['hitPoints', 'temp'],
     ['xp'],
     ['statusEffects'],
+    ['effectRounds'],
     ['concentration'],
     ['deathSaves'],
     ['inspiration'],
@@ -35,7 +36,7 @@ const viewEditable: Record<string, string[][]> = {
     ['participants', '*', 'statusEffects'],
     ['participants', '*', 'concentration'],
     ['participants', '*', 'deathSaves'],
-    ['participants', '*', 'effectEnds'],
+    ['participants', '*', 'effectRounds'],
   ],
 };
 
