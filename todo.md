@@ -92,6 +92,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Release packages and the APK are named after the release tag (the version is set from the tag before building)
 - [x] Faster releases: the Release workflow skips the per-package tests and installer smoke tests (they run on PRs and by hand); the setup wizard test has time limits instead of hanging
 - [x] Check the first start of the Windows package on real machines
+- [x] CI: lint, format, unit tests and build run once per push, PR or tag from one reusable `test.yml` (no more repeats in Deploy, Desktop and Android)
 - [ ] Check the first start of the macOS package on real machines
 - [x] Auto-updater (experimental): signed update manifest in every release, the app checks it on start and installs the new version after asking (setup wizard on Windows, install.sh on Linux and macOS)
 - [ ] Auto-updater: create the update signing key and add the `UPDATE_SIGNING_KEY` secret (see docs/setup/Auto Updates.md#One-time setup)
@@ -183,6 +184,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)
 - [ ] Desktop: find out why the setup wizard test sometimes never returns on the runner (update with the app running?) once a timed-out run prints its Inno Setup log
 - [ ] Desktop: cache the Electron download in the Desktop workflow (`actions/cache` on the Electron cache folder)
+- [ ] Desktop: build `dist/` once and share it with the four package jobs as an artifact instead of building it on every runner
+- [ ] Mobile: Android workflow: drop the leftover debug step "Check keystore fingerprint", which fails when the signing secrets are missing
 - [ ] Mobile: full-screen dialogs (settings, library, dice roller with its common rolls panel) on phones
 - [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
 - [ ] Mobile: verify read/write campaign folders in Chrome on Android (132+) and poll for outside changes less often on mobile

@@ -2,8 +2,10 @@
 # Run it by hand (Actions → Desktop → Run workflow) and download the packages from the run's artifacts.
 # Pull requests that change the desktop shell or its packaging build it too, as a check.
 # Publishing a GitHub release is a separate workflow, release.yml, which calls this one to build with skip-tests:
-# the release then only builds and packages, and the tests and installer smoke tests (including the slow Windows
-# setup wizard test) run here on pull requests and on runs by hand.
+# the release then only builds and packages, and the installer smoke tests (including the slow Windows setup wizard
+# test) run here on pull requests and on runs by hand.
+# The checks (lint, format, unit tests, build: test.yml) run once per run, not once per package: on runs by hand in
+# the test job below; on pull requests the CI workflow already runs them, so this workflow does not repeat them.
 name: Desktop
 
 on:
@@ -11,7 +13,7 @@ on:
   workflow_call:
     inputs:
       skip-tests:
-        description: 'Only build and package: skip npm test and the installer smoke tests'
+        description: 'Only build and package: skip the checks and the installer smoke tests'
         type: boolean
         default: false
       version:
@@ -30,7 +32,14 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    if: ${{ github.event_name != 'pull_request' && !inputs.skip-tests }}
+    uses: ./.github/workflows/test.yml
+
   package:
+    needs: test
+    # Runs after the checks passed, or when they were skipped (pull requests, skip-tests).
+    if: ${{ !cancelled() && !failure() }}
     strategy:
       fail-fast: false
       matrix:
@@ -56,8 +65,6 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
-      - run: npm test
-        if: ${{ !inputs.skip-tests }}
       - run: npm run build
       # The Windows setup wizard needs the Inno Setup compiler; install it unless the runner image has it.
       - name: Install Inno Setup (Windows)
