@@ -13,7 +13,7 @@ What it adds over the website on Android: **real campaign folders through Androi
 
 1. Download the APK: from a GitHub release (`DungeonManager-<version>-android.apk`), or from a run of the **Android** workflow (Actions → Android → the run → Artifacts).
 2. Open it on the phone. Android asks once to allow installing apps from that source (the browser or file manager).
-3. Updating: open a newer APK; it installs over the old one and keeps all data, **as long as both were signed with the same key** (see [[#Signing]]). Builds without the signing secrets each use a new throw-away key, so Android refuses to update them: uninstall first, which deletes campaigns stored in the app (folders on the phone stay).
+3. Updating: open a newer APK; it installs over the old one and keeps all data, **as long as both were signed with the same key** (see [[#Signing]]). Builds without the signing secrets each use a new throw-away key, so Android refuses to update them ("App not installed" / "package conflicts with an existing package"): uninstall first, which deletes campaigns stored in the app (folders on the phone stay). The releases up to v0.2.3-alpha were all built that way, so the first APK signed with the real key also needs one uninstall; export or *Save as…* app-stored campaigns before.
 
 ## Campaign folders
 
@@ -51,7 +51,12 @@ npm run android:open     # opens the project in Android Studio (run it on a phon
 cd android && ./gradlew assembleDebug   # or build the APK on the command line
 ```
 
-`android/app/src/main/assets/public` (the copied `dist/`) and the generated Capacitor files are git-ignored; run `android:sync` after every web change. The version name comes from `package.json` (in a release, the tag: the Release workflow sets it before building, see [[Desktop App#Releasing]]), the version code from `APP_VERSION_CODE` (the workflow's run number, so each build counts as newer).
+`android/app/src/main/assets/public` (the copied `dist/`) and the generated Capacitor files are git-ignored; run `android:sync` after every web change.
+
+Versions (`android/app/build.gradle` reads both from the environment):
+
+- **Version code** (`APP_VERSION_CODE`, Android only installs a higher one over a lower one): the workflow sets the minutes since 2020-01-01, so every CI build is newer than every earlier one, whether it came from the Android or the Release workflow. Run numbers would not do: each workflow counts its own, and a called workflow gets its caller's. Local builds use 1.
+- **Version name** (`APP_VERSION_NAME`, shown in Android's app info and in the APK's file name): `package.json`'s version. In a release that is the tag: the Release workflow passes it as `version` and the workflow sets it before building (`v0.2.3-alpha` → `0.2.3-alpha`, see [[Desktop App#Releasing]]).
 
 Capacitor 8 is used because Capacitor 9's CLI needs Node 24, while the project and CI run Node 22.
 
@@ -59,7 +64,7 @@ Capacitor 8 is used because Capacitor 9's CLI needs Node 24, while the project a
 
 | Secrets set | APK |
 | --- | --- |
-| None | Debug build, signed with a key the runner makes up. Fine for trying it out; every build needs a fresh install. |
+| None | Debug build, signed with a key the runner makes up. Fine for trying it out; every build needs a fresh install. The run shows a warning (annotation and job summary). |
 | All four below | Release build signed with your key. New APKs install over old ones. |
 
 Create a key once and keep the file and passwords safe (losing it means users must uninstall to update):
@@ -69,7 +74,11 @@ keytool -genkeypair -v -keystore dungeon-manager.keystore -alias dungeon-manager
 base64 -w0 dungeon-manager.keystore   # on Windows: [Convert]::ToBase64String([IO.File]::ReadAllBytes("dungeon-manager.keystore"))
 ```
 
-Then add the repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64` (the base64 text), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`dungeon-manager`) and `ANDROID_KEY_PASSWORD`. `android/app/build.gradle` reads them from the environment; nothing secret is in the repository.
+`keytool` comes with any JDK, including the one inside Android Studio (`C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe` on Windows). It asks for a keystore password; with the default PKCS12 keystore the key password is the same one.
+
+Then add the repository secrets (Settings → Secrets and variables → Actions → New repository secret): `ANDROID_KEYSTORE_BASE64` (the base64 text), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`dungeon-manager`) and `ANDROID_KEY_PASSWORD` (the same password again for PKCS12). `android/app/build.gradle` reads them from the environment; nothing secret is in the repository, which is public, so never commit the keystore. The Release workflow passes the secrets on (`secrets: inherit`); runs from pull requests of forks don't get them and build the debug APK.
+
+To check which key an APK has: `keytool -printcert -jarfile DungeonManager-<version>-android.apk` (or `apksigner verify --print-certs`); two APKs update each other only when the certificate fingerprints match.
 
 ## Icons
 

@@ -7,7 +7,11 @@
 # Signing: with the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
 # ANDROID_KEY_PASSWORD, the APK is a release build signed with that key, so every new APK installs over the last
 # one. Without them it is a debug build signed with a throw-away key from the runner: installing a later build then
-# needs the old app uninstalled first.
+# needs the old app uninstalled first, and the run shows a warning saying so.
+#
+# Versions: the version code is the number of minutes since 2020-01-01, so every build counts as newer than every
+# earlier one, whichever workflow built it (run numbers restart per workflow, and a called workflow gets the caller's).
+# The version name is package.json's; the Release workflow passes its tag as `version`, which sets it (v0.2.3 → 0.2.3).
 name: Android
 
 on:
@@ -79,6 +83,20 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "file=$RUNNER_TEMP/release.keystore" >> "$GITHUB_OUTPUT"
           fi
+      # The version name is package.json's (set from the release tag above in a release); the version code rises
+      # with every build, whichever workflow ran it.
+      - name: Pick the version
+        id: version
+        run: |
+          echo "name=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "code=$(( ($(date +%s) - 1577836800) / 60 ))" >> "$GITHUB_OUTPUT"
+      - name: Warn about the throw-away key
+        if: ${{ !steps.key.outputs.file }}
+        run: |
+          msg="No signing secrets: this APK is signed with a throw-away key and will not install over an earlier APK (uninstall first). Add the ANDROID_KEY* secrets, see docs/setup/Android App.md#Signing."
+          echo "::warning title=APK not signed with a stable key::$msg"
+          echo "> [!WARNING]" >> "$GITHUB_STEP_SUMMARY"
+          echo "> $msg" >> "$GITHUB_STEP_SUMMARY"
       - name: Build the APK
         working-directory: android
         env:
@@ -86,8 +104,9 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          # Every run gets a higher version code, so Android accepts it as an update.
-          APP_VERSION_CODE: ${{ github.run_number }}
+          # Every build gets a higher version code, so Android accepts it as an update.
+          APP_VERSION_CODE: ${{ steps.version.outputs.code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_FILE" ]; then
@@ -97,9 +116,8 @@ jobs:
             ./gradlew --no-daemon assembleDebug
             src=app/build/outputs/apk/debug/app-debug.apk
           fi
-          version=$(node -p "require('../package.json').version")
           mkdir -p ../release
-          cp "$src" "../release/DungeonManager-$version-android.apk"
+          cp "$src" "../release/DungeonManager-$APP_VERSION_NAME-android.apk"
       - name: Find the APK
         id: files
         run: echo "apk=$(ls release/*.apk | head -1)" >> "$GITHUB_OUTPUT"

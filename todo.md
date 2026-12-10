@@ -113,7 +113,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: floating Previous / Next turn buttons left and right of the bottom buttons for an initiative; the rest buttons of stat sheets and parties become one campfire drop-up on the right
 - [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
-- [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing)
+- [x] Android app: version code that rises across the Android and Release workflows, warning when a build has no signing key
+- [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing); uninstall the old app once after that
 
 ## Canvas
 
