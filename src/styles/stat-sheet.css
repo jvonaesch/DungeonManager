@@ -1161,6 +1161,8 @@ button.spell__conc:hover {
 }
 
 .dialog.portrait-lightbox .portrait-lightbox__close {
+  position: relative;
+  z-index: 1;
   align-self: start;
   justify-self: end;
   margin: 8px;
