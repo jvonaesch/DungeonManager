@@ -164,31 +164,30 @@
   min-height: 2.2rem;
 }
 
-.combatant__turn {
+/* The d20 rolls initiative and marks the turn: highlighted (mana background) for the active participant. */
+.combatant__d20 {
+  display: inline-grid;
   flex: none;
-  width: 14px;
-  height: 14px;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: var(--stroke) solid var(--color-border-strong);
-  border-radius: 50%;
-  background: none;
+  border-radius: 6px;
+  color: var(--color-text-muted);
   transition:
-    background-color var(--duration) var(--ease),
-    border-color var(--duration) var(--ease);
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
 }
 
-button.combatant__turn {
-  cursor: pointer;
+.roll.combatant__d20:hover {
+  color: var(--color-mana-1);
 }
 
-button.combatant__turn:hover {
-  border-color: var(--color-mana-1);
-  background: var(--color-mana-soft);
-}
-
-.combatant--active .combatant__turn {
+.combatant__d20--active,
+.roll.combatant__d20--active:hover {
   border-color: var(--color-mana-1);
   background: var(--color-mana-1);
+  color: var(--color-on-mana);
 }
 
 .combatant__init,
@@ -205,10 +204,6 @@ button.combatant__turn:hover {
 .combatant__init--unset,
 .combatant__init--unset .num-field__input {
   color: var(--color-text-muted);
-}
-
-.roll.combatant__bonus {
-  font-size: 0.85rem;
 }
 
 .portrait.combatant__avatar {
@@ -716,9 +711,6 @@ button.turn-action {
 }
 
 /* Participants without initiative: below a small separator, without a turn dot (they never get a turn). */
-.combatant__turn--none {
-  visibility: hidden;
-}
 
 .initiative__separator {
   display: flex;

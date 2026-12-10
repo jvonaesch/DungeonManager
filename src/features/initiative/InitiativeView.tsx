@@ -495,7 +495,6 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   onLive={(values, damage) => setLive(p, values, damage)}
                   onMove={(delta) => onChange(moveParticipant(initiative, p.id, delta))}
                   onRemove={() => onChange(removeParticipant(initiative, p.id))}
-                  onActivate={() => changeTurn({ ...initiative, currentTurn: i })}
                   round={initiative.round}
                   deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
                   deathFlashy={deathPrompt === 'hint'}
@@ -552,7 +551,6 @@ function ParticipantRow({
   onLive,
   onMove,
   onRemove,
-  onActivate,
   check,
   flashy,
   onSaveRolled,
@@ -582,7 +580,6 @@ function ParticipantRow({
   onLive: (values: Partial<LiveValues>, damage?: number) => void;
   onMove: (delta: -1 | 1) => void;
   onRemove: () => void;
-  onActivate: () => void;
   check?: ConcentrationCheck;
   flashy: boolean;
   onSaveRolled: (total: number) => void;
@@ -717,21 +714,22 @@ function ParticipantRow({
 
         <div className="combatant__stats">
           <div className="combatant__frame combatant__initiative" title="Initiative">
-            {live && !active && p.initiative !== null ? (
-              <button
-                type="button"
-                className="combatant__turn"
-                title={`Make it ${p.name}'s turn`}
-                aria-label={`Make it ${p.name}'s turn`}
-                onClick={onActivate}
-              />
+            {live ? (
+              <Rollable
+                dice={d20(bonus)}
+                label={`${p.name} · Initiative`}
+                name={`${p.name} initiative`}
+                className={`combatant__d20${active ? ' combatant__d20--active' : ''}`}
+                onRolled={onRolled}
+                target="Entered as initiative"
+              >
+                <Icon name="d20" size={18} />
+              </Rollable>
             ) : (
-              <span
-                className={`combatant__turn${p.initiative === null ? ' combatant__turn--none' : ''}`}
-                aria-hidden="true"
-              />
+              <span className={`combatant__d20${active ? ' combatant__d20--active' : ''}`}>
+                <Icon name="d20" size={18} />
+              </span>
             )}
-            <Icon name="hourglass" size={14} label="Initiative" />
             <NumberField
               label={`${p.name} initiative`}
               value={p.initiative ?? 0}
@@ -744,18 +742,6 @@ function ParticipantRow({
               onClear={() => onUpdate({ initiative: null })}
               arrows={false}
             />
-            {live && (
-              <Rollable
-                dice={d20(bonus)}
-                label={`${p.name} · Initiative`}
-                name={`${p.name} initiative`}
-                className="combatant__bonus"
-                onRolled={onRolled}
-                target="Entered as initiative"
-              >
-                {formatModifier(bonus)}
-              </Rollable>
-            )}
           </div>
 
           <div className="combatant__frame combatant__ac" title="Armor Class">

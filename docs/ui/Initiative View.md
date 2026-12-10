@@ -13,7 +13,7 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 │ 4 participants · 1 without init.    2       ⬡ Roll initiative ⇣ Sort│
 ├──────────────────────────────────────────────────────────────────┤
 │ [A] Aria Windrunner ⛓                                             │  active row
-│ [● ⧗ 18 +3] [⛉ 15] [⚔[5]✚] [♡ 24 / 28   Temp 0]                        │
+│ [⬡ 18]      [⛉ 15] [⚔[5]✚] [♡ 24 / 28   Temp 0]                        │
 │                             [▬▬▬▬▬▬▬▬▬▬▭]                         │
 │   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
 │   ⚠ Took 22 damage: concentration save DC 11  [+2]  ×             │  after damage
@@ -28,11 +28,11 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 The layout follows the stat sheet so both feel like one app: a header bar with the name and the most important numbers, then cards.
 
 - **Encounter bar**: name and a summary (participant count, how many still lack initiative), the **round** in a box like an ability score, **Previous** and **Next turn** (the main, mana-coloured button; keys **P** and **N**, see [[Documents#Keyboard shortcuts]]; on phones also as floating buttons at the bottom, see [[Phone Layout#Tab buttons]]), and below them *Roll initiative* (only while someone has none), *Sort* (disabled when already sorted) and, in edit mode, *Reset*.
-- **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and a filled turn dot; clicking another participant's dot makes it their turn.
-- **Without initiative**: participants without an initiative value are listed below everyone with one, after a small *Without initiative* separator. They **never get a turn** (no turn dot; *Next* and *Previous* skip them), which suits objects or people outside the combat. Emptying a participant's initiative field moves them there; typing a value brings them back into the order (at the end until *Sort*). If the active participant's initiative is cleared, the turn passes to the next one with a value. While nobody has initiative there is no active turn and *Next turn* is disabled. Moving a card up or down stays within its group.
+- **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and its **d20** is highlighted (filled mana background). The turn changes with *Next turn* / *Previous* (or **N** / **P**).
+- **Without initiative**: participants without an initiative value are listed below everyone with one, after a small *Without initiative* separator. They **never get a turn** (*Next* and *Previous* skip them), which suits objects or people outside the combat. Emptying a participant's initiative field moves them there; typing a value brings them back into the order (at the end until *Sort*). If the active participant's initiative is cleared, the turn passes to the next one with a value. While nobody has initiative there is no active turn and *Next turn* is disabled. Moving a card up or down stays within its group.
 - Each card's top: the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]) and the name with its [[#Link icon]] (in edit mode also the sync options and *Move up* / *Move down*).
-- Below it, left-aligned in one row that wraps onto more rows when the tile is narrow, top edges aligned (only the taller HP frame ends lower), in this order: turn dot and **initiative** after an hourglass icon (blank until rolled; empty the field to remove it; typed or changed with the arrow keys, without up / down buttons) with the clickable roll bonus, **AC** with a shield, the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, *Temp* HP at the right end of the HP frame and a small HP bar), pushed to the right end of the row.
-- Initiative (with the turn dot), AC, the damage tools and hit points each sit on their own slightly darker, rounded **frame** (`--color-surface`), so the numbers read as separate groups. Initiative, AC and the damage tools share one height and the body font size.
+- Below it, left-aligned in one row that wraps onto more rows when the tile is narrow, top edges aligned (only the taller HP frame ends lower), in this order: **initiative** with a **d20** in front (clicking the d20 rolls initiative with the participant's bonus in the dice popup and enters the result; the bonus shows in its hover text; the d20 is highlighted on the participant's turn; the field is blank until rolled, empty it to remove the initiative; typed or changed with the arrow keys, without up / down buttons), **AC** with a shield, the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, *Temp* HP at the right end of the HP frame and a small HP bar), pushed to the right end of the row.
+- Initiative (with the d20), AC, the damage tools and hit points each sit on their own slightly darker, rounded **frame** (`--color-surface`), so the numbers read as separate groups. Initiative, AC and the damage tools share one height and the body font size.
 - Below the name, *Ad hoc* for participants without a sheet, *Sheet not found* for a broken link, and *Down* / *Dead*.
 
 ### Link icon
@@ -50,7 +50,7 @@ The hover text also names the sheet's path. The *From stat sheet* add button use
 
 ## Turn change scrolling
 
-When the turn changes (*Next turn*, *Previous*, the **N**/**P** keys or a participant's turn dot), the new active card scrolls smoothly to the top of the tile, leaving a few pixels above it. Cards near the end of the list cannot reach the top, so the tile scrolls all the way down instead. Other changes (rolling, sorting, editing the round, an outside change to the file) do not scroll. With reduced motion ([[Visual Style#Accessibility]]) it jumps instead of animating. The nearest scrolling ancestor is used, so it also works in the phone layout.
+When the turn changes (*Next turn*, *Previous*, or the **N**/**P** keys), the new active card scrolls smoothly to the top of the tile, leaving a few pixels above it. Cards near the end of the list cannot reach the top, so the tile scrolls all the way down instead. Other changes (rolling, sorting, editing the round, an outside change to the file) do not scroll. With reduced motion ([[Visual Style#Accessibility]]) it jumps instead of animating. The nearest scrolling ancestor is used, so it also works in the phone layout.
 
 ## Modes
 
@@ -62,7 +62,7 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 | Add participants (plus button or dragging a sheet in), remove participants | Yes | **Yes** |
 | Reorder participants; *Reset* | Yes | No |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |
-| Round, turn (Previous/Next, turn dot), initiative values, *Roll initiative*, *Sort* (each change, the round included, is a step for Ctrl+Z, see [[Documents#Undo and redo]]) | Yes | **Yes** |
+| Round, turn (Previous/Next), initiative values, *Roll initiative*, *Sort* (each change, the round included, is a step for Ctrl+Z, see [[Documents#Undo and redo]]) | Yes | **Yes** |
 | Current and temporary HP, damage/heal (also the [[#Damage and heal buttons]]), concentration, status effects and their durations, death saves | Yes | **Yes** |
 | Concentration saves ([[#Concentration saves]]) and death save rolls ([[#Death saves]]) | Yes | **Yes** |
 | [[#Resource panel]]: per-turn actions and movement, spell slots, custom resources | Yes | **Yes** |
@@ -126,7 +126,7 @@ When a **character** drops to 0 HP, a *Death saves* row appears below its main l
   - **Hint** (default): the death saves row shows *Took 5 damage at 0 HP: 1 failed death save* (or *Massive damage (52): Aria dies outright*) in a glowing frame with **Mark failure** / **Mark as dead** and ×. Further hits before marking add up. Dismissing marks nothing; healing above 0 HP removes the hint.
   - **Off**: nothing; death saves are tracked by hand.
 
-**Death save on their turn**: when *Next turn* (or a click on the turn dot) makes it the turn of a dying character (at 0 HP, not stable, not dead), the same setting decides:
+**Death save on their turn**: when *Next turn* makes it the turn of a dying character (at 0 HP, not stable, not dead), the same setting decides:
 
 - **Popup**: the [[Dice Roller]] opens right away with a plain `1d20`, captioned *Name · Death save* with the note *Death save: 10 or higher succeeds*.
 - **Hint** (default): the death saves row shows *Aria's turn: roll a death save* in the same glowing frame as the concentration hint, with a clickable **d20**.
@@ -178,7 +178,7 @@ The **bolt** (rightmost of the left buttons in the button bar) unfolds the parti
 ```
 
 - **This turn**: *Action*, *Bonus action*, *Reaction* and *Interaction* (object interaction), once per turn each. Clicking one marks it used (struck through, hollow dot); clicking again restores it. **Movement** shows the feet left out of the participant's speed (from the linked sheet, otherwise the participant's own `speed`, default 30 ft, editable here in edit mode); type or use the arrows to spend it.
-- They **reset when the participant's turn starts**: *Next turn* or a click on their turn dot clears what they used (`startTurn` in `resources.ts`). Custom resources that recharge **per turn** (e.g. sneak attack) come back at the same moment, on the sheet for synced participants and in `resourcesUsed` for template copies; the panel marks them with *· turn*. *Previous* does not reset anything. *Reset* in the panel makes everything available again by hand. What was used is stored in the file (`turnUsed`, see [[Initiative Format#Participant]]), so it survives a reload.
+- They **reset when the participant's turn starts**: *Next turn* clears what they used (`startTurn` in `resources.ts`). Custom resources that recharge **per turn** (e.g. sneak attack) come back at the same moment, on the sheet for synced participants and in `resourcesUsed` for template copies; the panel marks them with *· turn*. *Previous* does not reset anything. *Reset* in the panel makes everything available again by hand. What was used is stored in the file (`turnUsed`, see [[Initiative Format#Participant]]), so it survives a reload.
 - **Spell slots** (levels with at least one slot) and **custom resources** of the linked sheet (`resources`, e.g. ki points, see [[Stat Sheet Format]]) as pips, like on the [[Stat Sheet View]]: a filled pip is available, clicking uses it, clicking a used one restores it.
   - Synced participants (characters) read and write the amounts on the **sheet**, so an open sheet tab updates live.
   - Template copies (creatures) start with everything available and track their own use in the file (`resourcesUsed`); the sheet stays unchanged, so each goblin shaman has its own slots.

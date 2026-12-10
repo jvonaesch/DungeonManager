@@ -36,7 +36,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] On a turn change the new active participant scrolls to the top of the view (or the view scrolls all the way down near the end)
 - [x] Initiative, AC and HP each on their own gray frame like the damage tools; no up/down buttons on the initiative field; synced/copy shown as an icon after the name with hover text; *From stat sheet* add button gets its own icon
 - [x] Resources toggle is a bolt icon, the rightmost of the left buttons (after status effect, spells, features)
-- [x] Turn dot inside the initiative frame with an hourglass icon; initiative, AC and damage frames share one height and font size
+- [x] Initiative, AC and damage frames share one height and font size
+- [x] A d20 in the initiative frame rolls initiative and replaces the turn dot (highlighted on the participant's turn)
 - [x] Initiative, AC, damage tools and HP in one left-aligned, wrapping row below portrait and name, top edges aligned, HP at the right end with Temp right-aligned inside it
 
 ## Rests & Parties

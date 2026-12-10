@@ -53,14 +53,14 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `download` | **Install app** button ([[PWA and Release#Install]]), *Export as .zip* in the campaign menu |
 | `unpack` | *Unpack* in the ⋯ menu of an equipment pack in the [[Stat Sheet View#Equipment]] (open box with an arrow out) |
 | `check` | *Ready to work offline* notice |
-| `d20` | App mark on the welcome tile, toolbar **Roll dice** button and the [[Dice Roller]]'s roll button |
+| `d20` | App mark on the welcome tile, toolbar **Roll dice** button, the [[Dice Roller]]'s roll button and the initiative roll / turn marker on [[Initiative View]] cards |
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]), the item menu on the stat sheet Equipment card |
 | `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets; deleting a browser copy |
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `zzz` | Rest drop-up among the floating buttons of the [[Phone Layout#Tab buttons]] |
-| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]); `hourglass` also sits before each participant's initiative in the [[Initiative View]] |
+| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |

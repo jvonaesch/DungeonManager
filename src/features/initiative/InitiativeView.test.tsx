@@ -82,7 +82,6 @@ describe('InitiativeView', () => {
       'Wolf',
     ]);
     expect(items[3]).toHaveAttribute('role', 'separator');
-    expect(within(row('Wolf')).queryByRole('button', { name: /Make it Wolf's turn/ })).toBeNull();
     expect(items[0]).toHaveAttribute('aria-current', 'step');
     // The source shows as an icon next to the name with the text as its label and hover title.
     expect(within(row('Aria Windrunner')).getByRole('img', { name: 'Synced with stat sheet' })).toBeInTheDocument();
@@ -90,10 +89,13 @@ describe('InitiativeView', () => {
     expect(within(row('Wolf')).getByText('Ad hoc')).toBeInTheDocument();
     // The initiative field has no up / down buttons; temporary hit points are labelled Temp.
     expect(screen.queryByRole('button', { name: /Increase .* initiative/ })).toBeNull();
-    // The turn dot sits in the initiative frame, after which comes an hourglass icon.
-    const initiative = row('Goblin 1').querySelector('.combatant__initiative') as HTMLElement;
-    expect(within(initiative).getByRole('button', { name: "Make it Goblin 1's turn" })).toBeInTheDocument();
-    expect(within(initiative).getByRole('img', { name: 'Initiative' })).toBeInTheDocument();
+    // The d20 in the initiative frame rolls initiative and is highlighted on the participant's turn.
+    const d20 = within(row('Goblin 1')).getByRole('button', { name: 'Roll Goblin 1 initiative: 1d20 + 2' });
+    expect(d20.closest('.combatant__initiative')).not.toBeNull();
+    expect(d20).not.toHaveClass('combatant__d20--active');
+    expect(within(row('Aria Windrunner')).getByRole('button', { name: /Roll Aria Windrunner initiative/ })).toHaveClass(
+      'combatant__d20--active',
+    );
     expect(within(row('Wolf')).getByLabelText('Wolf temporary hit points')).toBeInTheDocument();
   });
 
@@ -129,7 +131,6 @@ describe('InitiativeView', () => {
     fireEvent.change(screen.getByLabelText('Wolf initiative'), { target: { value: '5' } });
     expect(latest.participants[3].initiative).toBe(5);
     expect(row('Wolf')).toBeInTheDocument();
-    expect(within(row('Wolf')).getByRole('button', { name: /Make it Wolf's turn/ })).toBeInTheDocument();
   });
 
   it('scrolls the new active participant into view on a turn change', async () => {
