@@ -136,6 +136,19 @@
   gap: 8px 12px;
 }
 
+/* The per-card edit pencil sits at the right end of the card's top line. */
+.combatant__head > .card-edit-toggle {
+  margin-left: auto;
+}
+
+.combatant__edit + .card-edit-toggle {
+  margin-left: 0;
+}
+
+.card-edit-toggle[aria-pressed='true'] {
+  color: var(--color-mana-1);
+}
+
 .combatant__stats {
   display: flex;
   flex-wrap: wrap;

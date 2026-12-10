@@ -10,7 +10,7 @@ import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
 import { CombatantBar } from '../initiative/CombatantBar';
-import { Avatar, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
+import { Avatar, CardEditToggle, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
 import {
   isSynced,
   linkedSheetOf,
@@ -230,7 +230,7 @@ function MemberCard({
   count,
   partyPath,
   sheets,
-  edit,
+  edit: tabEdit,
   live,
   groupId,
   onUpdate,
@@ -257,6 +257,9 @@ function MemberCard({
   onDropBefore: (data: DataTransfer) => void;
   acceptsDrag: (e: DragEvent) => boolean;
 }) {
+  // The pencil puts just this card into edit mode while the tab is in view mode.
+  const [editing, setEditing] = useState(false);
+  const edit = tabEdit || (live && editing);
   const [target, setTarget] = useDropHighlight();
   const p = memberAsParticipant(member);
   const linked = member.statSheet ? sheets[member.statSheet] : undefined;
@@ -380,6 +383,7 @@ function MemberCard({
             }
           </span>
         )}
+        {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={() => setEditing(!editing)} />}
       </header>
 
       {edit && member.statSheet && (

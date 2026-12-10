@@ -38,6 +38,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Resources toggle is a bolt icon, the rightmost of the left buttons (after status effect, spells, features)
 - [x] Initiative, AC and damage frames share one height and font size
 - [x] The hourglass in the initiative frame rolls initiative and replaces the turn dot and bonus; the active participant's portrait gets a mana frame and glow
+- [x] Pencil at the top right of each initiative and party card switches just that card to edit mode
 - [x] Initiative, AC, damage tools and HP in one left-aligned, wrapping row below portrait and name, top edges aligned, HP at the right end with Temp right-aligned inside it
 
 ## Rests & Parties

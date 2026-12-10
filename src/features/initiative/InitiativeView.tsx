@@ -49,7 +49,7 @@ import { ResourcePanel } from './ResourcePanel';
 import { AddFold } from './AddFold';
 import { StrikeTools } from './StrikeTools';
 import { hitPointsAfter, type StrikeKind } from './strike';
-import { Avatar, HitPointsBlock, SheetSourceIcon } from './CombatantParts';
+import { Avatar, CardEditToggle, HitPointsBlock, SheetSourceIcon } from './CombatantParts';
 import { sheetWithResourceUsed, sheetWithTurnStarted, startTurn, withResourceUsed } from './resources';
 import { useDocuments } from '../documents/documentStore';
 import {
@@ -543,7 +543,7 @@ function ParticipantRow({
   last,
   active,
   sheets,
-  edit,
+  edit: tabEdit,
   live,
   groupId,
   onUpdate,
@@ -596,6 +596,9 @@ function ParticipantRow({
   /** Sets how much of a spell slot level or custom resource is used (resource panel). */
   onResource: (key: string, used: number) => void;
 }) {
+  // The pencil puts just this card into edit mode while the tab is in view mode.
+  const [editing, setEditing] = useState(false);
+  const edit = tabEdit || (live && editing);
   const sheet = linkedSheetOf(p, sheets);
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
   const synced = isSynced(p, sheets);
@@ -710,6 +713,7 @@ function ParticipantRow({
               </button>
             </div>
           )}
+          {live && !tabEdit && <CardEditToggle name={p.name} editing={editing} onToggle={() => setEditing(!editing)} />}
         </div>
 
         <div className="combatant__stats">

@@ -85,3 +85,21 @@ export function HitPointsBlock({
     </div>
   );
 }
+
+/**
+ * Pencil in the top-right corner of an initiative or party card: switches just this card to edit mode (renaming,
+ * linking, AC, max HP, order) while the tab stays in view mode. Pressed while the card is in edit mode.
+ */
+export function CardEditToggle({ name, editing, onToggle }: { name: string; editing: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="icon-button icon-button--small card-edit-toggle"
+      aria-pressed={editing}
+      title={editing ? 'Done editing' : 'Edit'}
+      onClick={onToggle}
+    >
+      <Icon name={editing ? 'check' : 'pencil'} size={14} label={editing ? `Done editing ${name}` : `Edit ${name}`} />
+    </button>
+  );
+}

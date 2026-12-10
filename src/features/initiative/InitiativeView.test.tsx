@@ -95,6 +95,24 @@ describe('InitiativeView', () => {
     expect(within(row('Wolf')).getByLabelText('Wolf temporary hit points')).toBeInTheDocument();
   });
 
+  it('switches a single card to edit mode with its pencil', async () => {
+    await renderView();
+    expect(screen.queryByLabelText('Participant name')).toBeNull();
+    fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Edit Wolf' }));
+    // Only the wolf's card is in edit mode.
+    expect(within(row('Wolf')).getByLabelText('Participant name')).toHaveValue('Wolf');
+    expect(screen.getAllByLabelText('Participant name')).toHaveLength(1);
+    fireEvent.change(within(row('Wolf')).getByLabelText('Participant name'), { target: { value: 'Dire wolf' } });
+    expect(latest.participants.find((p) => p.id === 'wolf')?.name).toBe('Dire wolf');
+    fireEvent.click(within(row('Dire wolf')).getByRole('button', { name: 'Done editing Dire wolf' }));
+    expect(screen.queryByLabelText('Participant name')).toBeNull();
+  });
+
+  it('has no card pencils while the whole tab is in edit mode', async () => {
+    await renderView('edit');
+    expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull();
+  });
+
   it('advances turns and rounds', async () => {
     await renderView();
     const next = screen.getByRole('button', { name: /Next turn/ });

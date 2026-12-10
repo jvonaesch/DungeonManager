@@ -47,6 +47,7 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 - **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
 - An **Add members** plus button at the bottom (edit and view mode, writable campaigns) unfolds the add card, the same element as *Add participants* in the [[Initiative View#Adding participants|initiative]] (`AddFold.tsx`); it folds back after something was added. The card offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
 - The remove button in the button bar takes a member out of the party in view and edit mode; the file stays.
+- In view mode the **pencil** at the right end of a card's header switches just that card to edit mode (rename, sync, AC, max HP, *Move up* / *Move down*); the check next to it switches back. See [[Initiative View#Modes]].
 - **Edit mode** (Edit/View toggle in the tile corner) adds *Move up* / *Move down*, a name field for unsynced members, a **Sync** checkbox for members with a sheet and **Unlink**, which turns the member into an ad-hoc one that keeps its current values.
 
 ## Into an initiative

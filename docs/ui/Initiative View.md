@@ -70,6 +70,8 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 
 Like on the sheet, everything needed during play stays usable in view mode, including adding and removing participants (remove sits in each card's [[#Button bar]]); edit mode is mainly for renaming, linking and unlinking sheets, ad-hoc values and the order. In a read-only campaign nothing is editable and the toggle is hidden. The tile menu offers **Show JSON source** / **Show initiative**.
 
+**Editing one card**: in view mode each card has a **pencil** at the right end of its top line (`CardEditToggle` in `CombatantParts.tsx`). It switches just that card to edit mode (name, linking and sync, AC and Dex of ad-hoc participants, max HP, *Move up* / *Move down*, speed) while the rest of the tab stays in view mode; the pencil turns into a mana-coloured check (*Done editing*) that switches it back. Which cards are in edit mode is not saved. The pencils are hidden while the whole tab is in edit mode and in read-only campaigns. [[Party View]] cards have the same pencil.
+
 ## Damage and heal buttons
 
 Next to each participant's AC sit a **sword** (damage), a small **amount field** and a **healing cross** (`sword` and `heal` in [[Icons]]), joined on one slightly darker background (`--color-surface`) so they read as one control. They show in edit and view mode and are hidden in read-only campaigns.
