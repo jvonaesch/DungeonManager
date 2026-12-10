@@ -7,6 +7,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { canUndo, undoInPanel } from '../documents/undo';
 import { useSheetMode, useSheetUi, useShowSource } from '../stat-sheet/sheetUi';
 import { useUi } from '../../app/uiStore';
+import { useSettings } from '../settings/settingsStore';
 
 /**
  * Tile controls in the top-right corner of every tile: the Edit/View toggle for stat sheets and the tile menu.
@@ -26,6 +27,8 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
   const phone = useUi((s) => s.phone);
   const mode = useSheetMode(panelId);
   const showSource = useShowSource(panelId);
+  /** JSON data actions are hidden unless Settings → *Show JSON data options* is on. */
+  const jsonOptions = useSettings((s) => s.showJsonOptions);
   const split = (direction: 'right' | 'below') =>
     path && useWorkspace.getState().openFile(path, { direction, referenceGroup: group.id });
 
@@ -132,7 +135,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                       onSelect: () => split('below'),
                     },
                   ]),
-              ...(isSheet && panelId
+              ...(isSheet && panelId && jsonOptions
                 ? [
                     'separator' as const,
                     {

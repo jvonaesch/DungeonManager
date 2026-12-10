@@ -71,7 +71,7 @@ Documents listen to the campaign's path events: moved files keep their state und
 
 | File | Content |
 | --- | --- |
-| Valid Stat Sheet | The [[Stat Sheet View]]. Its edits serialize the whole sheet (`serializeDataFile()`) and go through `setText()`, so they autosave like any edit. *Show JSON source* in the tile menu switches the tab to the source editor. |
+| Valid Stat Sheet | The [[Stat Sheet View]]. Its edits serialize the whole sheet (`serializeDataFile()`) and go through `setText()`, so they autosave like any edit. *Show JSON source* in the tile menu (only with Settings → *Show JSON data options* on) switches the tab to the source editor. |
 | Image (`.png`, `.jpg`, …) | A preview of the image (read with `readBlob()`, see [[Campaign Vault#Storage backends]]). |
 | Valid Initiative | The [[Initiative View]], the same way. Linked stat sheets are loaded as documents too, so their edits autosave and stay in step with open sheet tabs. |
 | Anything else | Validation problems and the JSON source in an editor that autosaves. Stat sheets and initiative files with schema problems stay here until they are fixed. |

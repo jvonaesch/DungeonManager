@@ -179,6 +179,12 @@ export function SettingsDialog() {
             { value: '50', label: '50 files' },
           ]}
         />
+        <Toggle
+          label="Show JSON data options"
+          hint="Adds Show JSON source to the tile menu of stat sheets, initiative and party files, to view and edit the raw file. Files with problems always open as JSON."
+          checked={settings.showJsonOptions}
+          onChange={(showJsonOptions) => settings.update({ showJsonOptions })}
+        />
       </section>
 
       {/* The desktop app needs no hint; everywhere else the App section links to the downloads (Settings.md#App). */}

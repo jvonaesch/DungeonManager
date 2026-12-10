@@ -25,6 +25,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Files | Show images in the file tree | on / off | off | Shows portraits and other images in the [[Window Layout#Sidebar|sidebar]] |
 | Files | Save automatically | on / off | on | Off: edits are only saved with Ctrl+S (Cmd+S), see [[Documents#Saving]]. Ctrl+S always saves right away |
 | Files | Undo history | Off / 5 / 20 / 50 files | 20 files | How many files remember their edits for Ctrl+Z / Ctrl+Y; the file edited longest ago is forgotten first. See [[Documents#Undo and redo]] |
+| Files | Show JSON data options | on / off | off | Shows the JSON data actions in menus, today *Show JSON source* in the [[Canvas and Tiles#Tile menu|tile menu]]. Turning it off switches tabs that show the JSON source back to their view. Files with schema problems still open as source ([[Documents#Document panel]]) |
 | App | Install app, app downloads | button, link | | *Install app* only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]]. Below it a link *Desktop and Android apps on GitHub* to the [releases page](https://github.com/jvonaesch/DungeonManager/releases) (opens in the browser). The [[Desktop App]] hides the whole section |
 
 "Reset to defaults" restores all values.

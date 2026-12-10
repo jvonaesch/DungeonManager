@@ -3,6 +3,7 @@ import { useSettings, type SheetMode } from '../settings/settingsStore';
 
 /**
  * Per-tab view state of stat sheets: Edit/View mode and whether the JSON source is shown.
+ * The JSON source is only reachable while Settings → *Show JSON data options* is on.
  * Keyed by the dockview panel id, so two tabs of one file can be in different modes.
  * Not saved: a reopened tab starts in the default mode from Settings. See docs/ui/Stat Sheet View.md#Modes
  */
@@ -20,6 +21,11 @@ export const useSheetUi = create<SheetUiState>()((set) => ({
   toggleSource: (panelId) => set((s) => ({ source: { ...s.source, [panelId]: !s.source[panelId] } })),
 }));
 
+// Turning *Show JSON data options* off switches every tab back from the JSON source to its view.
+useSettings.subscribe((s, prev) => {
+  if (prev.showJsonOptions && !s.showJsonOptions) useSheetUi.setState({ source: {} });
+});
+
 /** Mode of a tab, falling back to the default from Settings. */
 export function useSheetMode(panelId: string | undefined): SheetMode {
   const mode = useSheetUi((s) => (panelId ? s.modes[panelId] : undefined));
@@ -28,5 +34,7 @@ export function useSheetMode(panelId: string | undefined): SheetMode {
 }
 
 export function useShowSource(panelId: string | undefined): boolean {
-  return useSheetUi((s) => (panelId ? !!s.source[panelId] : false));
+  const shown = useSheetUi((s) => (panelId ? !!s.source[panelId] : false));
+  const allowed = useSettings((s) => s.showJsonOptions);
+  return shown && allowed;
 }
