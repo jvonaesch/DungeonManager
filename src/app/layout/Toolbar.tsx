@@ -3,11 +3,11 @@ import { useUi } from '../uiStore';
 import { useRoller } from '../../features/dice/rollerStore';
 import { InstallButton } from '../pwa/InstallButton';
 import { manageLibrary } from '../../features/library/libraryPicker';
-import { startCreate } from '../../features/campaign/actions';
+import { createNamed } from '../../features/documents/namedFiles';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import type { IconName } from '../../icons/icons';
 
-/** Quick "new file" buttons; the name is typed in the sidebar, like *New file* there. */
+/** Quick "new file" buttons: create the file at once and focus its name in the view (namedFiles.ts). */
 const NEW_FILES: { kind: 'initiative' | 'statSheet' | 'party'; icon: IconName; label: string }[] = [
   { kind: 'initiative', icon: 'hourglass', label: 'New initiative' },
   { kind: 'statSheet', icon: 'user', label: 'New stat sheet' },
@@ -50,11 +50,7 @@ export function Toolbar() {
           className="icon-button"
           disabled={!writable}
           title={writable ? label : `${label} (open a writable campaign first)`}
-          onClick={() => {
-            // The name field appears in the sidebar's file tree, so the sidebar has to be open.
-            if (!useUi.getState().sidebarOpen) toggleSidebar();
-            startCreate(kind);
-          }}
+          onClick={() => void createNamed(kind)}
         >
           <Icon name={icon} label={label} />
         </button>

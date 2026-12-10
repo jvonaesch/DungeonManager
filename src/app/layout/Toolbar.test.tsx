@@ -1,26 +1,27 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Toolbar } from './Toolbar';
-import { useUi } from '../uiStore';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import { MemoryFs } from '../../features/campaign/fs/memoryFs';
-import { useTreeUi } from '../../features/campaign/treeUi';
+import { resetNaming } from '../../features/documents/namedFiles';
 
+let fs: MemoryFs;
 beforeEach(async () => {
-  await useCampaign.getState().openFs(new MemoryFs('Test', {}), 'folder');
-  useUi.setState({ sidebarOpen: false });
-  useTreeUi.getState().setEdit(null);
+  resetNaming();
+  fs = new MemoryFs('Test', {});
+  await useCampaign.getState().openFs(fs, 'folder');
 });
 
 describe('toolbar new-file buttons', () => {
-  it('opens the sidebar and asks for the name of a new initiative, stat sheet or party', () => {
+  it('creates an initiative, stat sheet or party right away under a free default name', async () => {
     render(<Toolbar />);
-    fireEvent.click(screen.getByRole('button', { name: 'New initiative' }));
-    expect(useUi.getState().sidebarOpen).toBe(true);
-    expect(useTreeUi.getState().edit).toMatchObject({ mode: 'create', kind: 'initiative' });
     fireEvent.click(screen.getByRole('button', { name: 'New stat sheet' }));
-    expect(useTreeUi.getState().edit).toMatchObject({ kind: 'statSheet' });
+    await waitFor(async () => expect(await fs.exists('New stat sheet.json')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'New stat sheet' }));
+    await waitFor(async () => expect(await fs.exists('New stat sheet 2.json')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'New initiative' }));
+    await waitFor(async () => expect(await fs.exists('New initiative.json')).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'New party' }));
-    expect(useTreeUi.getState().edit).toMatchObject({ kind: 'party' });
+    await waitFor(async () => expect(await fs.exists('New party.json')).toBe(true));
   });
 });

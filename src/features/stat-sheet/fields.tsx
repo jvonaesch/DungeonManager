@@ -129,6 +129,7 @@ export function TextField({
   className,
   invalid,
   inputRef,
+  onCommit,
 }: {
   label: string;
   value: string;
@@ -139,6 +140,8 @@ export function TextField({
   invalid?: boolean;
   /** E.g. to focus the name of a row that was just added (see `useFocusNew`). */
   inputRef?: Ref<HTMLInputElement>;
+  /** Called with the text when the field is left or Enter is pressed (e.g. to rename a new file after it). */
+  onCommit?: (value: string) => void;
 }) {
   if (!editable) return value ? <span className={className}>{value}</span> : null;
   return (
@@ -150,6 +153,8 @@ export function TextField({
       value={value}
       placeholder={placeholder ?? label}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={onCommit && ((e) => onCommit(e.target.value))}
+      onKeyDown={onCommit && ((e) => e.key === 'Enter' && onCommit(e.currentTarget.value))}
     />
   );
 }

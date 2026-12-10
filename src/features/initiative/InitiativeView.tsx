@@ -76,6 +76,7 @@ import {
   updateParticipant,
 } from './turnOrder';
 import { scrollIntoTop } from './scrollIntoTop';
+import { useNameField } from '../documents/namedFiles';
 import { useDropHighlight } from '../party/useDropHighlight';
 import { PARTICIPANT_DRAG_TYPE, rowDropPlace } from './rowDrop';
 
@@ -303,6 +304,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   };
   // After a turn change (buttons, shortcuts or a row's turn button) the new active row scrolls to the top.
   const listRef = useRef<HTMLOListElement>(null);
+  /** An initiative just created from the toolbar starts with its name selected; the file follows the name. */
+  const nameField = useNameField(path);
   const headerRef = useRef<HTMLElement>(null);
   const scrollPending = useRef(false);
   useEffect(() => {
@@ -406,6 +409,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
             <TextField
               label="Encounter name"
               value={initiative.name}
+              {...nameField}
               onChange={(name) => onChange({ ...initiative, name })}
               editable
               className="sheet__name-input"

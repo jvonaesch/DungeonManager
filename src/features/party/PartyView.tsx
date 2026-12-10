@@ -6,6 +6,7 @@ import type { StatSheet } from '../../types/statSheet';
 import type { SheetMode } from '../settings/settingsStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
+import { useNameField } from '../documents/namedFiles';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
@@ -146,6 +147,8 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
   };
 
   const title = party.name.trim() || displayName(path);
+  /** A party just created from the toolbar starts with its name selected; the file follows the name. */
+  const nameField = useNameField(path);
 
   return (
     <div
@@ -168,6 +171,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
               label="Party name"
               value={party.name}
               editable
+              {...nameField}
               onChange={(name) => onChange({ ...party, name })}
               className="sheet__name-input"
             />

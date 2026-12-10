@@ -130,7 +130,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: the portrait banner also shows without a picture (big initial)
 - [x] Settings: the App section links to the GitHub releases; hidden in the desktop app
 - [x] Party: drag the party name in the view to drop the whole party into an initiative or another party
-- [x] Toolbar: New initiative, New stat sheet and New party buttons
+- [x] Toolbar: New initiative, New stat sheet and New party buttons (create the file at once, focus and select its name in the view, rename the file after it)
 - [x] Phone: edit mode keeps the portrait banner (tap to change the image, × in its corner removes it); × instead of the Remove text on the desktop too
 - [x] Initiative: reorder cards by dragging their head (swap in the middle, before / after near the edges)
 - [x] Stat sheet: drag the sheet name in the view into an initiative or party, like the party name
