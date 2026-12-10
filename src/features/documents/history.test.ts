@@ -8,8 +8,8 @@ function setup(maxFiles = 20) {
   let time = 0;
   const texts: Record<string, string> = {};
   const history = new UndoHistory(maxFiles, () => time);
-  const edit = (path: string, text: string) => {
-    history.record(path, texts[path] ?? '', text);
+  const edit = (path: string, text: string, typing?: unknown) => {
+    history.record(path, texts[path] ?? '', text, typing);
     texts[path] = text;
   };
   const apply = (steps: { path: string; text: string }[]) => steps.forEach((s) => (texts[s.path] = s.text));
@@ -62,16 +62,37 @@ describe('undo history', () => {
     expect(history.canRedo(['a'])).toBe(false);
   });
 
-  it('merges quick successive edits like typing into one step', async () => {
+  it('merges typing into the same field into one step', async () => {
     const { texts, edit, undo, later } = setup();
     texts.a = '';
     for (const text of ['A', 'Ar', 'Ari', 'Aria']) {
-      edit('a', text);
+      edit('a', text, 'name field');
       await tick();
       later(200);
     }
     undo('a');
     expect(texts.a).toBe('');
+  });
+
+  it('keeps quick clicks and typing into another field as separate steps', async () => {
+    const { texts, edit, undo, later } = setup();
+    texts.a = 'round 1';
+    for (const text of ['round 2', 'round 3']) {
+      edit('a', text);
+      await tick();
+      later(100);
+    }
+    edit('a', 'round 3 x', 'field 1');
+    await tick();
+    later(100);
+    edit('a', 'round 3 xy', 'field 2');
+    await tick();
+    undo('a');
+    expect(texts.a).toBe('round 3 x');
+    undo('a');
+    expect(texts.a).toBe('round 3');
+    undo('a');
+    expect(texts.a).toBe('round 2');
   });
 
   it('undoes edits made in one step to several files together, but only the files in scope', async () => {

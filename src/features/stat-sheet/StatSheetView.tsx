@@ -52,6 +52,7 @@ import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
 import { DRAG_TYPE } from '../campaign/actions';
+import { useNameField } from '../documents/namedFiles';
 import { usePortraitBanner } from './portraitBanner';
 import { useUi } from '../../app/uiStore';
 import { restMessage, restSheet, type RestKind } from './rest';
@@ -124,6 +125,8 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   /** Phones: the portrait is a banner the page sweeps over, in view and edit mode (phone.css). */
   const phone = useUi((s) => s.phone);
   const topRef = useRef<HTMLElement>(null);
+  /** A sheet just created from the toolbar starts with its name selected; the file follows the name. */
+  const nameField = useNameField(path);
   usePortraitBanner(topRef, phone);
 
   return (
@@ -139,6 +142,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                 onChange={(name) => set({ name })}
                 editable
                 className="sheet__name-input"
+                {...nameField}
               />
             ) : (
               // Dragging the name drags the sheet, like its file in the sidebar (Stat Sheet View.md#Dragging the name).

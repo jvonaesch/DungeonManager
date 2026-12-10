@@ -57,6 +57,9 @@ export function HitPointsBlock({
           max={9999}
           editable={live}
           className="hp__current"
+          // Set on Enter or leaving the field: damage side effects (concentration check, death saves) must not
+          // see the digits typed on the way, e.g. the 4 of 43.
+          deferred
           onChange={(current) => onChange({ ...hp, current })}
         />
         <span className="text-muted">/</span>

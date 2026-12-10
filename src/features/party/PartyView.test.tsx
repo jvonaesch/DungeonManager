@@ -97,7 +97,9 @@ describe('PartyView', () => {
   it('edits hit points, status effects and concentration of synced members on their sheet', async () => {
     render(<Harness initial={partyOf(ARIA, MIRA)} />);
     const mira = await screen.findByRole('listitem', { name: 'Mira' });
-    fireEvent.change(within(mira).getByLabelText('Mira current hit points'), { target: { value: '9' } });
+    const hp = within(mira).getByLabelText('Mira current hit points');
+    fireEvent.change(hp, { target: { value: '9' } });
+    fireEvent.keyDown(hp, { key: 'Enter' });
     await waitFor(() => expect(sheetOf(MIRA).hitPoints.current).toBe(9));
     const aria = screen.getByRole('listitem', { name: 'Aria Windrunner' });
     // No concentration line while not concentrating; the spell slots are only in the resource panel.

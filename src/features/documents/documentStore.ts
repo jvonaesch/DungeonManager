@@ -44,6 +44,23 @@ interface DocumentState {
 export const SAVE_DELAY_MS = 600;
 /** Undo/redo steps of document edits, per file. See docs/concepts/Documents.md#Undo and redo */
 export const documentHistory = new UndoHistory();
+
+/**
+ * The field being typed into while its `input` event is handled, so only typing merges into one undo step
+ * (see UndoHistory.record). Cleared once the event is done; clicks, shortcuts and drops leave it empty.
+ */
+let typingTarget: EventTarget | null = null;
+if (typeof window !== 'undefined')
+  window.addEventListener(
+    'input',
+    (e) => {
+      typingTarget = e.target;
+      setTimeout(() => {
+        if (typingTarget === e.target) typingTarget = null;
+      });
+    },
+    true,
+  );
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export const useDocuments = create<DocumentState>()((set, get) => {
@@ -98,7 +115,7 @@ export const useDocuments = create<DocumentState>()((set, get) => {
       if (before === undefined) return;
       if (options.history !== false) {
         documentHistory.maxFiles = useSettings.getState().undoFiles;
-        documentHistory.record(path, before, text);
+        documentHistory.record(path, before, text, typingTarget);
       }
       patch(path, { text, parsed: parseDataFile(text), dirty: true });
       clearTimeout(timers.get(path));
