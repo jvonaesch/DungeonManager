@@ -618,7 +618,7 @@ function ParticipantRow({
       aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
     >
       <div className="combatant__main">
-        <div className="combatant__initiative">
+        <div className="combatant__frame combatant__initiative" title="Initiative">
           {live && !active && p.initiative !== null ? (
             <button
               type="button"
@@ -633,32 +633,31 @@ function ParticipantRow({
               aria-hidden="true"
             />
           )}
-          <span className="combatant__frame combatant__init-frame" title="Initiative">
-            <NumberField
-              label={`${p.name} initiative`}
-              value={p.initiative ?? 0}
-              blank={p.initiative === null}
-              min={-20}
-              max={99}
-              editable={live}
-              className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
-              onChange={(initiative) => onUpdate({ initiative })}
-              onClear={() => onUpdate({ initiative: null })}
-              arrows={false}
-            />
-            {live && (
-              <Rollable
-                dice={d20(bonus)}
-                label={`${p.name} · Initiative`}
-                name={`${p.name} initiative`}
-                className="combatant__bonus"
-                onRolled={onRolled}
-                target="Entered as initiative"
-              >
-                {formatModifier(bonus)}
-              </Rollable>
-            )}
-          </span>
+          <Icon name="hourglass" size={14} label="Initiative" />
+          <NumberField
+            label={`${p.name} initiative`}
+            value={p.initiative ?? 0}
+            blank={p.initiative === null}
+            min={-20}
+            max={99}
+            editable={live}
+            className={`combatant__init${p.initiative === null ? ' combatant__init--unset' : ''}`}
+            onChange={(initiative) => onUpdate({ initiative })}
+            onClear={() => onUpdate({ initiative: null })}
+            arrows={false}
+          />
+          {live && (
+            <Rollable
+              dice={d20(bonus)}
+              label={`${p.name} · Initiative`}
+              name={`${p.name} initiative`}
+              className="combatant__bonus"
+              onRolled={onRolled}
+              target="Entered as initiative"
+            >
+              {formatModifier(bonus)}
+            </Rollable>
+          )}
         </div>
 
         <Avatar name={p.name} sheet={sheet} />

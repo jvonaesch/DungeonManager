@@ -60,7 +60,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
 | `zzz` | Rest drop-up among the floating buttons of the [[Phone Layout#Tab buttons]] |
-| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
+| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]); `hourglass` also sits before each participant's initiative in the [[Initiative View]] |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |

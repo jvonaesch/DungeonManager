@@ -130,23 +130,24 @@
 }
 
 .combatant__initiative {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  color: var(--color-text-muted);
 }
 
-/* Initiative, armor class and hit points each sit on the same slightly darker frame as the damage tools (.strike) */
+/* Initiative, armor class and hit points each sit on the same slightly darker frame as the damage tools (.strike).
+   Initiative, AC and the damage tools share one height and the body font size. */
 .combatant__frame {
-  padding: 4px 8px;
+  padding: 2px 8px;
   border-radius: var(--radius);
   background: var(--color-surface);
 }
 
-.combatant__init-frame {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 2.6rem;
+.combatant__initiative,
+.combatant__ac,
+.strike {
+  min-height: 2.2rem;
 }
 
 .combatant__turn {
@@ -179,10 +180,12 @@ button.combatant__turn:hover {
 .combatant__init,
 .combatant__init .num-field__input {
   min-width: 2ch;
-  font-family: var(--font-heading);
-  font-size: 1.4rem;
   font-weight: 600;
   text-align: center;
+}
+
+.combatant__init .num-field__input {
+  padding: 3px 8px;
 }
 
 .combatant__init--unset,
@@ -312,7 +315,6 @@ button.combatant__turn:hover {
   align-items: center;
   gap: 4px;
   color: var(--color-text-muted);
-  font-size: 1.05rem;
 }
 
 .combatant__hp {

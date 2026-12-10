@@ -12,7 +12,7 @@ The default tab view for valid initiative files. Like the [[Stat Sheet View]] it
 │ Goblin Ambush                     ROUND   [⏮ Previous] [Next ⏭] │  encounter bar
 │ 4 participants · 1 without init.    2       ⬡ Roll initiative ⇣ Sort│
 ├──────────────────────────────────────────────────────────────────┤
-│ ● [18 +3] [A] Aria Windrunner ⛓ [⛉ 15] [⚔[5]✚] [♡ 24 / 28 + 0]  │  active row
+│ [● ⧗ 18 +3] [A] Aria Windrunner ⛓ [⛉ 15] [⚔[5]✚] [♡ 24 / 28 + 0]  │  active row
 │                                             [▬▬▬▬▬▬▬▬▬▬▭]        │
 │   Concentration [Hunter's Mark] End   [Poisoned ×] [Add…]         │
 │   ⚠ Took 22 damage: concentration save DC 11  [+2]  ×             │  after damage
@@ -29,8 +29,8 @@ The layout follows the stat sheet so both feel like one app: a header bar with t
 - **Encounter bar**: name and a summary (participant count, how many still lack initiative), the **round** in a box like an ability score, **Previous** and **Next turn** (the main, mana-coloured button; keys **P** and **N**, see [[Documents#Keyboard shortcuts]]; on phones also as floating buttons at the bottom, see [[Phone Layout#Tab buttons]]), and below them *Roll initiative* (only while someone has none), *Sort* (disabled when already sorted) and, in edit mode, *Reset*.
 - **Turn order**: one card per participant, in the stored order ([[Initiative Format#Turn order]]). The active card has a mana border and a filled turn dot; clicking another participant's dot makes it their turn.
 - **Without initiative**: participants without an initiative value are listed below everyone with one, after a small *Without initiative* separator. They **never get a turn** (no turn dot; *Next* and *Previous* skip them), which suits objects or people outside the combat. Emptying a participant's initiative field moves them there; typing a value brings them back into the order (at the end until *Sort*). If the active participant's initiative is cleared, the turn passes to the next one with a value. While nobody has initiative there is no active turn and *Next turn* is disabled. Moving a card up or down stays within its group.
-- Each card's main line: turn dot, **initiative** (large number, blank until rolled; empty the field to remove it; typed or changed with the arrow keys, without up / down buttons) with the clickable roll bonus, the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]), the name with its [[#Link icon]], **AC** followed by the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, temporary HP after a **+** and a small HP bar).
-- Initiative, AC, the damage tools and hit points each sit on their own slightly darker, rounded **frame** (`--color-surface`), so the numbers read as separate groups.
+- Each card's main line: turn dot and **initiative** (after an hourglass icon, like the shield before the AC) (large number, blank until rolled; empty the field to remove it; typed or changed with the arrow keys, without up / down buttons) with the clickable roll bonus, the portrait or initial letter (from the linked sheet; it enlarges on click in both modes, the same element as the [[Stat Sheet View#Portrait]]), the name with its [[#Link icon]], **AC** followed by the [[#Damage and heal buttons]] (sword and healing cross), and **hit points** (current / max, temporary HP after a **+** and a small HP bar).
+- Initiative (with the turn dot), AC, the damage tools and hit points each sit on their own slightly darker, rounded **frame** (`--color-surface`), so the numbers read as separate groups. Initiative, AC and the damage tools share one height and the body font size.
 - Below the name, *Ad hoc* for participants without a sheet, *Sheet not found* for a broken link, and *Down* / *Dead*.
 
 ### Link icon
