@@ -126,6 +126,10 @@ Every roll value is a button (mana-coloured, underlined in high contrast) that o
 
 Advantage and disadvantage are chosen in the popup ([[Dice Roller#Common rolls]], or [[Dice Roller#Advanced: typed rolls, keep highest or lowest]]). Notation that cannot be read is shown as plain text, and edit mode marks such fields in red.
 
+## Dragging the name
+
+In view mode the sheet's **name** at the top can be dragged: it carries the sheet file like a drag from the sidebar, so it drops onto an [[Initiative View]] or [[Party View]], their tabs or their files in the sidebar ([[Window Layout#Sidebar]]), and adds the sheet there. The [[Party View#Into an initiative|party name]] works the same way.
+
 ## Portrait
 
 Every portrait in the app, here, in the [[Initiative View]] and in the [[Party View]], is the same element (`PortraitButton.tsx`): a button showing the image, or the name's initial when there is none. In view mode clicking it opens the portrait enlarged over the dimmed app: just the image, with no dialog frame around it, and a × button in its top right corner (closes with `Esc`, the × button or a click outside; `PortraitLightbox.tsx`); without an image the initial is shown large. In edit mode the portrait is a button: it opens a file picker for an image (PNG, JPEG, WebP, GIF, AVIF or SVG, at most 5 MB). The image is copied into the campaign folder as `portraits/<sheet name>.<ext>` (a number is added if that name is taken) and its path is stored in `portrait`. The **×** in the portrait's top-right corner (edit mode) asks for confirmation, clears the reference and deletes the image file; choosing a new image deletes the replaced one. Only images inside `portraits/` are deleted, and only when no other JSON file in the campaign references the same image (`deleteUnusedPortrait()` in `portrait.ts`). Image files, and folders that only contain images, are hidden in the sidebar unless *Show images in the file tree* is on in [[Settings]] (see [[Window Layout#Sidebar]]). If the image cannot be read, the initial letter is shown.
