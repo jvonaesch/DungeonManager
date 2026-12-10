@@ -16,6 +16,17 @@ const PUBLIC_KEY_FILE = path.join(__dirname, 'update-public-key.pem');
 /** Wait a little after start, so the check never slows down opening the app. */
 const START_DELAY_MS = 8000;
 
+/** Updater diary in the user profile (%APPDATA%\\dungeon-manager\\updater.log), for tracing failed updates. */
+function log(message) {
+  try {
+    const file = path.join(app.getPath('userData'), 'updater.log');
+    if (fs.existsSync(file) && fs.statSync(file).size > 256 * 1024) fs.renameSync(file, `${file}.old`);
+    fs.appendFileSync(file, `${new Date().toISOString()} ${message}\n`);
+  } catch {
+    // Logging must never break the update.
+  }
+}
+
 const stateFile = () => path.join(app.getPath('userData'), 'update-state.json');
 const readState = () => {
   try {
@@ -61,8 +72,13 @@ async function findUpdate(publicKey) {
 /** Downloads the package to the temp folder, showing progress on the taskbar icon, and checks its SHA-256. */
 async function download(win, asset) {
   const dir = path.join(app.getPath('temp'), 'dungeon-manager-update');
-  fs.rmSync(dir, { recursive: true, force: true });
+  // Start fresh, but keep the logs of earlier attempts (as *.old.log) for tracing a failed update.
   fs.mkdirSync(dir, { recursive: true });
+  for (const name of fs.readdirSync(dir)) {
+    const entry = path.join(dir, name);
+    if (/(?<!\.old)\.log$/.test(name)) fs.renameSync(entry, entry.replace(/\.log$/, '.old.log'));
+    else if (!name.endsWith('.log')) fs.rmSync(entry, { recursive: true, force: true });
+  }
   const file = path.join(dir, path.basename(asset.name));
   // Two limits: no data for LIMITS.stallMs, or the whole download longer than LIMITS.downloadMs.
   const controller = new AbortController();
@@ -175,6 +191,7 @@ async function offer(win, update, install) {
       pending = prepareInstall(await download(win, asset), install);
       break;
     } catch (error) {
+      log(`Download failed: ${error.message}`);
       // The user asked for this one, so say what went wrong (the start check itself stays silent).
       if (!(await showFailure(win, 'The update could not be downloaded.', error.message, notesUrl))) return;
     }
@@ -190,10 +207,23 @@ async function offer(win, update, install) {
     cancelId: 1,
     noLink: true,
   });
-  if (ready.response === 0) {
-    await flushPage(win);
-    app.quit();
+  if (ready.response !== 0) {
+    log('Update waits for the app to quit');
+    return;
   }
+  await flushPage(win);
+  // Start the helper while the app still runs, so a failure can be shown; only then quit.
+  const helper = pending;
+  pending = null;
+  try {
+    await startHelper(helper);
+  } catch (error) {
+    pending = helper; // try again when the app quits
+    await showFailure(win, 'The installer could not be started.', error.message, notesUrl);
+    return;
+  }
+  log('Quitting for the update');
+  app.quit();
 }
 
 /**
@@ -237,25 +267,48 @@ function prepareInstall({ dir, file }, install) {
     inner,
     pid: process.pid,
     appExe: process.execPath,
-    logFile: path.join(dir, 'install.log'),
+    logFile: path.join(dir, 'update.log'),
+    setupLogFile: path.join(dir, 'install.log'),
   });
+  // Kept on disk to look at (and run by hand); Windows passes it inline, see scriptLauncher.
   fs.writeFileSync(scriptFile, script, { mode: 0o755 });
-  return core.scriptLauncher(process.platform, scriptFile);
+  log(`Update ready: ${file}; helper ${scriptFile}`);
+  return core.scriptLauncher(process.platform, scriptFile, script);
 }
 
-/** Starts the waiting installer script once the app really quits (all windows closed). */
+/**
+ * Starts the helper detached and resolves once the system really started it (rejects if it could not). The helper
+ * waits for this app to exit before it runs the installer.
+ */
+function startHelper({ command, args }) {
+  return new Promise((resolve, reject) => {
+    let child;
+    try {
+      child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    child.once('spawn', () => {
+      log(`Helper started (pid ${child.pid})`);
+      child.unref();
+      resolve();
+    });
+    child.once('error', (error) => {
+      log(`Helper could not start: ${error.message}`);
+      reject(error);
+    });
+  });
+}
+
+/** "When I quit": starts the waiting helper as the app quits (all windows closed). */
 function runPendingOnQuit() {
   app.on('will-quit', () => {
     if (!pending) return;
-    const { command, args } = pending;
+    const helper = pending;
     pending = null;
-    try {
-      const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
-      child.on('error', (error) => console.warn('Could not start the update:', error));
-      child.unref();
-    } catch (error) {
-      console.warn('Could not start the update:', error);
-    }
+    log('Quitting with an update waiting');
+    startHelper(helper).catch(() => undefined);
   });
 }
 
@@ -264,12 +317,14 @@ async function checkAndOffer(getWindow, publicKey, { manual = false } = {}) {
   try {
     const update = await findUpdate(publicKey);
     if (!update || (!manual && readState().skipped === update.manifest.version)) return;
+    log(`Offering ${update.manifest.version} (running ${app.getVersion()})`);
     const win = getWindow();
     if (!win || win.isDestroyed()) return;
     const install = core.installKind({ platform: process.platform, execPath: process.execPath, exists: fs.existsSync });
     await offer(win, update, install);
   } catch (error) {
     console.warn('Update check failed:', error);
+    log(`Check failed: ${error.message}`);
     if (manual && (await showFailure(getWindow(), 'Could not check for updates.', error.message)))
       await checkAndOffer(getWindow, publicKey, { manual });
   }
@@ -287,6 +342,7 @@ function setUpUpdater(getWindow) {
   const publicKey = fs.readFileSync(PUBLIC_KEY_FILE, 'utf8');
   // Started again by the helper script after a failed or hung install: say so, and offer to retry.
   const failure = core.updateFailure(process.argv);
+  if (failure) log(`Started after a failed update: ${failure}`);
   setTimeout(
     async () => {
       if (!failure) return checkAndOffer(getWindow, publicKey);

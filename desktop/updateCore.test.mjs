@@ -170,7 +170,11 @@ describe('installScript', () => {
       appExe: "C:\\Users\\o'neil\\DM\\Dungeon Manager.exe",
       logFile: 'C:\\t\\install.log',
     });
-    expect(script).toContain('Wait-Process -Id 42 -Timeout 30');
+    expect(script).toContain(`Wait-Process -Id 42 -Timeout ${LIMITS.exitWaitS}`);
+    expect(script.split('\r\n')[1]).toContain('Update helper started');
+    // Also waits for Electron's helper processes from the install folder.
+    expect(script).toContain("$dir = 'C:\\Users\\o''neil\\DM\\'");
+    expect(script).toContain('while ((Get-AppProcesses).Count -gt 0');
     expect(script).toContain(`-ArgumentList '/SILENT /DIR="C:\\Users\\a b\\DM" /Relaunch=1 /LOG=C:\\t\\install.log'`);
     expect(script).toContain('WaitForExit(600000)');
     expect(script).toContain("'C:\\Users\\o''neil\\DM\\Dungeon Manager.exe'");
@@ -185,7 +189,9 @@ describe('installScript', () => {
       appExe: '/opt/DM/dungeon-manager',
       logFile: '/tmp/log',
     });
-    expect(script).toContain("'/bin/sh' '/tmp/it'\\''s/install.sh' '--quiet' >'/tmp/log' 2>&1 &");
+    expect(script).toContain("'/bin/sh' '/tmp/it'\\''s/install.sh' '--quiet' >>'/tmp/log' 2>&1 &");
+    expect(script.split('\n')[2]).toContain('Update helper started');
+    expect(script).toContain("pgrep -f -- '/opt/DM/dungeon-manager'");
     expect(script).toContain('kill -0 7');
     expect(script).toContain(`[ $i -lt ${LIMITS.installS} ]`);
     expect(script).toContain('"--update-failed=$reason"');
@@ -194,9 +200,11 @@ describe('installScript', () => {
 
 describe('scriptLauncher and updateFailure', () => {
   it('starts the script hidden and reads the failure back', () => {
-    expect(scriptLauncher('win32', 'C:\\t\\run.ps1').args).toEqual(
-      expect.arrayContaining(['-WindowStyle', 'Hidden', '-File', 'C:\\t\\run.ps1']),
-    );
+    // Inline (no script file), so PowerShell's execution policy cannot block it.
+    const win = scriptLauncher('win32', 'C:\\t\\run.ps1', "Write-Output 'ü'");
+    expect(win.args).not.toContain('-File');
+    expect(win.args).toEqual(expect.arrayContaining(['-WindowStyle', 'Hidden', '-EncodedCommand']));
+    expect(Buffer.from(win.args.at(-1), 'base64').toString('utf16le')).toBe("Write-Output 'ü'");
     expect(scriptLauncher('linux', '/t/run.sh')).toEqual({ command: '/bin/sh', args: ['/t/run.sh'] });
     expect(updateFailure(['app', '--update-failed=The installer stopped with exit code 3.'])).toBe(
       'The installer stopped with exit code 3.',
