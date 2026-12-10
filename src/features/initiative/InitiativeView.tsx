@@ -289,12 +289,14 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   };
   // After a turn change (buttons, shortcuts or a row's turn button) the new active row scrolls to the top.
   const listRef = useRef<HTMLOListElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const scrollPending = useRef(false);
   useEffect(() => {
     if (!scrollPending.current) return;
     scrollPending.current = false;
     const row = listRef.current?.querySelector('[aria-current="step"]');
-    if (row) scrollIntoTop(row);
+    // The sticky encounter bar covers the top of the tile, so the row lands just below it.
+    if (row) scrollIntoTop(row, headerRef.current?.offsetHeight ?? 0);
   }, [initiative.currentTurn, initiative.round]);
   /** A new turn begins: the active participant's per-turn resources come back, and a dying one rolls. */
   const changeTurn = (moved: Initiative) => {
@@ -384,7 +386,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
         drop(e.dataTransfer);
       }}
     >
-      <header className="initiative__top">
+      <header className="initiative__top" ref={headerRef}>
         <div className="initiative__title">
           {edit ? (
             <TextField

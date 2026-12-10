@@ -117,6 +117,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Phone: the files popup fills the screen with bigger text; Settings is a gear icon in its header
 - [x] Phone: larger text overall (18 px root font size instead of 16 px)
 - [x] Phone: floating Previous / Next turn buttons left and right of the bottom buttons for an initiative; the rest buttons of stat sheets and parties become one campfire drop-up on the right
+- [x] Phone: the encounter bar's own Previous / Next turn buttons are hidden, only the floating ones remain
+- [x] Initiative and party: the header (name, round, turn and rest buttons) stays at the top while the cards scroll
+- [x] Initiative: Next / Previous follow initiative order, not the display order
 - [x] Android app (Capacitor APK, offline, built by CI and attached to releases) with real campaign folders through Android's folder picker (own SAF plugin, `NativeFs`); *Save as…* and *Export as .zip* through system dialogs
 - [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
 - [x] Android app: version code that rises across the Android and Release workflows, warning when a build has no signing key

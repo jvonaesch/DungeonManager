@@ -58,4 +58,10 @@ describe('scrollIntoTop', () => {
     scrollIntoTop(row);
     expect(scrollTo).toHaveBeenCalledWith({ top: 600 - SCROLL_MARGIN, behavior: 'auto' });
   });
+
+  it('stops below a sticky header covering the top', () => {
+    const { row, scrollTo } = setup();
+    scrollIntoTop(row, 120);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 600 - 120 - SCROLL_MARGIN, behavior: 'smooth' });
+  });
 });

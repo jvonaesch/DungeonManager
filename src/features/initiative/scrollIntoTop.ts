@@ -41,17 +41,23 @@ function reducedMotion(): boolean {
   return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Scrolls `el` to the top of its scroll area (or the area all the way down when it is near the end). */
-export function scrollIntoTop(el: Element): void {
+/**
+ * Scrolls `el` to the top of its scroll area (or the area all the way down when it is near the end).
+ * `covered` is the height of a sticky header at the top of the area: the element lands just below it.
+ */
+export function scrollIntoTop(el: Element, covered = 0): void {
   const area = scrollParentOf(el);
   const page = area === document.scrollingElement || area === document.documentElement;
   const areaTop = page ? 0 : area.getBoundingClientRect().top;
-  const top = scrollTargetFor({
-    offset: el.getBoundingClientRect().top - areaTop,
-    scrollTop: area.scrollTop,
-    scrollHeight: area.scrollHeight,
-    clientHeight: page ? window.innerHeight : area.clientHeight,
-  });
+  const top = scrollTargetFor(
+    {
+      offset: el.getBoundingClientRect().top - areaTop,
+      scrollTop: area.scrollTop,
+      scrollHeight: area.scrollHeight,
+      clientHeight: page ? window.innerHeight : area.clientHeight,
+    },
+    SCROLL_MARGIN + covered,
+  );
   if (top === Math.round(area.scrollTop)) return;
   area.scrollTo?.({ top, behavior: reducedMotion() ? 'auto' : 'smooth' });
 }

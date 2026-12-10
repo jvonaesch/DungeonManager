@@ -56,20 +56,30 @@ export function sortTurnOrder(init: Initiative): Initiative {
   return { ...init, participants, currentTurn: Math.max(0, index) };
 }
 
-/** Advances to the next participant with initiative; after the last one a new round starts. */
+/**
+ * Indexes of the participants with initiative in turn order: highest initiative first (ties by Dex, then the stored
+ * order), independent of how the cards are arranged. Next and Previous walk this order.
+ */
+export function turnSequence(participants: Participant[]): number[] {
+  const ranked = participants.filter(hasInitiative);
+  return sortByInitiative(ranked).map((p) => participants.indexOf(p));
+}
+
+/** Advances to the next participant in initiative order; after the last one a new round starts. */
 export function nextTurn(init: Initiative): Initiative {
   const current = turnIndex(init);
   if (current < 0) return init;
-  const next = init.participants.findIndex((p, i) => i > current && hasInitiative(p));
-  return next < 0
-    ? { ...init, currentTurn: turnIndex({ ...init, currentTurn: 0 }), round: init.round + 1 }
-    : { ...init, currentTurn: next };
+  const order = turnSequence(init.participants);
+  const at = order.indexOf(current);
+  return at + 1 < order.length
+    ? { ...init, currentTurn: order[at + 1] }
+    : { ...init, currentTurn: order[0], round: init.round + 1 };
 }
 
 /** Whether there is a turn to go back to (not on the first turn of round 1, nor without anyone in the order). */
 export function hasPreviousTurn(init: Initiative): boolean {
   const current = turnIndex(init);
-  return current >= 0 && (init.round > 1 || init.participants.slice(0, current).some(hasInitiative));
+  return current >= 0 && (init.round > 1 || turnSequence(init.participants).indexOf(current) > 0);
 }
 
 /**
@@ -88,21 +98,15 @@ export function passEffectRounds(from: number, to: Initiative): Initiative {
   };
 }
 
-/** Index of the last participant with initiative before `end`, or -1. */
-function lastRankedBefore(participants: Participant[], end: number): number {
-  for (let i = end - 1; i >= 0; i--) if (hasInitiative(participants[i])) return i;
-  return -1;
-}
-
-/** Goes back one participant with initiative; before the first one the previous round's last turn (never below round 1). */
+/** Goes back one participant in initiative order; before the first one the previous round's last turn (never below round 1). */
 export function previousTurn(init: Initiative): Initiative {
   const current = turnIndex(init);
   if (current < 0) return init;
-  const before = lastRankedBefore(init.participants, current);
-  if (before >= 0) return { ...init, currentTurn: before };
+  const order = turnSequence(init.participants);
+  const at = order.indexOf(current);
+  if (at > 0) return { ...init, currentTurn: order[at - 1] };
   if (init.round <= 1) return { ...init, currentTurn: current };
-  const last = lastRankedBefore(init.participants, init.participants.length);
-  return { ...init, currentTurn: last, round: init.round - 1 };
+  return { ...init, currentTurn: order[order.length - 1], round: init.round - 1 };
 }
 
 /** Back to round 1, first turn; initiative values are cleared so they can be rolled again. */

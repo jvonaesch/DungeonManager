@@ -3,7 +3,13 @@
   max-width: 1100px;
 }
 
+/* Sticky: the name and rest buttons stay at the top of the tab while the members scroll (Party View.md#Layout). */
 .party__top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 4px;
+  background: var(--color-surface);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
