@@ -14,8 +14,8 @@ The tab view of party files: one card per member with what matters between fight
 ├──────────────────────────────┬───────────────────────────────┤
 │ (A) Aria Windrunner 🔗 [⛉15] 🗑│ (T) Torch bearer     [⛉11]  🗑 │
 │                               │     Ad hoc                     │
-│ Character · Level 3 · Half-Elf│ ♡ [ 8 ] / 8  + [0]             │
-│ ♡ [24] / 28  + [0]            │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │
+│ Character · Level 3 · Half-Elf│ ♡ [ 8 ] / 8  Temp [0]             │
+│ ♡ [24] / 28  Temp [0]            │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │
 │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │ ⚗                              │
 │ ⚗                             │                                │
 │ Spells                        │                                │
@@ -30,7 +30,7 @@ The cards use the same parts as the [[Initiative View]] turn order (`CombatantPa
 
 - **Header**: the portrait (or initial) of the linked sheet, which enlarges on click like everywhere ([[Stat Sheet View#Portrait]]), the name (a button that opens the sheet as a tab, in another tile if there is one, otherwise next to the party's tab; it never creates a new tile), the link icon after the name (synced or copy, explained in its hover text, see [[Initiative View#Link icon]]) or a line saying *Ad hoc* / *Sheet not found*, the **AC** with a shield on its own frame and, in edit mode, *Move up* / *Move down*.
 - The sheet's **summary** (character level or CR, race).
-- **Hit points**: current, max and temporary HP (after a **+**) with the health bar on a frame, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
+- **Hit points**: current, max and temporary HP (*Temp*, right-aligned) with the health bar on a frame, like in the initiative but without the damage field. Current and temporary HP are editable in view mode; max HP of unsynced members in edit mode.
 - The **button bar**, the same widget as in the initiative ([[Initiative View#Button bar]]): the status effect flask, the spell list, the feature list and the bolt for the resources (action economy, slots, resources) on the left, remove on the right. Lists and resources unfold below the bar inside the card, one at a time; status effects are added and shown below the bar, in view mode too.
 - **Spell slots**, set apart from the vitals by a thin rule (so are custom resources), and a concentration line only while the member concentrates (*Concentrating on Bless*, with *End*); concentration starts from the spell list's *Concentrate* buttons.
 - **Custom resources** (ki points, rages …) as pips, the same list as in the [[Initiative View#Resource panel]].
@@ -47,6 +47,7 @@ Changes to synced members write the stat sheet; copies and ad-hoc members store 
 - **Dragging a card** by its header onto another card of the same party moves it there (the target card gets a mana outline). Dropped on another party it is added there, dropped on an [[Initiative View]] it joins the fight ([[Initiative View#Adding participants]]).
 - An **Add members** plus button at the bottom (edit and view mode, writable campaigns) unfolds the add card, the same element as *Add participants* in the [[Initiative View#Adding participants|initiative]] (`AddFold.tsx`); it folds back after something was added. The card offers *From stat sheet* (any stat sheet of the campaign) and *Ad hoc* (just a name; 10 HP, AC set in edit mode).
 - The remove button in the button bar takes a member out of the party in view and edit mode; the file stays.
+- In view mode the **pencil** at the right end of a card's header switches just that card to edit mode (rename, sync, AC, max HP, *Move up* / *Move down*); the check next to it switches back. See [[Initiative View#Modes]].
 - **Edit mode** (Edit/View toggle in the tile corner) adds *Move up* / *Move down*, a name field for unsynced members, a **Sync** checkbox for members with a sheet and **Unlink**, which turns the member into an ad-hoc one that keeps its current values.
 
 ## Into an initiative

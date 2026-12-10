@@ -122,67 +122,94 @@
   text-decoration: line-through;
 }
 
+/* Portrait and name on top; initiative, AC, damage tools and HP below in one left-aligned row that wraps. */
 .combatant__main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.combatant__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 12px;
+}
+
+/* The per-card edit pencil sits at the right end of the card's top line. */
+.combatant__head > .card-edit-toggle {
+  margin-left: auto;
+}
+
+.combatant__edit + .card-edit-toggle {
+  margin-left: 0;
+}
+
+.card-edit-toggle[aria-pressed='true'] {
+  color: var(--color-mana-1);
+}
+
+.combatant__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; /* top edges line up; only the taller HP frame ends lower */
+  gap: 8px 12px;
 }
 
 .combatant__initiative {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  color: var(--color-text-muted);
 }
 
-/* Initiative, armor class and hit points each sit on the same slightly darker frame as the damage tools (.strike) */
+/* Same 2px padding on every side as the damage tools (.strike); the hourglass fills a square as tall as the field. */
+.combatant__frame.combatant__initiative {
+  padding: 2px;
+}
+
+/* Initiative, armor class and hit points each sit on the same slightly darker frame as the damage tools (.strike).
+   Initiative, AC and the damage tools share one height and the body font size. */
 .combatant__frame {
-  padding: 4px 8px;
+  padding: 2px 8px;
   border-radius: var(--radius);
   background: var(--color-surface);
 }
 
-.combatant__init-frame {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 2.6rem;
+.combatant__initiative,
+.combatant__ac,
+.strike {
+  min-height: 2.2rem;
 }
 
-.combatant__turn {
+/* The hourglass in front of the initiative field rolls initiative. */
+.combatant__roll {
+  display: inline-grid;
   flex: none;
-  width: 14px;
-  height: 14px;
+  place-items: center;
+  width: calc(2.2rem - 4px);
+  height: calc(2.2rem - 4px);
   padding: 0;
-  border: var(--stroke) solid var(--color-border-strong);
-  border-radius: 50%;
-  background: none;
+  border-radius: 6px;
+  color: var(--color-text-muted);
   transition:
-    background-color var(--duration) var(--ease),
-    border-color var(--duration) var(--ease);
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
 }
 
-button.combatant__turn {
-  cursor: pointer;
-}
-
-button.combatant__turn:hover {
-  border-color: var(--color-mana-1);
-  background: var(--color-mana-soft);
-}
-
-.combatant--active .combatant__turn {
-  border-color: var(--color-mana-1);
-  background: var(--color-mana-1);
+.roll.combatant__roll:hover {
+  color: var(--color-mana-1);
 }
 
 .combatant__init,
 .combatant__init .num-field__input {
   min-width: 2ch;
-  font-family: var(--font-heading);
-  font-size: 1.4rem;
   font-weight: 600;
   text-align: center;
+}
+
+.combatant__init .num-field__input {
+  padding: 3px 8px;
 }
 
 .combatant__init--unset,
@@ -190,14 +217,24 @@ button.combatant__turn:hover {
   color: var(--color-text-muted);
 }
 
-.roll.combatant__bonus {
-  font-size: 0.85rem;
-}
-
 .portrait.combatant__avatar {
   width: 40px;
   height: 40px;
   border-radius: 10px;
+}
+
+/* The portrait of the participant whose turn it is gets a mana frame and glow. */
+.portrait.combatant__avatar {
+  transition:
+    border-color var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease);
+}
+
+.combatant--active .portrait.combatant__avatar {
+  border-color: var(--color-mana-1);
+  box-shadow:
+    0 0 0 2px var(--color-mana-1),
+    0 0 12px 2px color-mix(in srgb, var(--color-mana-1) 55%, transparent);
 }
 
 .combatant__avatar .portrait__initial {
@@ -222,6 +259,7 @@ button.combatant__turn:hover {
 .combatant__name-row > .combatant__name-input {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 22em;
 }
 
 .combatant__source {
@@ -312,19 +350,23 @@ button.combatant__turn:hover {
   align-items: center;
   gap: 4px;
   color: var(--color-text-muted);
-  font-size: 1.05rem;
 }
 
 .combatant__hp {
   display: flex;
   flex: 0 1 300px;
+  margin-left: auto; /* right end of the stats row */
   flex-direction: column;
   gap: 4px;
 }
 
-.combatant__hp .hp > .icon,
-.combatant__hp .hp__temp > .icon {
+.combatant__hp .hp > .icon {
   color: var(--color-text-muted);
+}
+
+/* Temp HP at the right end of the HP frame. */
+.combatant__hp .hp__temp {
+  margin-left: auto;
 }
 
 .hp-bar {
@@ -694,9 +736,6 @@ button.turn-action {
 }
 
 /* Participants without initiative: below a small separator, without a turn dot (they never get a turn). */
-.combatant__turn--none {
-  visibility: hidden;
-}
 
 .initiative__separator {
   display: flex;

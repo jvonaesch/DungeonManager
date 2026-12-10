@@ -146,6 +146,17 @@ describe('PartyView', () => {
     expect(data[DRAG_TYPE]).toBeUndefined();
   });
 
+  it('switches a single member card to edit mode with its pencil', async () => {
+    render(<Harness initial={partyOf(ARIA, MIRA)} />);
+    const card = await screen.findByRole('listitem', { name: 'Mira' });
+    expect(within(card).queryByRole('button', { name: 'Move Mira up' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit Mira' }));
+    expect(within(card).getByRole('button', { name: 'Move Mira up' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Move Aria Windrunner/ })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Done editing Mira' }));
+    expect(within(card).queryByRole('button', { name: 'Move Mira up' })).toBeNull();
+  });
+
   it('adds ad-hoc members, edits their values and reorders in edit mode', async () => {
     render(<Harness initial={partyOf(ARIA)} mode="edit" />);
     fireEvent.click(screen.getByRole('button', { name: 'Add members' }));

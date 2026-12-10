@@ -68,7 +68,7 @@ export function HitPointsBlock({
         />
         {(live || hp.temp > 0) && (
           <span className="hp__temp" title="Temporary hit points">
-            <Icon name="plus" size={12} label="Temporary hit points" />
+            <span className="text-muted">Temp</span>
             <NumberField
               label={`${name} temporary hit points`}
               value={hp.temp}
@@ -83,5 +83,23 @@ export function HitPointsBlock({
         <span className="hp-bar__fill" style={{ width: `${ratio * 100}%` }} />
       </span>
     </div>
+  );
+}
+
+/**
+ * Pencil in the top-right corner of an initiative or party card: switches just this card to edit mode (renaming,
+ * linking, AC, max HP, order) while the tab stays in view mode. Pressed while the card is in edit mode.
+ */
+export function CardEditToggle({ name, editing, onToggle }: { name: string; editing: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="icon-button icon-button--small card-edit-toggle"
+      aria-pressed={editing}
+      title={editing ? 'Done editing' : 'Edit'}
+      onClick={onToggle}
+    >
+      <Icon name={editing ? 'check' : 'pencil'} size={14} label={editing ? `Done editing ${name}` : `Edit ${name}`} />
+    </button>
   );
 }

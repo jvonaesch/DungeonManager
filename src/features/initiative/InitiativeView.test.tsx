@@ -82,15 +82,35 @@ describe('InitiativeView', () => {
       'Wolf',
     ]);
     expect(items[3]).toHaveAttribute('role', 'separator');
-    expect(within(row('Wolf')).queryByRole('button', { name: /Make it Wolf's turn/ })).toBeNull();
     expect(items[0]).toHaveAttribute('aria-current', 'step');
     // The source shows as an icon next to the name with the text as its label and hover title.
     expect(within(row('Aria Windrunner')).getByRole('img', { name: 'Synced with stat sheet' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Copy of stat sheet' })).toHaveLength(2);
     expect(within(row('Wolf')).getByText('Ad hoc')).toBeInTheDocument();
-    // The initiative field has no up / down buttons; temporary hit points are marked with a plus.
+    // The initiative field has no up / down buttons; temporary hit points are labelled Temp.
     expect(screen.queryByRole('button', { name: /Increase .* initiative/ })).toBeNull();
-    expect(within(row('Wolf')).getByRole('img', { name: 'Temporary hit points' })).toBeInTheDocument();
+    // The hourglass in the initiative frame rolls initiative.
+    const roll = within(row('Goblin 1')).getByRole('button', { name: 'Roll Goblin 1 initiative: 1d20 + 2' });
+    expect(roll.closest('.combatant__initiative')).not.toBeNull();
+    expect(within(row('Wolf')).getByLabelText('Wolf temporary hit points')).toBeInTheDocument();
+  });
+
+  it('switches a single card to edit mode with its pencil', async () => {
+    await renderView();
+    expect(screen.queryByLabelText('Participant name')).toBeNull();
+    fireEvent.click(within(row('Wolf')).getByRole('button', { name: 'Edit Wolf' }));
+    // Only the wolf's card is in edit mode.
+    expect(within(row('Wolf')).getByLabelText('Participant name')).toHaveValue('Wolf');
+    expect(screen.getAllByLabelText('Participant name')).toHaveLength(1);
+    fireEvent.change(within(row('Wolf')).getByLabelText('Participant name'), { target: { value: 'Dire wolf' } });
+    expect(latest.participants.find((p) => p.id === 'wolf')?.name).toBe('Dire wolf');
+    fireEvent.click(within(row('Dire wolf')).getByRole('button', { name: 'Done editing Dire wolf' }));
+    expect(screen.queryByLabelText('Participant name')).toBeNull();
+  });
+
+  it('has no card pencils while the whole tab is in edit mode', async () => {
+    await renderView('edit');
+    expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull();
   });
 
   it('advances turns and rounds', async () => {
@@ -125,7 +145,6 @@ describe('InitiativeView', () => {
     fireEvent.change(screen.getByLabelText('Wolf initiative'), { target: { value: '5' } });
     expect(latest.participants[3].initiative).toBe(5);
     expect(row('Wolf')).toBeInTheDocument();
-    expect(within(row('Wolf')).getByRole('button', { name: /Make it Wolf's turn/ })).toBeInTheDocument();
   });
 
   it('scrolls the new active participant into view on a turn change', async () => {
