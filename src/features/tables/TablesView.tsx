@@ -19,6 +19,7 @@ import { TitleField } from '../documents/TitleField';
 import { CardEditToggle } from '../initiative/CombatantParts';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { useDropHighlight } from '../party/useDropHighlight';
+import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
@@ -36,6 +37,7 @@ import {
   insertRows,
   markRowMovedOut,
   linkRow,
+  linkRowToTable,
   unlinkRow,
   moveRow,
   moveTable,
@@ -224,8 +226,22 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     clearRoll(table.id);
     // Dropped onto an entry that has no file yet, the file is linked to that entry instead of added as a new one.
     const target = 'swap' in place ? table.rows[place.swap] : undefined;
-    if (target && !target.file && !target.table && paths.length === 1) return link(table.id, target.id, paths[0]);
+    if (target && !target.file && !target.table) {
+      // Several files: the first is linked to the entry, the others follow it as new entries.
+      const linked = linkRow(file, table.id, target.id, paths[0], displayName(paths[0]));
+      const rest = paths.slice(1);
+      const at = 'swap' in place ? place.swap + 1 : 0;
+      return onChange(rest.length ? addFileRows(linked, table.id, rest, displayName, at) : linked);
+    }
     onChange(addFileRows(file, table.id, paths, displayName, 'swap' in place ? place.swap : place.gap));
+  };
+  /** A party member card dropped onto an entry without a link: the entry is linked to the member's stat sheet. */
+  const dropMember = (table: RollTable, data: DataTransfer, place: RowPlace) => {
+    const sheet = readMemberDrag(data.getData(MEMBER_DRAG_TYPE))?.member.statSheet;
+    const target = 'swap' in place ? table.rows[place.swap] : undefined;
+    if (!sheet || !target || target.file || target.table) return;
+    clearRoll(table.id);
+    link(table.id, target.id, sheet);
   };
   /** A row dropped into a gap of a table: moved within this file, or moved here from another tables file. */
   const dropRow = (table: RollTable, data: DataTransfer, place: RowPlace) => {
@@ -258,12 +274,14 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
    * A card dropped on the rows of another card of this file becomes an entry of it that is rolled on with it. From
    * another file the table is copied in instead, as a card.
    */
-  const dropAsEntry = (table: RollTable, data: DataTransfer, index: number) => {
+  const dropAsEntry = (table: RollTable, data: DataTransfer, place: RowPlace) => {
     const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
     if (!dragged) return;
     if (dragged.file !== path) return drop(data, { id: table.id, zone: 'bottom' });
     clearRoll(table.id);
-    onChange(addTableRow(file, table.id, dragged.table.id, index));
+    // Dropped onto an entry that is not linked yet, the table is linked to that entry instead of added as a new one.
+    if ('swap' in place) return onChange(linkRowToTable(file, table.id, table.rows[place.swap].id, dragged.table.id));
+    onChange(addTableRow(file, table.id, dragged.table.id, place.gap));
   };
   /** A card dropped on a card: swap (middle) or before / after it (edges); from another file it is copied in. */
   const drop = (data: DataTransfer, onto?: { id: string; zone: DropZone }) => {
@@ -365,7 +383,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
                   onChange(unlinkRow(file, table.id, rowId, row.file ? displayName(row.file) : ''));
               }}
               onDropTable={(data, zone) => drop(data, { id: table.id, zone })}
-              onDropTableAsEntry={(data, index) => dropAsEntry(table, data, index)}
+              onDropTableAsEntry={(data, place) => dropAsEntry(table, data, place)}
+              onDropMember={(data, place) => dropMember(table, data, place)}
               acceptsDrag={acceptsDrag}
               acceptsFiles={acceptsFiles}
               onDropFiles={(data, place) => dropFiles(table, data, place)}
@@ -432,6 +451,7 @@ function TableCard({
   onUnlinkRow,
   onDropTable,
   onDropTableAsEntry,
+  onDropMember,
   acceptsDrag,
   acceptsFiles,
   onDropFiles,
@@ -462,7 +482,8 @@ function TableCard({
   onRemoveRow: (rowId: string) => void;
   onUnlinkRow: (rowId: string) => void;
   onDropTable: (data: DataTransfer, zone: DropZone) => void;
-  onDropTableAsEntry: (data: DataTransfer, index: number) => void;
+  onDropTableAsEntry: (data: DataTransfer, place: RowPlace) => void;
+  onDropMember: (data: DataTransfer, place: RowPlace) => void;
   acceptsDrag: (e: DragEvent) => boolean;
   acceptsFiles: (e: DragEvent) => boolean;
   onDropFiles: (data: DataTransfer, place: RowPlace) => void;
@@ -501,6 +522,14 @@ function TableCard({
     const place = rowDropPlace(rowRects(), e.clientY);
     const row = 'swap' in place ? table.rows[place.swap] : undefined;
     return row && !row.file && !row.table ? place : { gap: gapAt(e.clientY) };
+  };
+
+  /** A member card is only taken by an entry without a link (and with a sheet to link to). */
+  const carriesMember = (e: DragEvent) => live && e.dataTransfer.types.includes(MEMBER_DRAG_TYPE);
+  const unlinkedAt = (e: DragEvent): RowPlace | null => {
+    const place = rowDropPlace(rowRects(), e.clientY);
+    const row = 'swap' in place ? table.rows[place.swap] : undefined;
+    return row && !row.file && !row.table ? place : null;
   };
 
   const rowMenu = (e: { preventDefault: () => void; clientX: number; clientY: number }, i: number) => {
@@ -576,6 +605,14 @@ function TableCard({
           setGap(placeAt(e));
           return;
         }
+        if (carriesMember(e) && overRows(e)) {
+          const place = unlinkedAt(e);
+          if (!place) return setGap(false);
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = 'copy';
+          return setGap(place);
+        }
         if (!acceptsDrag(e)) return;
         // A table over the rows of another table would become an entry of it; elsewhere it is moved or swapped.
         if (overRows(e)) {
@@ -583,7 +620,8 @@ function TableCard({
           e.stopPropagation();
           e.dataTransfer.dropEffect = 'copy';
           setTarget(false);
-          setGap({ gap: gapAt(e.clientY) });
+          // Over the middle of an entry without a link, the table would be linked to it.
+          setGap(unlinkedAt(e) ?? { gap: gapAt(e.clientY) });
           return;
         }
         setGap(false);
@@ -612,10 +650,18 @@ function TableCard({
           onDropFiles(e.dataTransfer, placeAt(e));
           return;
         }
+        if (carriesMember(e) && overRows(e)) {
+          const place = unlinkedAt(e);
+          if (!place) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onDropMember(e.dataTransfer, place);
+          return;
+        }
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         e.stopPropagation();
-        if (overRows(e)) return onDropTableAsEntry(e.dataTransfer, gapAt(e.clientY));
+        if (overRows(e)) return onDropTableAsEntry(e.dataTransfer, unlinkedAt(e) ?? { gap: gapAt(e.clientY) });
         onDropTable(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
     >
