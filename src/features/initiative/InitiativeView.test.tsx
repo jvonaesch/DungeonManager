@@ -71,6 +71,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Opens the concentration icon of a participant, types the spell and presses Enter. */
+function startConcentration(scope: HTMLElement, name: string, spell: string) {
+  fireEvent.click(within(scope).getByRole('button', { name: `${name} concentrating on` }));
+  const field = within(scope).getByLabelText(`${name} concentrating on`);
+  fireEvent.change(field, { target: { value: spell } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+}
+
 describe('InitiativeView', () => {
   it('lists participants in turn order and marks the current turn', async () => {
     await renderView();
@@ -294,9 +302,7 @@ describe('InitiativeView', () => {
     expect(ariaSheet().data.hitPoints.current).toBe(19);
     expect(latest.participants[0].hp.current).toBe(19);
 
-    fireEvent.change(within(aria).getByLabelText('Aria Windrunner concentrating on'), {
-      target: { value: "Hunter's Mark" },
-    });
+    startConcentration(aria, 'Aria Windrunner', "Hunter's Mark");
     expect(ariaSheet().data.concentration).toBe("Hunter's Mark");
   });
 
@@ -375,9 +381,7 @@ describe('InitiativeView', () => {
     useSettings.setState({ concentrationPrompt: 'popup' });
     await renderView();
     const aria = () => row('Aria Windrunner');
-    fireEvent.change(within(aria()).getByLabelText('Aria Windrunner concentrating on'), {
-      target: { value: "Hunter's Mark" },
-    });
+    startConcentration(aria(), 'Aria Windrunner', "Hunter's Mark");
     hit(aria(), 'Aria Windrunner', 'damage', '22');
 
     // The dice roller opens right away and rolls the save.
@@ -403,7 +407,7 @@ describe('InitiativeView', () => {
 
   it('checks concentration only once typed hit points are set, not for the digits on the way', async () => {
     await renderView();
-    fireEvent.change(within(row('Wolf')).getByLabelText('Wolf concentrating on'), { target: { value: 'Bless' } });
+    startConcentration(row('Wolf'), 'Wolf', 'Bless');
     const hp = within(row('Wolf')).getByLabelText('Wolf current hit points');
     // Typing 10 over 11 passes through 1 first.
     fireEvent.change(hp, { target: { value: '1' } });
@@ -423,7 +427,7 @@ describe('InitiativeView', () => {
     const damageWolf = (amount: string) => {
       hit(row('Wolf'), 'Wolf', 'damage', amount);
     };
-    fireEvent.change(within(row('Wolf')).getByLabelText('Wolf concentrating on'), { target: { value: 'Bless' } });
+    startConcentration(row('Wolf'), 'Wolf', 'Bless');
     damageWolf('3');
     expect(useRoller.getState().open).toBe(false);
     const hint = within(row('Wolf')).getByRole('status', { name: 'Wolf concentration save' });
@@ -440,9 +444,7 @@ describe('InitiativeView', () => {
   /** Drops Aria to 0 HP while concentrating on Hunter's Mark. */
   const downAria = () => {
     const aria = row('Aria Windrunner');
-    fireEvent.change(within(aria).getByLabelText('Aria Windrunner concentrating on'), {
-      target: { value: "Hunter's Mark" },
-    });
+    startConcentration(aria, 'Aria Windrunner', "Hunter's Mark");
     hit(aria, 'Aria Windrunner', 'damage', '30');
   };
   const failDeathSave = (n: number) =>
