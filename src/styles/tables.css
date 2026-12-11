@@ -341,3 +341,44 @@
 .tables__row[draggable='true'] {
   cursor: grab;
 }
+
+/* Names and rows in view mode are edited by clicking them, like document titles (TitleField, `.title-field__input`). */
+.tables__row-text.title-field--editing {
+  justify-content: stretch;
+}
+
+.tables__row-text .title-field__sizer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tables__name .title-field__input {
+  text-transform: inherit;
+}
+
+.tables__name.title-field--editing {
+  justify-content: stretch;
+}
+
+.tables__row-text.title-field--editable,
+.tables__name.title-field--editable {
+  cursor: text;
+}
+
+/* The name in edit mode is plain too, like the rows. */
+.tables__name-input.text-input {
+  margin: 0;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: var(--stroke) solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  outline: none;
+}
+
+.tables__name-input.text-input::placeholder {
+  color: var(--color-text-muted);
+}

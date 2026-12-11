@@ -389,6 +389,9 @@ function TableCard({
   const [fileTarget, setFileTarget] = useDropHighlight();
   /** The gap between rows a dragged row or file would drop into (0 = above the first row). */
   const [gap, setGap] = useDropHighlight<{ at: number }>();
+  /** A name or row is being typed in: its element is not draggable meanwhile, so text can be selected with the mouse. */
+  const [naming, setNaming] = useState(false);
+  const [typing, setTyping] = useState<string | null>(null);
   const rowList = useRef<HTMLOListElement>(null);
   const name = table.name.trim() || 'Untitled table';
   const sides = table.rows.length;
@@ -500,7 +503,9 @@ function TableCard({
     >
       <header
         className="tables__card-head"
-        draggable={live && !edit}
+        draggable={live && !edit && !naming}
+        onFocus={(e) => e.target instanceof HTMLInputElement && setNaming(true)}
+        onBlur={() => setNaming(false)}
         title={live && !edit ? 'Drag to reorder, or into another random tables file' : undefined}
         onDragStart={(e) => {
           e.dataTransfer.setData(TABLE_DRAG_TYPE, JSON.stringify({ file: filePath, table }));
@@ -521,6 +526,19 @@ function TableCard({
                 onInsertRow(0);
               }
             }}
+          />
+        ) : live ? (
+          // Click the name to rename it where it is written, like a document title.
+          <TitleField
+            as="h3"
+            label="Table name"
+            value={table.name}
+            fallback={name}
+            editable
+            onChange={onRename}
+            // A removed input fires no blur, so the end of editing resets the drag state itself.
+            onCommit={() => setNaming(false)}
+            className="card__title tables__name"
           />
         ) : (
           <h3 className="card__title tables__name">{name}</h3>
@@ -580,7 +598,9 @@ function TableCard({
               className={`tables__row${rolled?.index === i ? ' tables__row--rolled' : ''}${dropClass(i)}`}
               aria-current={rolled?.index === i ? 'true' : undefined}
               onContextMenu={(e) => rowMenu(e, i)}
-              draggable={(live || !!row.file) && !edit}
+              draggable={(live || !!row.file) && !edit && typing !== row.id}
+              onFocus={(e) => e.target instanceof HTMLInputElement && setTyping(row.id)}
+              onBlur={() => setTyping(null)}
               title={
                 edit
                   ? undefined
@@ -632,6 +652,18 @@ function TableCard({
                 >
                   {row.text || displayName(row.file)}
                 </button>
+              ) : live ? (
+                // Click the text to edit it where it is written, like a document title (Enter or leaving ends it).
+                <TitleField
+                  as="span"
+                  label={`Row ${first + i}`}
+                  value={row.text}
+                  fallback="(empty)"
+                  editable
+                  onChange={(text) => onRowText(row.id, text)}
+                  onCommit={() => setTyping(null)}
+                  className="tables__row-text"
+                />
               ) : (
                 <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
               )}
