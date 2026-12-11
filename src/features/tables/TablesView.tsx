@@ -70,12 +70,12 @@ export interface TablesViewProps {
 /** What a new file linked from an entry's context menu is: a blank file or a stat sheet from the SRD. */
 type LinkKind = 'statSheet' | 'srd' | 'initiative' | 'party';
 
-/** The *Create and link* section of an entry's context menu (only for entries without a file). */
+/** The *New file for entry* submenu of an entry's context menu (only for entries without a file). */
 const linkItems: { kind: LinkKind; label: string; icon: IconName }[] = [
-  { kind: 'statSheet', label: 'New Stat Sheet for entry', icon: 'user' },
-  { kind: 'srd', label: 'New Stat Sheet from SRD for entry…', icon: 'book' },
-  { kind: 'initiative', label: 'New Initiative for entry', icon: 'hourglass' },
-  { kind: 'party', label: 'New Party for entry', icon: 'users' },
+  { kind: 'statSheet', label: 'New Stat Sheet', icon: 'user' },
+  { kind: 'srd', label: 'New Stat Sheet from SRD…', icon: 'book' },
+  { kind: 'initiative', label: 'New Initiative', icon: 'hourglass' },
+  { kind: 'party', label: 'New Party', icon: 'users' },
 ];
 
 /** The last roll on a table: the total from the dice popup and the row it landed on. */
@@ -426,11 +426,15 @@ function TableCard({
         ...(table.rows[i].file
           ? []
           : [
-              ...linkItems.map((item) => ({
-                label: item.label,
-                icon: item.icon,
-                onSelect: () => onCreateLinked(table.rows[i].id, item.kind),
-              })),
+              {
+                label: 'New file for entry',
+                icon: 'file-plus' as const,
+                submenu: linkItems.map((item) => ({
+                  label: item.label,
+                  icon: item.icon,
+                  onSelect: () => onCreateLinked(table.rows[i].id, item.kind),
+                })),
+              },
               'separator' as const,
             ]),
         ...(i > 0

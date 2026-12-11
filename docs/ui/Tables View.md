@@ -87,12 +87,12 @@ An entry with a file is a **link**: clicking it opens the file as a tab. In view
 
 ### Creating a file for an entry
 
-Right-clicking an entry **without** a file adds a section to its menu that creates a new file and links the entry to it:
+Right-clicking an entry **without** a file adds a **New file for entry** submenu ([[Window Layout#Menus and dialogs]]) that creates a new file and links the entry to it:
 
-- **New Stat Sheet for entry**, **New Initiative for entry**, **New Party for entry**: a blank file named after the entry (*New Stat Sheet* etc. when the entry is empty; "Goblin 2.json" when the name is taken).
-- **New Stat Sheet from SRD for entry…**: opens **New stat sheet from the SRD** ([[SRD Import#Creatures]]); *Create stat sheet* saves the creature under its own name.
+- **New Stat Sheet**, **New Initiative**, **New Party**: a blank file named after the entry (*New Stat Sheet* etc. when the entry is empty; "Goblin 2.json" when the name is taken).
+- **New Stat Sheet from SRD…**: opens **New stat sheet from the SRD** ([[SRD Import#Creatures]]); *Create stat sheet* saves the creature under its own name.
 
-The file goes into the folder of the tables file and opens as a tab (stat sheets in edit mode, like new sheets from the sidebar). The entry keeps its text; an empty entry gets the file's name. Entries that already have a file don't show the section.
+The file goes into the folder of the tables file and opens as a tab (stat sheets in edit mode, like new sheets from the sidebar). The entry keeps its text; an empty entry gets the file's name. Entries that already have a file don't show the submenu.
 
 A **tab** can be used as such a handle too: dragging a tab also carries its file (`Tab.tsx`), so it can be dropped on an initiative or party row in the sidebar or on their tab headers. Dropping it onto a view inside the tile layout still moves the tab, as dockview handles those drops itself. Dragging a tab doesn't open it; only a click does ([[Canvas and Tiles#Tabs]]).
 

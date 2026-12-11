@@ -70,7 +70,7 @@ and every step has a time limit with a visible error
 ## Editing
 
 - [x] Document titles (stat sheet, initiative, party, tables) turn into an unframed text input when clicked, in view and edit mode
-- [x] Sidebar folder context menu: all *New …* file options grouped in a *New file* submenu; *New folder* stays at the top level
+- [x] Context menus: all *New …* file options grouped in a submenu (sidebar folder menu *New file*, table entry menu *New file for entry*); *New folder* stays at the top level
 - [x] Renaming a document renames its file and updates its links (setting *Rename files with their documents*, on by default)
 
 
@@ -139,6 +139,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: paste a whole table from text (one row per line, leading numbers stripped)
 - [ ] Tables: a common roll or dice notation that rolls a table by name
 - [ ] Tables: move (not copy) a whole table dragged into another tables file, like rows
-- [ ] Tables: *New Stat Sheet from library for entry…* in the entry menu, like the sidebar's new-file menu
+- [ ] Tables: *New Stat Sheet from library…* in the entry menu's *New file for entry* submenu, like the sidebar's new-file menu
 - [ ] Settings: a search box that filters settings across all tabs
 - [ ] Files: rename a file when only the letter case of its document's name changes (needs a two-step move on case-insensitive folders)
