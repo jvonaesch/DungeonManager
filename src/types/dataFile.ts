@@ -23,7 +23,7 @@ export const dataFileLabels: Record<DataFileType, string> = {
   statSheet: 'Stat Sheet',
   initiative: 'Initiative',
   party: 'Party',
-  tables: 'Tables',
+  tables: 'Random Tables',
 };
 
 export type ParsedFile =

@@ -40,7 +40,7 @@ flowchart LR
 
 1. The user opens a campaign folder; the [[Campaign Vault]] reads it into a file tree.
 2. The [[Window Layout#Sidebar|sidebar]] shows that tree. Clicking a file opens it as a tab in the [[Canvas and Tiles|canvas]].
-3. Each tab renders a view matching the file's `type` (see [[Data Files]]): the [[Stat Sheet View]], the [[Initiative View]], the [[Party View]] or the [[Tables View]] (experimental).
+3. Each tab renders a view matching the file's `type` (see [[Data Files]]): the [[Stat Sheet View]], the [[Initiative View]], the [[Party View]] or the [[Random Tables View]] (experimental).
 4. Clickable roll values open the [[Dice Roller]].
 5. Edits are written back to the JSON file in the campaign folder.
 
@@ -67,7 +67,7 @@ flowchart LR
 - [[Stat Sheet Format]]
 - [[Initiative Format]]
 - [[Party Format]]
-- [[Tables Format]] (experimental)
+- [[Random Tables Format]] (experimental)
 
 ### User interface
 - [[Window Layout]]
@@ -76,7 +76,7 @@ flowchart LR
 - [[Stat Sheet View]]
 - [[Initiative View]]
 - [[Party View]]: a group of stat sheets with their resources and group rests
-- [[Tables View]]: roll tables rolled with 1d*n* (experimental)
+- [[Random Tables View]]: roll tables rolled with 1d*n* (experimental)
 - [[Status Effect Durations]]: rounds left of status effects on sheets, parties and initiatives
 - [[Dice Roller]]
 - [[Library]]: re-usable features, spells, stat sheets and random tables, campaign and global

@@ -41,7 +41,7 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 | `statSheet` | [[Stat Sheet Format]] | [[Stat Sheet View]] |
 | `initiative` | [[Initiative Format]] | [[Initiative View]] |
 | `party` | [[Party Format]] | [[Party View]] |
-| `tables` | [[Tables Format]] (experimental) | [[Tables View]] |
+| `tables` | [[Random Tables Format]] (experimental) | [[Random Tables View]] |
 
 ## Adding a new type
 

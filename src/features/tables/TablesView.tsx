@@ -57,7 +57,7 @@ import '../../styles/tables.css';
  * pencil for edit mode; rows are added with the plus that shows when hovering the edge between two rows (or below the
  * last one), or before / after a row from its context menu, and are reordered or moved into other tables by dragging.
  * Tables are added with the plus button at the bottom and reordered by dragging their head.
- * See docs/ui/Tables View.md
+ * See docs/ui/Random Tables View.md
  */
 export interface TablesViewProps {
   path: string;
@@ -105,7 +105,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   /**
    * Creates a stat sheet, initiative or party next to the tables file, named after the entry, links the entry to
    * it and opens it (stat sheets in edit mode, like new sheets from the sidebar). From the SRD, the creature's
-   * name is used. See docs/ui/Tables View.md#File entries
+   * name is used. See docs/ui/Random Tables View.md#File entries
    */
   const createLinked = async (table: RollTable, rowId: string, kind: LinkKind) => {
     const folder = dirname(path);
@@ -245,7 +245,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
       <header className="tables__top">
         <div>
           <TitleField
-            label="Tables name"
+            label="Random tables name"
             value={file.name}
             fallback={displayName(path)}
             editable={live}
@@ -266,12 +266,10 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
         <p className="text-muted tables__empty">No tables yet.{live ? ' Add one with the plus button below.' : ''}</p>
       ) : (
         <ul className="tables__list">
-          {file.tables.map((table, i) => (
+          {file.tables.map((table) => (
             <TableCard
               key={table.id}
               table={table}
-              index={i}
-              count={file.tables.length}
               filePath={path}
               tabEdit={tabEdit}
               editing={editing.has(table.id)}
@@ -286,7 +284,6 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
                 clearRoll(table.id);
                 onChange(updateTable(file, table.id, patch));
               }}
-              onMove={(by) => onChange(moveTable(file, table.id, i + by))}
               onRemove={async () => {
                 const ok =
                   table.rows.length === 0 ||
@@ -338,8 +335,6 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
 
 function TableCard({
   table,
-  index,
-  count,
   filePath,
   tabEdit,
   editing,
@@ -351,7 +346,6 @@ function TableCard({
   onClearRoll,
   onRename,
   onDice,
-  onMove,
   onRemove,
   onInsertRow,
   onCreateLinked,
@@ -366,8 +360,6 @@ function TableCard({
   onRowDragEnd,
 }: {
   table: RollTable;
-  index: number;
-  count: number;
   filePath: string;
   tabEdit: boolean;
   editing: boolean;
@@ -379,7 +371,6 @@ function TableCard({
   onClearRoll: () => void;
   onRename: (name: string) => void;
   onDice: (patch: Pick<RollTable, 'dice' | 'outOfRange'>) => void;
-  onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onInsertRow: (index: number) => void;
   onCreateLinked: (rowId: string, kind: LinkKind) => void;
@@ -510,7 +501,7 @@ function TableCard({
       <header
         className="tables__card-head"
         draggable={live && !edit}
-        title={live && !edit ? 'Drag to reorder, or into another tables file' : undefined}
+        title={live && !edit ? 'Drag to reorder, or into another random tables file' : undefined}
         onDragStart={(e) => {
           e.dataTransfer.setData(TABLE_DRAG_TYPE, JSON.stringify({ file: filePath, table }));
           e.dataTransfer.effectAllowed = 'copyMove';
@@ -535,42 +526,26 @@ function TableCard({
           <h3 className="card__title tables__name">{name}</h3>
         )}
         {!edit && <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />}
-        <button
-          type="button"
-          className="secondary-button tables__roll"
-          disabled={!canRoll}
-          title={
-            canRoll
-              ? `Roll ${label} on ${name}`
-              : table.dice
-                ? 'Add a row to roll on this table'
-                : 'Add at least two rows to roll on this table'
-          }
-          onClick={onRoll}
-        >
-          <Icon name="d20" size={14} />
-          {label}
-        </button>
+        {!edit && (
+          <button
+            type="button"
+            className="secondary-button tables__roll"
+            disabled={!canRoll}
+            title={
+              canRoll
+                ? `Roll ${label} on ${name}`
+                : table.dice
+                  ? 'Add a row to roll on this table'
+                  : 'Add at least two rows to roll on this table'
+            }
+            onClick={onRoll}
+          >
+            <Icon name="d20" size={14} />
+            {label}
+          </button>
+        )}
         {edit && (
           <span className="tables__card-tools">
-            <button
-              type="button"
-              className="icon-button icon-button--small"
-              title="Move up"
-              disabled={index === 0}
-              onClick={() => onMove(-1)}
-            >
-              <Icon name="chevron-up" size={14} label={`Move ${name} up`} />
-            </button>
-            <button
-              type="button"
-              className="icon-button icon-button--small"
-              title="Move down"
-              disabled={index === count - 1}
-              onClick={() => onMove(1)}
-            >
-              <Icon name="chevron-down" size={14} label={`Move ${name} down`} />
-            </button>
             <button type="button" className="icon-button icon-button--small" title="Remove table" onClick={onRemove}>
               <Icon name="trash" size={14} label={`Remove ${name}`} />
             </button>
@@ -717,7 +692,7 @@ function RowGap({ label, bottom = false, onAdd }: { label: string; bottom?: bool
 
 /**
  * The die of a table in edit mode: any notation (empty = one side per row), what happens to rolls without a row, and
- * a small warning when the die and the rows don't match. See docs/ui/Tables View.md#Dice
+ * a small warning when the die and the rows don't match. See docs/ui/Random Tables View.md#Dice
  */
 function DiceSettings({
   table,

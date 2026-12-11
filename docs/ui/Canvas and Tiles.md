@@ -33,7 +33,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 | --- | --- |
 | Undo (Ctrl+Z) / Redo (Ctrl+Y) | Undoes or redoes the last change of the active file, see [[Documents#Undo and redo]]; greyed out when there is nothing to undo or redo |
 | Split right / Split down | Opens the active file again in a new tile next to this one |
-| Show JSON source / Show sheet / Show initiative / Show party / Show tables | Stat sheets, initiative, party and tables files: switches the active tab between the [[Stat Sheet View]], [[Initiative View]], [[Party View]] or [[Tables View]] and the raw file. Only while Settings → *Show JSON data options* is on ([[Settings]]) |
+| Show JSON source / Show sheet / Show initiative / Show party / Show tables | Stat sheets, initiative, party and tables files: switches the active tab between the [[Stat Sheet View]], [[Initiative View]], [[Party View]] or [[Random Tables View]] and the raw file. Only while Settings → *Show JSON data options* is on ([[Settings]]) |
 | Close other tabs | Keeps only the active tab |
 | Close tile | Closes the tile and its tabs |
 

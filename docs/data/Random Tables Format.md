@@ -2,14 +2,14 @@
 tags: [data]
 status: experimental
 ---
-# Tables Format
+# Random Tables Format
 
-Back to [[index]] · Part of [[Data Files]] · Code: `src/types/tables.ts` · Shown in [[Tables View]]
+Back to [[index]] · Part of [[Data Files]] · Code: `src/types/tables.ts` · Shown in [[Random Tables View]]
 
 > [!warning] Experimental
 > This file type is new and may still change. Files written now will keep opening, but fields may be added.
 
-A Tables file holds several **roll tables**. Each table is rolled on with one die that has as many sides as the table has rows (1d*n*), so a roll of 1 is the first row, or with dice of its own (`dice`), where the first row is the lowest possible roll. `type` is `"tables"`, `version` is `1`.
+A Random Tables file holds several **roll tables**. Each table is rolled on with one die that has as many sides as the table has rows (1d*n*), so a roll of 1 is the first row, or with dice of its own (`dice`), where the first row is the lowest possible roll. `type` is `"tables"`, `version` is `1`.
 
 ## Fields
 
@@ -38,7 +38,7 @@ A Tables file holds several **roll tables**. Each table is rolled on with one di
 
 Every row has the same chance. Ranges (e.g. *01–02* on a d100) are not supported yet; see the suggestion in `todo.md`.
 
-The last roll and its highlighted row are not saved: they belong to the open tab ([[Tables View#Rolling]]).
+The last roll and its highlighted row are not saved: they belong to the open tab ([[Random Tables View#Rolling]]).
 
 ## Example
 
@@ -64,5 +64,5 @@ The last roll and its highlighted row are not saved: they belong to the open tab
 The example campaign has a longer version as `tables/random-tables.json`.
 
 ## Related
-- [[Tables View]]
+- [[Random Tables View]]
 - [[Data Files]]

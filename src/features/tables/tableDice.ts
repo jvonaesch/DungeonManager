@@ -5,7 +5,7 @@ import { formatNotation, parseNotation } from '../dice/notation';
 /**
  * The die of a roll table (experimental): by default one die with a side per row (1d<n>), or any notation chosen in
  * edit mode (e.g. 2d6, 1d100, 1d8+2). The first row is the lowest possible roll; rolls without a row are rerolled
- * (or land on the nearest row). See docs/ui/Tables View.md#Rolling
+ * (or land on the nearest row). See docs/ui/Random Tables View.md#Rolling
  */
 
 /** What happens to a roll that has no row: roll again (default) or take the first / last row. */

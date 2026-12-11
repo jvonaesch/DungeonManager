@@ -89,7 +89,7 @@ export function newFileMenu(parent?: string): MenuEntry[] {
     },
     { label: 'New Initiative', icon: 'hourglass', onSelect: () => startCreate('initiative', parent) },
     { label: 'New Party', icon: 'users', onSelect: () => startCreate('party', parent) },
-    { label: 'New Tables (experimental)', icon: 'table', onSelect: () => startCreate('tables', parent) },
+    { label: 'New Random Tables (experimental)', icon: 'table', onSelect: () => startCreate('tables', parent) },
   ];
 }
 

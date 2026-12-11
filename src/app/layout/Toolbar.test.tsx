@@ -23,7 +23,7 @@ describe('toolbar new-file buttons', () => {
     await waitFor(async () => expect(await fs.exists('New initiative.json')).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'New party' }));
     await waitFor(async () => expect(await fs.exists('New party.json')).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: 'New tables (experimental)' }));
-    await waitFor(async () => expect(await fs.exists('New tables.json')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'New random tables (experimental)' }));
+    await waitFor(async () => expect(await fs.exists('New random tables.json')).toBe(true));
   });
 });
