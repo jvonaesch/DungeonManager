@@ -399,6 +399,7 @@ function TableCard({
         ) : (
           <h3 className="card__title tables__name">{name}</h3>
         )}
+        {!edit && <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />}
         <button
           type="button"
           className="secondary-button tables__roll"
@@ -434,7 +435,6 @@ function TableCard({
             </button>
           </span>
         )}
-        {!edit && <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />}
         {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={onToggleEdit} />}
       </header>
 
