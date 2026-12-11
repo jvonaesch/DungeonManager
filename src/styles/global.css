@@ -690,7 +690,17 @@ select {
 }
 
 .file-tree__row:focus-visible {
-  outline-offset: -2px;
+  /* Keyboard focus stays on the row, shown as a light background instead of a frame. */
+  outline: none;
+  background: var(--color-hover);
+}
+
+.file-tree__row.is-selected:focus-visible {
+  background: var(--color-mana-soft);
+}
+
+.file-tree-root:focus-visible {
+  outline: none;
 }
 
 .file-tree__label {
@@ -710,6 +720,8 @@ select {
 }
 
 .file-tree__file-icon {
+  /* Inset from the left so a file icon is clearly not a folder arrow. */
+  margin-left: 6px;
   color: var(--color-text-muted);
 }
 

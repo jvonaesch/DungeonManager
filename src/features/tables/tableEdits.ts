@@ -178,6 +178,27 @@ export function linkRow(file: Tables, tableId: string, rowId: string, path: stri
   };
 }
 
+/** Removes the link of an entry (to a file or to a table); an entry without text keeps the name as text. */
+export function unlinkRow(file: Tables, tableId: string, rowId: string, name: string): Tables {
+  return {
+    ...file,
+    tables: file.tables.map((t) =>
+      t.id === tableId
+        ? {
+            ...t,
+            rows: t.rows.map((r) => {
+              if (r.id !== rowId) return r;
+              const rest = { ...r, text: r.text.trim() ? r.text : name };
+              delete rest.file;
+              delete rest.table;
+              return rest;
+            }),
+          }
+        : t,
+    ),
+  };
+}
+
 export function removeRow(file: Tables, tableId: string, rowId: string): Tables {
   return {
     ...file,
