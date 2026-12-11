@@ -95,6 +95,11 @@ select {
   flex: 1;
 }
 
+/* The sidebar takes the focus after a deletion (for Ctrl+Z); it is not a control, so no outline. */
+.sidebar:focus-visible {
+  outline: none;
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;

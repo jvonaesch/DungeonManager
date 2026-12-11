@@ -5,8 +5,7 @@ import { useCampaign } from './campaignStore';
 import { useTreeUi } from './treeUi';
 import {
   contextMenu,
-  deleteManyWithConfirm,
-  deleteWithConfirm,
+  deleteItems,
   draggedPaths,
   DRAG_PATHS_TYPE,
   DRAG_TYPE,
@@ -93,7 +92,7 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'F2') useTreeUi.getState().setEdit({ mode: 'rename', path: node.path });
-    else if (e.key === 'Delete') void (group().length > 1 ? deleteManyWithConfirm(group()) : deleteWithConfirm(node));
+    else if (e.key === 'Delete') void deleteItems(group());
     else if (e.key === 'Escape' && useCampaign.getState().selection.length > 1) select(node.path);
     else if (isDir && e.key === 'ArrowRight') toggleExpanded(node.path, true);
     else if (isDir && e.key === 'ArrowLeft') toggleExpanded(node.path, false);

@@ -6,6 +6,8 @@ import { useTreeUi } from './treeUi';
 import { MemoryFs } from './fs/memoryFs';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { DRAG_PATHS_TYPE } from './actions';
+import { useConfirmStore } from '../../app/dialogs/confirmStore';
+import { undoDelete } from './deleteHistory';
 
 beforeEach(async () => {
   await useCampaign
@@ -15,6 +17,15 @@ beforeEach(async () => {
 });
 
 describe('FileTree', () => {
+  it('deletes with the Delete key without asking, and undoDelete brings it back', async () => {
+    render(<FileTree />);
+    fireEvent.keyDown(screen.getByText('creatures'), { key: 'Delete' });
+    expect(useConfirmStore.getState().request).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByText('creatures')).not.toBeInTheDocument());
+    await undoDelete();
+    expect(await screen.findByText('creatures')).toBeInTheDocument();
+  });
+
   it('shows files without extension and expands folders on click', () => {
     render(<FileTree />);
     expect(screen.getByText('notes')).toBeInTheDocument();

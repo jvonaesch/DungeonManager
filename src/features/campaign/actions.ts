@@ -1,9 +1,9 @@
-import { confirm } from '../../app/dialogs/confirmStore';
 import type { MenuEntry } from '../../app/menu/menuStore';
 import { findNode, useCampaign } from './campaignStore';
 import { topLevel } from './selection';
 import { useTreeUi } from './treeUi';
 import { basename, displayName } from './fs/paths';
+import { deletePaths } from './deleteHistory';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { openSheetLibrary } from '../library/libraryPicker';
@@ -25,34 +25,17 @@ export function startCreateFromLibrary(parent?: string) {
   openSheetLibrary((template) => startCreate('statSheet', parent, template), 'New stat sheet from library');
 }
 
-export async function deleteWithConfirm(node: TreeNode): Promise<void> {
-  const what =
-    node.kind === 'directory' ? `the folder "${node.name}" and everything in it` : `"${displayName(node.name)}"`;
-  const ok = await confirm({
-    title: node.kind === 'directory' ? 'Delete folder?' : 'Delete file?',
-    message: `This permanently deletes ${what} from the campaign folder on your device.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (ok) await useCampaign.getState().remove(node.path);
-}
-
-/** Deletes several files and folders after one confirmation. */
-export async function deleteManyWithConfirm(paths: string[]): Promise<void> {
-  const targets = topLevel(paths);
-  if (targets.length === 1) {
-    const node = findNode(useCampaign.getState().tree, targets[0]);
-    if (node) return deleteWithConfirm(node);
-  }
-  if (!targets.length) return;
-  const ok = await confirm({
-    title: `Delete ${targets.length} items?`,
-    message: `This permanently deletes ${targets.length} selected files and folders (with everything in them) from the campaign folder on your device.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  for (const path of targets) await useCampaign.getState().remove(path);
+/**
+ * Deletes files and folders without asking: Ctrl+Z in the sidebar brings them back (deleteHistory.ts).
+ * The focus stays in the sidebar, so the shortcut works right away.
+ */
+export async function deleteItems(paths: string[]): Promise<void> {
+  const sidebar = document.getElementById('sidebar');
+  const hadFocus = !!sidebar?.contains(document.activeElement);
+  await deletePaths(paths);
+  const active = document.activeElement;
+  if (sidebar && (hadFocus || !active || active === document.body) && !sidebar.contains(active))
+    sidebar.focus({ preventScroll: true });
 }
 
 /** Context menu for a row that is part of a selection of several rows. */
@@ -73,7 +56,7 @@ export function selectionMenu(paths: string[]): MenuEntry[] {
     label: `Delete ${topLevel(paths).length} items`,
     icon: 'trash',
     danger: true,
-    onSelect: () => void deleteManyWithConfirm(paths),
+    onSelect: () => void deleteItems(paths),
   });
   return items;
 }
@@ -120,7 +103,7 @@ export function contextMenu(node: TreeNode): MenuEntry[] {
   }
   items.push(
     { label: 'Rename', icon: 'pencil', onSelect: () => setEdit({ mode: 'rename', path: node.path }) },
-    { label: 'Delete', icon: 'trash', danger: true, onSelect: () => void deleteWithConfirm(node) },
+    { label: 'Delete', icon: 'trash', danger: true, onSelect: () => void deleteItems([node.path]) },
   );
   return items;
 }

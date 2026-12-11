@@ -26,6 +26,8 @@ Edits that are not document text are still written at once in both modes: creati
 
 ## Undo and redo
 
+In the sidebar, `Ctrl+Z` and `Ctrl+Y` undo and redo deletions of files and folders instead ([[Window Layout#Sidebar]]).
+
 Every edit that goes through `setText()` (stat sheet, initiative view and the JSON source editor alike) is recorded in a per-file history (`history.ts`, the `documentHistory` instance in `documentStore.ts`):
 
 - **What is stored**: not a copy of the file but the change to its JSON text: where it starts, the text that was removed and the text that was inserted (`diffText()`). Undo applies it backwards, redo forwards (`applyPatch()`).
@@ -71,7 +73,7 @@ Documents listen to the campaign's path events: moved files keep their state und
 
 **References follow moves.** Renaming or moving a file or folder in the sidebar (or renaming a document's file after its title, [[#Document titles]]) rewrites every reference to it in every JSON file of the campaign (`src/features/documents/references.ts`): stat sheets in [[Initiative Format|initiatives]] and [[Party Format|parties]], [[Stat Sheet Format|portraits]], and whatever future file types store. It does not depend on the file type: any string value that is the path of a file (it has an extension) inside the moved file or folder is rewritten, object keys and other text are left alone. Open files are changed through the document store, so they autosave and the change can be undone; the file's indentation is kept. Files that cannot be read or parsed keep their old references. Changes made outside the app (another file manager) are not followed.
 
-**Deletions unlink.** Deleting a file or folder (in the sidebar, or outside the app, see [[Campaign Vault#Outside changes]]) removes the links to every file in it from every JSON file of the campaign, the same way (open files through the document store, undoable). Only properties that are links are removed (`LINK_KEYS` in `references.ts`): `file` of [[Random Tables Format|table entries]] (the entry keeps its text), `statSheet` of [[Initiative Format|initiative participants]] and [[Party Format|party members]] (they also lose `sync` and keep their own copy of the values, like ad-hoc entries) and `portrait` of [[Stat Sheet Format|stat sheets]]. Other text that happens to be the path is left alone. A file renamed outside the app looks like a deletion, so its links are removed too.
+**Deletions unlink.** Deleting a file or folder (in the sidebar, or outside the app, see [[Campaign Vault#Outside changes]]) removes the links to every file in it from every JSON file of the campaign, the same way (open files through the document store, undoable). Only properties that are links are removed (`LINK_KEYS` in `references.ts`): `file` of [[Random Tables Format|table entries]] (the entry keeps its text), `statSheet` of [[Initiative Format|initiative participants]] and [[Party Format|party members]] (they also lose `sync` and keep their own copy of the values, like ad-hoc entries) and `portrait` of [[Stat Sheet Format|stat sheets]]. Other text that happens to be the path is left alone. A file renamed outside the app looks like a deletion, so its links are removed too. Undoing the deletion in the sidebar ([[Window Layout#Sidebar]]) puts the links back.
 
 ## Document panel
 
