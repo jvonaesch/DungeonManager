@@ -147,7 +147,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     });
 
   /**
-   * Rolls on a table. Entries that stand for another table are not rolled on; their table icon jumps to that table.
+   * Rolls on a table. Entries that stand for another table are not rolled on; their name shows that table and their
+   * table icon shows it and rolls on it.
    */
   const roll = (table: RollTable) => {
     const rollDice = tableDice(table);
@@ -180,6 +181,13 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
       (el) => el.dataset.tableId === id,
     );
     card?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+  };
+
+  /** Centers the table an entry stands for and, from the entry's table icon, rolls on it. */
+  const jumpToTable = (id: string, rollIt: boolean) => {
+    showTable(id);
+    const target = latest.current.tables.find((t) => t.id === id);
+    if (rollIt && target) roll(target);
   };
 
   const insertRow = (table: RollTable, index: number) => {
@@ -317,7 +325,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               editing={editing.has(table.id)}
               live={live}
               rolled={rolled[table.id]}
-              onShowTable={showTable}
+              onJumpTable={jumpToTable}
               focusRef={focus.ref}
               fresh={fresh}
               onSettled={(id) => setFresh((now) => (now === id ? null : now))}
@@ -406,7 +414,7 @@ function TableCard({
   editing,
   live,
   rolled,
-  onShowTable,
+  onJumpTable,
   focusRef,
   fresh,
   onSettled,
@@ -436,8 +444,8 @@ function TableCard({
   editing: boolean;
   live: boolean;
   rolled?: Rolled;
-  /** Scrolls the card of the table an entry stands for into the middle of the tab. */
-  onShowTable: (id: string) => void;
+  /** Scrolls the card of the table an entry stands for into the middle of the tab, and rolls on it if asked. */
+  onJumpTable: (id: string, rollIt: boolean) => void;
   focusRef: (key: string) => (el: HTMLInputElement | null) => void;
   fresh: string | null;
   onSettled: (id: string) => void;
@@ -732,7 +740,22 @@ function TableCard({
                 />
               )}
               <span className="tables__row-number num-value">{first + i}</span>
-              {row.file && !edit && linkEdit !== row.id ? (
+              {row.table && !row.file && !edit && linkEdit !== row.id ? (
+                // Like a linked file: a click on the name shows the table; a click to its right edits the label.
+                <span className="tables__row-text tables__row-linkcell" onClick={() => live && setLinkEdit(row.id)}>
+                  <button
+                    type="button"
+                    className="tables__row-link"
+                    title="Show this table"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onJumpTable(row.table!, false);
+                    }}
+                  >
+                    {row.text || '(table)'}
+                  </button>
+                </span>
+              ) : row.file && !edit && linkEdit !== row.id ? (
                 // A click on the link opens the file; a click on the space to its right edits the label.
                 <span className="tables__row-text tables__row-linkcell" onClick={() => live && setLinkEdit(row.id)}>
                   <button
@@ -755,7 +778,7 @@ function TableCard({
                   multiline
                   label={`Row ${first + i}`}
                   value={row.text}
-                  fallback={row.file ? displayName(row.file) : '(empty)'}
+                  fallback={row.file ? displayName(row.file) : row.table ? '(table)' : '(empty)'}
                   editable
                   startEditing={fresh === row.id || linkEdit === row.id}
                   inputRef={linkEdit === row.id ? (el) => el?.focus() : focusRef(row.id)}
@@ -767,7 +790,7 @@ function TableCard({
                   }}
                   // Enter adds the next row right below, so a whole table can be typed in one go (edit mode).
                   onEnter={() => edit && onInsertRow(i + 1)}
-                  className={`tables__row-text${row.file ? ' tables__row-link' : ''}`}
+                  className={`tables__row-text${row.file || row.table ? ' tables__row-link' : ''}`}
                 />
               ) : (
                 <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
@@ -777,10 +800,10 @@ function TableCard({
                 <button
                   type="button"
                   className="tables__row-file-icon tables__row-table-jump"
-                  title="Show this table"
-                  onClick={() => onShowTable(row.table!)}
+                  title="Show and roll this table"
+                  onClick={() => onJumpTable(row.table!, true)}
                 >
-                  <Icon name="table" size={14} label="Show the table of this entry" />
+                  <Icon name="table" size={14} label="Show and roll the table of this entry" />
                 </button>
               )}
               {edit && (

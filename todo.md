@@ -75,7 +75,7 @@ and every step has a time limit with a visible error
 - [x] Random Tables are no longer experimental: badge and *(experimental)* labels removed
 - [x] Swap two rows by dropping one on the middle of the other (the edges insert), like the party view
 - [x] Edit mode looks like view mode: only the die input, the hover plus and the row × differ
-- [x] Drop a table card on the rows of another table to make it an entry; its table icon scrolls to that table; it is not rolled automatically
+- [x] Drop a table card on the rows of another table to make it an entry; it is not rolled automatically; its name centers that table, its table icon centers and rolls it
 
 ## Text notes
 

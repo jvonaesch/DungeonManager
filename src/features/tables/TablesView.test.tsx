@@ -105,7 +105,7 @@ describe('TablesView', () => {
     );
   });
 
-  it('does not roll a table an entry stands for; its icon scrolls to that table', () => {
+  it('does not roll a table an entry stands for on its own; its name shows that table and its icon shows and rolls it', () => {
     const callbacks: { label?: string; onResult?: ResultCallback }[] = [];
     useRoller.setState({
       openRoller: (_d?: DiceRoll, label?: string, onResult?: ResultCallback) => {
@@ -119,7 +119,7 @@ describe('TablesView', () => {
           ...weather.tables[0],
           rows: [weather.tables[0].rows[0], { id: 'w2', text: 'Loot', table: 'loot' }, weather.tables[0].rows[2]],
         },
-        weather.tables[1],
+        { ...weather.tables[1], rows: [...weather.tables[1].rows, { id: 'l2', text: 'Silver' }] },
       ],
     };
     vi.useFakeTimers();
@@ -134,8 +134,18 @@ describe('TablesView', () => {
     expect(rowsOf('Loot')[0]).not.toHaveClass('tables__row--rolled');
     const scroll = vi.fn();
     screen.getByRole('listitem', { name: 'Loot' }).scrollIntoView = scroll;
-    fireEvent.click(within(rowsOf('Weather')[1]).getByRole('button', { name: 'Show the table of this entry' }));
+    // The entry's name is a link that only shows the table.
+    fireEvent.click(within(rowsOf('Weather')[1]).getByRole('button', { name: 'Loot' }));
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+    expect(callbacks).toHaveLength(1);
+    // Its table icon shows the table and rolls on it.
+    scroll.mockClear();
+    fireEvent.click(
+      within(rowsOf('Weather')[1]).getByRole('button', { name: 'Show and roll the table of this entry' }),
+    );
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+    expect(callbacks).toHaveLength(2);
+    expect(callbacks[1].label).toBe('Random Tables · Loot');
   });
 
   it('switches only one table to edit mode with its pencil', () => {
