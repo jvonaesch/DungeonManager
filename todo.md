@@ -50,6 +50,7 @@ and every step has a time limit with a visible error
 - [x] Roll a table with 1d*n* (*n* = number of rows) in the dice popup; the card shows the roll and highlights the row
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
+- [x] Right-click a table entry without a file to create a stat sheet (blank or from the SRD), initiative or party for it and link it
 - [x] Random tables in the campaign and global library: bookmark on a table card, *Add from library* below the tables, editor in the library dialog
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
 - [ ] Decide whether the tables view leaves its experimental state
@@ -126,3 +127,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: a row that points to another table ("roll on Treasure"), rolled right after
 - [ ] Tables: paste a whole table from text (one row per line, leading numbers stripped)
 - [ ] Tables: a common roll or dice notation that rolls a table by name
+- [ ] Tables: *New Stat Sheet from library for entry…* in the entry menu, like the sidebar's new-file menu

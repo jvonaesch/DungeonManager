@@ -85,6 +85,7 @@ Text is converted to plain text: 2014 paragraphs become lines, the 2024 text los
 Creatures ("monsters" in the API) are imported in two places, with the same search (edition filter, no category):
 
 - **New Stat Sheet from SRD…** in the sidebar's *New file* menu and in a folder's context menu opens **New stat sheet from the SRD**. *Create stat sheet* writes a creature sheet into that folder (the selected folder for the header button), named after the creature ("Goblin.json"; "Goblin 2.json" if taken), and opens it in edit mode like a new sheet.
+- **New Stat Sheet from SRD for entry…** in the right-click menu of a table entry without a file does the same in the folder of the tables file and links the entry to the new sheet ([[Tables View#Creating a file for an entry]]; `onCreated` of the request in `creaturePicker.ts`).
 - **From SRD…** in the *Add participants* card of an initiative opens **Add a creature from the SRD** with a count, *Add to initiative* (ad-hoc copies) and *Add with stat sheet* (saves the sheet next to the initiative and links the copies), see [[Initiative View#Adding participants]].
 
 The line under a result says what it is (*Small humanoid (goblinoid) · CR 1/4*, *Medium undead · CR 21*); opening it shows a short stat block (AC, HP, speed, abilities, traits, attacks, features).

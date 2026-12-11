@@ -6,7 +6,12 @@ import type { StatSheet } from '../../types/statSheet';
  * initiative (without a sheet, or with a new sheet next to the initiative). See docs/ui/SRD Import.md#Creatures
  */
 export type CreatureRequest =
-  | { target: 'file'; parent: string }
+  | {
+      target: 'file';
+      parent: string;
+      /** Called with the new file's path before it opens (e.g. to link a table entry to it). */
+      onCreated?: (path: string) => void;
+    }
   | {
       target: 'initiative';
       /** False when the initiative cannot get a sheet file next to it (no path known). */

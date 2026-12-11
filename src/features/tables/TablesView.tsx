@@ -1,12 +1,16 @@
-import { useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { Icon } from '../../icons/Icon';
+import type { IconName } from '../../icons/icons';
 import type { RollTable, Tables } from '../../types/tables';
 import type { SheetMode } from '../settings/settingsStore';
 import { dice } from '../dice/dice';
 import { useRoller } from '../dice/rollerStore';
 import { openMenu } from '../../app/menu/menuStore';
 import { confirm } from '../../app/dialogs/confirmStore';
-import { displayName } from '../campaign/fs/paths';
+import { dirname, displayName } from '../campaign/fs/paths';
+import { useCampaign } from '../campaign/campaignStore';
+import { openSrdCreatures } from '../srd/creaturePicker';
+import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useNameField } from '../documents/namedFiles';
@@ -25,6 +29,7 @@ import {
   addTable,
   copyTable,
   dropTable,
+  linkRow,
   moveRow,
   moveTable,
   newTable,
@@ -54,6 +59,17 @@ export interface TablesViewProps {
   onChange: (next: Tables) => void;
 }
 
+/** What a new file linked from an entry's context menu is: a blank file or a stat sheet from the SRD. */
+type LinkKind = 'statSheet' | 'srd' | 'initiative' | 'party';
+
+/** The *Create and link* section of an entry's context menu (only for entries without a file). */
+const linkItems: { kind: LinkKind; label: string; icon: IconName }[] = [
+  { kind: 'statSheet', label: 'New Stat Sheet for entry', icon: 'user' },
+  { kind: 'srd', label: 'New Stat Sheet from SRD for entry…', icon: 'book' },
+  { kind: 'initiative', label: 'New Initiative for entry', icon: 'hourglass' },
+  { kind: 'party', label: 'New Party for entry', icon: 'users' },
+];
+
 /** The last roll on a table: the total from the dice popup and the row it landed on. */
 interface Rolled {
   total: number;
@@ -69,6 +85,33 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   const focus = useFocusNew();
   const nameField = useNameField(path);
   const title = file.name.trim() || displayName(path);
+
+  // Creating a file to link is async, so the link is made on the file as it is by then.
+  const latest = useRef(file);
+  useEffect(() => {
+    latest.current = file;
+  }, [file]);
+  const link = (tableId: string, rowId: string, linked: string) =>
+    onChange(linkRow(latest.current, tableId, rowId, linked, displayName(linked)));
+
+  /**
+   * Creates a stat sheet, initiative or party next to the tables file, named after the entry, links the entry to
+   * it and opens it (stat sheets in edit mode, like new sheets from the sidebar). From the SRD, the creature's
+   * name is used. See docs/ui/Tables View.md#File entries
+   */
+  const createLinked = async (table: RollTable, rowId: string, kind: LinkKind) => {
+    const folder = dirname(path);
+    if (kind === 'srd') {
+      openSrdCreatures({ target: 'file', parent: folder, onCreated: (created) => link(table.id, rowId, created) });
+      return;
+    }
+    const text = table.rows.find((r) => r.id === rowId)?.text.trim();
+    const name = text || `New ${dataFileLabels[kind]}`;
+    const created = await useCampaign.getState().createFileWith(folder, name, newDataFile(kind, name));
+    if (!created) return;
+    link(table.id, rowId, created);
+    useWorkspace.getState().openFile(created, kind === 'statSheet' ? { mode: 'edit' } : undefined);
+  };
 
   const setEditingOf = (id: string, on: boolean) =>
     setEditing((all) => {
@@ -218,6 +261,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
                 if (ok) onChange(removeTable(file, table.id));
               }}
               onInsertRow={(index) => insertRow(table, index)}
+              onCreateLinked={(rowId, kind) => void createLinked(table, rowId, kind)}
               onRowText={(rowId, text) => onChange(updateRow(file, table.id, rowId, text))}
               onMoveRow={(rowId, by) => {
                 clearRoll(table.id);
@@ -269,6 +313,7 @@ function TableCard({
   onMove,
   onRemove,
   onInsertRow,
+  onCreateLinked,
   onRowText,
   onMoveRow,
   onRemoveRow,
@@ -293,6 +338,7 @@ function TableCard({
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onInsertRow: (index: number) => void;
+  onCreateLinked: (rowId: string, kind: LinkKind) => void;
   onRowText: (rowId: string, text: string) => void;
   onMoveRow: (rowId: string, by: -1 | 1) => void;
   onRemoveRow: (rowId: string) => void;
@@ -317,6 +363,17 @@ function TableCard({
         { label: 'Add row before', icon: 'plus', onSelect: () => onInsertRow(i) },
         { label: 'Add row after', icon: 'plus', onSelect: () => onInsertRow(i + 1) },
         'separator',
+        // Entries without a file can get a new one, linked right away.
+        ...(table.rows[i].file
+          ? []
+          : [
+              ...linkItems.map((item) => ({
+                label: item.label,
+                icon: item.icon,
+                onSelect: () => onCreateLinked(table.rows[i].id, item.kind),
+              })),
+              'separator' as const,
+            ]),
         ...(i > 0
           ? [{ label: 'Move row up', icon: 'chevron-up' as const, onSelect: () => onMoveRow(table.rows[i].id, -1) }]
           : []),
