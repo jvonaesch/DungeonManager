@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState, type HTMLAttributes, type KeyboardEvent } from 'react';
 
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
 /**
  * The name at the top of a document (stat sheet, initiative, party, tables), also used for table names and rows
  * in the tables view (`as`). It reads as the heading; clicking it
@@ -18,6 +20,7 @@ export function TitleField({
   onEnter,
   inputRef,
   startEditing = false,
+  multiline = false,
   as: Tag = 'h2',
   className,
   ...heading
@@ -39,6 +42,8 @@ export function TitleField({
   /** Open as an input right away (a file just created from the toolbar, whose name is selected). */
   startEditing?: boolean;
   /** The element that shows the text: a heading by default, or e.g. `span` for a line of text in a list. */
+  /** Edit in a text area that wraps like the text does, instead of a one-line input (long entries in a list). */
+  multiline?: boolean;
   as?: 'h2' | 'h3' | 'span';
 } & Omit<HTMLAttributes<HTMLHeadingElement>, 'onChange'>) {
   const [editing, setEditing] = useState(editable && startEditing);
@@ -50,14 +55,14 @@ export function TitleField({
   const pointer = useRef(false);
 
   const placeCaret = useCallback(
-    (input: HTMLInputElement | null) => {
+    (input: Field | null) => {
       if (input && caret.current !== null) {
         input.focus();
         const at = Math.min(caret.current, input.value.length);
         input.setSelectionRange(at, at);
         caret.current = null;
       }
-      inputRef?.(input);
+      inputRef?.(input as HTMLInputElement | null);
     },
     [inputRef],
   );
@@ -69,7 +74,7 @@ export function TitleField({
     onCommit?.(text, before.current);
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: KeyboardEvent<Field>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       finish(e.currentTarget.value);
@@ -89,18 +94,33 @@ export function TitleField({
         <span className="title-field__sizer" aria-hidden="true">
           {value || fallback}
         </span>
-        <input
-          ref={placeCaret}
-          className="title-field__input"
-          size={1}
-          aria-label={label}
-          value={value}
-          placeholder={fallback}
-          spellCheck={false}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={(e) => finish(e.target.value)}
-          onKeyDown={onKeyDown}
-        />
+        {multiline ? (
+          <textarea
+            ref={placeCaret}
+            className="title-field__input title-field__input--multiline"
+            rows={1}
+            aria-label={label}
+            value={value}
+            placeholder={fallback}
+            spellCheck={false}
+            onChange={(e) => onChange(e.target.value.replace(/\r?\n/g, ' '))}
+            onBlur={(e) => finish(e.target.value)}
+            onKeyDown={onKeyDown}
+          />
+        ) : (
+          <input
+            ref={placeCaret}
+            className="title-field__input"
+            size={1}
+            aria-label={label}
+            value={value}
+            placeholder={fallback}
+            spellCheck={false}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={(e) => finish(e.target.value)}
+            onKeyDown={onKeyDown}
+          />
+        )}
       </Tag>
     );
 

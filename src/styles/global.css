@@ -796,6 +796,12 @@ select {
   outline: none;
 }
 
+.title-field__input--multiline {
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 .title-field__input::placeholder {
   color: var(--color-text-muted);
 }

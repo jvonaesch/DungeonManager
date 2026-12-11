@@ -342,6 +342,11 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   );
 }
 
+/** Whether the element is something typed in (an input or text area), where mouse selection must not start a drag. */
+function isTextField(el: EventTarget): boolean {
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+}
+
 function TableCard({
   table,
   filePath,
@@ -405,6 +410,8 @@ function TableCard({
   /** A name or row is being typed in: its element is not draggable meanwhile, so text can be selected with the mouse. */
   const [naming, setNaming] = useState(false);
   const [typing, setTyping] = useState<string | null>(null);
+  /** A file entry whose label is being edited in view mode (opened by clicking next to the link). */
+  const [linkEdit, setLinkEdit] = useState<string | null>(null);
   const rowList = useRef<HTMLOListElement>(null);
   const name = table.name.trim() || 'Untitled table';
   const sides = table.rows.length;
@@ -516,11 +523,11 @@ function TableCard({
       <header
         className="tables__card-head"
         draggable={live && !naming}
-        onFocus={(e) => e.target instanceof HTMLInputElement && setNaming(true)}
+        onFocus={(e) => isTextField(e.target) && setNaming(true)}
         onBlur={() => setNaming(false)}
         title={live ? 'Drag to reorder, or into another random tables file' : undefined}
         onContextMenu={(e) => {
-          if (!live || e.target instanceof HTMLInputElement) return;
+          if (!live || isTextField(e.target)) return;
           e.preventDefault();
           openMenu(
             { x: e.clientX, y: e.clientY },
@@ -541,6 +548,7 @@ function TableCard({
             value={table.name}
             fallback={name}
             editable
+            multiline
             startEditing={fresh === table.id}
             inputRef={focusRef(table.id)}
             onChange={onRename}
@@ -606,7 +614,7 @@ function TableCard({
               aria-current={rolled?.index === i ? 'true' : undefined}
               onContextMenu={(e) => rowMenu(e, i)}
               draggable={live && typing !== row.id}
-              onFocus={(e) => e.target instanceof HTMLInputElement && setTyping(row.id)}
+              onFocus={(e) => isTextField(e.target) && setTyping(row.id)}
               onBlur={() => setTyping(null)}
               title={
                 row.file
@@ -631,29 +639,37 @@ function TableCard({
                 />
               )}
               <span className="tables__row-number num-value">{first + i}</span>
-              {row.file && !edit ? (
-                <button
-                  type="button"
-                  className="tables__row-text tables__row-link"
-                  title={`Open ${row.file}`}
-                  onClick={() => useWorkspace.getState().openFile(row.file!)}
-                >
-                  {row.text || displayName(row.file)}
-                </button>
+              {row.file && !edit && linkEdit !== row.id ? (
+                // A click on the link opens the file; a click on the space to its right edits the label.
+                <span className="tables__row-text tables__row-linkcell" onClick={() => live && setLinkEdit(row.id)}>
+                  <button
+                    type="button"
+                    className="tables__row-link"
+                    title={`Open ${row.file}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      useWorkspace.getState().openFile(row.file!);
+                    }}
+                  >
+                    {row.text || displayName(row.file)}
+                  </button>
+                </span>
               ) : live ? (
                 // Click the text to edit it where it is written, like a document title. Entries that stand for a file
-                // look like links and are opened by a click in view mode; in edit mode a click edits their label.
+                // look like links: a click on the text opens the file in view mode and edits the label in edit mode.
                 <TitleField
                   as="span"
+                  multiline
                   label={`Row ${first + i}`}
                   value={row.text}
                   fallback={row.file ? displayName(row.file) : '(empty)'}
                   editable
-                  startEditing={fresh === row.id}
-                  inputRef={focusRef(row.id)}
+                  startEditing={fresh === row.id || linkEdit === row.id}
+                  inputRef={linkEdit === row.id ? (el) => el?.focus() : focusRef(row.id)}
                   onChange={(text) => onRowText(row.id, text)}
                   onCommit={() => {
                     setTyping(null);
+                    setLinkEdit(null);
                     onSettled(row.id);
                   }}
                   // Enter adds the next row right below, so a whole table can be typed in one go (edit mode).
@@ -739,23 +755,29 @@ function DieField({
   return (
     <span className="secondary-button tables__roll tables__die">
       <Icon name="d20" size={14} />
-      <input
-        className="tables__die-input"
-        aria-label={`Die of ${name}`}
-        aria-invalid={error ? 'true' : undefined}
-        title={error ?? 'Any dice notation, e.g. 2d6 or 1d100. Empty: one side per row.'}
-        placeholder={`1d${Math.max(table.rows.length, 1)}`}
-        size={5}
-        spellCheck={false}
-        value={value}
-        onChange={(e) => {
-          const text = e.target.value;
-          setDraft(text);
-          if (!text.trim()) onDice({ dice: undefined, outOfRange: table.outOfRange });
-          else if (parseNotation(text).ok) onDice({ dice: text.trim(), outOfRange: table.outOfRange });
-        }}
-        onBlur={() => setDraft(null)}
-      />
+      {/* The invisible copy of the text gives the input the width of its text, so it is as wide as the roll button. */}
+      <span className="tables__die-text">
+        <span className="tables__die-sizer" aria-hidden="true">
+          {value || `1d${Math.max(table.rows.length, 1)}`}
+        </span>
+        <input
+          className="tables__die-input"
+          aria-label={`Die of ${name}`}
+          aria-invalid={error ? 'true' : undefined}
+          title={error ?? 'Any dice notation, e.g. 2d6 or 1d100. Empty: one side per row.'}
+          placeholder={`1d${Math.max(table.rows.length, 1)}`}
+          size={1}
+          spellCheck={false}
+          value={value}
+          onChange={(e) => {
+            const text = e.target.value;
+            setDraft(text);
+            if (!text.trim()) onDice({ dice: undefined, outOfRange: table.outOfRange });
+            else if (parseNotation(text).ok) onDice({ dice: text.trim(), outOfRange: table.outOfRange });
+          }}
+          onBlur={() => setDraft(null)}
+        />
+      </span>
     </span>
   );
 }

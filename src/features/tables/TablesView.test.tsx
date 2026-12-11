@@ -352,6 +352,26 @@ describe('TablesView', () => {
     expect(latest!.tables[0].rows[0]).toMatchObject({ text: 'Aria Windrunner', file: 'characters/aria.json' });
   });
 
+  it('opens a link on click and edits its label when the space next to it is clicked in view mode', () => {
+    const openFile = vi.fn();
+    useWorkspace.setState({ openFile } as never);
+    const linked: Tables = {
+      ...weather,
+      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'Aria', file: 'characters/aria.json' }] }],
+    };
+    render(<Harness initial={linked} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aria' }));
+    expect(openFile).toHaveBeenCalledWith('characters/aria.json');
+    expect(screen.queryByLabelText('Row 1')).toBeNull();
+    fireEvent.click(rowsOf('T')[0].querySelector('.tables__row-linkcell')!);
+    const label = screen.getByLabelText('Row 1');
+    expect(label).toHaveFocus();
+    fireEvent.change(label, { target: { value: 'Aria W.' } });
+    expect(latest!.tables[0].rows[0]).toMatchObject({ text: 'Aria W.', file: 'characters/aria.json' });
+    fireEvent.keyDown(label, { key: 'Enter' });
+    expect(screen.getByRole('button', { name: 'Aria W.' })).toBeInTheDocument();
+  });
+
   it('keeps file entries as links in view mode', () => {
     const linked: Tables = {
       ...weather,
