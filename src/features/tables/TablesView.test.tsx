@@ -139,6 +139,7 @@ describe('TablesView', () => {
     render(<Harness initial={weather} mode="edit" />);
     expect(screen.getAllByLabelText('Table name')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Edit Weather' })).toBeNull();
+    fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Random Tables' }));
     expect(screen.getByLabelText('Tables name')).toHaveValue('Random Tables');
   });
 });

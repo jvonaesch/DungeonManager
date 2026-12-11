@@ -35,7 +35,7 @@ The last roll is kept per open tab and is not saved. Adding, moving or removing 
 
 ## Editing a table
 
-- Each card has a small **pencil** in its head that puts just that table into edit mode (a tick ends it), like the cards of the [[Initiative View]] and [[Party View]]. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once and also makes the file name editable.
+- Each card has a small **pencil** in its head that puts just that table into edit mode (a tick ends it), like the cards of the [[Initiative View]] and [[Party View]]. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once. The name in the header is edited by clicking it, in view and edit mode ([[Documents#Document titles]]).
 - In edit mode the table name and every row are text fields. **Enter** in a row adds a new row right below it and moves there, so a whole table can be typed in one go; Enter in the name of an empty table adds its first row. Each row has a × to remove it; the head has *Move up*, *Move down* and *Remove table* (asks first when the table has rows).
 
 ## Adding rows

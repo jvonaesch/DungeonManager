@@ -113,6 +113,8 @@ describe('StatSheetView', () => {
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ skills: { perception: 1, stealth: 2, survival: 2 } }),
     );
+    // The name is a heading until it is clicked, then an input in its place.
+    fireEvent.click(screen.getByRole('heading', { level: 2, name: aria.name }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Aria' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Aria' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add attack' }));

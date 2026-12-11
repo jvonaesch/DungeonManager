@@ -70,7 +70,7 @@ The same **Edit/View toggle** as for stat sheets sits in the tile's top-right co
 
 | | Edit mode | View mode |
 | --- | --- | --- |
-| Encounter name | Editable | Locked |
+| Encounter name (click it, [[Documents#Document titles]]) | Editable | **Editable** |
 | Add participants (plus button or dragging a sheet in), remove participants | Yes | **Yes** |
 | Reorder participants; *Reset* | Yes | No |
 | Participant name, max HP (unsynced), AC and Dex (ad hoc), sync on/off, unlink | Editable | Locked |

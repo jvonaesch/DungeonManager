@@ -59,6 +59,10 @@ After every folder check (see [[Campaign Vault#Outside changes]]) `syncWithDisk(
 - No unsaved edits → the file is reloaded silently.
 - Unsaved edits → a banner offers *Load their version* or *Keep mine*.
 
+## Document titles
+
+The name at the top of a [[Stat Sheet View|stat sheet]], [[Initiative View|initiative]], [[Party View|party]] or [[Tables View|tables file]] is shown as the heading in view and edit mode. In a writable campaign **clicking it turns it into a text input in its place**, with the caret where it was clicked: the input has no frame or background and keeps the heading's font, size and color, so the title is edited where it is written. Tabbing onto the title opens it the same way (caret at the end). Enter or leaving the field ends editing, Escape restores the name it had before. Each change goes into the file like any other edit (autosave, undo); the file name stays as it is, except right after the toolbar's *New …* buttons, which open the new file with its title already in the input, selected, and rename the file after the typed name ([[Window Layout#Toolbar]]). An empty name shows the view's fallback (*Unnamed*, *Unnamed encounter* or the file name). In read-only campaigns the title is plain text. Code: `TitleField` in `src/features/documents/TitleField.tsx`.
+
 ## Renames and deletions
 
 Documents listen to the campaign's path events: moved files keep their state under the new path (a pending autosave goes to the new location), deleted files are dropped.

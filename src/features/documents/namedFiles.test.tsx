@@ -33,8 +33,9 @@ describe('files created from the toolbar', () => {
     render(
       <StatSheetView path="Goblin.json" sheet={newStatSheet('Goblin')} mode="edit" writable onChange={() => {}} />,
     );
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Goblin' }));
     const name = screen.getByRole('textbox', { name: 'Name' });
-    expect(name).not.toHaveFocus();
     fireEvent.blur(name, { target: { value: 'Orc' } });
     await new Promise((r) => setTimeout(r, 20));
     expect(await fs.exists('Goblin.json')).toBe(true);
