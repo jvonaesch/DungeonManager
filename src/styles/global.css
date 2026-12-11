@@ -802,6 +802,10 @@ select {
 }
 
 /* ---- Menus: docs/ui/Window Layout.md#Menus ---- */
+.menu-host {
+  display: contents;
+}
+
 .menu {
   position: fixed;
   z-index: 1000;
@@ -840,7 +844,8 @@ select {
 }
 
 .menu__item:hover:not(:disabled),
-.menu__item:focus-visible {
+.menu__item:focus-visible,
+.menu__item--expanded {
   outline: none;
   background: var(--color-hover);
   color: var(--color-text-strong);
@@ -854,6 +859,10 @@ select {
 .menu__item--danger,
 .menu__item--danger .icon {
   color: var(--color-danger);
+}
+
+.menu__chevron {
+  margin-left: auto;
 }
 
 .menu__icon-space {

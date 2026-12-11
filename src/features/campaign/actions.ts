@@ -107,8 +107,9 @@ export function contextMenu(node: TreeNode): MenuEntry[] {
       'separator',
     );
   } else {
+    // All new-file options sit in one submenu; only New folder stays at the top level.
     items.push(
-      ...newFileMenu(node.path),
+      { label: 'New file', icon: 'file-plus', submenu: newFileMenu(node.path) },
       {
         label: 'New folder',
         icon: 'folder-plus',
