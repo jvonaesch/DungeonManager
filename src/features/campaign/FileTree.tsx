@@ -101,7 +101,7 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
   const activate = () => {
     select(node.path);
     if (isDir) toggleExpanded(node.path);
-    else useWorkspace.getState().openFile(node.path);
+    else useWorkspace.getState().openFile(node.path, { newTab: useSettings.getState().alwaysNewTab });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {

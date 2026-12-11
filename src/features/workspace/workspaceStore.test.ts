@@ -95,13 +95,13 @@ describe('workspace in the phone layout', () => {
     expect(paths()).toEqual(['a.json', 'b.json']);
   });
 
-  it('reads Ctrl+Shift as a new tab only when the setting is on', () => {
+  it('always reads Ctrl+Shift as a new tab, whatever the setting says', () => {
     const keys = { ctrlKey: true, shiftKey: true };
-    expect(wantsNewTab(keys)).toBe(false);
-    useSettings.setState({ ctrlShiftNewTab: true });
+    useSettings.setState({ alwaysNewTab: false });
     expect(wantsNewTab(keys)).toBe(true);
+    expect(wantsNewTab({ ctrlKey: false, metaKey: true, shiftKey: true })).toBe(true);
     expect(wantsNewTab({ ctrlKey: true, shiftKey: false })).toBe(false);
-    useSettings.setState({ ctrlShiftNewTab: false });
+    expect(wantsNewTab({ ctrlKey: false, shiftKey: true })).toBe(false);
   });
 
   it('shows one tab at a time, closes the files popup and remembers the file', () => {

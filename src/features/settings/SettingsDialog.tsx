@@ -220,10 +220,10 @@ export function SettingsDialog() {
             onChange={(showFileIcons) => settings.update({ showFileIcons })}
           />
           <Toggle
-            label="Ctrl+Shift opens a new tab"
-            hint="Files from the sidebar replace the active tab. With this on, Ctrl+Shift + click opens a tab next to it instead. The + button next to the last tab always does."
-            checked={settings.ctrlShiftNewTab}
-            onChange={(ctrlShiftNewTab) => settings.update({ ctrlShiftNewTab })}
+            label="Always open files in a new tab"
+            hint="Files from the sidebar replace the active tab. With this on, they open in a new tab next to it instead. Ctrl+Shift + click always opens a new tab, whatever this says."
+            checked={settings.alwaysNewTab}
+            onChange={(alwaysNewTab) => settings.update({ alwaysNewTab })}
           />
           <Toggle
             label="Save automatically"
