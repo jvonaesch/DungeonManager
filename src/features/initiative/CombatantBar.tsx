@@ -29,6 +29,7 @@ export function CombatantBar({
   features,
   concentration,
   onConcentrate,
+  concentrationControl,
   onRemove,
   removeLabel,
   resources,
@@ -44,6 +45,8 @@ export function CombatantBar({
   features: readonly Feature[];
   concentration: string | null;
   onConcentrate: (spell: string | null) => void;
+  /** The concentration icon or *Concentrating on …* line, the leftmost item of the button row (initiative only). */
+  concentrationControl?: ReactNode;
   onRemove?: () => void;
   removeLabel?: string;
   /** The resource panel, unfolded by the bolt, the rightmost button on the left. */
@@ -74,13 +77,14 @@ export function CombatantBar({
       document.removeEventListener('keydown', escape);
     };
   }, [panel]);
-  const hasButtons = live || spells.length > 0 || features.length > 0 || !!resources;
+  const hasButtons = live || !!concentrationControl || spells.length > 0 || features.length > 0 || !!resources;
   if (!hasButtons && statusEffects.length === 0) return null;
 
   return (
     <div className="combatant-bar" ref={bar}>
       {hasButtons && (
         <div className="combatant-bar__buttons" ref={buttons} role="toolbar" aria-label={`${name} tools`}>
+          {concentrationControl}
           {live && (
             <button
               type="button"
