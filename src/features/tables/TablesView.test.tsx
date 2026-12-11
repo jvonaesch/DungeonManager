@@ -301,6 +301,20 @@ describe('TablesView', () => {
     expect(takeRowMovedOut('tables/other.json', 'x1')).toBe(true);
   });
 
+  it('drops a linked entry from another tables file as a link and keeps it there', () => {
+    render(<Harness initial={weather} />);
+    const other = JSON.stringify({
+      file: 'tables/other.json',
+      table: 'x',
+      row: { id: 'x2', text: '', file: 'characters/aria.json' },
+    });
+    const types = ['application/x-dungeon-manager-table-row'];
+    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), { types, getData: () => other }, 99);
+    const rows = latest!.tables[1].rows;
+    expect(rows.map((r) => r.file)).toEqual([undefined, 'characters/aria.json']);
+    expect(takeRowMovedOut('tables/other.json', 'x2')).toBe(false);
+  });
+
   it('removes a row from its file once it was dropped into another tables file', () => {
     render(<Harness initial={weather} />);
     const row = rowsOf('Weather')[0];

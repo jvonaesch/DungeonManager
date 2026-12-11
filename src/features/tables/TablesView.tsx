@@ -213,8 +213,11 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
       if ('swap' in place) return onChange(swapRows(file, dragged.row.id, table.rows[place.swap].id));
       return onChange(placeRow(file, dragged.row.id, table.id, place.gap));
     }
+    const at = 'swap' in place ? place.swap : place.gap;
+    // A linked entry from another file counts as dropping the linked file: it adds a link and stays where it was.
+    if (dragged.row.file) return onChange(addFileRows(file, table.id, [dragged.row.file], displayName, at));
     // From another file there is nothing to swap with, so the row goes in front of the one it was dropped on.
-    onChange(insertRows(file, table.id, [dragged.row], 'swap' in place ? place.swap : place.gap));
+    onChange(insertRows(file, table.id, [dragged.row], at));
     // The file it came from removes it when the drag ends.
     markRowMovedOut(dragged.file, dragged.row.id);
   };

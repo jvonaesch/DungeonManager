@@ -28,6 +28,7 @@ All panels stay mounted and share one grid cell, so the dialog keeps the height 
 | Play | Roll history | on / off | off | Lists recent rolls in the dice popup, kept across reloads ([[Dice Roller#Roll history]]) |
 | Play | Concentration saves | Popup / Hint / Off | Hint | What happens when a concentrating participant takes damage, see [[Initiative View#Concentration saves]] |
 | Play | Death saves: rolls on a dying character's turn and failures from damage at 0 HP | Popup / Hint / Off | Hint | Popup opens the dice roller with the death save on a dying character's turn and marks failures from damage at 0 HP (and massive damage) right away; Hint shows both as a glowing hint on the participant first; Off does neither. See [[Initiative View#Death saves]] |
+| Files | Show file type icons in the file tree | on / off | on | Each file in the [[Window Layout#Sidebar|sidebar]] gets the icon of its type ([[Icons]]); only `.json` files are read to find it |
 | Files | Show images in the file tree | on / off | off | Shows portraits and other images in the [[Window Layout#Sidebar|sidebar]] |
 | Files | Save automatically | on / off | on | Off: edits are only saved with Ctrl+S (Cmd+S), see [[Documents#Saving]]. Ctrl+S always saves right away |
 | Files | Rename files with their documents | on / off | on | Changing the name at the top of a stat sheet, initiative, party or tables file renames its file too, links included; see [[Documents#Document titles]] |
