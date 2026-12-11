@@ -246,6 +246,12 @@ export const icons = {
       <path d="M13.5 3v5.5H19" />
     </>
   ),
+  text: (
+    <>
+      <path d="M13.5 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8.5Z" />
+      <path d="M13.5 3v5.5H19M8.5 12.5h7M8.5 16h5" />
+    </>
+  ),
   stop: <rect x="6" y="6" width="12" height="12" rx="2.5" />,
   eye: (
     <>

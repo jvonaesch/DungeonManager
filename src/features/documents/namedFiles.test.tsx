@@ -103,3 +103,15 @@ describe('fileBaseFor', () => {
     expect(fileBaseFor('  ')).toBe('');
   });
 });
+
+describe('texts from the toolbar', () => {
+  it('are created as .md files and renamed after their title, whatever the setting', async () => {
+    useSettings.getState().update({ renameFileWithName: false });
+    const path = (await createNamed('text'))!;
+    expect(path).toBe('New text.md');
+    expect(await fs.exists(path)).toBe(true);
+    await renameWithName(path, 'Session 1', 'New text');
+    await waitFor(async () => expect(await fs.exists('Session 1.md')).toBe(true));
+    expect(await fs.exists(path)).toBe(false);
+  });
+});

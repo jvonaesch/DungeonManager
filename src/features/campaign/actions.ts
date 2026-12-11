@@ -12,7 +12,7 @@ import { openSrdCreatures } from '../srd/creaturePicker';
 
 /** Shared file actions for the sidebar buttons, the context menu and keyboard shortcuts. */
 export function startCreate(
-  kind: 'folder' | 'statSheet' | 'initiative' | 'party' | 'tables',
+  kind: 'folder' | 'statSheet' | 'initiative' | 'party' | 'tables' | 'text',
   parent = useCampaign.getState().currentFolder(),
   template?: StatSheet,
 ) {
@@ -73,6 +73,7 @@ export function newFileMenu(parent?: string): MenuEntry[] {
     { label: 'New Initiative', icon: 'hourglass', onSelect: () => startCreate('initiative', parent) },
     { label: 'New Party', icon: 'users', onSelect: () => startCreate('party', parent) },
     { label: 'New Random Tables', icon: 'table', onSelect: () => startCreate('tables', parent) },
+    { label: 'New Text', icon: 'text', onSelect: () => startCreate('text', parent) },
   ];
 }
 

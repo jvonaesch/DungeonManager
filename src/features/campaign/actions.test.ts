@@ -29,3 +29,11 @@ describe('contextMenu', () => {
     );
   });
 });
+
+describe('newFileMenu', () => {
+  it('offers a markdown text next to the data files', () => {
+    const labels = newFileMenu().map((i) => i !== 'separator' && i.label);
+    expect(labels).toContain('New Text');
+    expect(labels.indexOf('New Text')).toBeGreaterThan(labels.indexOf('New Random Tables'));
+  });
+});
