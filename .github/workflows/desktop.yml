@@ -20,6 +20,10 @@ on:
         description: 'Version for the packages and their file names, e.g. v0.2.0 (default: package.json)'
         type: string
         default: ''
+      web-build:
+        description: 'The web build (dist/) was made once by the calling workflow and is downloaded instead of built here'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'desktop/**'
@@ -65,7 +69,20 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+      # The Release workflow builds dist/ once for all packages (release.yml, job web).
+      - name: Download the shared web build
+        if: ${{ inputs.web-build }}
+        uses: actions/download-artifact@v8
+        with:
+          name: web-dist.tar.gz
+          path: web-dist
+          skip-decompress: true
+      - name: Unpack the shared web build
+        if: ${{ inputs.web-build }}
+        shell: bash
+        run: tar -xzf web-dist/web-dist.tar.gz
       - run: npm run build
+        if: ${{ !inputs.web-build }}
       # The Windows setup wizard needs the Inno Setup compiler; install it unless the runner image has it.
       - name: Install Inno Setup (Windows)
         if: matrix.platform == 'win32'

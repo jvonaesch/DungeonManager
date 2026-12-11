@@ -24,6 +24,10 @@ on:
         description: 'Only build the APK: skip the checks'
         type: boolean
         default: false
+      web-build:
+        description: 'The web build (dist/) was made once by the calling workflow and is downloaded instead of built here'
+        type: boolean
+        default: false
       version:
         description: 'Version for the APK and its file name, e.g. v0.2.0 (default: package.json)'
         type: string
@@ -79,8 +83,22 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
-      # Builds dist/ and copies it into the Android project.
+      # The Release workflow builds dist/ once for all packages (release.yml, job web).
+      - name: Download the shared web build
+        if: ${{ inputs.web-build }}
+        uses: actions/download-artifact@v8
+        with:
+          name: web-dist.tar.gz
+          path: web-dist
+          skip-decompress: true
+      - name: Unpack the shared web build
+        if: ${{ inputs.web-build }}
+        run: tar -xzf web-dist/web-dist.tar.gz
+      # Builds dist/ (unless it was downloaded) and copies it into the Android project.
       - run: npm run android:sync
+        if: ${{ !inputs.web-build }}
+      - run: npx cap sync android
+        if: ${{ inputs.web-build }}
       - name: Prepare the signing key
         id: key
         env:

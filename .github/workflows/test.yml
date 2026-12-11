@@ -8,6 +8,11 @@ name: Test
 
 on:
   workflow_call:
+    inputs:
+      build:
+        description: 'Run the production build too (the Release workflow builds it once in its own job instead)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -30,3 +35,4 @@ jobs:
       - run: npm run format:check
       - run: npm run test:mandatory
       - run: npm run build
+        if: ${{ inputs.build }}

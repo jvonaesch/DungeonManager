@@ -65,7 +65,7 @@ The checks live in one reusable workflow, `.github/workflows/test.yml`: `npm ci`
 | --- | --- | --- |
 | Pull request | CI | Desktop and Android, when the PR touches their paths, only package (plus the desktop installer smoke tests); they don't repeat the checks. |
 | Push to `main` | CI | CI deploys to GitHub Pages by calling `deploy.yml` with `skip-tests` ([[PWA and Release#Deploying]]). |
-| Version tag / Release by hand | Release (`check` job) | Desktop and Android are called with `skip-tests` and only package. |
+| Version tag / Release by hand | Release (`check` job, without the build) | Desktop and Android are called with `skip-tests` and only package; the web build is made once by the `web` job ([[Desktop App#Releasing]]). |
 | Desktop, Android or Deploy run by hand | that workflow's `test` job | The packaging or deploy job waits for the checks. |
 
 The packaging jobs still run their own `npm run build` (or `npm run android:sync`, or the Pages build with `--base`), because that output is what they ship; only the check runs are shared.
@@ -76,7 +76,7 @@ The workflows use the Node 24 versions of the GitHub actions (`actions/checkout@
 
 `.github/workflows/voluntary-tests.yml` runs all tests by hand and nightly and reports which features broke ([[#Test suites]]).
 
-`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop and Android workflows to build (without their checks, `skip-tests: true`), runs `test.yml` once beside them, then attaches the packages.
+`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop and Android workflows to build (without their checks, `skip-tests: true`), runs `test.yml` once beside them, then attaches the packages. What the package jobs share runs once before them: the `web` job runs `npm run build` and uploads `dist/` as `web-dist.tar.gz`, which the desktop and Android jobs download (`web-build: true`) instead of building it five times; `test.yml` takes `build: false` there so the build is not repeated either. The publish job drops `web-dist.tar.gz` before signing and publishing, so it is not part of the release. (Each package job still runs its own `npm ci`: the packages need the dependencies of their platform.)
 
 ## Editor
 

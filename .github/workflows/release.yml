@@ -9,7 +9,8 @@
 # the release is published as before and the run shows a warning.
 # Secrets: this workflow only runs on tag pushes and by hand (both need write access), never for pull requests, so
 # forks never see the signing secrets.
-# Speed: the package jobs only build (skip-tests). The checks (audit, lint, format, unit tests, build: test.yml) run
+# Speed: the package jobs only build (skip-tests). What they share runs once before them: the web build (dist/) in the
+# web job, which the desktop and Android jobs download. The checks (audit, lint, format, unit tests: test.yml) run
 # once, in the check job beside them, and the installer smoke tests (Windows setup wizard included) run in the Desktop
 # workflow on pull requests and by hand.
 name: Release
@@ -36,25 +37,52 @@ permissions:
   contents: read
 
 jobs:
+  # What every package needs, done once before the jobs that use it: the checks, and the web build (dist/), which
+  # the desktop and Android packages download instead of each building it again.
   check:
     uses: ./.github/workflows/test.yml
+    with:
+      build: false
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # One plain file, so the publish job can tell it from the packages and leave it out of the release.
+      - run: tar -czf web-dist.tar.gz dist
+      - uses: actions/upload-artifact@v7
+        with:
+          path: web-dist.tar.gz
+          archive: false
+          if-no-files-found: error
 
   build:
+    needs: web
     uses: ./.github/workflows/desktop.yml
     with:
       skip-tests: true
+      web-build: true
       # The packages and their file names take the tag's version (v0.2.0 → 0.2.0), not package.json's.
       version: ${{ inputs.tag || github.ref_name }}
 
   android:
+    needs: web
     uses: ./.github/workflows/android.yml
     with:
       skip-tests: true
+      web-build: true
       version: ${{ inputs.tag || github.ref_name }}
     secrets: inherit
 
   publish:
-    needs: [check, build, android]
+    needs: [check, web, build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,6 +101,9 @@ jobs:
           merge-multiple: true
           # The artifacts are the plain package files; keep the .zip archives as they are.
           skip-decompress: true
+      # The shared web build is not part of the release.
+      - name: Drop the shared web build
+        run: rm -f release/web-dist.tar.gz
       # Signed list of the packages with their SHA-256 sums, for the apps' updaters.
       - name: Sign the update manifest
         env:
