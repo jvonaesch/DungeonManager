@@ -8,9 +8,11 @@ import type { Initiative } from '../../types/initiative';
 import { memberSheets, type Party } from '../../types/party';
 import { documentHistory, useDocuments } from './documentStore';
 import { needsEditMode } from './editModeChanges';
+import { redoDelete, undoDelete } from '../campaign/deleteHistory';
 
 /**
- * Undo and redo for the focused tab: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z (Cmd on macOS).
+ * Undo and redo for the focused tab: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z (Cmd on macOS). With the focus in the
+ * sidebar they undo and redo deletions of files and folders instead (deleteHistory.ts).
  * Steps are applied with `setText()`, so they are saved like any other edit.
  * See docs/concepts/Documents.md#Undo and redo
  */
@@ -98,6 +100,11 @@ export function undoInPanel(panel: IDockviewPanel | undefined, kind: 'undo' | 'r
   return steps.length > 0;
 }
 
+/** The focus is in the sidebar (file tree), where Ctrl+Z undoes deletions instead of the tab's edits. */
+export function inSidebar(target: EventTarget | null): boolean {
+  return target instanceof Element && !!target.closest('#sidebar');
+}
+
 /** Listens for the undo and redo shortcuts. Mounted once in App.tsx. */
 export function useUndoShortcut(): void {
   useEffect(() => {
@@ -107,7 +114,9 @@ export function useUndoShortcut(): void {
       // Modal dialogs (settings, library, confirmations) are not about the focused tab.
       if (document.querySelector('dialog[open]')) return;
       e.preventDefault();
-      undoInPanel(useWorkspace.getState().api?.activePanel, kind);
+      // In the sidebar, undo is about deleted files and folders (docs/ui/Window Layout.md#Sidebar).
+      if (inSidebar(e.target)) void (kind === 'undo' ? undoDelete() : redoDelete());
+      else undoInPanel(useWorkspace.getState().api?.activePanel, kind);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

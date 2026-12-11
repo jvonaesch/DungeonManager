@@ -70,7 +70,7 @@ and every step has a time limit with a visible error
 ## Editing
 
 - [x] Document titles (stat sheet, initiative, party, tables) turn into an unframed text input when clicked, in view and edit mode
-- [x] Deleting files and folders from the sidebar always asks first, naming the items and counting what is inside folders
+- [x] Deleting files and folders in the sidebar can be undone with Ctrl+Z (and redone with Ctrl+Y) while the sidebar has the focus, instead of asking first
 - [x] Renaming a document renames its file and updates its links (setting *Rename files with their documents*, on by default)
 
 

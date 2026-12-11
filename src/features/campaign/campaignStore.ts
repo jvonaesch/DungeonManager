@@ -130,6 +130,8 @@ interface CampaignState {
   moveMany: (paths: string[], targetFolder: string) => Promise<string[]>;
   remove: (path: string) => Promise<boolean>;
   setError: (error: string | null) => void;
+  /** Writes deleted folders and files back (undo of a deletion, see deleteHistory.ts). Returns false if it failed. */
+  restore: (dirs: string[], files: { path: string; data: Blob }[]) => Promise<boolean>;
 }
 
 function findNode(nodes: TreeNode[], path: string): TreeNode | undefined {
@@ -566,6 +568,13 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       })) ?? false,
 
     setError: (error) => set({ error }),
+
+    restore: async (dirs, files) =>
+      (await run(async (fs) => {
+        for (const dir of dirs) await fs.createDirectory(dir);
+        for (const file of files) await fs.writeBlob(file.path, file.data);
+        return true;
+      })) ?? false,
   };
 });
 

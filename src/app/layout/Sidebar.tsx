@@ -81,7 +81,8 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
       className={popup ? 'sidebar sidebar--popup' : 'sidebar'}
       aria-label="Campaign files"
       hidden={!open}
-      tabIndex={popup ? -1 : undefined}
+      // Focusable, so the focus can stay here after a deletion (Ctrl+Z undoes it while the sidebar has the focus).
+      tabIndex={-1}
     >
       {fs ? (
         <>

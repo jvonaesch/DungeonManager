@@ -85,17 +85,73 @@ export function removeReferences(fs: CampaignFs, removed: string[]): Promise<num
   return removed.length ? rewriteAll(fs, (data) => unlinkReferences(data, removed)) : Promise.resolve(0);
 }
 
+/** `data` as JSON with the indentation of `text` (the file's old content). */
+function serializeLike(text: string, data: unknown): string {
+  const indent = text.match(/^[{[]\r?\n([ \t]+)/)?.[1] ?? 2;
+  return JSON.stringify(data, null, indent) + '\n';
+}
+
+/** Current text of a campaign file: the open document's, or the file's on disk. */
+async function currentText(fs: CampaignFs, path: string): Promise<string> {
+  const doc = useDocuments.getState().docs[path];
+  return doc ? doc.text : (await fs.readText(path)).text;
+}
+
+/** A JSON file that links into deleted files, with its text before the links were removed. */
+export interface LinkSnapshot {
+  path: string;
+  before: string;
+}
+
+/**
+ * Before deleting `removed`: the JSON files outside them that link into them, with their current text, so an undo
+ * of the deletion can put the links back (`restoreLinks`).
+ */
+export async function snapshotLinks(fs: CampaignFs, removed: string[]): Promise<LinkSnapshot[]> {
+  const out: LinkSnapshot[] = [];
+  for (const path of jsonPaths(await fs.readTree())) {
+    if (removed.some((r) => isInside(path, r))) continue;
+    try {
+      const text = await currentText(fs, path);
+      if (unlinkReferences(JSON.parse(text), removed) !== null) out.push({ path, before: text });
+    } catch {
+      // Unreadable or invalid files have no links to restore.
+    }
+  }
+  return out;
+}
+
+/**
+ * Undo of a deletion: gives the files in `snapshots` their links back. A file only gets its old text if it is still
+ * exactly what removing the links made of it; a file edited since keeps the edit. Returns how many files changed.
+ */
+export async function restoreLinks(fs: CampaignFs, snapshots: LinkSnapshot[], removed: string[]): Promise<number> {
+  let restored = 0;
+  for (const { path, before } of snapshots) {
+    try {
+      const unlinked = unlinkReferences(JSON.parse(before), removed);
+      if (unlinked === null || (await currentText(fs, path)) !== serializeLike(before, unlinked)) continue;
+      const doc = useDocuments.getState().docs[path];
+      if (doc) useDocuments.getState().setText(path, before);
+      else await fs.writeText(path, before);
+      restored++;
+    } catch {
+      // A file that is gone or cannot be read keeps what it has.
+    }
+  }
+  return restored;
+}
+
 async function rewriteAll(fs: CampaignFs, change: (data: unknown) => unknown): Promise<number> {
   if (!fs.writable) return 0;
   let updated = 0;
   for (const path of jsonPaths(await fs.readTree())) {
     try {
       const doc = useDocuments.getState().docs[path];
-      const text = doc ? doc.text : (await fs.readText(path)).text;
+      const text = await currentText(fs, path);
       const next = change(JSON.parse(text));
       if (next === null) continue;
-      const indent = text.match(/^[{[]\r?\n([ \t]+)/)?.[1] ?? 2;
-      const serialized = JSON.stringify(next, null, indent) + '\n';
+      const serialized = serializeLike(text, next);
       if (doc) useDocuments.getState().setText(path, serialized);
       else await fs.writeText(path, serialized);
       updated++;

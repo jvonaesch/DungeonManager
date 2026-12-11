@@ -7,6 +7,7 @@ import { MemoryFs } from './fs/memoryFs';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { DRAG_PATHS_TYPE } from './actions';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
+import { undoDelete } from './deleteHistory';
 
 beforeEach(async () => {
   await useCampaign
@@ -16,22 +17,13 @@ beforeEach(async () => {
 });
 
 describe('FileTree', () => {
-  it('asks before deleting with the Delete key, and keeps the file on cancel', async () => {
+  it('deletes with the Delete key without asking, and undoDelete brings it back', async () => {
     render(<FileTree />);
     fireEvent.keyDown(screen.getByText('creatures'), { key: 'Delete' });
-    const request = useConfirmStore.getState().request;
-    expect(request?.title).toBe('Delete folder?');
-    expect(request?.message).toContain('(1 file)');
-    request?.resolve(false);
-    useConfirmStore.setState({ request: null });
-    await Promise.resolve();
-    expect(screen.getByText('creatures')).toBeInTheDocument();
-
-    fireEvent.keyDown(screen.getByText('notes'), { key: 'Delete' });
-    expect(useConfirmStore.getState().request?.title).toBe('Delete file?');
-    useConfirmStore.getState().request?.resolve(true);
-    useConfirmStore.setState({ request: null });
-    await vi.waitFor(() => expect(screen.queryByText('notes')).not.toBeInTheDocument());
+    expect(useConfirmStore.getState().request).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByText('creatures')).not.toBeInTheDocument());
+    await undoDelete();
+    expect(await screen.findByText('creatures')).toBeInTheDocument();
   });
 
   it('shows files without extension and expands folders on click', () => {

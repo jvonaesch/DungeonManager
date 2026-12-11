@@ -54,7 +54,8 @@ export class MemoryFs implements CampaignFs {
   async readText(path: string): Promise<FileContent> {
     const file = this.files.get(path);
     if (!file) throw new CampaignFsError(`File not found: ${path}`);
-    return { text: file.text, lastModified: file.lastModified };
+    // Files written as binary data (like on disk) can be read as text too.
+    return { text: file.blob ? await file.blob.text() : file.text, lastModified: file.lastModified };
   }
 
   async readBlob(path: string): Promise<Blob> {

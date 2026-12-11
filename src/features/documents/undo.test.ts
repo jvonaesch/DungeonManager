@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { IDockviewPanel } from 'dockview-react';
 import { useDocuments } from './documentStore';
-import { canUndo, isTextEntry, undoInPanel, undoShortcut } from './undo';
+import { canUndo, inSidebar, isTextEntry, undoInPanel, undoShortcut } from './undo';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useSheetUi } from '../stat-sheet/sheetUi';
@@ -71,5 +71,15 @@ describe('undo in a tab', () => {
     undoInPanel(panel, 'undo');
     expect(current().hitPoints.max).toBe(sheet.hitPoints.max);
     expect(useSheetUi.getState().modes['tab-1']).toBe('edit');
+  });
+});
+
+describe('inSidebar', () => {
+  it('is true for elements inside the sidebar only', () => {
+    document.body.innerHTML = '<aside id="sidebar"><button>row</button></aside><main><button>tab</button></main>';
+    const [row, tab] = document.querySelectorAll('button');
+    expect(inSidebar(row)).toBe(true);
+    expect(inSidebar(tab)).toBe(false);
+    expect(inSidebar(null)).toBe(false);
   });
 });
