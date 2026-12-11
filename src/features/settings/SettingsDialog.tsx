@@ -176,6 +176,12 @@ export function SettingsDialog() {
             checked={settings.rollHistory}
             onChange={(rollHistory) => settings.update({ rollHistory })}
           />
+          <Toggle
+            label="Initiative columns"
+            hint="Lists the initiative cards in several columns when the tile is wide enough, instead of one."
+            checked={settings.initiativeColumns}
+            onChange={(initiativeColumns) => settings.update({ initiativeColumns })}
+          />
           <Segmented<Settings['concentrationPrompt']>
             label="Concentration saves"
             hint="When a concentrating participant takes damage in the Initiative view."

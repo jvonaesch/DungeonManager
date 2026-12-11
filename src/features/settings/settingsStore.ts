@@ -31,6 +31,8 @@ export interface Settings {
    * Popup rolls right away and marks failures at once, Hint shows both on the participant first, Off does neither.
    */
   deathSavePrompt: ConcentrationPrompt;
+  /** Initiative cards wrap into several columns on wide tiles (otherwise always one column). */
+  initiativeColumns: boolean;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
   showImages: boolean;
   /** Show an icon for the type of each file (stat sheet, initiative, …) in the sidebar file tree. */
@@ -59,6 +61,7 @@ export const defaultSettings: Settings = {
   rollHistory: false,
   concentrationPrompt: 'hint',
   deathSavePrompt: 'hint',
+  initiativeColumns: false,
   showImages: false,
   showFileIcons: true,
   autosave: true,
