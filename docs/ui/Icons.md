@@ -58,13 +58,14 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]), the item menu on the stat sheet Equipment card |
 | `text` | Toolbar **New text** button, the *New Text* menu entry and the tab header of markdown notes ([[Text View]]) |
 | `table` | Toolbar **New random tables** button and the tab header of random tables files ([[Random Tables View]]) |
+| `row-add-before`, `row-add-after` | *Add row before* / *Add row after* in a row's menu in the [[Random Tables View]] (rows with a plus above or below) |
 | `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets; deleting a browser copy |
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
-| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]); `hourglass` is also the initiative roll button on [[Initiative View]] cards |
+| `user`, `hourglass`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]); `hourglass` is also the initiative roll button on [[Initiative View]] cards |
 | `campfire` | Rest drop-up among the floating buttons of the [[Phone Layout#Tab buttons]] |
-| `user`, `hourglass`, `users`, `file` | File types in the tree and tabs: Stat Sheet, Initiative, Party, other; `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
+| `user`, `hourglass`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |

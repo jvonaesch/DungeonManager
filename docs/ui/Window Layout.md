@@ -32,7 +32,7 @@ The update / offline notice of the PWA appears in the bottom-right corner of the
 
 `Sidebar.tsx` + `features/campaign/FileTree.tsx`.
 
-- Shows the [[Campaign Vault|campaign]] file tree with expandable directories; file names without extension. Open folders show a rotated chevron and an indent guide.
+- Shows the [[Campaign Vault|campaign]] file tree with expandable directories; file names without extension, each file with the icon of its type ([[Icons]], setting *Show file type icons in the file tree*). Open folders show a rotated chevron and an indent guide.
 - Image files (portraits) and folders that only contain images are hidden unless *Show images in the file tree* is on in [[Settings]] (`hideImages()` in `features/campaign/treeFilter.ts`). Opening an image shows a preview.
 - With no campaign open it shows the [[Campaign Vault#Opening a campaign|campaign picker]].
 - The **campaign name** in the header opens a menu: reload from disk, reset example campaign, close campaign.

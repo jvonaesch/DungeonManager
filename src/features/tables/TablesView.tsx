@@ -13,6 +13,7 @@ import { openSrdCreatures } from '../srd/creaturePicker';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useWorkspace } from '../workspace/workspaceStore';
+import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { CardEditToggle } from '../initiative/CombatantParts';
@@ -212,8 +213,11 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
       if ('swap' in place) return onChange(swapRows(file, dragged.row.id, table.rows[place.swap].id));
       return onChange(placeRow(file, dragged.row.id, table.id, place.gap));
     }
+    const at = 'swap' in place ? place.swap : place.gap;
+    // A linked entry from another file counts as dropping the linked file: it adds a link and stays where it was.
+    if (dragged.row.file) return onChange(addFileRows(file, table.id, [dragged.row.file], displayName, at));
     // From another file there is nothing to swap with, so the row goes in front of the one it was dropped on.
-    onChange(insertRows(file, table.id, [dragged.row], 'swap' in place ? place.swap : place.gap));
+    onChange(insertRows(file, table.id, [dragged.row], at));
     // The file it came from removes it when the drag ends.
     markRowMovedOut(dragged.file, dragged.row.id);
   };
@@ -342,6 +346,16 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   );
 }
 
+/** The icon of a linked entry's file type at the right end of its row (under the remove × in edit mode). */
+function RowFileIcon({ path }: { path: string }) {
+  const type = useFileType(path);
+  return (
+    <span className="tables__row-file-icon" title={fileTypeLabel(type)}>
+      <Icon name={fileTypeIcon(type)} size={14} />
+    </span>
+  );
+}
+
 /** Whether the element is something typed in (an input or text area), where mouse selection must not start a drag. */
 function isTextField(el: EventTarget): boolean {
   return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
@@ -432,8 +446,8 @@ function TableCard({
     openMenu(
       { x: e.clientX, y: e.clientY },
       [
-        { label: 'Add row before', icon: 'plus', onSelect: () => onInsertRow(i) },
-        { label: 'Add row after', icon: 'plus', onSelect: () => onInsertRow(i + 1) },
+        { label: 'Add row before', icon: 'row-add-before', onSelect: () => onInsertRow(i) },
+        { label: 'Add row after', icon: 'row-add-after', onSelect: () => onInsertRow(i + 1) },
         'separator',
         // Entries without a file can get a new one, linked right away.
         ...(table.rows[i].file
@@ -679,6 +693,7 @@ function TableCard({
               ) : (
                 <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
               )}
+              {row.file && <RowFileIcon path={row.file} />}
               {edit && (
                 <button
                   type="button"

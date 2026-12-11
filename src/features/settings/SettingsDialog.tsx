@@ -208,6 +208,12 @@ export function SettingsDialog() {
             onChange={(showImages) => settings.update({ showImages })}
           />
           <Toggle
+            label="Show file type icons in the file tree"
+            hint="Marks stat sheets, initiatives, parties and random tables with their icon."
+            checked={settings.showFileIcons}
+            onChange={(showFileIcons) => settings.update({ showFileIcons })}
+          />
+          <Toggle
             label="Save automatically"
             hint="Edits are written to the campaign folder a moment after you make them. When off, press Ctrl+S (Cmd+S on a Mac) to save; Ctrl+S always saves right away."
             checked={settings.autosave}

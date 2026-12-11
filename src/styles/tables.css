@@ -379,3 +379,10 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* The file type of a linked entry, at the right end of its row. */
+.tables__row-file-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-text-muted);
+}

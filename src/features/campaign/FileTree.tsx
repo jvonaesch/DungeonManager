@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon } from '../../icons/Icon';
+import { fileTypeIcon, useFileType } from './fileType';
 import { openMenu } from '../../app/menu/menuStore';
 import { useCampaign } from './campaignStore';
 import { useTreeUi } from './treeUi';
@@ -60,6 +61,12 @@ export function FileTree() {
   );
 }
 
+/** The icon of a file's type in the tree; only JSON files are read to find it, everything else is a plain file. */
+function FileTypeIcon({ path }: { path: string }) {
+  const type = useFileType(path.toLowerCase().endsWith('.json') ? path : undefined);
+  return <Icon name={fileTypeIcon(type)} size={14} className="icon file-tree__file-icon" />;
+}
+
 /** `tree`: the tree as shown (images may be hidden), for Shift+click ranges. */
 function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: TreeNode[] }) {
   const selected = useCampaign((s) => s.selection.includes(node.path));
@@ -69,6 +76,7 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
   const [dropTarget, setDropTarget] = useState(false);
   const renaming = edit?.mode === 'rename' && edit.path === node.path;
   const isDir = node.kind === 'directory';
+  const showIcons = useSettings((s) => s.showFileIcons);
 
   /** Rows that act together: the whole selection if this row is part of it, otherwise just this row. */
   const group = () => {
@@ -175,6 +183,8 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
         >
           {isDir ? (
             <Icon name="chevron-right" size={14} className="icon file-tree__chevron" />
+          ) : showIcons ? (
+            <FileTypeIcon path={node.path} />
           ) : (
             <span className="file-tree__spacer" />
           )}

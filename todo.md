@@ -51,6 +51,8 @@ and every step has a time limit with a visible error
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
 - [x] Add rows with a plus on the edge between two rows (or below the last one) while hovering it, in edit mode
+- [x] File type icons in the sidebar file tree, with a setting to turn them off
+- [x] Dragging a linked entry out works like dropping its file (initiative, party, tab header, other tables file: adds a link, entry stays)
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
 - [x] Any die per table in edit mode (e.g. 2d6, 1d100): the first row is the lowest roll, rolls without a row are rolled again (or land on the nearest row), and a (!) warns in edit mode when die and rows don't match
 - [x] Right-click a table entry without a file to create a stat sheet (blank or from the SRD), initiative or party for it and link it
@@ -58,6 +60,7 @@ and every step has a time limit with a visible error
 - [x] Random tables in the campaign and global library: bookmark on a table card, *Add from library* below the tables, editor in the library dialog
 - [x] Row fields edited in place like document titles; no die button or move arrows in edit mode
 - [x] Rename the document type to *Random Tables* in the app and the docs
+- [x] File type icon on the right of linked table entries; *Add row before / after* have their own row icons
 - [x] Click a table name or a row's text in view mode to edit it in place, like renaming a document title
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
 - [x] Random Tables are no longer experimental: badge and *(experimental)* labels removed

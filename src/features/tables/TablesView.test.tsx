@@ -301,6 +301,20 @@ describe('TablesView', () => {
     expect(takeRowMovedOut('tables/other.json', 'x1')).toBe(true);
   });
 
+  it('drops a linked entry from another tables file as a link and keeps it there', () => {
+    render(<Harness initial={weather} />);
+    const other = JSON.stringify({
+      file: 'tables/other.json',
+      table: 'x',
+      row: { id: 'x2', text: '', file: 'characters/aria.json' },
+    });
+    const types = ['application/x-dungeon-manager-table-row'];
+    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), { types, getData: () => other }, 99);
+    const rows = latest!.tables[1].rows;
+    expect(rows.map((r) => r.file)).toEqual([undefined, 'characters/aria.json']);
+    expect(takeRowMovedOut('tables/other.json', 'x2')).toBe(false);
+  });
+
   it('removes a row from its file once it was dropped into another tables file', () => {
     render(<Harness initial={weather} />);
     const row = rowsOf('Weather')[0];
@@ -370,6 +384,33 @@ describe('TablesView', () => {
     expect(latest!.tables[0].rows[0]).toMatchObject({ text: 'Aria W.', file: 'characters/aria.json' });
     fireEvent.keyDown(label, { key: 'Enter' });
     expect(screen.getByRole('button', { name: 'Aria W.' })).toBeInTheDocument();
+  });
+
+  it('shows the file type of a linked entry on the right and uses table icons in the row menu', () => {
+    const linked: Tables = {
+      ...weather,
+      tables: [
+        {
+          id: 't',
+          name: 'T',
+          rows: [
+            { id: 'r', text: 'Aria', file: 'characters/aria.json' },
+            { id: 'p', text: 'Plain' },
+          ],
+        },
+      ],
+    };
+    render(<Harness initial={linked} />);
+    const [entry, plain] = rowsOf('T');
+    // The type isn't known without the file, so the generic file icon shows until it is read.
+    expect(entry.querySelector('.tables__row-file-icon')).toHaveAttribute('title', 'File');
+    expect(plain.querySelector('.tables__row-file-icon')).toBeNull();
+    fireEvent.contextMenu(plain);
+    const items = useMenuStore
+      .getState()
+      .open!.items.filter((i): i is MenuItem => i !== 'separator' && 'onSelect' in i);
+    expect(items.find((i) => i.label === 'Add row before')?.icon).toBe('row-add-before');
+    expect(items.find((i) => i.label === 'Add row after')?.icon).toBe('row-add-after');
   });
 
   it('keeps file entries as links in view mode', () => {
