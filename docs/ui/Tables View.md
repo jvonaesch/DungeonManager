@@ -65,6 +65,8 @@ A **tab** can be used as such a handle too: dragging a tab also carries its file
 ## Adding and reordering tables
 
 - **Add table** at the bottom of the view adds an empty table at the end, in edit mode with its name focused.
+- **Add from library** next to it adds a copy of a table from the campaign or global [[Library]] at the end ([[Library#Random tables]]).
+- The **bookmark** button in a table's head (outside edit mode) saves the table to the campaign or global library, to use it in other files and campaigns.
 - Drag a table by its **head** (outside edit mode) onto another card: near an edge it goes before or after that card, over the middle the two swap (the same drop zones as party members, `dropZone()` in `features/party/dropZone.ts`). In edit mode the *Move up* / *Move down* buttons do the same.
 - A table dragged into another tables file is **copied** there with new ids (drag data `TABLE_DRAG_TYPE`, JSON `{ file, table }`).
 
@@ -77,3 +79,4 @@ A **tab** can be used as such a handle too: dragging a tab also carries its file
 - [[Dice Roller]]
 - [[Party View]]
 - [[Window Layout]]
+- [[Library]]
