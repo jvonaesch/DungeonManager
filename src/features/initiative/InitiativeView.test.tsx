@@ -80,6 +80,14 @@ function startConcentration(scope: HTMLElement, name: string, spell: string) {
 }
 
 describe('InitiativeView', () => {
+  it('lists the cards in columns only when the setting is on', async () => {
+    await renderView();
+    const list = screen.getByRole('list', { name: 'Turn order' });
+    expect(list).not.toHaveClass('initiative__list--columns');
+    act(() => useSettings.getState().update({ initiativeColumns: true }));
+    expect(list).toHaveClass('initiative__list--columns');
+  });
+
   it('lists participants in turn order and marks the current turn', async () => {
     await renderView();
     const items = [...screen.getByRole('list', { name: 'Turn order' }).children];

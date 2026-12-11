@@ -90,13 +90,17 @@
 /* ---- Turn order: one card per participant ---- */
 .initiative__list {
   display: grid;
-  /* Cards wrap into columns when the tile is wide enough, like the party view. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Settings → Initiative columns: cards wrap into columns when the tile is wide enough, like the party view. */
+.initiative__list--columns {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
 }
 
 .combatant {
@@ -584,6 +588,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  /* Always at the right edge of the card, also when the row wraps or the concentration field is wide. */
+  flex: none;
   margin-left: auto;
 }
 

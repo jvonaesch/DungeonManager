@@ -12,6 +12,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Spell list, feature list and resources float over the app on desktop, always kept on screen or scrollable
 - [x] Initiative cards wrap into columns on wide tiles, like the party view
+- [x] Initiative columns are a setting (off by default); the remove button always sticks right
 
 
 

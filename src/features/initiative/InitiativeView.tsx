@@ -191,6 +191,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
 
   // Death saves: the roll on a dying character's turn and failures from damage at 0 HP (Settings).
   const deathPrompt = useSettings((s) => s.deathSavePrompt);
+  const columns = useSettings((s) => s.initiativeColumns);
   // Setting "Hint": failures from damage wait on the row until marked (not saved in the file).
   const [damageFails, setDamageFails] = useState<Record<string, DamageFail>>({});
   const setDamageFail = (id: string, fail: DamageFail | null) =>
@@ -508,7 +509,11 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
         </p>
       ) : (
         <div className="initiative__body">
-          <ol ref={listRef} className="initiative__list" aria-label="Turn order">
+          <ol
+            ref={listRef}
+            className={`initiative__list${columns ? ' initiative__list--columns' : ''}`}
+            aria-label="Turn order"
+          >
             {participants.map((p, i) => {
               const row = (
                 <ParticipantRow
