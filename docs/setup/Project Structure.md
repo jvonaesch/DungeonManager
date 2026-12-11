@@ -11,7 +11,7 @@ DungeonManager/
 ├── project.md              Product specification (what we build)
 ├── todo.md                 Phased roadmap
 ├── CLAUDE.md               Working rules for AI assistants (docs must stay in sync)
-├── .github/workflows/      checks (test.yml, called by CI and the others), voluntary tests, GitHub Pages deploy, desktop packages, Android APK, releases
+├── .github/workflows/      checks (test.yml, called by CI and the others), voluntary tests, GitHub Pages deploy (stable site plus `/latest/` preview), desktop packages, Android APK, releases
 ├── .vscode/                Recommended editor extensions
 ├── eslint.config.js        ESLint flat config
 ├── .prettierrc.json        Prettier settings (+ .prettierignore)
@@ -78,6 +78,7 @@ DungeonManager/
 | `src/features/settings` | [[Settings]], [[Visual Style]] |
 | `src/app/uiStore.ts` | [[Window Layout#UI state]] |
 | `src/app/pwa` | [[PWA and Release]], [[Desktop App]] (`desktop.ts`) |
+| `src/app/preview` | [[PWA and Release#Latest preview]] (branch and commit label) |
 | `desktop/`, `scripts/package-desktop.mjs` | [[Desktop App]] |
 | `android/`, `capacitor.config.json`, `src/app/pwa/native.ts` | [[Android App]] |
 | `src/app/pwa` | [[PWA and Release]]; `apkUpdate.ts`, `ApkUpdateNotice.tsx`: [[Auto Updates]] |

@@ -65,6 +65,7 @@ The checks live in one reusable workflow, `.github/workflows/test.yml`: `npm ci`
 | --- | --- | --- |
 | Pull request | CI | Desktop and Android, when the PR touches their paths, only package (plus the desktop installer smoke tests); they don't repeat the checks. |
 | Push to `main` | CI | CI deploys to GitHub Pages by calling `deploy.yml` with `skip-tests` ([[PWA and Release#Deploying]]). |
+| Push to another branch | Deploy (`deploy.yml`) | No checks; it publishes that commit as the `/latest/` preview next to the stable site ([[PWA and Release#Latest preview]]). |
 | Version tag / Release by hand | Release (`check` job, first) | Desktop and Android wait for it (`needs: check`), are called with `skip-tests` and only package the build the check job kept (`web-dist`). |
 | Desktop, Android or Deploy run by hand | that workflow's `test` job | The packaging or deploy job waits for the checks. |
 
