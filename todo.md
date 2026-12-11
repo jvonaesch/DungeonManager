@@ -70,6 +70,7 @@ and every step has a time limit with a visible error
 ## Editing
 
 - [x] Document titles (stat sheet, initiative, party, tables) turn into an unframed text input when clicked, in view and edit mode
+- [x] Sidebar folder context menu: all *New …* file options grouped in a *New file* submenu; *New folder* stays at the top level
 - [x] Renaming a document renames its file and updates its links (setting *Rename files with their documents*, on by default)
 
 

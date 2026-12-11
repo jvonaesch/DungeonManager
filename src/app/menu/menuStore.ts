@@ -10,7 +10,19 @@ export interface MenuItem {
   onSelect: () => void;
 }
 
-export type MenuEntry = MenuItem | 'separator';
+/** An entry that opens a submenu to its side (hover, click, Enter or ArrowRight) instead of doing something. */
+export interface MenuSubmenu {
+  label: string;
+  icon?: IconName;
+  disabled?: boolean;
+  submenu: MenuEntry[];
+}
+
+export type MenuEntry = MenuItem | MenuSubmenu | 'separator';
+
+export function isSubmenu(entry: MenuEntry): entry is MenuSubmenu {
+  return entry !== 'separator' && 'submenu' in entry;
+}
 
 interface MenuState {
   /** `above`: `y` is where the menu's bottom edge goes (a drop-up, e.g. from the phone's bottom buttons). */

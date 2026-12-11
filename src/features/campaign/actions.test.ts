@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draggedPaths, DRAG_PATHS_TYPE, DRAG_TYPE } from './actions';
+import { contextMenu, draggedPaths, DRAG_PATHS_TYPE, DRAG_TYPE, newFileMenu } from './actions';
 
 const transfer = (data: Record<string, string>) => ({
   types: Object.keys(data),
@@ -14,5 +14,18 @@ describe('draggedPaths', () => {
     ).toEqual(['a.json', 'b.json']);
     expect(draggedPaths(transfer({ [DRAG_TYPE]: 'a.json', [DRAG_PATHS_TYPE]: 'broken' }))).toEqual(['a.json']);
     expect(draggedPaths(transfer({}))).toEqual([]);
+  });
+});
+
+describe('contextMenu', () => {
+  it('groups the new-file options of a folder in one submenu, next to New folder', () => {
+    const items = contextMenu({ kind: 'directory', name: 'creatures', path: 'creatures', children: [] });
+    const labels = items.map((i) => (i === 'separator' ? '-' : i.label));
+    expect(labels.slice(0, 2)).toEqual(['New file', 'New folder']);
+    expect(labels.filter((l) => l.startsWith('New '))).toEqual(['New file', 'New folder']);
+    const sub = items[0];
+    expect(sub !== 'separator' && 'submenu' in sub && sub.submenu.map((i) => i !== 'separator' && i.label)).toEqual(
+      newFileMenu('creatures').map((i) => i !== 'separator' && i.label),
+    );
   });
 });
