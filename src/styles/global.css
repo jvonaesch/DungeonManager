@@ -709,6 +709,10 @@ select {
   transition: transform var(--duration) var(--ease);
 }
 
+.file-tree__file-icon {
+  color: var(--color-text-muted);
+}
+
 [aria-expanded='true'] > .file-tree__row .file-tree__chevron {
   transform: rotate(90deg);
 }
