@@ -106,7 +106,7 @@ Temporary HP absorb damage first, synced sheets are updated, and [[#Concentratio
 
 ## Concentration control
 
-It is the **leftmost item of the [[#Button bar]]** (before the status effect flask). While a live participant is **not** concentrating, the card shows only a small concentration icon (`concentration`, a ring with a dot). Pressing it expands a field for the spell: **Enter** or leaving the field starts concentration, **Escape** (or an empty field) folds it back. While concentrating, the icon turns into the same *Concentrating on …* line with **End** as in the [[Party View]] (`ConcentrationLine`, shared). Without edit rights the line shows only while concentrating. The save and reminder popups below are unchanged.
+It is the **rightmost item of the [[#Button bar]]**, after the bolt and before *Remove*. While a live participant is **not** concentrating, the card shows only a small concentration icon (`concentration`, a ring with a dot). Pressing it expands a field for the spell: **Enter** or leaving the field starts concentration, **Escape** (or an empty field) folds it back. While concentrating, the icon turns into the same *Concentrating on …* line with **End** as in the [[Party View]] (`ConcentrationLine`, shared). Without edit rights the line shows only while concentrating. The save and reminder popups below are unchanged.
 
 ## Concentration saves
 
@@ -176,7 +176,7 @@ Each status effect chip has a small **rounds left** field (empty, shown as ∞, 
 
 Below each card's main line sits the **button bar** (`CombatantBar.tsx`), the same widget as on [[Party View]] cards:
 
-- Left: the **flask** (*Add a status effect*: unfolds the status effect input below the bar, focused; it folds back on blur or Escape), the **spell list** (scroll) and the **feature list** (list), shown when the linked sheet has spells or features, and rightmost the **bolt** (*Actions and resources*) for the [[#Resource panel]].
+- Left: the **flask** (*Add a status effect*: unfolds the status effect input below the bar, focused; it folds back on blur or Escape), the **spell list** (scroll) and the **feature list** (list), shown when the linked sheet has spells or features, then the **bolt** (*Actions and resources*) for the [[#Resource panel]].
 - Right: **remove**.
 - The pressed flask and the button of the open panel turn mana-coloured.
 - The spell list, the feature list and the resources open **one at a time**. On desktop they **float** over the app (`FloatingPanel`, see [[Window Layout#Floating panels]]) below the button bar instead of extending the card, so the cards do not shift; on phones they unfold inside the card. A list row expands to its details, one at a time; a concentration spell's *Concentrate* button sets the participant's concentration.
@@ -185,7 +185,7 @@ Below each card's main line sits the **button bar** (`CombatantBar.tsx`), the sa
 
 ## Resource panel
 
-The **bolt** (rightmost of the left buttons in the button bar) unfolds the participant's resources below the bar (the bolt turns mana-coloured); pressing it again folds them away. Which panels are open belongs to the tab and is not saved.
+The **bolt** (just before the [[#Concentration control]] in the button bar) unfolds the participant's resources below the bar (the bolt turns mana-coloured); pressing it again folds them away. Which panels are open belongs to the tab and is not saved.
 
 ```text
 ┌ Aria Windrunner resources    ┐

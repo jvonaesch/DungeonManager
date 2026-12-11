@@ -45,7 +45,7 @@ export function CombatantBar({
   features: readonly Feature[];
   concentration: string | null;
   onConcentrate: (spell: string | null) => void;
-  /** The concentration icon or *Concentrating on …* line, the leftmost item of the button row (initiative only). */
+  /** The concentration icon or *Concentrating on …* line, the rightmost item of the button row (before remove) (initiative only). */
   concentrationControl?: ReactNode;
   onRemove?: () => void;
   removeLabel?: string;
@@ -84,7 +84,6 @@ export function CombatantBar({
     <div className="combatant-bar" ref={bar}>
       {hasButtons && (
         <div className="combatant-bar__buttons" ref={buttons} role="toolbar" aria-label={`${name} tools`}>
-          {concentrationControl}
           {live && (
             <button
               type="button"
@@ -129,6 +128,7 @@ export function CombatantBar({
               <Icon name="bolt" size={16} label={`${panel === 'resources' ? 'Hide' : 'Show'} ${name} resources`} />
             </button>
           )}
+          {concentrationControl}
           <span className="combatant-bar__end">
             {onRemove && <RemoveButton label={removeLabel ?? `Remove ${name}`} onClick={onRemove} />}
           </span>
