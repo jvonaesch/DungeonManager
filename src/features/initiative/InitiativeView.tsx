@@ -874,16 +874,6 @@ function ParticipantRow({
             )}
           </span>
         )}
-        {values.concentration ? (
-          <ConcentrationLine
-            name={p.name}
-            concentration={values.concentration}
-            live={live}
-            onEnd={() => onLive({ concentration: null })}
-          />
-        ) : (
-          live && <ConcentrationStart name={p.name} onStart={(concentration) => onLive({ concentration })} />
-        )}
         {check && values.concentration && (
           <ConcentrationHint
             name={p.name}
@@ -906,6 +896,18 @@ function ParticipantRow({
           spells={sheet?.spellcasting?.spells ?? []}
           features={sheet?.features ?? []}
           concentration={values.concentration}
+          concentrationControl={
+            values.concentration ? (
+              <ConcentrationLine
+                name={p.name}
+                concentration={values.concentration}
+                live={live}
+                onEnd={() => onLive({ concentration: null })}
+              />
+            ) : (
+              live && <ConcentrationStart name={p.name} onStart={(concentration) => onLive({ concentration })} />
+            )
+          }
           onConcentrate={(concentration) => onLive({ concentration })}
           onRemove={live ? onRemove : undefined}
           resources={
