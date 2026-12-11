@@ -4,6 +4,7 @@ import { findNode, useCampaign } from './campaignStore';
 import { topLevel } from './selection';
 import { useTreeUi } from './treeUi';
 import { basename, displayName } from './fs/paths';
+import { deleteMessage } from './deleteMessage';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { openSheetLibrary } from '../library/libraryPicker';
@@ -26,33 +27,19 @@ export function startCreateFromLibrary(parent?: string) {
 }
 
 export async function deleteWithConfirm(node: TreeNode): Promise<void> {
-  const what =
-    node.kind === 'directory' ? `the folder "${node.name}" and everything in it` : `"${displayName(node.name)}"`;
-  const ok = await confirm({
-    title: node.kind === 'directory' ? 'Delete folder?' : 'Delete file?',
-    message: `This permanently deletes ${what} from the campaign folder on your device.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
+  const ok = await confirm({ ...deleteMessage([node]), confirmLabel: 'Delete', danger: true });
   if (ok) await useCampaign.getState().remove(node.path);
 }
 
-/** Deletes several files and folders after one confirmation. */
+/** Deletes several files and folders after one confirmation that names them and counts what is inside. */
 export async function deleteManyWithConfirm(paths: string[]): Promise<void> {
-  const targets = topLevel(paths);
-  if (targets.length === 1) {
-    const node = findNode(useCampaign.getState().tree, targets[0]);
-    if (node) return deleteWithConfirm(node);
-  }
-  if (!targets.length) return;
-  const ok = await confirm({
-    title: `Delete ${targets.length} items?`,
-    message: `This permanently deletes ${targets.length} selected files and folders (with everything in them) from the campaign folder on your device.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
+  const tree = useCampaign.getState().tree;
+  const nodes = topLevel(paths).flatMap((p) => findNode(tree, p) ?? []);
+  if (nodes.length === 1) return deleteWithConfirm(nodes[0]);
+  if (!nodes.length) return;
+  const ok = await confirm({ ...deleteMessage(nodes), confirmLabel: 'Delete', danger: true });
   if (!ok) return;
-  for (const path of targets) await useCampaign.getState().remove(path);
+  for (const node of nodes) await useCampaign.getState().remove(node.path);
 }
 
 /** Context menu for a row that is part of a selection of several rows. */
