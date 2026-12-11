@@ -9,6 +9,8 @@ export const tableRowSchema = z.looseObject({
   text: z.string(),
   /** A campaign file (path relative to the campaign root) this entry stands for, e.g. a stat sheet; clickable. */
   file: z.string().optional(),
+  /** The id of another table in this file this entry stands for: rolling this entry also rolls on that table. */
+  table: z.string().optional(),
 });
 export type TableRow = z.infer<typeof tableRowSchema>;
 

@@ -140,6 +140,55 @@ export function linkRow(file: Tables, tableId: string, rowId: string, path: stri
   };
 }
 
+/** Removes the link of an entry (to a file or to a table); an entry without text keeps the name as text. */
+export function unlinkRow(file: Tables, tableId: string, rowId: string, name: string): Tables {
+  return {
+    ...file,
+    tables: file.tables.map((t) =>
+      t.id === tableId
+        ? {
+            ...t,
+            rows: t.rows.map((r) => {
+              if (r.id !== rowId) return r;
+              const rest = { ...r, text: r.text.trim() ? r.text : name };
+              delete rest.file;
+              delete rest.table;
+              return rest;
+            }),
+          }
+        : t,
+    ),
+  };
+}
+
+/** Makes an entry refer to another table of the file; an empty entry gets the table's name as its text. */
+export function refRow(file: Tables, tableId: string, rowId: string, refId: string, name: string): Tables {
+  return {
+    ...file,
+    tables: file.tables.map((t) =>
+      t.id === tableId
+        ? {
+            ...t,
+            rows: t.rows.map((r) => (r.id === rowId ? { ...r, text: r.text.trim() ? r.text : name, table: refId } : r)),
+          }
+        : t,
+    ),
+  };
+}
+
+/** Adds an entry that refers to another table (named after it) at `index` or at the bottom. */
+export function addTableRef(file: Tables, tableId: string, refId: string, name: string, index?: number): Tables {
+  const row: TableRow = { id: newId('row', allRowIds(file)), text: name, table: refId };
+  return {
+    ...file,
+    tables: file.tables.map((t) => {
+      if (t.id !== tableId) return t;
+      const at = Math.max(0, Math.min(t.rows.length, index ?? t.rows.length));
+      return { ...t, rows: [...t.rows.slice(0, at), row, ...t.rows.slice(at)] };
+    }),
+  };
+}
+
 export function removeRow(file: Tables, tableId: string, rowId: string): Tables {
   return {
     ...file,

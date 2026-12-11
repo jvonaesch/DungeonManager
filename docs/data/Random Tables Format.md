@@ -30,6 +30,7 @@ A Random Tables file holds several **roll tables**. Each table is rolled on with
 | --- | --- | --- |
 | `id` | string | Unique in the file (keeps the row's place while editing). |
 | `text` | string | The entry; for a file entry its label (the file name when added). |
+| `table` | string? | The `id` of another table in the same file this entry stands for: when a roll lands on the entry, that table is rolled too. Cleared (with `file`) by *Unlink*. |
 | `file` | string? | A campaign file this entry stands for (path relative to the campaign root); the entry opens it when clicked. Renames and moves of the file are followed; when the file is deleted the link is removed and the entry keeps its text ([[Documents#Renames and deletions]]). |
 
 Every row has the same chance. Ranges (e.g. *01–02* on a d100) are not supported yet; see the suggestion in `todo.md`.
