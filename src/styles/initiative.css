@@ -1,5 +1,10 @@
 /* ---- Initiative view: docs/ui/Initiative View.md (builds on stat-sheet.css) ---- */
 .initiative {
+  max-width: 1100px;
+}
+
+/* Settings → Initiative columns: the tile may grow so that several cards fit next to each other. */
+.initiative--columns {
   max-width: 1800px;
 }
 
@@ -570,6 +575,8 @@
 
 /* ---- Button bar of participants and party members (CombatantBar.tsx, see Initiative View.md#Button bar) ---- */
 .combatant-bar {
+  /* In the conditions grid the bar takes the whole row, so the remove button sits at the card's right edge. */
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: 8px;

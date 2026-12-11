@@ -391,7 +391,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
 
   return (
     <div
-      className={`initiative sheet sheet--${edit ? 'edit' : 'view'}${dropping ? ' initiative--drop' : ''}`}
+      className={`initiative sheet sheet--${edit ? 'edit' : 'view'}${dropping ? ' initiative--drop' : ''}${columns ? ' initiative--columns' : ''}`}
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
