@@ -42,11 +42,44 @@ describe('settings', () => {
   });
 });
 
+describe('tabs', () => {
+  it('shows one section at a time and switches on click and with arrow keys', () => {
+    usePwa.setState({ desktop: false });
+    render(<SettingsDialog />);
+    const tab = (name: string) => screen.getByRole('tab', { name, hidden: true });
+    const panel = (name: string) => document.getElementById(tab(name).getAttribute('aria-controls')!)!;
+
+    expect(tab('Appearance')).toHaveAttribute('aria-selected', 'true');
+    expect(panel('Appearance')).not.toHaveAttribute('hidden');
+    expect(panel('Play')).toHaveAttribute('hidden');
+
+    fireEvent.click(tab('Files'));
+    expect(tab('Files')).toHaveAttribute('aria-selected', 'true');
+    expect(panel('Files')).not.toHaveAttribute('hidden');
+    expect(panel('Appearance')).toHaveAttribute('hidden');
+
+    fireEvent.keyDown(tab('Files'), { key: 'ArrowRight' });
+    expect(tab('App')).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(tab('App'), { key: 'ArrowRight' });
+    expect(tab('Appearance')).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(tab('Appearance'), { key: 'End' });
+    expect(tab('App')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps settings working inside a tab', () => {
+    render(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Play', hidden: true }));
+    fireEvent.click(screen.getByLabelText('Roll history'));
+    expect(useSettings.getState().rollHistory).toBe(true);
+  });
+});
+
 describe('App section', () => {
   it('links to the app downloads, except in the desktop app', () => {
     useUi.setState({ settingsOpen: true });
     usePwa.setState({ desktop: false });
     const { unmount } = render(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'App', hidden: true }));
     expect(screen.getByRole('link', { name: /Desktop and Android apps/, hidden: true })).toHaveAttribute(
       'href',
       'https://github.com/jvonaesch/DungeonManager/releases',
@@ -54,7 +87,7 @@ describe('App section', () => {
     unmount();
     usePwa.setState({ desktop: true });
     render(<SettingsDialog />);
-    expect(screen.queryByRole('heading', { name: 'App', hidden: true })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'App', hidden: true })).toBeNull();
     usePwa.setState({ desktop: false });
   });
 });

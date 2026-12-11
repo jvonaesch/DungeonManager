@@ -67,6 +67,10 @@ and every step has a time limit with a visible error
 
 
 
+## Settings
+
+- [x] Divide the settings dialog into tabs by section (Appearance, Play, Files, App)
+
 ## Later: Game Systems
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
@@ -128,3 +132,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: paste a whole table from text (one row per line, leading numbers stripped)
 - [ ] Tables: a common roll or dice notation that rolls a table by name
 - [ ] Tables: *New Stat Sheet from library for entry…* in the entry menu, like the sidebar's new-file menu
+- [ ] Settings: a search box that filters settings across all tabs
