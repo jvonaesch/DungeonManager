@@ -6,6 +6,9 @@ import { newTables, type Tables } from '../../types/tables';
 import { useRoller, type ResultCallback } from '../dice/rollerStore';
 import { useMenuStore, type MenuItem } from '../../app/menu/menuStore';
 import type { DiceRoll } from '../dice/dice';
+import { useCampaign } from '../campaign/campaignStore';
+import { useWorkspace } from '../workspace/workspaceStore';
+import { useCreaturePicker } from '../srd/creaturePicker';
 
 const weather: Tables = {
   ...newTables('Random Tables'),
@@ -121,6 +124,37 @@ describe('TablesView', () => {
     fireEvent.contextMenu(rowsOf('Weather')[1]);
     menuItem('Remove row');
     expect(latest!.tables[0].rows).toHaveLength(5);
+  });
+
+  it('creates a file for an entry without one from its menu and links it', async () => {
+    const createFileWith = vi.fn(async (parent: string, name: string) => `${parent}/${name}.json`);
+    const openFile = vi.fn();
+    useCampaign.setState({ createFileWith } as never);
+    useWorkspace.setState({ openFile } as never);
+    render(<Harness initial={weather} />);
+    fireEvent.contextMenu(rowsOf('Weather')[1]);
+    await act(async () => {
+      (
+        useMenuStore
+          .getState()
+          .open!.items.find((i) => i !== 'separator' && i.label === 'New Initiative for entry') as MenuItem
+      ).onSelect();
+    });
+    expect(createFileWith).toHaveBeenCalledWith('tables', 'Rain', expect.objectContaining({ type: 'initiative' }));
+    expect(latest!.tables[0].rows[1]).toMatchObject({ text: 'Rain', file: 'tables/Rain.json' });
+    expect(openFile).toHaveBeenCalledWith('tables/Rain.json', undefined);
+
+    // A linked entry has no such section; the SRD option links the stat sheet once the dialog created it.
+    fireEvent.contextMenu(rowsOf('Weather')[1]);
+    expect(useMenuStore.getState().open!.items).not.toContainEqual(
+      expect.objectContaining({ label: 'New Party for entry' }),
+    );
+    fireEvent.contextMenu(rowsOf('Weather')[2]);
+    menuItem('New Stat Sheet from SRD for entry…');
+    const request = useCreaturePicker.getState().request;
+    expect(request).toMatchObject({ target: 'file', parent: 'tables' });
+    act(() => (request as { onCreated: (path: string) => void }).onCreated('tables/Goblin.json'));
+    expect(latest!.tables[0].rows[2]).toMatchObject({ text: 'Fog', file: 'tables/Goblin.json' });
   });
 
   it('adds new tables at the bottom and reorders them', () => {
