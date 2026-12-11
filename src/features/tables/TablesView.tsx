@@ -16,6 +16,9 @@ import { useDropHighlight } from '../party/useDropHighlight';
 import { TextField } from '../stat-sheet/fields';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
+import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { openTableLibrary } from '../library/libraryPicker';
+import { fromLibraryTable, useTableLibrary } from '../library/tableLibrary';
 import {
   ROW_DRAG_TYPE,
   TABLE_DRAG_TYPE,
@@ -131,6 +134,13 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     setEditingOf(table.id, true);
     onChange(addTable(file, table));
   };
+
+  /** Adds a copy of a table from the campaign or global library at the end. */
+  const addFromLibrary = () =>
+    openTableLibrary((entry) => {
+      const table = fromLibraryTable(file, entry);
+      onChange(addTable(file, table));
+    });
 
   const acceptsDrag = (e: DragEvent) => live && e.dataTransfer.types.includes(TABLE_DRAG_TYPE);
   /** Files dragged from the sidebar (or a tab) become entries of the table they are dropped on, not of the file. */
@@ -274,10 +284,16 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
       )}
 
       {live && (
-        <button type="button" className="secondary-button tables__add" onClick={addNewTable}>
-          <Icon name="plus" size={16} />
-          Add table
-        </button>
+        <div className="tables__adds">
+          <button type="button" className="secondary-button" onClick={addNewTable}>
+            <Icon name="plus" size={16} />
+            Add table
+          </button>
+          <button type="button" className="secondary-button" onClick={addFromLibrary}>
+            <Icon name="book" size={16} />
+            Add from library
+          </button>
+        </div>
       )}
     </div>
   );
@@ -468,6 +484,7 @@ function TableCard({
         ) : (
           <h3 className="card__title tables__name">{name}</h3>
         )}
+        {!edit && <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />}
         <button
           type="button"
           className="secondary-button tables__roll"
