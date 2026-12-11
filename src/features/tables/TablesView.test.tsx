@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { TablesView } from './TablesView';
 import { newTables, type Tables } from '../../types/tables';
 import { useRoller, type ResultCallback } from '../dice/rollerStore';
-import { useMenuStore, type MenuItem } from '../../app/menu/menuStore';
+import { isSubmenu, useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
 import type { DiceRoll } from '../dice/dice';
 import { markRowMovedOut, takeRowMovedOut } from './tableEdits';
 import { useCampaign } from '../campaign/campaignStore';
@@ -45,10 +45,11 @@ function Harness({ initial, mode = 'view' }: { initial: Tables; mode?: 'view' | 
 }
 
 const rowsOf = (name: string) => within(screen.getByRole('list', { name: `Rows of ${name}` })).getAllByRole('listitem');
-const menuItem = (label: string) =>
-  act(() =>
-    (useMenuStore.getState().open!.items.find((i) => i !== 'separator' && i.label === label) as MenuItem).onSelect(),
-  );
+/** The open menu's entries, with the entries of its submenus. */
+const menuEntries = (): MenuEntry[] =>
+  useMenuStore.getState().open!.items.flatMap((i) => (isSubmenu(i) ? [i, ...i.submenu] : [i]));
+const findItem = (label: string) => menuEntries().find((i) => i !== 'separator' && i.label === label) as MenuItem;
+const menuItem = (label: string) => act(() => findItem(label).onSelect());
 
 beforeEach(() => {
   latest = undefined;
@@ -134,24 +135,21 @@ describe('TablesView', () => {
     useWorkspace.setState({ openFile } as never);
     render(<Harness initial={weather} />);
     fireEvent.contextMenu(rowsOf('Weather')[1]);
-    await act(async () => {
-      (
-        useMenuStore
-          .getState()
-          .open!.items.find((i) => i !== 'separator' && i.label === 'New Initiative for entry') as MenuItem
-      ).onSelect();
-    });
+    const newFile = useMenuStore
+      .getState()
+      .open!.items.find((i) => i !== 'separator' && i.label === 'New file for entry');
+    expect(newFile && isSubmenu(newFile)).toBe(true);
+    await act(async () => findItem('New Initiative').onSelect());
     expect(createFileWith).toHaveBeenCalledWith('tables', 'Rain', expect.objectContaining({ type: 'initiative' }));
     expect(latest!.tables[0].rows[1]).toMatchObject({ text: 'Rain', file: 'tables/Rain.json' });
     expect(openFile).toHaveBeenCalledWith('tables/Rain.json', undefined);
 
     // A linked entry has no such section; the SRD option links the stat sheet once the dialog created it.
     fireEvent.contextMenu(rowsOf('Weather')[1]);
-    expect(useMenuStore.getState().open!.items).not.toContainEqual(
-      expect.objectContaining({ label: 'New Party for entry' }),
-    );
+    expect(menuEntries()).not.toContainEqual(expect.objectContaining({ label: 'New file for entry' }));
+    expect(menuEntries()).not.toContainEqual(expect.objectContaining({ label: 'New Party' }));
     fireEvent.contextMenu(rowsOf('Weather')[2]);
-    menuItem('New Stat Sheet from SRD for entry…');
+    menuItem('New Stat Sheet from SRD…');
     const request = useCreaturePicker.getState().request;
     expect(request).toMatchObject({ target: 'file', parent: 'tables' });
     act(() => (request as { onCreated: (path: string) => void }).onCreated('tables/Goblin.json'));
