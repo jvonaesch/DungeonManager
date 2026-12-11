@@ -47,7 +47,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `sort` | *Sort* turn order in the [[Initiative View]] |
 | `quill` | Ad-hoc participants and party members, without a stat sheet (icon after the name, [[Initiative View#Link icon]]) |
 | `link` | Participants and party members synced with a stat sheet (icon after the name, [[Initiative View#Link icon]]) |
-| `concentration` | Starting concentration on an initiative card ([[Initiative View#Concentration control]]) |
+| `concentration` | A round C (ring with a C inside): starting concentration on an initiative card ([[Initiative View#Concentration control]]) |
 | `bolt` | *Actions and resources* in the button bar of initiative and party cards ([[Initiative View#Resource panel]]) |
 | `shield` | Armor Class in the [[Initiative View]] |
 | `sword`, `heal` | Damage and heal buttons next to the AC in the [[Initiative View#Damage and heal buttons]] (sword, healing cross) |
