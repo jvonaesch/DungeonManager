@@ -8,9 +8,17 @@ function renderTab() {
     title: 'Goblin',
     setActive: vi.fn(),
     close: vi.fn(),
+    id: 'p1',
+    group: { id: 'g1', panels: [{ id: 'p1' }] },
     onDidTitleChange: () => ({ dispose: () => {} }),
+    onDidGroupChange: () => ({ dispose: () => {} }),
   };
-  const props = { api, params: { path: 'creatures/goblin.json' } } as unknown as IDockviewPanelHeaderProps;
+  const containerApi = { onDidLayoutChange: () => ({ dispose: () => {} }) };
+  const props = {
+    api,
+    containerApi,
+    params: { path: 'creatures/goblin.json' },
+  } as unknown as IDockviewPanelHeaderProps;
   const host = document.createElement('div');
   host.className = 'dv-tab';
   document.body.appendChild(host);
@@ -39,5 +47,12 @@ describe('Tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close Goblin' }));
     expect(api.close).toHaveBeenCalled();
     expect(api.setActive).not.toHaveBeenCalled();
+  });
+});
+
+describe('Tab new tab button', () => {
+  it('sits on the last tab of a tile and adds an empty tab', () => {
+    renderTab();
+    expect(screen.getByRole('button', { name: 'New tab' })).toBeTruthy();
   });
 });

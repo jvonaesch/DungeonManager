@@ -152,7 +152,7 @@ describe('TablesView', () => {
     await act(async () => findItem('New Initiative').onSelect());
     expect(createFileWith).toHaveBeenCalledWith('tables', 'Rain', expect.objectContaining({ type: 'initiative' }));
     expect(latest!.tables[0].rows[1]).toMatchObject({ text: 'Rain', file: 'tables/Rain.json' });
-    expect(openFile).toHaveBeenCalledWith('tables/Rain.json', undefined);
+    expect(openFile).toHaveBeenCalledWith('tables/Rain.json', { newTab: true });
 
     // A linked entry has no such section; the SRD option links the stat sheet once the dialog created it.
     fireEvent.contextMenu(rowsOf('Weather')[1]);
@@ -375,7 +375,7 @@ describe('TablesView', () => {
     };
     render(<Harness initial={linked} />);
     fireEvent.click(screen.getByRole('button', { name: 'Aria' }));
-    expect(openFile).toHaveBeenCalledWith('characters/aria.json');
+    expect(openFile).toHaveBeenCalledWith('characters/aria.json', { newTab: true });
     expect(screen.queryByLabelText('Row 1')).toBeNull();
     fireEvent.click(rowsOf('T')[0].querySelector('.tables__row-linkcell')!);
     const label = screen.getByLabelText('Row 1');

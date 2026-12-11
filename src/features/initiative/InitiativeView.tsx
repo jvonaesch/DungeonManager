@@ -127,7 +127,7 @@ interface DamageFail {
 function openSheet(path: string, groupId?: string) {
   const { api, openFile } = useWorkspace.getState();
   const open = documentPanels(api).some((p) => (p.params as unknown as DocumentParams).path === path);
-  openFile(path, open || !groupId ? {} : { direction: 'right', referenceGroup: groupId });
+  openFile(path, open || !groupId ? { newTab: true } : { direction: 'right', referenceGroup: groupId });
 }
 
 export function InitiativeView({ path, initiative, mode, writable, onChange, groupId }: InitiativeViewProps) {

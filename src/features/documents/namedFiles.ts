@@ -93,7 +93,7 @@ export async function createNamed(kind: QuickKind): Promise<string | null> {
   if (!path) return null;
   naming.add(path);
   focusing.add(path);
-  useWorkspace.getState().openFile(path, { mode: 'edit' });
+  useWorkspace.getState().openFile(path, { mode: 'edit', newTab: true });
   return path;
 }
 

@@ -33,6 +33,7 @@ All panels stay mounted and share one grid cell, so the dialog keeps the height 
 | Files | Save automatically | on / off | on | Off: edits are only saved with Ctrl+S (Cmd+S), see [[Documents#Saving]]. Ctrl+S always saves right away |
 | Files | Rename files with their documents | on / off | on | Changing the name at the top of a stat sheet, initiative, party or tables file renames its file too, links included; see [[Documents#Document titles]] |
 | Files | Undo history | Off / 5 / 20 / 50 files | 20 files | How many files remember their edits for Ctrl+Z / Ctrl+Y; the file edited longest ago is forgotten first. See [[Documents#Undo and redo]] |
+| Files | Ctrl+Shift opens a new tab | on / off | off | Ctrl+Shift + click on a file in the sidebar opens it in a new tab instead of replacing the active one, see [[Canvas and Tiles#Opening files]] |
 | Files | Show JSON data options | on / off | off | Shows the JSON data actions in menus, today *Show JSON source* in the [[Canvas and Tiles#Tile menu|tile menu]]. Turning it off switches tabs that show the JSON source back to their view. Files with schema problems still open as source ([[Documents#Document panel]]) |
 | App | Install app, app downloads | button, link | | *Install app* only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]]. Below it a link *Desktop and Android apps on GitHub* to the [releases page](https://github.com/jvonaesch/DungeonManager/releases) (opens in the browser). The [[Desktop App]] hides the whole section |
 

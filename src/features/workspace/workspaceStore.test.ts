@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DockviewApi } from 'dockview-react';
-import { useWorkspace, LAYOUT_FILE, type DocumentParams } from './workspaceStore';
+import { useSettings } from '../settings/settingsStore';
+import { useWorkspace, wantsNewTab, LAYOUT_FILE, type DocumentParams } from './workspaceStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useUi } from '../../app/uiStore';
@@ -25,7 +26,7 @@ function fakeApi() {
     },
     activeGroup: group,
     getGroup: () => group,
-    addPanel: ({ id, params }: { id: string; params: DocumentParams }) => {
+    addPanel: ({ id, params = { path: '' } }: { id: string; params?: DocumentParams }) => {
       const panel: FakePanel = {
         id,
         params,
@@ -66,10 +67,41 @@ beforeEach(async () => {
 });
 
 describe('workspace in the phone layout', () => {
-  it('keeps several tabs on the desktop', () => {
+  it('keeps several tabs on the desktop when asked for new tabs', () => {
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().openFile('b.json', { newTab: true });
+    expect(paths()).toEqual(['a.json', 'b.json']);
+  });
+
+  it('replaces the active tab with the next file by default', () => {
     useWorkspace.getState().openFile('a.json');
     useWorkspace.getState().openFile('b.json');
+    expect(paths()).toEqual(['b.json']);
+  });
+
+  it('focuses a file that is already open instead of replacing the tab', () => {
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().openFile('b.json', { newTab: true });
+    useWorkspace.getState().openFile('a.json');
     expect(paths()).toEqual(['a.json', 'b.json']);
+    expect(api.activePanel?.params.path).toBe('a.json');
+  });
+
+  it('fills an empty tab from the + button', () => {
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().addBlankTab();
+    expect(api.panels).toHaveLength(2);
+    useWorkspace.getState().openFile('b.json');
+    expect(paths()).toEqual(['a.json', 'b.json']);
+  });
+
+  it('reads Ctrl+Shift as a new tab only when the setting is on', () => {
+    const keys = { ctrlKey: true, shiftKey: true };
+    expect(wantsNewTab(keys)).toBe(false);
+    useSettings.setState({ ctrlShiftNewTab: true });
+    expect(wantsNewTab(keys)).toBe(true);
+    expect(wantsNewTab({ ctrlKey: true, shiftKey: false })).toBe(false);
+    useSettings.setState({ ctrlShiftNewTab: false });
   });
 
   it('shows one tab at a time, closes the files popup and remembers the file', () => {
@@ -90,7 +122,7 @@ describe('workspace in the phone layout', () => {
 
   it('keeps only the active tab when switching to the phone layout', () => {
     useWorkspace.getState().openFile('a.json');
-    useWorkspace.getState().openFile('b.json');
+    useWorkspace.getState().openFile('b.json', { newTab: true });
     useUi.setState({ phone: true });
     useWorkspace.getState().keepActiveTab();
     expect(paths()).toEqual(['b.json']);
@@ -98,7 +130,7 @@ describe('workspace in the phone layout', () => {
 
   it('keeps the focused desktop tab as the phone tab and remembers it', async () => {
     useWorkspace.getState().openFile('a.json');
-    useWorkspace.getState().openFile('b.json');
+    useWorkspace.getState().openFile('b.json', { newTab: true });
     api.panels[0].api.setActive();
     useUi.setState({ phone: true });
     await useWorkspace.getState().switchLayout();

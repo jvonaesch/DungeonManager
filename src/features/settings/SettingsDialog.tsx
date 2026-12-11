@@ -214,6 +214,12 @@ export function SettingsDialog() {
             onChange={(showFileIcons) => settings.update({ showFileIcons })}
           />
           <Toggle
+            label="Ctrl+Shift opens a new tab"
+            hint="Files from the sidebar replace the active tab. With this on, Ctrl+Shift + click opens a tab next to it instead. The + button next to the last tab always does."
+            checked={settings.ctrlShiftNewTab}
+            onChange={(ctrlShiftNewTab) => settings.update({ ctrlShiftNewTab })}
+          />
+          <Toggle
             label="Save automatically"
             hint="Edits are written to the campaign folder a moment after you make them. When off, press Ctrl+S (Cmd+S on a Mac) to save; Ctrl+S always saves right away."
             checked={settings.autosave}

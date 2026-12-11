@@ -7,6 +7,7 @@ import { useDocuments } from '../documents/documentStore';
 import { useSheetUi } from '../stat-sheet/sheetUi';
 import type { SheetMode } from '../settings/settingsStore';
 import { useUi } from '../../app/uiStore';
+import { useSettings } from '../settings/settingsStore';
 
 /**
  * Tiles and tabs (dockview). Opens files as tabs and saves the layout per campaign.
@@ -22,11 +23,17 @@ const LAYOUT_VERSION = 1;
 interface WorkspaceState {
   api: DockviewApi | null;
   setApi: (api: DockviewApi | null) => void;
-  /** Opens a file in the active tile, or focuses its tab if it is already open there. */
+  /**
+   * Opens a file in the active tile, or focuses its tab if it is already open. A file that is not open yet takes
+   * the place of the tile's active tab; only `newTab` (the + button, Ctrl+Shift, menus) adds a tab next to it.
+   * See docs/ui/Canvas and Tiles.md#Opening files
+   */
   openFile: (
     path: string,
-    options?: { direction?: 'right' | 'below'; referenceGroup?: string; mode?: SheetMode },
+    options?: { direction?: 'right' | 'below'; referenceGroup?: string; mode?: SheetMode; newTab?: boolean },
   ) => void;
+  /** Adds an empty tab to the tile (the active one by default); the next file that is opened fills it. */
+  addBlankTab: (groupId?: string) => void;
   /** Restores the saved layout of the current campaign (or clears the canvas). */
   restoreLayout: () => Promise<void>;
   saveLayout: () => Promise<void>;
@@ -43,6 +50,14 @@ interface WorkspaceState {
 let restoring = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let nextId = 1;
+
+/** Id of the component of tabs that hold no file yet (the + button). */
+export const BLANK_COMPONENT = 'blank';
+
+/** Whether a click or key press asks for a new tab: Ctrl+Shift, when Settings → *Ctrl+Shift opens a new tab* is on. */
+export function wantsNewTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): boolean {
+  return useSettings.getState().ctrlShiftNewTab && (e.ctrlKey || !!e.metaKey) && e.shiftKey;
+}
 
 export function documentPanels(api: DockviewApi | null): IDockviewPanel[] {
   return api?.panels.filter((p) => typeof (p.params as Partial<DocumentParams>)?.path === 'string') ?? [];
@@ -105,6 +120,14 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
         return;
       }
     }
+    // Without `newTab` the file takes the place of the tile's active tab (an empty tab is filled the same way).
+    const active =
+      !options.direction && !options.newTab && !isPhone()
+        ? api.activePanel && (!group || api.activePanel.group.id === group.id)
+          ? api.activePanel
+          : group?.activePanel
+        : undefined;
+    const index = active ? group?.panels?.indexOf(active) : undefined;
     const id = `doc-${Date.now().toString(36)}-${nextId++}`;
     // A mode for the new tab, e.g. edit mode for a stat sheet that was just created.
     if (options.mode) useSheetUi.getState().setMode(id, options.mode);
@@ -113,9 +136,30 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       component: 'document',
       title: displayName(path),
       params: { path },
-      ...(group ? { position: { referenceGroup: group.id, direction: options.direction ?? 'within' } } : {}),
+      ...(group
+        ? {
+            position: {
+              referenceGroup: group.id,
+              direction: options.direction ?? 'within',
+              ...(index !== undefined && index >= 0 ? { index } : {}),
+            },
+          }
+        : {}),
     });
+    active?.api.close();
     if (isPhone()) get().keepActiveTab();
+  },
+
+  addBlankTab: (groupId) => {
+    const api = get().api;
+    if (!api || isPhone()) return;
+    const group = (groupId ? api.getGroup(groupId) : undefined) ?? api.activeGroup;
+    api.addPanel({
+      id: `blank-${Date.now().toString(36)}-${nextId++}`,
+      component: BLANK_COMPONENT,
+      title: 'New tab',
+      ...(group ? { position: { referenceGroup: group.id, direction: 'within' as const } } : {}),
+    });
   },
 
   keepActiveTab: () => {
@@ -167,7 +211,8 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       const saved = JSON.parse(json) as { version: number; layout: SerializedDockview };
       if (saved.version !== LAYOUT_VERSION) return;
       api.fromJSON(saved.layout);
-      // Drop tabs of files that were deleted or moved outside the app.
+      // Empty tabs are not kept, and neither are tabs of files that were deleted or moved outside the app.
+      for (const panel of [...api.panels]) if (panel.view.contentComponent === BLANK_COMPONENT) panel.api.close();
       for (const panel of documentPanels(api)) if (!findNode(tree, panelPath(panel))) panel.api.close();
       if (isPhone()) get().keepActiveTab();
     } catch {

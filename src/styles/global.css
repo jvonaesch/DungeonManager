@@ -1013,6 +1013,42 @@ select {
   background: var(--color-hover);
 }
 
+.dm-tab-wrap {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+/* The + after the last tab of a tile shows while the tab bar is hovered. */
+.dm-tab__add {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0;
+  transition: opacity var(--duration);
+}
+
+.dv-tabs-and-actions-container:hover .dm-tab__add,
+.dm-tab__add:focus-visible {
+  opacity: 1;
+}
+
+.dm-tab__add:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+[data-contrast='more'] .dm-tab__add {
+  opacity: 1;
+}
+
 .dm-tab__title {
   max-width: 220px;
   overflow: hidden;
