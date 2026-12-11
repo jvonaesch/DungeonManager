@@ -14,6 +14,11 @@ export const tableRowSchema = z.looseObject({
    * rolled on too.
    */
   table: z.string().optional(),
+  /**
+   * With `table`: the path of another tables file (relative to the campaign root) the table is in. Renames and moves of
+   * that file are followed like any file reference; a table that is moved into another file keeps its links.
+   */
+  tableFile: z.string().optional(),
 });
 export type TableRow = z.infer<typeof tableRowSchema>;
 

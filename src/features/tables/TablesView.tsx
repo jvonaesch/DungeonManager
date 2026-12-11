@@ -12,6 +12,8 @@ import { useCampaign } from '../campaign/campaignStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
+import { loadRemoteTable } from './remoteTable';
+import { updateTableLinks } from '../documents/references';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
@@ -36,6 +38,11 @@ import {
   dropTable,
   insertRows,
   markRowMovedOut,
+  addRemoteTableRow,
+  linkRowToRemoteTable,
+  markTableMovedOut,
+  removeMovedTable,
+  takeTableMovedOut,
   linkRow,
   linkRowToTable,
   unlinkRow,
@@ -152,14 +159,14 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
    * Rolls on a table. Entries that stand for another table are not rolled on; their name shows that table and their
    * table icon shows it and rolls on it.
    */
-  const roll = (table: RollTable) => {
+  const roll = (table: RollTable, from = title) => {
     const rollDice = tableDice(table);
     if (!rollDice) return;
     const name = table.name.trim() || 'Table';
     let rerolls = 0;
     useRoller.getState().openRoller(
       rollDice,
-      `${title} · ${name}`,
+      `${from} · ${name}`,
       Object.assign(
         (total: number) => {
           const roller = useRoller.getState();
@@ -186,7 +193,16 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   };
 
   /** Centers the table an entry stands for and, from the entry's table icon, rolls on it. */
-  const jumpToTable = (id: string, rollIt: boolean) => {
+  const jumpToTable = (id: string, rollIt: boolean, other?: string) => {
+    // A table of another tables file: the file is opened, and the table rolled on from here.
+    if (other) {
+      if (rollIt) {
+        void loadRemoteTable(other, id).then((found) => found && roll(found.table, found.title));
+      } else {
+        useWorkspace.getState().openFile(other, { newTab: true });
+      }
+      return;
+    }
     showTable(id);
     const target = latest.current.tables.find((t) => t.id === id);
     if (rollIt && target) roll(target);
@@ -270,6 +286,15 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     clearRoll(tableId);
     onChange(removeRow(latest.current, tableId, rowId));
   };
+  /** The drag of a card ended: if it was dropped into another tables file it leaves this one (`latest` above). */
+  const tableDragEnded = (tableId: string) => {
+    const move = takeTableMovedOut(path, tableId);
+    if (!move) return;
+    clearRoll(tableId);
+    onChange(removeMovedTable(latest.current, path, move));
+    const fs = useCampaign.getState().fs;
+    if (fs) void updateTableLinks(fs, move, path);
+  };
   /**
    * A card dropped on the rows of another card of this file becomes an entry of it that is rolled on with it. From
    * another file the table is copied in instead, as a card.
@@ -277,8 +302,13 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   const dropAsEntry = (table: RollTable, data: DataTransfer, place: RowPlace) => {
     const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
     if (!dragged) return;
-    if (dragged.file !== path) return drop(data, { id: table.id, zone: 'bottom' });
     clearRoll(table.id);
+    // From another file the table stays where it is and the entry links to it there.
+    if (dragged.file !== path) {
+      const remote = { file: dragged.file, id: dragged.table.id, name: dragged.table.name };
+      if ('swap' in place) return onChange(linkRowToRemoteTable(file, table.id, table.rows[place.swap].id, remote));
+      return onChange(addRemoteTableRow(file, table.id, remote, place.gap));
+    }
     // Dropped onto an entry that is not linked yet, the table is linked to that entry instead of added as a new one.
     if ('swap' in place) return onChange(linkRowToTable(file, table.id, table.rows[place.swap].id, dragged.table.id));
     onChange(addTableRow(file, table.id, dragged.table.id, place.gap));
@@ -288,8 +318,11 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
     if (!dragged) return;
     if (dragged.file !== path) {
-      const copy = copyTable(file, dragged.table);
+      const copy = copyTable(file, dragged.table, { path: dragged.file, into: path });
       const added = addTable(file, copy);
+      // The file it came from removes it when the drag ends, so the table is moved, not copied; entries that
+      // stood for it follow it.
+      markTableMovedOut({ from: { file: dragged.file, id: dragged.table.id }, to: { file: path, id: copy.id } });
       if (!onto) return onChange(added);
       return onChange(dropTable(added, copy.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)));
     }
@@ -390,6 +423,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               onDropFiles={(data, place) => dropFiles(table, data, place)}
               onDropRow={(data, place) => dropRow(table, data, place)}
               onRowDragEnd={(rowId) => rowDragEnded(table.id, rowId)}
+              onTableDragEnd={() => tableDragEnded(table.id)}
             />
           ))}
         </ul>
@@ -457,6 +491,7 @@ function TableCard({
   onDropFiles,
   onDropRow,
   onRowDragEnd,
+  onTableDragEnd,
 }: {
   table: RollTable;
   filePath: string;
@@ -465,7 +500,7 @@ function TableCard({
   live: boolean;
   rolled?: Rolled;
   /** Scrolls the card of the table an entry stands for into the middle of the tab, and rolls on it if asked. */
-  onJumpTable: (id: string, rollIt: boolean) => void;
+  onJumpTable: (id: string, rollIt: boolean, file?: string) => void;
   focusRef: (key: string) => (el: HTMLInputElement | null) => void;
   fresh: string | null;
   onSettled: (id: string) => void;
@@ -489,6 +524,8 @@ function TableCard({
   onDropFiles: (data: DataTransfer, place: RowPlace) => void;
   onDropRow: (data: DataTransfer, place: RowPlace) => void;
   onRowDragEnd: (rowId: string) => void;
+  /** The drag of this card ended (it may have been moved into another tables file). */
+  onTableDragEnd: () => void;
 }) {
   const edit = tabEdit || (live && editing);
   const [target, setTarget] = useDropHighlight<DropZone>();
@@ -685,7 +722,10 @@ function TableCard({
           e.dataTransfer.setData(TABLE_DRAG_TYPE, JSON.stringify({ file: filePath, table }));
           e.dataTransfer.effectAllowed = 'copyMove';
         }}
-        onDragEnd={() => (draggingSelf.current = false)}
+        onDragEnd={() => {
+          draggingSelf.current = false;
+          onTableDragEnd();
+        }}
       >
         {live ? (
           // Click the name to rename it where it is written, like a document title.
@@ -734,6 +774,16 @@ function TableCard({
         )}
         {mismatch && <DiceWarning table={table} name={name} mismatch={mismatch} onDice={onDice} />}
         {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={onToggleEdit} />}
+        {live && (
+          <button
+            type="button"
+            className="icon-button icon-button--small tables__remove"
+            title="Remove table"
+            onClick={onRemove}
+          >
+            <Icon name="trash" size={14} label={`Remove ${name}`} />
+          </button>
+        )}
       </header>
 
       {rolled && (
@@ -792,10 +842,10 @@ function TableCard({
                   <button
                     type="button"
                     className="tables__row-link"
-                    title="Show this table"
+                    title={row.tableFile ? `Open ${row.tableFile}` : 'Show this table'}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onJumpTable(row.table!, false);
+                      onJumpTable(row.table!, false, row.tableFile);
                     }}
                   >
                     {row.text || '(table)'}
@@ -847,7 +897,7 @@ function TableCard({
                   type="button"
                   className="tables__row-file-icon tables__row-table-jump"
                   title="Show and roll this table"
-                  onClick={() => onJumpTable(row.table!, true)}
+                  onClick={() => onJumpTable(row.table!, true, row.tableFile)}
                 >
                   <Icon name="table" size={14} label="Show and roll the table of this entry" />
                 </button>

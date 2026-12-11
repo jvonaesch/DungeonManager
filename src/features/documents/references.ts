@@ -3,6 +3,8 @@ import { useCampaign } from '../campaign/campaignStore';
 import { basename, displayName, isInside, isMarkdownPath, rebasePath } from '../campaign/fs/paths';
 import type { CampaignFs, TreeNode } from '../campaign/fs/types';
 import { useDocuments } from './documentStore';
+import { tablesSchema, type Tables } from '../../types/tables';
+import { retargetTableLinks, type TableMove } from '../tables/tableEdits';
 
 /**
  * Keeps references between campaign files pointing at their files when a file or folder is renamed or moved in the
@@ -37,10 +39,10 @@ export function rebaseReferences(value: unknown, from: string, to: string): unkn
 }
 
 /**
- * Properties that link to another campaign file: table entries (`file`), initiative participants and party members
+ * Properties that link to another campaign file: table entries (`file`, and `tableFile` with the `table` in it), initiative participants and party members
  * (`statSheet`) and stat sheet portraits (`portrait`). A deleted target removes the property; other text is kept.
  */
-export const LINK_KEYS = ['file', 'statSheet', 'portrait'] as const;
+export const LINK_KEYS = ['file', 'tableFile', 'statSheet', 'portrait'] as const;
 
 /**
  * `value` without links into any of `removed` (deeply), or null when none is found. A participant or member that
@@ -55,6 +57,7 @@ export function unlinkReferences(value: unknown, removed: string[]): unknown {
     const record = v as Record<string, unknown>;
     const gone = new Set<string>(LINK_KEYS.filter((k) => isGone(record[k])));
     if (gone.has('statSheet')) gone.add('sync');
+    if (gone.has('tableFile')) gone.add('table');
     if (gone.size) changed = true;
     return Object.fromEntries(
       Object.entries(record)
@@ -150,6 +153,18 @@ export function removeReferences(fs: CampaignFs, removed: string[]): Promise<num
   return removed.length ? rewriteAll(fs, (data) => unlinkReferences(data, removed)) : Promise.resolve(0);
 }
 
+/**
+ * After a table was moved into another tables file: points the entries of every tables file of the campaign that
+ * stood for it at its new place, so links between tables survive the move. `skip` (the file the table left, which
+ * the view changes itself) is left alone. Returns how many files changed.
+ */
+export function updateTableLinks(fs: CampaignFs, move: TableMove, skip?: string): Promise<number> {
+  return rewriteAll(fs, (data, path) => {
+    if (path === skip || !tablesSchema.safeParse(data).success) return null;
+    return retargetTableLinks(data as Tables, path, move);
+  });
+}
+
 /** `data` as JSON with the indentation of `text` (the file's old content). */
 function serializeLike(text: string, data: unknown): string {
   const indent = text.match(/^[{[]\r?\n([ \t]+)/)?.[1] ?? 2;
@@ -209,7 +224,7 @@ export async function restoreLinks(fs: CampaignFs, snapshots: LinkSnapshot[], re
 
 async function rewriteAll(
   fs: CampaignFs,
-  change: (data: unknown) => unknown,
+  change: (data: unknown, path: string) => unknown,
   changeText?: (text: string) => string | null,
 ): Promise<number> {
   if (!fs.writable) return 0;
@@ -232,7 +247,7 @@ async function rewriteAll(
     try {
       const doc = useDocuments.getState().docs[path];
       const text = await currentText(fs, path);
-      const next = change(JSON.parse(text));
+      const next = change(JSON.parse(text), path);
       if (next === null) continue;
       const serialized = serializeLike(text, next);
       if (doc) useDocuments.getState().setText(path, serialized);
