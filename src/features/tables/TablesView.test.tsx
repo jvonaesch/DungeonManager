@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { TablesView } from './TablesView';
 import { newTables, type Tables } from '../../types/tables';
@@ -7,6 +7,7 @@ import { useRoller, type ResultCallback } from '../dice/rollerStore';
 import { isSubmenu, useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
 import type { DiceRoll } from '../dice/dice';
 import { markRowMovedOut, takeRowMovedOut } from './tableEdits';
+import { useTableFocus } from './tableFocus';
 import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useCreaturePicker } from '../srd/creaturePicker';
@@ -109,7 +110,7 @@ describe('TablesView', () => {
     );
   });
 
-  it('does not roll a table an entry stands for on its own; its name shows that table and its icon shows and rolls it', () => {
+  it('does not roll a table an entry stands for on its own; its name shows that table and its icon shows and rolls it', async () => {
     const callbacks: { label?: string; onResult?: ResultCallback }[] = [];
     useRoller.setState({
       openRoller: (_d?: DiceRoll, label?: string, onResult?: ResultCallback) => {
@@ -140,16 +141,44 @@ describe('TablesView', () => {
     screen.getByRole('listitem', { name: 'Loot' }).scrollIntoView = scroll;
     // The entry's name is a link that only shows the table.
     fireEvent.click(within(rowsOf('Weather')[1]).getByRole('button', { name: 'Loot' }));
-    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' })));
+    expect(screen.getByRole('listitem', { name: 'Loot' })).toHaveFocus();
     expect(callbacks).toHaveLength(1);
     // Its table icon shows the table and rolls on it.
     scroll.mockClear();
     fireEvent.click(
       within(rowsOf('Weather')[1]).getByRole('button', { name: 'Show and roll the table of this entry' }),
     );
-    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' })));
     expect(callbacks).toHaveLength(2);
     expect(callbacks[1].label).toBe('Random Tables · Loot');
+  });
+
+  it('opens the file of a table in another tables file and asks for that table to be shown', () => {
+    const openFile = vi.fn();
+    useWorkspace.setState({ openFile } as never);
+    const remote: Tables = {
+      ...weather,
+      tables: [
+        {
+          ...weather.tables[0],
+          rows: [{ id: 'w1', text: 'Far loot', table: 'treasure', tableFile: 'tables/other.json' }],
+        },
+      ],
+    };
+    render(<Harness initial={remote} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Far loot' }));
+    expect(openFile).toHaveBeenCalledWith('tables/other.json', { newTab: true });
+    expect(useTableFocus.getState().pending['tables/other.json']).toBe('treasure');
+  });
+
+  it('shows a requested table once the view of its file has it', async () => {
+    render(<Harness initial={weather} />);
+    const scroll = vi.fn();
+    screen.getByRole('listitem', { name: 'Loot' }).scrollIntoView = scroll;
+    act(() => useTableFocus.getState().request('tables/random.json', 'loot'));
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    expect(useTableFocus.getState().pending['tables/random.json']).toBeUndefined();
   });
 
   it('switches only one table to edit mode with its pencil', () => {

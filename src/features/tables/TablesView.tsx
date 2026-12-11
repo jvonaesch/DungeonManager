@@ -13,6 +13,7 @@ import { openSrdCreatures } from '../srd/creaturePicker';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { loadRemoteTable } from './remoteTable';
+import { useTableFocus } from './tableFocus';
 import { updateTableLinks } from '../documents/references';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
@@ -184,28 +185,45 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     );
   };
 
-  /** Scrolls a table's card into the middle of the tab. */
+  /** Scrolls a table's card into the middle of the tab, focuses it and lets it flash briefly. */
   const showTable = (id: string) => {
     const card = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-table-id]') ?? []).find(
       (el) => el.dataset.tableId === id,
     );
-    card?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+    if (!card) return;
+    card.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+    card.focus({ preventScroll: true });
+    card.classList.remove('tables__card--shown');
+    // Restarts the animation when the same card is shown twice in a row.
+    void card.offsetWidth;
+    card.classList.add('tables__card--shown');
   };
 
-  /** Centers the table an entry stands for and, from the entry's table icon, rolls on it. */
+  // A table of this file that was asked for (by a link in this or another file) is shown once it is on screen.
+  const asked = useTableFocus((s) => s.pending[path]);
+  useEffect(() => {
+    if (asked === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const id = useTableFocus.getState().take(path);
+      if (id !== null) showTable(id);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [asked, path, file.tables.length]);
+
+  /**
+   * Shows the table an entry stands for: its tab is activated (opened when it is another file) and the card is
+   * centered and focused. From the entry's table icon (`rollIt`) it is rolled on too.
+   */
   const jumpToTable = (id: string, rollIt: boolean, other?: string) => {
-    // A table of another tables file: the file is opened, and the table rolled on from here.
-    if (other) {
-      if (rollIt) {
-        void loadRemoteTable(other, id).then((found) => found && roll(found.table, found.title));
-      } else {
-        useWorkspace.getState().openFile(other, { newTab: true });
-      }
-      return;
+    const target = other ?? path;
+    useTableFocus.getState().request(target, id);
+    useWorkspace.getState().openFile(target, { newTab: true });
+    if (!rollIt) return;
+    if (other) void loadRemoteTable(other, id).then((found) => found && roll(found.table, found.title));
+    else {
+      const table = latest.current.tables.find((t) => t.id === id);
+      if (table) roll(table);
     }
-    showTable(id);
-    const target = latest.current.tables.find((t) => t.id === id);
-    if (rollIt && target) roll(target);
   };
 
   const insertRow = (table: RollTable, index: number) => {
@@ -633,6 +651,7 @@ function TableCard({
       className={`card tables__card${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       data-table-id={table.id}
+      tabIndex={-1}
       onDragOver={(e) => {
         // Rows and files land in the gap under the pointer (a row also carries its file, so it comes first).
         if (carriesRow(e) || acceptsFiles(e)) {
