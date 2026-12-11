@@ -86,6 +86,7 @@ Creatures ("monsters" in the API) are imported in two places, with the same sear
 
 - **New Stat Sheet from SRD…** in the sidebar's *New file* menu and in a folder's context menu opens **New stat sheet from the SRD**. *Create stat sheet* writes a creature sheet into that folder (the selected folder for the header button), named after the creature ("Goblin.json"; "Goblin 2.json" if taken), and opens it in edit mode like a new sheet.
 - **New file for entry → New Stat Sheet from SRD…** in the right-click menu of a table entry without a file does the same in the folder of the tables file and links the entry to the new sheet ([[Random Tables View#Creating a file for an entry]]; `onCreated` of the request in `creaturePicker.ts`).
+- **From SRD…** in the *Add members* card of a party ([[Party View#Adding, moving and removing members]]) opens the same dialog with *Add to party* and *Add with stat sheet*, like the initiative.
 - **From SRD…** in the *Add participants* card of an initiative opens **Add a creature from the SRD** with a count, *Add to initiative* (ad-hoc copies) and *Add with stat sheet* (saves the sheet next to the initiative and links the copies), see [[Initiative View#Adding participants]].
 
 The line under a result says what it is (*Small humanoid (goblinoid) · CR 1/4*, *Medium undead · CR 21*); opening it shows a short stat block (AC, HP, speed, abilities, traits, attacks, features).
@@ -163,7 +164,7 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 | `srdSources.ts` | The sources: `SOURCE_CHOICES`, `sourceEdition()` (D&D 5e API editions), `sourceOpen5e()` (Open5e scope), `open5eCategories()`, `srdCategoryOf()` |
 | `SrdEquipmentDialog.tsx`, `equipmentPicker.ts` | The *Add equipment from the SRD* dialog (mounted in `App.tsx`) and its open / close state |
 | `srdCreatures.ts` | `toCreatureSheet()` (SRD creature → creature stat sheet), `creatureText()` and `statBlockText()` (stat block for the search), `usageText()` |
-| `SrdCreatureDialog.tsx`, `creaturePicker.ts` | The creature dialog (mounted in `App.tsx`) and what it was opened for: a new file in a folder or initiative participants (`openSrdCreatures()`). New files go through `createFileWith()` in the campaign store, which numbers taken names. |
+| `SrdCreatureDialog.tsx`, `creaturePicker.ts` | The creature dialog (mounted in `App.tsx`) and what it was opened for: a new file in a folder, initiative participants or party members (`openSrdCreatures()`). New files go through `createFileWith()` in the campaign store, which numbers taken names. |
 | `srdPrefs.ts` | Remembers the source |
 
 ## Related
