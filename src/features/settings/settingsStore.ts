@@ -37,6 +37,8 @@ export interface Settings {
   autosave: boolean;
   /** How many files keep an undo history (Ctrl+Z / Ctrl+Y); 0 turns undo off. */
   undoFiles: number;
+  /** Renaming a document (the name at its top) renames its file too. */
+  renameFileWithName: boolean;
   /** Offer the JSON data actions in menus (e.g. *Show JSON source* in the tile menu). */
   showJsonOptions: boolean;
 }
@@ -56,6 +58,7 @@ export const defaultSettings: Settings = {
   showImages: false,
   autosave: true,
   undoFiles: 20,
+  renameFileWithName: true,
   showJsonOptions: false,
 };
 
