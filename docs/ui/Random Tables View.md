@@ -88,20 +88,13 @@ A file dropped onto the **middle** of an entry that has no file or table yet **l
 
 An entry with a file is a **link**: clicking it opens the file as a tab. A small **icon of the file's type** (stat sheet, initiative, party, random tables, or a plain file for anything else, [[Icons]]) sits at the right end of the row; the type is read from the open document or from the file in the background, and the tooltip names it. In edit mode the icon is hidden and the remove × takes its place. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it works like dropping the linked file: in another tables file it adds a link and the entry stays in the source ([[#Moving rows]]). In edit mode a click edits its label.
 
-### Table entries
-
-A whole **table** dragged by its head onto the rows of another table of the **same file** becomes an entry referring to it: dropped on the middle of an entry without a file or table, that entry refers to the table (`refRow()`, stored as `table`, [[Random Tables Format#Row]]); otherwise a new entry named after the table is added in the gap (`addTableRef()`). A small table icon at the right of the row (hidden in edit mode, like file icons) names the table. When a roll lands on such an entry the referenced table is rolled too, and so on down the chain (`followReferences()` in `tableDice.ts`; a table is rolled once per chain, at most `MAX_FOLLOWED` tables), highlighting each result in its own card. *Unlink table* in the entry's context menu removes the reference. Dropped over the head or the edges of a card a table still reorders or swaps as before ([[#Tables]]).
-
-### Creating a file for an entry
-
-Right-clicking an entry **without** a file adds a **New file for entry** submenu ([[Window Layout#Menus and dialogs]]) that creates a new file and links the entry to it:
-
-- **New Stat Sheet**, **New Initiative**, **New Party**: a blank file named after the entry (*New Stat Sheet* etc. when the entry is empty; "Goblin 2.json" when the name is taken).
-- **New Stat Sheet from SRD…**: opens **New stat sheet from the SRD** ([[SRD Import#Creatures]]); *Create stat sheet* saves the creature under its own name.
-
-The file goes into the folder of the tables file and opens as a tab (stat sheets in edit mode, like new sheets from the sidebar). The entry keeps its text; an empty entry gets the file's name. Entries that already have a file don't show the submenu.
-
 A **tab** can be used as such a handle too: dragging a tab also carries its file (`Tab.tsx`), so it can be dropped on an initiative or party row in the sidebar or on their tab headers. Dropping it onto a view inside the tile layout still moves the tab, as dockview handles those drops itself. Dragging a tab doesn't open it; only a click does ([[Canvas and Tiles#Tabs]]).
+
+## Table entries
+
+A **table card dropped on the rows of another card** of the same file becomes an **entry** of that table: a row named after the dropped table, in the gap under the pointer (the same mana bar as for rows and files), stored with `table` = the dropped table's id ([[Random Tables Format#Row]]). Dropping on the card's head, border or the space around the cards still moves or swaps cards as before. A table can't become an entry of itself, directly or through other tables (`addTableRow()` / `leadsTo()` in `tableEdits.ts`). A small `table` icon at the right end of the row (hidden in edit mode, like file icons) marks such an entry; its text is an ordinary editable label. *Unlink table* in the entry's context menu turns it into a plain entry again.
+
+**Rolling**: when a roll on a table lands on an entry that stands for a table, the dice popup opens again for **that table**, and its card highlights the row too (`roll()` in `TablesView.tsx`; chains of several tables work, loops are cut). Removing the referenced table turns the entry into a plain one. From another tables file, a dragged table is copied in as a card, with such links dropped.
 
 ## Adding and reordering tables
 

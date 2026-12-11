@@ -568,6 +568,7 @@
 
 .combatant-bar__buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
@@ -785,4 +786,10 @@ button.turn-action {
 
 .combatant--drop-after {
   box-shadow: inset 0 -3px 0 var(--color-mana-1);
+}
+
+/* The concentration icon expands into a field while nobody concentrates (ConcentrationStart). */
+.concentration__input {
+  width: 14em;
+  max-width: 100%;
 }

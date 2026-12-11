@@ -1,5 +1,5 @@
-import type { RollTable, Tables } from '../../types/tables';
-import { dice as simpleDice, effectiveKeep, roll as rollDice, type DiceRoll } from '../dice/dice';
+import type { RollTable } from '../../types/tables';
+import { dice as simpleDice, effectiveKeep, type DiceRoll } from '../dice/dice';
 import { formatNotation, parseNotation } from '../dice/notation';
 
 /**
@@ -84,44 +84,4 @@ export function diceMismatch(table: RollTable): string | null {
     return `${notation} rolls ${span(min, max)}: ${rows} can never be rolled.`;
   }
   return null;
-}
-
-/** A roll made on a table because an entry of the table rolled before it refers to it. */
-export interface FollowedRoll {
-  tableId: string;
-  total: number;
-  index: number;
-}
-
-/** The most tables that one roll follows through references. */
-export const MAX_FOLLOWED = 8;
-
-/**
- * Rolls on the tables the rolled entry refers to, then on the ones its result refers to, and so on. A table is
- * rolled once per chain, so references that loop stop at the first repeat.
- */
-export function followReferences(
-  file: Tables,
-  table: RollTable,
-  index: number,
-  random: () => number = Math.random,
-): FollowedRoll[] {
-  const out: FollowedRoll[] = [];
-  const seen = new Set([table.id]);
-  let row = table.rows[index];
-  while (row?.table && out.length < MAX_FOLLOWED) {
-    const next = file.tables.find((t) => t.id === row.table);
-    const dice = next && !seen.has(next.id) ? tableDice(next) : null;
-    if (!next || !dice) break;
-    seen.add(next.id);
-    let hit: number | null = null;
-    let total = 0;
-    for (let tries = 0; hit === null; tries++) {
-      total = rollDice(dice, random).total;
-      hit = rowForRoll(next, total, tries >= MAX_REROLLS ? true : undefined);
-    }
-    out.push({ tableId: next.id, total, index: hit });
-    row = next.rows[hit];
-  }
-  return out;
 }

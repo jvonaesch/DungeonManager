@@ -2,7 +2,7 @@
 # Run it by hand (Actions → Android → Run workflow) and download the APK from the run's artifacts.
 # Pull requests that change the Android shell or its packaging build it too, as a check.
 # The Release workflow (release.yml) calls this one with skip-tests (it runs the checks once itself) and attaches
-# the APK to the release.
+# the APK to the release, and with dist-artifact, so the APK packages the web app its check job built.
 # The checks (lint, format, unit tests, build: test.yml) run in the test job on runs by hand; on pull requests the
 # CI workflow already runs them, so this workflow does not repeat them.
 #
@@ -26,6 +26,10 @@ on:
         default: false
       version:
         description: 'Version for the APK and its file name, e.g. v0.2.0 (default: package.json)'
+        type: string
+        default: ''
+      dist-artifact:
+        description: 'Name of an artifact of this run holding the built web app (dist/) to package instead of building it'
         type: string
         default: ''
     secrets:
@@ -79,8 +83,18 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
-      # Builds dist/ and copies it into the Android project.
-      - run: npm run android:sync
+      # The Release workflow built and checked the web app once (test.yml, web-dist): copy that into the Android
+      # project. Otherwise build dist/ here and copy it (android:sync).
+      - name: Use the shared build
+        if: ${{ inputs.dist-artifact }}
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.dist-artifact }}
+          path: dist
+      - if: ${{ inputs.dist-artifact }}
+        run: npx cap sync android
+      - if: ${{ !inputs.dist-artifact }}
+        run: npm run android:sync
       - name: Prepare the signing key
         id: key
         env:

@@ -17,6 +17,7 @@ Every data file is a JSON object with two required fields:
 | `version` | number | Schema version of that type, for future migrations. Currently `1`. |
 
 - File extension: `.json`. The sidebar hides the extension.
+- **Markdown notes** (`.md`) live in the same campaign folder but are not data files: free text without `type` or schema, shown in the [[Text View]].
 - Paths inside files (portraits, links to stat sheets) are **relative to the campaign root** and use `/`.
 - Unknown fields must be preserved when saving, so that newer app versions or other tools don't lose data.
 

@@ -6,6 +6,7 @@ import {
   addMembers,
   adHocMember,
   memberFromSheet,
+  membersFromTemplate,
   moveMember,
   participantFromMember,
   readMemberDrag,
@@ -20,6 +21,15 @@ const mira: StatSheet = {
 const goblin: StatSheet = { ...newStatSheet('Goblin'), kind: 'creature', hitPoints: { current: 3, max: 7, temp: 0 } };
 
 describe('party members', () => {
+  it('copies SRD creatures without a sheet link, one per count', () => {
+    const members = membersFromTemplate({ ...goblin, armorClass: 15 }, 2);
+    expect(members).toHaveLength(2);
+    expect(members[0]).toMatchObject({ name: 'Goblin', armorClass: 15, hp: { current: 7, max: 7, temp: 0 } });
+    expect(members[0].statSheet).toBeUndefined();
+    expect(addMembers(newParty('P'), members).members.map((m) => m.name)).toEqual(['Goblin', 'Goblin 2']);
+    expect(membersFromTemplate(mira, 3)).toHaveLength(1);
+  });
+
   it('links characters and copies creatures from a sheet', () => {
     expect(memberFromSheet('mira.json', mira)).toMatchObject({ name: 'Mira', statSheet: 'mira.json', sync: true });
     expect(memberFromSheet('goblin.json', goblin)).toMatchObject({

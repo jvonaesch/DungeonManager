@@ -82,6 +82,60 @@ describe('TablesView', () => {
     expect(screen.getByRole('button', { name: '1d1' })).toBeDisabled();
   });
 
+  it('turns a table dropped on the rows of another table into an entry', () => {
+    render(<Harness initial={weather} />);
+    const data = {
+      types: ['application/x-dungeon-manager-table'],
+      getData: () => JSON.stringify({ file: 'tables/random.json', table: weather.tables[1] }),
+      dropEffect: 'none',
+    };
+    // On the head it still moves or swaps cards.
+    fireEvent.drop(
+      within(screen.getByRole('listitem', { name: 'Weather' })).getByRole('heading', { name: 'Weather' }),
+      {
+        dataTransfer: data,
+      },
+    );
+    expect(latest!.tables.map((t) => t.id)).toEqual(['loot', 'weather']);
+    latest = undefined;
+    fireEvent.drop(screen.getByRole('list', { name: 'Rows of Weather' }), { dataTransfer: data });
+    expect(latest!.tables).toHaveLength(2);
+    expect(latest!.tables.find((t) => t.id === 'weather')!.rows.at(-1)).toEqual(
+      expect.objectContaining({ text: 'Loot', table: 'loot' }),
+    );
+  });
+
+  it('rolls on the table an entry stands for, too', () => {
+    const callbacks: { label?: string; onResult?: ResultCallback }[] = [];
+    useRoller.setState({
+      openRoller: (_d?: DiceRoll, label?: string, onResult?: ResultCallback) => {
+        callbacks.push({ label, onResult });
+      },
+    } as never);
+    const linked: Tables = {
+      ...weather,
+      tables: [
+        {
+          ...weather.tables[0],
+          rows: [weather.tables[0].rows[0], { id: 'w2', text: 'Loot', table: 'loot' }, weather.tables[0].rows[2]],
+        },
+        { ...weather.tables[1], rows: [...weather.tables[1].rows, { id: 'l2', text: 'Silver' }] },
+      ],
+    };
+    vi.useFakeTimers();
+    render(<Harness initial={linked} />);
+    fireEvent.click(screen.getByRole('button', { name: '1d3' }));
+    act(() => callbacks[0].onResult!(2));
+    act(() => {
+      vi.runAllTimers();
+    });
+    vi.useRealTimers();
+    expect(callbacks[1].label).toBe('Random Tables · Loot');
+    act(() => callbacks[1].onResult!(2));
+    expect(rowsOf('Weather')[1]).toHaveClass('tables__row--rolled');
+    expect(rowsOf('Loot')[1]).toHaveClass('tables__row--rolled');
+  });
+
   it('switches only one table to edit mode with its pencil', () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByLabelText('Die of Weather')).toBeNull();
@@ -332,7 +386,7 @@ describe('TablesView', () => {
     expect(latest!.tables[1].rows[0].file).toBeUndefined();
   });
 
-  it('turns a table dropped onto an entry into a reference and unlinks it again', () => {
+  it('unlinks a table entry again', () => {
     render(<Harness initial={weather} />);
     rowsOf('Loot').forEach((row) =>
       Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
@@ -341,11 +395,11 @@ describe('TablesView', () => {
     Object.assign(list, { getBoundingClientRect: () => ({ top: 0, bottom: 30, height: 30, left: 0, width: 100 }) });
     const dragged = JSON.stringify({ file: 'tables/random.json', table: weather.tables[0] });
     const data = { types: ['application/x-dungeon-manager-table'], getData: () => dragged };
-    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), data, 15);
-    expect(latest!.tables[1].rows[0]).toMatchObject({ text: 'Copper', table: weather.tables[0].id });
-    fireEvent.contextMenu(rowsOf('Loot')[0]);
+    dragAt('drop', rowsOf('Loot')[0], data, 15);
+    expect(latest!.tables[1].rows[1].table).toBe(weather.tables[0].id);
+    fireEvent.contextMenu(rowsOf('Loot')[1]);
     act(() => findItem('Unlink table').onSelect());
-    expect(latest!.tables[1].rows[0].table).toBeUndefined();
+    expect(latest!.tables[1].rows[1].table).toBeUndefined();
   });
 
   it('removes a row from its file once it was dropped into another tables file', () => {

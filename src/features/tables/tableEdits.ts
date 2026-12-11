@@ -38,6 +38,13 @@ export function addTable(file: Tables, table: RollTable = newTable(file)): Table
 }
 
 /** A copy of a table from another file, with fresh ids so they stay unique in this one. */
+/** `row` without its link to another table (ids of other files mean nothing here). */
+function withoutTableLink(row: TableRow): TableRow {
+  const rest = { ...row };
+  delete rest.table;
+  return rest;
+}
+
 export function copyTable(file: Tables, table: RollTable): RollTable {
   const taken = allRowIds(file);
   return {
@@ -46,7 +53,7 @@ export function copyTable(file: Tables, table: RollTable): RollTable {
     rows: table.rows.map((r) => {
       const id = newId('row', taken);
       taken.push(id);
-      return { ...r, id };
+      return { ...withoutTableLink(r), id };
     }),
   };
 }
@@ -55,8 +62,39 @@ export function updateTable(file: Tables, id: string, patch: Partial<RollTable>)
   return { ...file, tables: file.tables.map((t) => (t.id === id ? { ...t, ...patch } : t)) };
 }
 
+/** Removes a table; entries that stood for it stay as plain entries. */
 export function removeTable(file: Tables, id: string): Tables {
-  return { ...file, tables: file.tables.filter((t) => t.id !== id) };
+  return {
+    ...file,
+    tables: file.tables
+      .filter((t) => t.id !== id)
+      .map((t) =>
+        t.rows.some((r) => r.table === id)
+          ? { ...t, rows: t.rows.map((r) => (r.table === id ? withoutTableLink(r) : r)) }
+          : t,
+      ),
+  };
+}
+
+/** Whether rolling on `from` can lead to a roll on `to` through entries that stand for tables (or `from` is `to`). */
+export function leadsTo(file: Tables, from: string, to: string, seen: string[] = []): boolean {
+  if (from === to) return true;
+  if (seen.includes(from)) return false;
+  const table = file.tables.find((t) => t.id === from);
+  return !!table?.rows.some((r) => r.table && leadsTo(file, r.table, to, [...seen, from]));
+}
+
+/**
+ * Adds an entry that stands for the table `ref` to the table `tableId` (at `index` or at the bottom), named after it.
+ * Nothing changes when that would roll a table on itself, directly or through other tables.
+ */
+export function addTableRow(file: Tables, tableId: string, ref: string, index?: number): Tables {
+  const target = file.tables.find((t) => t.id === tableId);
+  const source = file.tables.find((t) => t.id === ref);
+  if (!target || !source || leadsTo(file, ref, tableId)) return file;
+  const row: TableRow = { id: newId('row', allRowIds(file)), text: source.name, table: ref };
+  const at = Math.max(0, Math.min(target.rows.length, index ?? target.rows.length));
+  return updateTable(file, tableId, { rows: [...target.rows.slice(0, at), row, ...target.rows.slice(at)] });
 }
 
 /** Moves a table to `index` (in the list without it), clamped to the list. */
@@ -161,34 +199,6 @@ export function unlinkRow(file: Tables, tableId: string, rowId: string, name: st
   };
 }
 
-/** Makes an entry refer to another table of the file; an empty entry gets the table's name as its text. */
-export function refRow(file: Tables, tableId: string, rowId: string, refId: string, name: string): Tables {
-  return {
-    ...file,
-    tables: file.tables.map((t) =>
-      t.id === tableId
-        ? {
-            ...t,
-            rows: t.rows.map((r) => (r.id === rowId ? { ...r, text: r.text.trim() ? r.text : name, table: refId } : r)),
-          }
-        : t,
-    ),
-  };
-}
-
-/** Adds an entry that refers to another table (named after it) at `index` or at the bottom. */
-export function addTableRef(file: Tables, tableId: string, refId: string, name: string, index?: number): Tables {
-  const row: TableRow = { id: newId('row', allRowIds(file)), text: name, table: refId };
-  return {
-    ...file,
-    tables: file.tables.map((t) => {
-      if (t.id !== tableId) return t;
-      const at = Math.max(0, Math.min(t.rows.length, index ?? t.rows.length));
-      return { ...t, rows: [...t.rows.slice(0, at), row, ...t.rows.slice(at)] };
-    }),
-  };
-}
-
 export function removeRow(file: Tables, tableId: string, rowId: string): Tables {
   return {
     ...file,
@@ -285,7 +295,7 @@ export function insertRows(file: Tables, tableId: string, rows: TableRow[], inde
   const added = rows.map((r) => {
     const id = taken.includes(r.id) ? newId('row', taken) : r.id;
     taken.push(id);
-    return { ...r, id };
+    return { ...withoutTableLink(r), id };
   });
   return {
     ...file,

@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RollTable } from '../../types/tables';
-import type { Tables } from '../../types/tables';
-import {
-  followReferences,
-  diceLabel,
-  diceMismatch,
-  firstRowNumber,
-  rollRange,
-  rowForRoll,
-  tableDice,
-} from './tableDice';
+import { diceLabel, diceMismatch, firstRowNumber, rollRange, rowForRoll, tableDice } from './tableDice';
 import { parseNotation } from '../dice/notation';
 
 const table = (rows: number, extra: Partial<RollTable> = {}): RollTable => ({
@@ -68,52 +59,5 @@ describe('tableDice', () => {
     );
     expect(diceMismatch(table(5, { dice: '2d6', outOfRange: 'nearest' }))).toMatch(/land on the last row/);
     expect(diceMismatch(table(5, { dice: '1d4' }))).toBe('1d4 rolls 1–4: row 5 can never be rolled.');
-  });
-});
-
-describe('followReferences', () => {
-  const file = (a: Partial<RollTable>, b: Partial<RollTable>): Tables => ({
-    type: 'tables',
-    version: 1,
-    name: 'F',
-    tables: [
-      {
-        id: 'a',
-        name: 'A',
-        rows: [
-          { id: 'a0', text: 'x' },
-          { id: 'a1', text: 'ref', table: 'b' },
-        ],
-        ...a,
-      },
-      {
-        id: 'b',
-        name: 'B',
-        rows: [
-          { id: 'b0', text: 'y' },
-          { id: 'b1', text: 'z' },
-        ],
-        ...b,
-      },
-    ],
-  });
-
-  it('rolls on the table the rolled entry refers to', () => {
-    const f = file({}, {});
-    expect(followReferences(f, f.tables[0], 1, () => 0.99)).toEqual([{ tableId: 'b', total: 2, index: 1 }]);
-    expect(followReferences(f, f.tables[0], 0, () => 0.99)).toEqual([]);
-  });
-
-  it('stops at tables that were rolled already', () => {
-    const f = file(
-      {},
-      {
-        rows: [
-          { id: 'b0', text: 'back', table: 'a' },
-          { id: 'b1', text: 'z', table: 'a' },
-        ],
-      },
-    );
-    expect(followReferences(f, f.tables[0], 1, () => 0)).toEqual([{ tableId: 'b', total: 1, index: 0 }]);
   });
 });

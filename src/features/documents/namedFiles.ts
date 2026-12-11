@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
-import { basename, dirname, displayName, isInside, joinPath } from '../campaign/fs/paths';
+import { basename, dirname, displayName, isInside, isMarkdownPath, joinPath } from '../campaign/fs/paths';
 import type { TreeNode } from '../campaign/fs/types';
 import { useSettings } from '../settings/settingsStore';
 import { useWorkspace } from '../workspace/workspaceStore';
@@ -16,13 +16,14 @@ import { flushAll } from './documentStore';
  * documents renames its file the same way; links to the file follow (see references.ts).
  * See docs/concepts/Documents.md#Document titles
  */
-export type QuickKind = 'initiative' | 'statSheet' | 'party' | 'tables';
+export type QuickKind = 'initiative' | 'statSheet' | 'party' | 'tables' | 'text';
 
 export const DEFAULT_NAMES: Record<QuickKind, string> = {
   initiative: 'New initiative',
   statSheet: 'New stat sheet',
   party: 'New party',
   tables: 'New random tables',
+  text: 'New text',
 };
 
 /** Files whose name field still waits for its name: focused when it appears, renamed after when left. */
@@ -46,16 +47,16 @@ function namesIn(folder: string): Set<string> {
 }
 
 /**
- * `base`, or `base 2`, `base 3`, … whichever `<name>.json` does not exist in `folder` yet (in any letter case, as
- * Windows and macOS folders don't tell names apart by case).
+ * `base`, or `base 2`, `base 3`, … whichever `<name><ext>` does not exist in `folder` yet (in any letter case, as
+ * Windows and macOS folders don't tell names apart by case). `ext` is `.json` for data files, `.md` for texts.
  */
-async function freeName(folder: string, base: string, except?: string): Promise<string> {
+async function freeName(folder: string, base: string, except?: string, ext = '.json'): Promise<string> {
   const fs = useCampaign.getState().fs;
   if (!fs) return base;
   const taken = namesIn(folder);
   let name = base;
   for (let n = 2; ; n++) {
-    const path = joinPath(folder, `${name}.json`);
+    const path = joinPath(folder, `${name}${ext}`);
     if (path === except) return name;
     if (!taken.has(basename(path).toLowerCase()) && !(await fs.exists(path))) return name;
     name = `${base} ${n}`;
@@ -73,7 +74,7 @@ const MAX_NAME = 100;
 export function fileBaseFor(name: string): string {
   let base = name
     .trim()
-    .replace(/\.json$/i, '')
+    .replace(/\.(json|md|markdown)$/i, '')
     // eslint-disable-next-line no-control-regex
     .replace(/[\\/:*?"<>|\x00-\x1f]/g, '-')
     .replace(/\s+/g, ' ')
@@ -88,7 +89,7 @@ export async function createNamed(kind: QuickKind): Promise<string | null> {
   const campaign = useCampaign.getState();
   if (!campaign.fs?.writable) return null;
   const parent = campaign.currentFolder();
-  const name = await freeName(parent, DEFAULT_NAMES[kind]);
+  const name = await freeName(parent, DEFAULT_NAMES[kind], undefined, kind === 'text' ? '.md' : '.json');
   const path = await campaign.createFile(parent, name, kind);
   if (!path) return null;
   naming.add(path);
@@ -107,9 +108,10 @@ async function renameToName(path: string, name: string): Promise<string | null> 
   if (!base || base.toLowerCase() === current.toLowerCase()) return null;
   // Save the typed name first, so the renamed file has it.
   await flushAll();
-  const target = await freeName(dirname(path), base, path);
+  const ext = isMarkdownPath(path) ? (path.match(/\.[^.]+$/)?.[0] ?? '.md') : '.json';
+  const target = await freeName(dirname(path), base, path, ext);
   if (target === current) return null;
-  return useCampaign.getState().rename(path, `${target}.json`);
+  return useCampaign.getState().rename(path, `${target}${ext}`);
 }
 
 /** Renames a file created by `createNamed` after the name typed into its view (once). */
@@ -124,8 +126,9 @@ export async function renameAfter(path: string, name: string): Promise<void> {
  */
 export async function renameWithName(path: string, name: string, before: string): Promise<void> {
   if (naming.has(path)) return renameAfter(path, name);
-  if (!useSettings.getState().renameFileWithName) return;
-  if (!/\.json$/i.test(path) || name.trim() === before.trim()) return;
+  // A text's title is its file name, so editing it always renames the file; data files follow the setting.
+  if (!isMarkdownPath(path) && !useSettings.getState().renameFileWithName) return;
+  if (!/\.(json|md|markdown)$/i.test(path) || name.trim() === before.trim()) return;
   await renameToName(path, name);
 }
 

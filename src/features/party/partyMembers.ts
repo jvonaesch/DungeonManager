@@ -50,6 +50,22 @@ export function memberFromSheet(path: string, sheet: StatSheet): PartyMember {
   };
 }
 
+/**
+ * Members copied from a sheet that is not saved in the campaign (an SRD creature): no link, the sheet's AC and full
+ * hit points. A character gives one member, a creature `count` (numbered by `addMembers()`).
+ */
+export function membersFromTemplate(sheet: StatSheet, count = 1): PartyMember[] {
+  const n = sheet.kind === 'character' ? 1 : Math.max(1, count);
+  return Array.from({ length: n }, () => ({
+    id: 'member',
+    name: sheet.name.trim() || 'Unnamed',
+    armorClass: sheet.armorClass,
+    hp: { current: sheet.hitPoints.max, max: sheet.hitPoints.max, temp: 0 },
+    statusEffects: [],
+    concentration: null,
+  }));
+}
+
 /** A member without a stat sheet. */
 export function adHocMember(name: string): PartyMember {
   return {
