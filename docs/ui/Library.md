@@ -3,7 +3,7 @@ tags: [ui, data]
 ---
 # Library
 
-Back to [[index]] · Code: `src/features/library/` · Styles: `src/styles/library.css` · Used by the [[Stat Sheet View]] and the [[Tables View]] · SRD search: [[SRD Import]]
+Back to [[index]] · Code: `src/features/library/` · Styles: `src/styles/library.css` · Used by the [[Stat Sheet View]] and the [[Random Tables View]] · SRD search: [[SRD Import]]
 
 Features and traits (Darkvision, Rage, Pack Tactics, …) and spells (Fireball, Shield, …) often appear on many stat sheets, and the same creatures (a goblin, a bandit captain) appear in many encounters. The library keeps them for re-use, so they are typed (or imported from the SRD) once. There is a library for **features**, one for **spells**, one for whole **stat sheets** ([[#Stat sheets]]) and one for **random tables** ([[#Random tables]]); they work the same way.
 
@@ -40,10 +40,10 @@ In the library editor, *Stat sheets* lists both libraries with kind, challenge r
 
 ## Random tables
 
-Roll tables of a [[Tables View|tables file]] (weather, rumours, loot, …) can be kept in the library to use them in other tables files and, through the global library, in other campaigns. A library table keeps its **name**, its **die** (when it has one of its own, with what a roll without a row does, [[Tables View#Dice]]) and the **text of its rows** in roll order. File entries keep their label but not the link to the file, since that file belongs to one campaign folder.
+Roll tables of a [[Random Tables View|tables file]] (weather, rumours, loot, …) can be kept in the library to use them in other tables files and, through the global library, in other campaigns. A library table keeps its **name**, its **die** (when it has one of its own, with what a roll without a row does, [[Random Tables View#Dice]]) and the **text of its rows** in roll order. File entries keep their label but not the link to the file, since that file belongs to one campaign folder.
 
 - **Saving**: the **bookmark** button in the head of a table card, left of the die button (outside edit mode, also in read-only campaigns for the global library) has *Save to campaign library* and *Save to global library* (*Update in …* when the library already has a table with that name). Tables without a name cannot be saved.
-- **Using**: **Add from library** next to *Add table* at the bottom of the [[Tables View]] opens the dialog (title *Add from library*). Picking a table adds a copy at the end of the file, with new ids; later changes to the library do not change the file.
+- **Using**: **Add from library** next to *Add table* at the bottom of the [[Random Tables View]] opens the dialog (title *Add from library*). Picking a table adds a copy at the end of the file, with new ids; later changes to the library do not change the file.
 - **Editing**: in the library editor, *Random tables* lists both libraries with the die and the number of rows (e.g. *1d6 · 6 rows*) and the first rows. **New table** adds one; clicking a table edits its name and rows in a text box, **one row per line** (empty lines are dropped). There is no SRD search for tables.
 
 ## Editing the libraries
@@ -91,7 +91,7 @@ Without an open campaign only the global library is shown. Edits never change st
 }
 ```
 
-Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates (see [[#Stat sheets]]). Feature entries use the fields of a stat sheet feature (`name`, `description`, `source?`); spell entries the fields of a stat sheet spell without `prepared` (`name`, `level` 0–9, `description?`, `damage?`, `school?`, `castingTime?`, `range?`, `components?`, `duration?`, `concentration?`) plus `source?` (see [[Stat Sheet Format]]). Random table entries have a `name` and `rows` (each `{ "text" }`, in roll order; no ids or `file`, see [[Tables Format]]). Other fields are not stored. Names are unique regardless of case. Entries that are not valid are skipped; a missing or broken file means an empty library.
+Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates (see [[#Stat sheets]]). Feature entries use the fields of a stat sheet feature (`name`, `description`, `source?`); spell entries the fields of a stat sheet spell without `prepared` (`name`, `level` 0–9, `description?`, `damage?`, `school?`, `castingTime?`, `range?`, `components?`, `duration?`, `concentration?`) plus `source?` (see [[Stat Sheet Format]]). Random table entries have a `name` and `rows` (each `{ "text" }`, in roll order; no ids or `file`, see [[Random Tables Format]]). Other fields are not stored. Names are unique regardless of case. Entries that are not valid are skipped; a missing or broken file means an empty library.
 
 ## Code
 
@@ -112,5 +112,5 @@ Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates
 - [[Stat Sheet Format]]
 - [[Campaign Vault]]
 - [[Initiative View]]
-- [[Tables View]]
+- [[Random Tables View]]
 - [[Icons]]

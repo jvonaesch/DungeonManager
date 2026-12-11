@@ -2,7 +2,7 @@ import type { RollTable, TableRow, Tables } from '../../types/tables';
 
 /**
  * Changes to a tables file (experimental): adding, moving and removing tables and rows, and which row a roll
- * lands on. Every function returns a new file and leaves the old one alone. See docs/ui/Tables View.md
+ * lands on. Every function returns a new file and leaves the old one alone. See docs/ui/Random Tables View.md
  */
 
 /** Drag data of a table card (JSON `{ file, table }`), for reordering and copying into other tables files. */

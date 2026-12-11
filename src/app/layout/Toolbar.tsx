@@ -12,7 +12,7 @@ const NEW_FILES: { kind: QuickKind; icon: IconName; label: string }[] = [
   { kind: 'initiative', icon: 'hourglass', label: 'New initiative' },
   { kind: 'statSheet', icon: 'user', label: 'New stat sheet' },
   { kind: 'party', icon: 'users', label: 'New party' },
-  { kind: 'tables', icon: 'table', label: 'New tables (experimental)' },
+  { kind: 'tables', icon: 'table', label: 'New random tables (experimental)' },
 ];
 
 /** Narrow vertical bar on the far left. See docs/ui/Window Layout.md#Toolbar */

@@ -118,7 +118,7 @@ const tableAdapter: Adapter<LibraryTable> = {
   editable: true,
   srd: false,
   copiesOnUse: false,
-  usedBy: 'Tables files',
+  usedBy: 'Random tables files',
   preview: (t) =>
     t.rows
       .map((r) => r.text.trim())

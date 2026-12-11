@@ -2,14 +2,14 @@
 tags: [ui]
 status: experimental
 ---
-# Tables View
+# Random Tables View
 
-Back to [[index]] · Shows a [[Tables Format|Tables]] file · Code: `src/features/tables/` (`TablesView.tsx`, `tableEdits.ts`) · Styles: `src/styles/tables.css`
+Back to [[index]] · Shows a [[Random Tables Format|Tables]] file · Code: `src/features/tables/` (`TablesView.tsx`, `tableEdits.ts`) · Styles: `src/styles/tables.css`
 
 > [!warning] Experimental
 > The tables view is new; its look and behaviour may still change. The header shows an *Experimental* badge.
 
-The tab view of tables files: roll tables as cards, laid out like the member cards of the [[Party View]] (they wrap into columns on wide tiles). Create a file with the toolbar's **New tables** button (`table` icon, [[Window Layout#Toolbar]]), which creates *New tables.json* in the current folder and focuses its name, or with **New Tables** in the sidebar's new-file menu.
+The tab view of random tables files (labelled *Random Tables* everywhere in the app): roll tables as cards, laid out like the member cards of the [[Party View]] (they wrap into columns on wide tiles). Create a file with the toolbar's **New random tables** button (`table` icon, [[Window Layout#Toolbar]]), which creates *New random tables.json* in the current folder and focuses its name, or with **New Random Tables** in the sidebar's new-file menu.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -30,18 +30,18 @@ A table in edit mode, with its die and the plus that shows on the edge between t
 
 ```text
 ┌───────────────────────────────┐
-│ [Weather   ] [⬢ 2d6]  ˄ ˅ 🗑 ✓ │
+│ [Weather              ]  🗑 ✓ │
 │ Die [2d6 ] (!) [Roll again ▾] │
-│  2  [Clear skies …       ]  × │
+│  2  Clear skies …           × │
 │ ─────────────(+)───────────── │
-│  3  [Light drizzle …     ]  × │
-│  4  [Thick morning fog … ]  × │
+│  3  Light drizzle …         × │
+│  4  Thick morning fog …     × │
 └───────────────────────────────┘
 ```
 
 ## Rolling
 
-The die button in a table's head shows the table's die: **1d*n*** by default, where *n* is the number of rows, or the table's own die ([[#Dice]]). Pressing it opens the [[Dice Roller]] with that die, titled *File · Table*. When the result is revealed, the card shows **Rolled *k*** (with *Clear*) and the row numbered *k* is **highlighted** with a mana background and a bar on its left edge. Rerolling in the popup moves the highlight. Tables with fewer than two rows can't be rolled with the default die (the smallest die is a d2); with a die of their own one row is enough.
+The die button in a table's head (outside edit mode) shows the table's die: **1d*n*** by default, where *n* is the number of rows, or the table's own die ([[#Dice]]). Pressing it opens the [[Dice Roller]] with that die, titled *File · Table*. When the result is revealed, the card shows **Rolled *k*** (with *Clear*) and the row numbered *k* is **highlighted** with a mana background and a bar on its left edge. Rerolling in the popup moves the highlight. Tables with fewer than two rows can't be rolled with the default die (the smallest die is a d2); with a die of their own one row is enough.
 
 The rows are numbered from the **lowest possible roll**: 1 for 1d*n*, 2 for 2d6, 3 for 1d8+2 or 4d6kh3. A total without a row (e.g. 11 on 2d6 with only eight rows, or after adding a modifier in the popup) is **rolled again** in the popup by default; after 20 misses in a row, or when the popup was closed while it was still shuffling, it lands on the nearest row instead and the card says which (*Rolled 14 (row 9)*). A table can be set to always take the nearest row ([[#Dice]]).
 
@@ -55,12 +55,12 @@ In edit mode a line under the table's head sets its die (`DiceSettings` in `Tabl
 - **No row** (only with a die of its own): *Roll again* (default) or *Nearest row*, what a total without a row does.
 - **(!)**: a small warning icon, **only in edit mode**, when the die and the rows don't match. Its tooltip says how: *2d6 rolls 2–12, but the rows only go to 9: rolls of 10–12 are rolled again* (or *land on the last row*), or *1d4 rolls 1–4: rows 5–6 can never be rolled*. View mode shows no warning.
 
-Stored as `dice` and `outOfRange` on the table ([[Tables Format#Table]]).
+Stored as `dice` and `outOfRange` on the table ([[Random Tables Format#Table]]).
 
 ## Editing a table
 
 - Each card has a small **pencil** in its head that puts just that table into edit mode (a tick ends it), like the cards of the [[Initiative View]] and [[Party View]]. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once. The name in the header is edited by clicking it, in view and edit mode ([[Documents#Document titles]]).
-- In edit mode the table name and every row are text fields. **Enter** in a row adds a new row right below it and moves there, so a whole table can be typed in one go; Enter in the name of an empty table adds its first row. Each row has a × to remove it; the head has *Move up*, *Move down* and *Remove table* (asks first when the table has rows).
+- In edit mode the table name and every row are text fields. Rows are edited where they are written, like document titles ([[Documents#Document titles]]): no frame and no background, only the row being edited gets the hover tint. The head shows no die button and no move arrows in edit mode. **Enter** in a row adds a new row right below it and moves there, so a whole table can be typed in one go; Enter in the name of an empty table adds its first row. Each row has a × to remove it; the head has *Remove table* (asks first when the table has rows).
 
 ## Adding rows
 
@@ -81,7 +81,7 @@ Drag data `ROW_DRAG_TYPE`, JSON `{ file, table, row }`. A file entry also carrie
 
 ## File entries
 
-Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries of that table, in the gap under the pointer (like [[#Moving rows]]; below the last row when dropped under it), named after the file and stored with `file` ([[Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
+Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries of that table, in the gap under the pointer (like [[#Moving rows]]; below the last row when dropped under it), named after the file and stored with `file` ([[Random Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
 
 An entry with a file is a **link**: clicking it opens the file as a tab. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it is moved ([[#Moving rows]]). In edit mode its text is the label.
 
@@ -101,7 +101,7 @@ A **tab** can be used as such a handle too: dragging a tab also carries its file
 - **Add table** at the bottom of the view adds an empty table at the end, in edit mode with its name focused.
 - **Add from library** next to it adds a copy of a table from the campaign or global [[Library]] at the end ([[Library#Random tables]]).
 - The **bookmark** button in a table's head, left of the die button (outside edit mode), saves the table to the campaign or global library, to use it in other files and campaigns.
-- Drag a table by its **head** (outside edit mode) onto another card: near an edge it goes before or after that card, over the middle the two swap (the same drop zones as party members, `dropZone()` in `features/party/dropZone.ts`). In edit mode the *Move up* / *Move down* buttons do the same.
+- Drag a table by its **head** (outside edit mode) onto another card: near an edge it goes before or after that card, over the middle the two swap (the same drop zones as party members, `dropZone()` in `features/party/dropZone.ts`).
 - A table dragged into another tables file is **copied** there with new ids (drag data `TABLE_DRAG_TYPE`, JSON `{ file, table }`).
 
 ## Code
@@ -109,7 +109,7 @@ A **tab** can be used as such a handle too: dragging a tab also carries its file
 `tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `moveRow`, `placeRow`, `insertRows`, `removeRow` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
 
 ## Related
-- [[Tables Format]]
+- [[Random Tables Format]]
 - [[Dice Roller]]
 - [[Party View]]
 - [[Window Layout]]

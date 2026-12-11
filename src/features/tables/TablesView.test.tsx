@@ -158,7 +158,7 @@ describe('TablesView', () => {
     expect(latest!.tables[0].rows[2]).toMatchObject({ text: 'Fog', file: 'tables/Goblin.json' });
   });
 
-  it('adds new tables at the bottom and reorders them', () => {
+  it('adds new tables at the bottom', () => {
     render(<Harness initial={weather} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add table' }));
     expect(latest!.tables).toHaveLength(3);
@@ -166,8 +166,10 @@ describe('TablesView', () => {
     expect(name).toHaveFocus();
     fireEvent.change(name, { target: { value: 'Names' } });
     expect(latest!.tables[2].name).toBe('Names');
-    fireEvent.click(screen.getByRole('button', { name: 'Move Names up' }));
-    expect(latest!.tables.map((t) => t.name)).toEqual(['Weather', 'Names', 'Loot']);
+    // Edit mode has no move arrows and no die button; tables are reordered by dragging their head.
+    const card = screen.getByRole('listitem', { name: 'Names' });
+    expect(within(card).queryByRole('button', { name: 'Move Names up' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /^1d/ })).toBeNull();
   });
 
   it('shows every table editable in edit mode, without the per-table pencils', () => {
@@ -175,7 +177,7 @@ describe('TablesView', () => {
     expect(screen.getAllByLabelText('Table name')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Edit Weather' })).toBeNull();
     fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Random Tables' }));
-    expect(screen.getByLabelText('Tables name')).toHaveValue('Random Tables');
+    expect(screen.getByLabelText('Random tables name')).toHaveValue('Random Tables');
   });
 
   it('rolls any die, numbers rows from its lowest roll and rerolls totals without a row', () => {

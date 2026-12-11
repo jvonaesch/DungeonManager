@@ -16,7 +16,7 @@ export const DEFAULT_NAMES: Record<QuickKind, string> = {
   initiative: 'New initiative',
   statSheet: 'New stat sheet',
   party: 'New party',
-  tables: 'New tables',
+  tables: 'New random tables',
 };
 
 /** Files whose name field still waits for its name: focused when it appears, renamed after when left. */
