@@ -242,15 +242,24 @@
 }
 
 /* The die in edit mode takes the place of the roll button: same size and frame, with an input instead of the number. */
-.tables__die {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.tables__die-text {
+  display: inline-grid;
+}
+
+.tables__die-sizer,
+.tables__die-input {
+  grid-area: 1 / 1;
+}
+
+.tables__die-sizer {
+  visibility: hidden;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
 }
 
 .tables__die-input {
-  width: 5ch;
-  min-width: 0;
+  width: 0;
+  min-width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -344,4 +353,29 @@
 /* An entry that stands for a file is edited by clicking its label in edit mode: keep the text cursor. */
 .tables__row-link.title-field--editable {
   cursor: text;
+}
+
+/* A file entry in view mode: the link is as wide as its text, the space to its right edits the label. */
+.tables__row-linkcell {
+  cursor: text;
+}
+
+.tables__row-linkcell > .tables__row-link {
+  cursor: pointer;
+  text-align: left;
+}
+
+/* The remove × floats over the right end of the row in edit mode, so the text keeps its width and wrapping. */
+.tables__row-remove {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  z-index: 1;
+  transform: translateY(-50%);
+  background: var(--color-surface-raised);
+}
+
+.tables__name .title-field__sizer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
