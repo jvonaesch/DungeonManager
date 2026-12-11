@@ -7,9 +7,15 @@ Back to [[index]] · Code: `src/features/settings/` · Opened from the [[Window 
 
 A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear button in the toolbar, or in the [[Phone Layout]] with the gear button in the header of the files popup. Closes with the × button, `Esc` or a click on the backdrop.
 
+## Tabs
+
+The sections are tabs below the header: **Appearance**, **Play**, **Files** and **App** (the [[Desktop App]] has no App tab). Only the chosen tab's settings show; click a tab, or move between them with the arrow keys, `Home` and `End` once a tab has focus (WAI-ARIA tabs pattern: `role="tablist"`, `tab`, `tabpanel`). The dialog remembers the last tab until the page reloads and opens on Appearance after that.
+
+All panels stay mounted and share one grid cell, so the dialog keeps the height of the tallest tab and doesn't jump when switching. The header, tabs and *Reset to defaults* stay in place; only the panels scroll when the window is too short (`.settings--tabbed` in `global.css`).
+
 ## Options
 
-| Section | Setting | Values | Default | Effect |
+| Tab | Setting | Values | Default | Effect |
 | --- | --- | --- | --- | --- |
 | Appearance | Theme | System / Light / Dark | System | `data-theme`, see [[Visual Style#Theme tokens]] |
 | Appearance | Contrast | System / Normal / High | System | `data-contrast`, see [[Visual Style#Accessibility]] |
@@ -28,7 +34,7 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 | Files | Show JSON data options | on / off | off | Shows the JSON data actions in menus, today *Show JSON source* in the [[Canvas and Tiles#Tile menu|tile menu]]. Turning it off switches tabs that show the JSON source back to their view. Files with schema problems still open as source ([[Documents#Document panel]]) |
 | App | Install app, app downloads | button, link | | *Install app* only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]]. Below it a link *Desktop and Android apps on GitHub* to the [releases page](https://github.com/jvonaesch/DungeonManager/releases) (opens in the browser). The [[Desktop App]] hides the whole section |
 
-"Reset to defaults" restores all values.
+"Reset to defaults" restores all values, in every tab.
 
 ## State and persistence
 
