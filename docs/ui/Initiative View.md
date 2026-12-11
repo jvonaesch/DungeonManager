@@ -44,7 +44,7 @@ Every participant shows a small icon right after the name that says where it com
 - **Quill** (`quill`): *Ad hoc, without a stat sheet*: a participant added by name only (or from the SRD or the library).
 
 The hover text also names the sheet's path. The *From stat sheet* add button uses `file-plus`, so it doesn't look like the synced icon.
-- Below it, **conditions**: concentration (text with *End*) and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
+- Below it, **conditions**: the [[#Concentration control]] and status effect chips, as on the stat sheet, plus a pending [[#Concentration saves|concentration save]].
 - Participants at 0 HP have their main line dimmed and struck through and are marked *Down*; characters show their [[#Death saves]] below it and are marked *Dead* after three failures.
 - Below the main line, the [[#Button bar]] with the status effect flask, the spell and feature lists, the bolt for the [[#Resource panel]] and remove.
 - On cards narrower than 640 px (container query on the card itself, so it also applies to a column) the HP block and conditions take full rows.
@@ -103,6 +103,10 @@ Temporary HP absorb damage first, synced sheets are updated, and [[#Concentratio
 - **Roll initiative** in the encounter bar rolls for everyone without a value at once and sorts.
 - The bonus comes from the linked sheet (Dexterity modifier + initiative bonus, see [[Stat Sheet Format#Derived values]]), otherwise from `dexModifier`.
 - Values can always be typed, for players who roll their own dice.
+
+## Concentration control
+
+While a live participant is **not** concentrating, the card shows only a small concentration icon (`concentration`, a ring with a dot). Pressing it expands a field for the spell: **Enter** or leaving the field starts concentration, **Escape** (or an empty field) folds it back. While concentrating, the icon turns into the same *Concentrating on …* line with **End** as in the [[Party View]] (`ConcentrationLine`, shared). Without edit rights the line shows only while concentrating. The save and reminder popups below are unchanged.
 
 ## Concentration saves
 

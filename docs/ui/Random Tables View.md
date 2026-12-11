@@ -97,6 +97,12 @@ The file goes into the folder of the tables file and opens as a tab (stat sheets
 
 A **tab** can be used as such a handle too: dragging a tab also carries its file (`Tab.tsx`), so it can be dropped on an initiative or party row in the sidebar or on their tab headers. Dropping it onto a view inside the tile layout still moves the tab, as dockview handles those drops itself. Dragging a tab doesn't open it; only a click does ([[Canvas and Tiles#Tabs]]).
 
+## Table entries
+
+A **table card dropped on the rows of another card** of the same file becomes an **entry** of that table: a row named after the dropped table, in the gap under the pointer (the same mana bar as for rows and files), stored with `table` = the dropped table's id ([[Random Tables Format#Row]]). Dropping on the card's head, border or the space around the cards still moves or swaps cards as before. A table can't become an entry of itself, directly or through other tables (`addTableRow()` / `leadsTo()` in `tableEdits.ts`). A small `table` icon at the right end of the row marks such an entry; its text is an ordinary editable label.
+
+**Rolling**: when a roll on a table lands on an entry that stands for a table, the dice popup opens again for **that table**, and its card highlights the row too (`roll()` in `TablesView.tsx`; chains of several tables work, loops are cut). Removing the referenced table turns the entry into a plain one. From another tables file, a dragged table is copied in as a card, with such links dropped.
+
 ## Adding and reordering tables
 
 - **Add table** at the bottom of the view adds an empty table at the end, in edit mode with its name focused.

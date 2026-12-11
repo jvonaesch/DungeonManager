@@ -1,3 +1,4 @@
+import { closeSrdCreatures, useCreaturePicker } from '../srd/creaturePicker';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
@@ -229,6 +230,14 @@ describe('PartyView', () => {
     expect(latest.members[1].hp.max).toBe(6);
     fireEvent.click(within(card).getByRole('button', { name: 'Move Torch bearer up' }));
     expect(latest.members.map((m) => m.statSheet ?? m.name)).toEqual(['Torch bearer', ARIA]);
+  });
+
+  it('offers From SRD… in the add card and opens the creature dialog for a party', async () => {
+    render(<Harness initial={partyOf(ARIA)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add members' }));
+    fireEvent.click(screen.getByRole('button', { name: 'From SRD…' }));
+    expect(useCreaturePicker.getState().request).toMatchObject({ target: 'party' });
+    closeSrdCreatures();
   });
 
   it('inspects spells and features from the button bar and concentrates from there', async () => {

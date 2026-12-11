@@ -59,6 +59,7 @@ and every step has a time limit with a visible error
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
 - [x] Any die per table in edit mode (e.g. 2d6, 1d100): the first row is the lowest roll, rolls without a row are rolled again (or land on the nearest row), and a (!) warns in edit mode when die and rows don't match
 - [x] Right-click a table entry without a file to create a stat sheet (blank or from the SRD), initiative or party for it and link it
+- [x] Party: From SRD… in the Add members card (creature copies, optionally saved as a stat sheet next to the party)
 - [x] Deleting a file or folder (in the sidebar or outside the app) removes the links to it: table entries, stat sheets of initiatives and parties, portraits
 - [x] Random tables in the campaign and global library: bookmark on a table card, *Add from library* below the tables, editor in the library dialog
 - [x] Row fields edited in place like document titles; no die button or move arrows in edit mode
@@ -69,6 +70,15 @@ and every step has a time limit with a visible error
 - [x] Random Tables are no longer experimental: badge and *(experimental)* labels removed
 - [x] Swap two rows by dropping one on the middle of the other (the edges insert), like the party view
 - [x] Edit mode looks like view mode: only the die input, the hover plus and the row × differ
+- [x] Drop a table card on the rows of another table to make it an entry; rolling that entry rolls the referenced table too
+
+## Text notes
+
+- [x] Markdown text file type (`.md`, experimental): rendered text edited in place by clicking it (like titles, no modes), New text button and menu entry, the file name is the title
+- [x] Obsidian-like links: `[[Name]]`, `[[Name|alias]]`, `[[Name#Heading]]` found by file name anywhere in the campaign, `![[picture.png]]`; `[text](path)` links relative to the campaign folder
+- [ ] Text: decide whether the text view leaves its experimental state
+- [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
+- [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
 
 ## Canvas
 
@@ -143,6 +153,10 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Browser: rename a campaign stored in the browser from the campaign menu
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
+- [ ] Text: backlinks panel (which notes link to this one) and a search over note text
+- [ ] Text: embed other notes with `![[Note]]` and render callouts (`> [!info]`)
+- [ ] Text: toggle task checkboxes in view mode, and a live preview while editing
+- [ ] Text: autocomplete `[[` with the names of campaign files while typing
 - [ ] Initiative: deal one damage/heal amount to several selected participants at once (area spells)
 - [ ] Desktop: *Check for updates* button in Settings (today the check only runs on start)
 - [ ] Desktop: Linux auto-update on systems that restrict user namespaces (needs sudo for `chrome-sandbox`; today they get the download page)

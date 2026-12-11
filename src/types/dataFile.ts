@@ -26,6 +26,11 @@ export const dataFileLabels: Record<DataFileType, string> = {
   tables: 'Random Tables',
 };
 
+/** What a new file can be: a JSON data file type, or `text` (a markdown `.md` file, see docs/ui/Text View.md). */
+export type NewFileKind = DataFileType | 'text';
+
+export const newFileLabels: Record<NewFileKind, string> = { ...dataFileLabels, text: 'Text' };
+
 export type ParsedFile =
   | { status: 'valid'; type: DataFileType; data: DataFile }
   | { status: 'invalid'; type: DataFileType | null; errors: string[] }
