@@ -75,7 +75,8 @@ Rows are dragged like the cards of the [[Initiative View#Reordering|initiative]]
 
 - in the same table the row is **reordered** (gap) or **swapped** (middle);
 - in another table of the same file it is **moved** there (`placeRow()`) or swapped with the row under it (`swapRows()`);
-- in a table of **another tables file** it is **moved** too (there is nothing to swap with, so a drop on the middle of a row inserts before that row): the target inserts it (`insertRows()`, with a fresh id if its id is taken there) and tells the source, which removes it when the drag ends (`markRowMovedOut()` / `takeRowMovedOut()` in `tableEdits.ts`).
+- a **linked entry** dropped into another tables file adds a link to its file (`addFileRows()`) and stays in the source, exactly like dropping the file from the sidebar;
+- any other row in a table of **another tables file** is **moved** too (there is nothing to swap with, so a drop on the middle of a row inserts before that row): the target inserts it (`insertRows()`, with a fresh id if its id is taken there) and tells the source, which removes it when the drag ends (`markRowMovedOut()` / `takeRowMovedOut()` in `tableEdits.ts`).
 
 Drag data `ROW_DRAG_TYPE`, JSON `{ file, table, row }`. A file entry also carries its file, so it can still be dropped on an initiative or party; it is offered as *copy* only, so dropping it on a sidebar folder never moves the file it stands for.
 
@@ -83,7 +84,7 @@ Drag data `ROW_DRAG_TYPE`, JSON `{ file, table, row }`. A file entry also carrie
 
 Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries of that table, in the gap under the pointer (the nearer edge of the row it is dropped on; below the last row when dropped under it), named after the file and stored with `file` ([[Random Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
 
-An entry with a file is a **link**: clicking it opens the file as a tab. A small **icon of the file's type** (stat sheet, initiative, party, random tables, or a plain file for anything else, [[Icons]]) sits at the right end of the row; the type is read from the open document or from the file in the background, and the tooltip names it. In edit mode the remove × floats over it. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it is moved ([[#Moving rows]]). In edit mode a click edits its label.
+An entry with a file is a **link**: clicking it opens the file as a tab. A small **icon of the file's type** (stat sheet, initiative, party, random tables, or a plain file for anything else, [[Icons]]) sits at the right end of the row; the type is read from the open document or from the file in the background, and the tooltip names it. In edit mode the remove × floats over it. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it works like dropping the linked file: in another tables file it adds a link and the entry stays in the source ([[#Moving rows]]). In edit mode a click edits its label.
 
 ### Creating a file for an entry
 
