@@ -38,6 +38,24 @@
   transition: outline-color var(--duration) var(--ease);
 }
 
+/* A card that a link was followed to: it flashes once (not at all with reduced motion, where --duration is 0). */
+.tables__card--shown {
+  animation: tables-shown calc(var(--duration) * 10) var(--ease);
+}
+
+.tables__card:focus {
+  outline: none;
+}
+
+@keyframes tables-shown {
+  from {
+    box-shadow: 0 0 0 3px var(--color-mana-1);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
 /* A card dragged near an edge of another card goes before or after it: a mana bar on that edge. */
 .tables__card--drop-top {
   box-shadow: inset 0 3px 0 var(--color-mana-1);
