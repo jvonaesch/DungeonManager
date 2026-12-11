@@ -15,7 +15,7 @@ A *Dungeons & Dragons* companion app for the table: stat sheets, initiative trac
 - **Initiative tracker** for encounters: turn order, HP with damage and healing, status effects with durations, concentration saves, and characters kept in sync with their stat sheets while creature copies (Goblin 1, Goblin 2) track their own HP.
 - **Parties**: a panel listing stat sheets with their HP, spell slots and resources, with group rests. Drop a whole party into an initiative.
 - **Random Tables**: roll tables as cards; each is rolled with a die that has as many sides as the table has rows (or a die of its own), and the result is highlighted.
-- **Text notes**: markdown files in the campaign folder, rendered with Obsidian-style `[[links]]` by file name and links relative to the campaign folder; raw HTML is never run.
+- **Text notes** (experimental): markdown files in the campaign folder, rendered with Obsidian-style `[[links]]` by file name and links relative to the campaign folder; raw HTML is never run.
 - **Clickable rolls** with a dice popup: typed notation, mixed dice, advantage and disadvantage, keep highest or lowest, `x` for the previous bonus, per-campaign common rolls and a roll history.
 - **Library** of features, spells and whole stat sheets per campaign and across campaigns. It searches the D&D 5e SRD (2014 and 2024 rules) for feats, class features, invocations, backgrounds, spells, equipment, magic items and creatures, and Open5e for A5e and other third-party feats, backgrounds, spells, creatures, equipment and magic items.
 - **Tiles and tabs** to arrange several sheets and encounters side by side; keyboard shortcuts for turns (N, P) and rests (Shift+S, Shift+L).

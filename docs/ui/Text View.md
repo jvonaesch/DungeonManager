@@ -7,22 +7,18 @@ Back to [[index]] · Shows a **markdown file** (`.md`, `.markdown`) of the [[Cam
 
 Besides the JSON [[Data Files]], a campaign can hold plain **notes** written in markdown, like an [Obsidian](https://obsidian.md) vault. They are *not* data files: no `type` or `version`, no schema, and they are never rejected for their content (`parseDocument()` in `documentStore.ts` skips JSON parsing for markdown paths). They open in this view in the tab, with *Text* and the `text` [[Icons|icon]] in the header.
 
-Create one with the toolbar's **New text** button (creates *New text.md* in the current folder and focuses its title, like the other [[Window Layout#Toolbar|new file buttons]]), or with **New Text** in the sidebar's new-file menu. Folders with `.md` files copied in from outside show them like any other file; the sidebar hides the extension.
+Create one with the toolbar's **New text (experimental)** button (creates *New text.md* in the current folder and focuses its title, like the other [[Window Layout#Toolbar|new file buttons]]), or with **New Text (experimental)** in the sidebar's new-file menu. Folders with `.md` files copied in from outside show them like any other file; the sidebar hides the extension.
 
 ## Title and file name
 
 The big name at the top **is the file name**. Clicking it edits it in place ([[Documents#Document titles]]); when editing ends the file is renamed after it, in the same folder (a number is added when the name is taken), open tabs follow and links to the file are rewritten ([[#Links and renames]]). Unlike data files this does not depend on the setting *Rename files with their documents*, because a note has no name apart from its file. In read-only campaigns the title is plain text.
 
-## Modes
+## Editing
 
-The tile's Edit / View toggle works as for stat sheets ([[Canvas and Tiles#Tile menu]]); the default comes from [[Settings]].
+> [!warning] Experimental
+> The text file type is new; its look and behaviour may still change. The header shows an *Experimental* badge and the toolbar button and *New Text* menu entry say *(experimental)*.
 
-| Mode | Shows |
-| --- | --- |
-| **View** | The rendered text. Links work. Read-only campaigns always show this. |
-| **Edit** | The markdown in a text area (the same editor style as the JSON source). Typing saves like any edit ([[Documents#Saving]]: autosave or Ctrl+S) and Ctrl+Z / Ctrl+Y undo it ([[Documents#Undo and redo]]; undoing switches the tab to edit mode). |
-
-There is no *Show JSON source* entry for texts. A text created from a link or the toolbar starts in edit mode.
+Text is edited **like a title** ([[Documents#Document titles]]): editing is always available in a writable campaign, with no Edit/View toggle and no separate mode. Clicking the text (anywhere but on a link) swaps in an **unframed text area in the same font and line height** that holds the markdown, growing with its text, so the page looks almost the same while you type; the caret starts at the end. Tab to the text and press Enter to open it too. Leaving the field or pressing **Escape** renders the text again. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave or Ctrl+S); Ctrl+Z / Ctrl+Y undo it ([[Documents#Undo and redo]]). Read-only campaigns only show the rendered text. A new, empty text invites a click to write; there is no *Show JSON source* entry for texts.
 
 ## What is rendered
 

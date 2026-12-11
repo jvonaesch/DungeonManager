@@ -77,7 +77,7 @@ flowchart LR
 - [[Initiative View]]
 - [[Party View]]: a group of stat sheets with their resources and group rests
 - [[Random Tables View]]: roll tables rolled with 1d*n* or a die of their own
-- [[Text View]]: markdown notes with `[[wikilinks]]` by file name, links from the campaign folder
+- [[Text View]] (experimental): markdown notes with `[[wikilinks]]` by file name, links from the campaign folder
 - [[Status Effect Durations]]: rounds left of status effects on sheets, parties and initiatives
 - [[Dice Roller]]
 - [[Library]]: re-usable features, spells, stat sheets and random tables, campaign and global

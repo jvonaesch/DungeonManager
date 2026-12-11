@@ -3,6 +3,8 @@ import { newTables, type RollTable, type Tables } from '../../types/tables';
 import {
   addFileRows,
   addRow,
+  addTableRow,
+  leadsTo,
   addTable,
   copyTable,
   dropTable,
@@ -199,5 +201,40 @@ describe('readTableDrag', () => {
     expect(readTableDrag(JSON.stringify(data))).toEqual(data);
     expect(readTableDrag('{')).toBeNull();
     expect(readTableDrag(JSON.stringify({ file: 'x' }))).toBeNull();
+  });
+});
+
+describe('entries that stand for tables', () => {
+  const file = (): Tables => ({
+    ...newTables('T'),
+    tables: [table('a', ['x', 'y']), { ...table('b', ['p']), name: 'Bees' }, table('c')],
+  });
+
+  it('adds an entry named after the table, at the bottom or at an index', () => {
+    const added = addTableRow(file(), 'a', 'b');
+    expect(added.tables[0].rows.map((r) => [r.text, r.table])).toEqual([
+      ['x', undefined],
+      ['y', undefined],
+      ['Bees', 'b'],
+    ]);
+    expect(addTableRow(file(), 'a', 'b', 0).tables[0].rows[0].table).toBe('b');
+  });
+
+  it('refuses entries that would roll a table on itself, also through other tables', () => {
+    const f = file();
+    expect(addTableRow(f, 'a', 'a')).toBe(f);
+    const ab = addTableRow(f, 'a', 'b');
+    expect(addTableRow(ab, 'b', 'a')).toBe(ab);
+    expect(leadsTo(ab, 'a', 'b')).toBe(true);
+    expect(leadsTo(ab, 'b', 'a')).toBe(false);
+  });
+
+  it('turns entries back into plain ones when their table is removed, and drops links when copying to another file', () => {
+    const ab = addTableRow(file(), 'a', 'b');
+    const removed = removeTable(ab, 'b');
+    expect(removed.tables[0].rows[2]).toEqual(expect.objectContaining({ text: 'Bees' }));
+    expect(removed.tables[0].rows[2].table).toBeUndefined();
+    expect(copyTable(newTables('Other'), ab.tables[0]).rows[2].table).toBeUndefined();
+    expect(insertRows(newTables('Other'), 'x', [ab.tables[0].rows[2]], 0)).toBeDefined();
   });
 });

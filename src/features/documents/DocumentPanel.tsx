@@ -114,7 +114,6 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
           <TextView
             path={path}
             text={doc.text}
-            mode={mode}
             writable={writable}
             onChange={(next) => setText(path, next)}
             onBlur={() => autosave && void save(path)}

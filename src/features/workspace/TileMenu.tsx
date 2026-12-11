@@ -8,7 +8,6 @@ import { canUndo, undoInPanel } from '../documents/undo';
 import { useSheetMode, useSheetUi, useShowSource } from '../stat-sheet/sheetUi';
 import { useUi } from '../../app/uiStore';
 import { useSettings } from '../settings/settingsStore';
-import { isMarkdownPath } from '../campaign/fs/paths';
 
 /**
  * Tile controls in the top-right corner of every tile: the Edit/View toggle for stat sheets and the tile menu.
@@ -22,9 +21,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
     const parsed = path ? s.docs[path]?.parsed : undefined;
     return parsed?.status === 'valid' ? parsed.type : null;
   });
-  /** Markdown texts have the Edit/View toggle too (the editor is the markdown itself, no JSON source). */
-  const isText = !!path && isMarkdownPath(path);
-  const isSheet = viewType !== null || isText;
+  const isSheet = viewType !== null;
   const writable = useCampaign((s) => !!s.fs?.writable);
   /** The phone layout shows one tab only, so there is nothing to split or close besides the tab itself. */
   const phone = useUi((s) => s.phone);
@@ -59,15 +56,13 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
           className="mode-toggle"
           role="radiogroup"
           aria-label={
-            isText
-              ? 'Text mode'
-              : viewType === 'initiative'
-                ? 'Initiative mode'
-                : viewType === 'party'
-                  ? 'Party mode'
-                  : viewType === 'tables'
-                    ? 'Tables mode'
-                    : 'Sheet mode'
+            viewType === 'initiative'
+              ? 'Initiative mode'
+              : viewType === 'party'
+                ? 'Party mode'
+                : viewType === 'tables'
+                  ? 'Tables mode'
+                  : 'Sheet mode'
           }
         >
           {(['view', 'edit'] as const).map((m) => (
@@ -79,24 +74,20 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
               className="mode-toggle__option"
               title={
                 m === 'edit'
-                  ? isText
-                    ? 'Edit mode: write the markdown'
-                    : viewType === 'initiative'
-                      ? 'Edit mode: add, remove and change participants'
-                      : viewType === 'party'
-                        ? 'Edit mode: add, remove and reorder members'
-                        : viewType === 'tables'
-                          ? 'Edit mode: every table at once (each table also has its own pencil)'
-                          : 'Edit mode: change everything'
-                  : isText
-                    ? 'View mode: the rendered text'
-                    : viewType === 'initiative'
-                      ? 'View mode: only live values (turns, initiative, HP, conditions)'
-                      : viewType === 'party'
-                        ? 'View mode: resources and rests'
-                        : viewType === 'tables'
-                          ? 'View mode: roll on the tables'
-                          : 'View mode: only live values (HP, XP, conditions)'
+                  ? viewType === 'initiative'
+                    ? 'Edit mode: add, remove and change participants'
+                    : viewType === 'party'
+                      ? 'Edit mode: add, remove and reorder members'
+                      : viewType === 'tables'
+                        ? 'Edit mode: every table at once (each table also has its own pencil)'
+                        : 'Edit mode: change everything'
+                  : viewType === 'initiative'
+                    ? 'View mode: only live values (turns, initiative, HP, conditions)'
+                    : viewType === 'party'
+                      ? 'View mode: resources and rests'
+                      : viewType === 'tables'
+                        ? 'View mode: roll on the tables'
+                        : 'View mode: only live values (HP, XP, conditions)'
               }
               onClick={() => useSheetUi.getState().setMode(panelId, m)}
             >
@@ -154,7 +145,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                       onSelect: () => split('below'),
                     },
                   ]),
-              ...(isSheet && !isText && panelId && jsonOptions
+              ...(isSheet && panelId && jsonOptions
                 ? [
                     'separator' as const,
                     {

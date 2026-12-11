@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
 import { displayName } from '../campaign/fs/paths';
 import { isImagePath } from '../campaign/fs/paths';
@@ -9,67 +9,116 @@ import { usePortraitUrl } from '../stat-sheet/portrait';
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
-import type { SheetMode } from '../settings/settingsStore';
 import '../../styles/text.css';
 
 /**
- * The tab view of a markdown file: the rendered text in view mode, the plain markdown in an editor in edit mode. The
- * file name is the title. Links are resolved against the campaign folder, `[[Name]]` links by file name anywhere in
- * it. Everything is rendered as React elements, never as HTML, so file content cannot run script.
- * See docs/ui/Text View.md
+ * The tab view of a markdown file: the rendered text, edited like a document title. In a writable campaign a click
+ * on the text (not on a link) swaps in an unframed text area in the same font that holds the markdown; leaving it
+ * (or Escape) renders the text again. The file name is the title. Links are resolved against the campaign folder,
+ * `[[Name]]` links by file name anywhere in it. Everything is rendered as React elements, never as HTML, so file
+ * content cannot run script. See docs/ui/Text View.md
  */
 export function TextView({
   path,
   text,
-  mode,
   writable,
   onChange,
   onBlur,
 }: {
   path: string;
   text: string;
-  mode: SheetMode;
   writable: boolean;
   onChange: (text: string) => void;
   onBlur?: () => void;
 }) {
-  const edit = writable && mode === 'edit';
   const name = displayName(path);
   const nameField = useNameField(path);
   // The title is the file name: typed into a local copy, the file is renamed when editing ends.
   const [typed, setTyped] = useState({ name, title: name });
   const title = typed.name === name ? typed.title : name;
   const setTitle = (value: string) => setTyped({ name, title: value });
+  const [editing, setEditing] = useState(false);
 
   return (
-    <div className={`text text--${edit ? 'edit' : 'view'}`}>
-      <TitleField
-        label="Name"
-        value={title}
-        fallback="Unnamed"
-        editable={writable}
-        {...nameField}
-        onChange={setTitle}
-        onCommit={(value, before) => {
-          nameField.onCommit(value, before);
-          setTitle(name);
-        }}
-        className="text__title"
-      />
-      {edit ? (
-        <textarea
-          className="doc__source text__editor"
-          spellCheck
-          value={text}
-          aria-label={`Text of ${path}`}
-          placeholder="Write markdown here. Link notes with [[Name]]."
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={onBlur}
+    <div className="text">
+      <div className="text__top">
+        <TitleField
+          label="Name"
+          value={title}
+          fallback="Unnamed"
+          editable={writable}
+          {...nameField}
+          onChange={setTitle}
+          onCommit={(value, before) => {
+            nameField.onCommit(value, before);
+            setTitle(name);
+          }}
+          className="text__title"
+        />
+        <span className="badge-experimental" title="This document type is experimental and may still change">
+          Experimental
+        </span>
+      </div>
+      {writable && editing ? (
+        <Editor
+          path={path}
+          text={text}
+          onChange={onChange}
+          onDone={() => {
+            setEditing(false);
+            onBlur?.();
+          }}
         />
       ) : (
-        <Rendered path={path} text={text} writable={writable} />
+        <Rendered path={path} text={text} writable={writable} onEdit={() => setEditing(true)} />
       )}
     </div>
+  );
+}
+
+/** The markdown in an unframed text area that grows with its text, in the font of the rendered text. */
+function Editor({
+  path,
+  text,
+  onChange,
+  onDone,
+}: {
+  path: string;
+  text: string;
+  onChange: (text: string) => void;
+  onDone: () => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const grow = useCallback((el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  useEffect(() => grow(ref.current), [text, grow]);
+  return (
+    <textarea
+      ref={ref}
+      className="text__editor"
+      spellCheck
+      value={text}
+      aria-label={`Text of ${path}`}
+      placeholder="Write markdown here. Link notes with [[Name]]."
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={onDone}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onDone();
+        }
+      }}
+    />
   );
 }
 
@@ -81,7 +130,17 @@ interface Ctx {
   create: (target: string) => void;
 }
 
-function Rendered({ path, text, writable }: { path: string; text: string; writable: boolean }) {
+function Rendered({
+  path,
+  text,
+  writable,
+  onEdit,
+}: {
+  path: string;
+  text: string;
+  writable: boolean;
+  onEdit: () => void;
+}) {
   const tree = useCampaign((s) => s.tree);
   const files = useMemo(() => listFiles(tree), [tree]);
   const blocks = useMemo(() => parseMarkdown(text), [text]);
@@ -120,11 +179,18 @@ function Rendered({ path, text, writable }: { path: string; text: string; writab
   };
 
   return (
-    <div className="text__body" ref={root}>
+    <div
+      className={`text__body${writable ? ' text__body--editable' : ''}`}
+      ref={root}
+      // Like a title: a click on the text (not on a link) edits it in place, so does Enter after Tab.
+      tabIndex={writable ? 0 : undefined}
+      onClick={(e) => writable && !(e.target as Element).closest('a, input') && onEdit()}
+      onKeyDown={(e) => writable && e.target === e.currentTarget && e.key === 'Enter' && onEdit()}
+    >
       {blocks.length ? (
         <BlockList blocks={blocks} ctx={ctx} />
       ) : (
-        <p className="text-muted">{writable ? 'This note is empty. Switch to edit mode to write.' : 'Empty note.'}</p>
+        <p className="text-muted">{writable ? 'This note is empty. Click here to write.' : 'Empty note.'}</p>
       )}
     </div>
   );
