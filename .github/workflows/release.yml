@@ -9,9 +9,12 @@
 # the release is published as before and the run shows a warning.
 # Secrets: this workflow only runs on tag pushes and by hand (both need write access), never for pull requests, so
 # forks never see the signing secrets.
-# Speed: the package jobs only build (skip-tests). The checks (audit, lint, format, unit tests, build: test.yml) run
-# once, in the check job beside them, and the installer smoke tests (Windows setup wizard included) run in the Desktop
-# workflow on pull requests and by hand.
+# Speed: everything the package jobs have in common runs once, first: the check job runs the checks (audit, lint,
+# format, mandatory tests, build: test.yml) and keeps its build of the web app (dist/) as the artifact web-dist. The
+# desktop and Android jobs wait for it (needs: check) and package that build instead of each building it again
+# (dist-artifact), so a failing check stops the release before any package runner starts. They skip their own checks
+# (skip-tests); the installer smoke tests (Windows setup wizard included) run in the Desktop workflow on pull
+# requests and by hand.
 name: Release
 
 on:
@@ -38,18 +41,24 @@ permissions:
 jobs:
   check:
     uses: ./.github/workflows/test.yml
+    with:
+      upload-dist: true
 
   build:
+    needs: check
     uses: ./.github/workflows/desktop.yml
     with:
       skip-tests: true
+      dist-artifact: web-dist
       # The packages and their file names take the tag's version (v0.2.0 → 0.2.0), not package.json's.
       version: ${{ inputs.tag || github.ref_name }}
 
   android:
+    needs: check
     uses: ./.github/workflows/android.yml
     with:
       skip-tests: true
+      dist-artifact: web-dist
       version: ${{ inputs.tag || github.ref_name }}
     secrets: inherit
 
@@ -70,6 +79,8 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: release
+          # Only the packages (DungeonManager-…), not the shared web build (web-dist).
+          pattern: DungeonManager-*
           merge-multiple: true
           # The artifacts are the plain package files; keep the .zip archives as they are.
           skip-decompress: true

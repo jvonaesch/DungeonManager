@@ -65,10 +65,10 @@ The checks live in one reusable workflow, `.github/workflows/test.yml`: `npm ci`
 | --- | --- | --- |
 | Pull request | CI | Desktop and Android, when the PR touches their paths, only package (plus the desktop installer smoke tests); they don't repeat the checks. |
 | Push to `main` | CI | CI deploys to GitHub Pages by calling `deploy.yml` with `skip-tests` ([[PWA and Release#Deploying]]). |
-| Version tag / Release by hand | Release (`check` job) | Desktop and Android are called with `skip-tests` and only package. |
+| Version tag / Release by hand | Release (`check` job, first) | Desktop and Android wait for it (`needs: check`), are called with `skip-tests` and only package the build the check job kept (`web-dist`). |
 | Desktop, Android or Deploy run by hand | that workflow's `test` job | The packaging or deploy job waits for the checks. |
 
-The packaging jobs still run their own `npm run build` (or `npm run android:sync`, or the Pages build with `--base`), because that output is what they ship; only the check runs are shared.
+The packaging jobs still run their own `npm run build` (or `npm run android:sync`, or the Pages build with `--base`), because that output is what they ship; only the check runs are shared. The exception is the Release workflow: `test.yml` is called with `upload-dist: true`, which keeps its build as the artifact `web-dist` (1 day), and the Desktop and Android workflows are called with `dist-artifact: web-dist`, so the four desktop packages and the APK package that one build instead of building the web app five more times.
 
 `.github/workflows/ci.yml` runs on every push to `main` and on pull requests and calls `test.yml`. When the audit step fails, try `npm audit fix`; if a package pins a vulnerable range, add an `overrides` entry in `package.json` and document it in [[Tech Stack]]. `npm ci` needs a `package-lock.json` that matches `package.json`, so commit the lock file after every `npm install`.
 
@@ -76,7 +76,7 @@ The workflows use the Node 24 versions of the GitHub actions (`actions/checkout@
 
 `.github/workflows/voluntary-tests.yml` runs all tests by hand and nightly and reports which features broke ([[#Test suites]]).
 
-`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop and Android workflows to build (without their checks, `skip-tests: true`), runs `test.yml` once beside them, then attaches the packages.
+`.github/workflows/desktop.yml` builds the desktop packages for Windows, Linux and macOS when started by hand or on a version tag, see [[Desktop App#Releasing]]. `.github/workflows/release.yml` publishes a GitHub release: it calls the Desktop and Android workflows to build (without their checks, `skip-tests: true`), runs `test.yml` once **before** them (they `need` it, so a failing check stops the release before any package runner starts), then attaches the packages. The mandatory suite stays the only suite in the release; the voluntary UI tests run in their own workflow.
 
 ## Editor
 
