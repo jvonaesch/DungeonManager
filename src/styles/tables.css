@@ -386,3 +386,17 @@
   flex: none;
   color: var(--color-text-muted);
 }
+
+.tables__hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 4px 6px;
+  font-size: var(--font-size-small, 0.85em);
+}
+
+.tables__hint .text-button:last-child {
+  margin-left: auto;
+}

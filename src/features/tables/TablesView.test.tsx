@@ -105,7 +105,7 @@ describe('TablesView', () => {
     );
   });
 
-  it('rolls on the table an entry stands for, too', () => {
+  it('hints at the table an entry stands for instead of rolling it', () => {
     const callbacks: { label?: string; onResult?: ResultCallback }[] = [];
     useRoller.setState({
       openRoller: (_d?: DiceRoll, label?: string, onResult?: ResultCallback) => {
@@ -130,9 +130,20 @@ describe('TablesView', () => {
       vi.runAllTimers();
     });
     vi.useRealTimers();
+    // Only the first table was rolled; the card of the rolled entry offers the linked one.
+    expect(callbacks).toHaveLength(1);
+    const card = screen.getByRole('listitem', { name: 'Weather' });
+    const hint = within(card).getByRole('note');
+    expect(hint).toHaveTextContent('Loot');
+    expect(rowsOf('Loot')[1]).not.toHaveClass('tables__row--rolled');
+    // Its name scrolls to the table; "Roll it" rolls it.
+    const scroll = vi.fn();
+    screen.getByRole('listitem', { name: 'Loot' }).scrollIntoView = scroll;
+    fireEvent.click(within(hint).getByRole('button', { name: 'Loot' }));
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+    fireEvent.click(within(hint).getByRole('button', { name: 'Roll it' }));
     expect(callbacks[1].label).toBe('Random Tables · Loot');
     act(() => callbacks[1].onResult!(2));
-    expect(rowsOf('Weather')[1]).toHaveClass('tables__row--rolled');
     expect(rowsOf('Loot')[1]).toHaveClass('tables__row--rolled');
   });
 
