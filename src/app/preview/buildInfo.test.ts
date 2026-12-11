@@ -8,8 +8,8 @@ describe('readBuildInfo', () => {
   });
 
   it('shortens the commit to 7 characters', () => {
-    expect(readBuildInfo({ VITE_BUILD_BRANCH: 'dev/dice', VITE_BUILD_COMMIT: '0123456789abcdef' })).toEqual({
-      branch: 'dev/dice',
+    expect(readBuildInfo({ VITE_BUILD_BRANCH: 'main', VITE_BUILD_COMMIT: '0123456789abcdef' })).toEqual({
+      branch: 'main',
       commit: '0123456',
     });
   });

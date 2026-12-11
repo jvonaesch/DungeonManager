@@ -7,7 +7,7 @@ export function PreviewBadge() {
   if (!info) return null;
   return (
     <div className="preview-badge" role="note" title="This is the always-latest preview, not the stable version.">
-      Latest preview · {info.branch} @ {info.commit}
+      Latest build · {info.branch} @ {info.commit}
     </div>
   );
 }
