@@ -1,19 +1,21 @@
 import { create } from 'zustand';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import type { LibrarySpell } from './spellLibrary';
+import type { LibraryTable } from './tableLibrary';
 
 /** The kinds of library entries. */
-export type LibraryKind = 'features' | 'spells' | 'sheets';
+export type LibraryKind = 'features' | 'spells' | 'sheets' | 'tables';
 
 /**
  * State of the library dialog: `pick` adds a feature or spell to a stat sheet, or picks a stat sheet template
  * for a new file or initiative participants (`onPick` gets a copy); `manage` edits the libraries (opened from
- * the toolbar).
+ * the toolbar). Random tables are picked for a tables file.
  */
 export type LibraryDialogState =
   | { mode: 'pick'; kind: 'features'; onPick: (feature: Feature) => void }
   | { mode: 'pick'; kind: 'spells'; onPick: (spell: LibrarySpell) => void }
   | { mode: 'pick'; kind: 'sheets'; onPick: (sheet: StatSheet) => void; title: string }
+  | { mode: 'pick'; kind: 'tables'; onPick: (table: LibraryTable) => void }
   | { mode: 'manage' }
   | { mode: null };
 
@@ -32,6 +34,11 @@ export function openSpellLibrary(onPick: (spell: LibrarySpell) => void): void {
 /** Opens the library dialog to pick a stat sheet template; `title` names what it is for. */
 export function openSheetLibrary(onPick: (sheet: StatSheet) => void, title = 'Stat sheet from library'): void {
   useLibraryPicker.setState({ mode: 'pick', kind: 'sheets', onPick, title }, true);
+}
+
+/** Opens the library dialog to pick a random table for a tables file; `onPick` gets a copy. */
+export function openTableLibrary(onPick: (table: LibraryTable) => void): void {
+  useLibraryPicker.setState({ mode: 'pick', kind: 'tables', onPick }, true);
 }
 
 /** Opens the library dialog to edit the campaign and global libraries. */

@@ -17,6 +17,7 @@ import {
   type LibrarySpell,
 } from './spellLibrary';
 import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLibrary';
+import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
 import '../../styles/library.css';
 
@@ -43,6 +44,10 @@ interface Adapter<T extends Entry> {
   copiesOnUse: boolean;
   /** Shown in the pick dialog when both libraries are empty. */
   emptyHint: ReactNode;
+  /** What keeps its own copy when an entry is deleted, e.g. `Stat sheets`. */
+  usedBy: string;
+  /** Second line of an entry in the list (default: its description). */
+  preview?: (entry: T) => string;
 }
 
 const featureAdapter: Adapter<Feature> = {
@@ -55,6 +60,7 @@ const featureAdapter: Adapter<Feature> = {
   editable: true,
   srd: true,
   copiesOnUse: true,
+  usedBy: 'Stat sheets',
   emptyHint: (
     <>
       The library is empty. Find features with <em>Search the SRD</em>, save one from a stat sheet in edit mode with its
@@ -74,6 +80,7 @@ const spellAdapter: Adapter<LibrarySpell> = {
   editable: true,
   srd: true,
   copiesOnUse: true,
+  usedBy: 'Stat sheets',
   emptyHint: (
     <>
       The library is empty. Find spells with <em>Search the SRD</em>, save one from a stat sheet in edit mode with its
@@ -92,6 +99,7 @@ const sheetAdapter: Adapter<StatSheet> = {
   editable: false,
   srd: true,
   copiesOnUse: false,
+  usedBy: 'Stat sheets and initiatives',
   emptyHint: (
     <>
       The library has no stat sheets yet. Save one with the bookmark button next to the name of an open stat sheet, or
@@ -100,10 +108,36 @@ const sheetAdapter: Adapter<StatSheet> = {
   ),
 };
 
-const adapters = { features: featureAdapter, spells: spellAdapter, sheets: sheetAdapter } as unknown as Record<
-  LibraryKind,
-  Adapter<Entry>
->;
+const tableAdapter: Adapter<LibraryTable> = {
+  useStore: useTableLibrary,
+  search: searchTables,
+  has: hasTable,
+  noun: 'table',
+  blank: { name: '', rows: [] },
+  meta: tableSummary,
+  editable: true,
+  srd: false,
+  copiesOnUse: false,
+  usedBy: 'Tables files',
+  preview: (t) =>
+    t.rows
+      .map((r) => r.text.trim())
+      .filter(Boolean)
+      .join(' · '),
+  emptyHint: (
+    <>
+      The library has no random tables yet. Save one with the bookmark button in the head of a table, or add one with
+      the library button in the toolbar.
+    </>
+  ),
+};
+
+const adapters = {
+  features: featureAdapter,
+  spells: spellAdapter,
+  sheets: sheetAdapter,
+  tables: tableAdapter,
+} as unknown as Record<LibraryKind, Adapter<Entry>>;
 
 /**
  * The library dialog, mounted once in App.tsx: picks a feature or spell for a stat sheet, or (from the
@@ -245,6 +279,7 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
               { value: 'features', label: 'Features' },
               { value: 'spells', label: 'Spells' },
               { value: 'sheets', label: 'Stat sheets' },
+              { value: 'tables', label: 'Random tables' },
             ]}
             onChange={setKind}
           />
@@ -267,7 +302,11 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
         </p>
       )}
       {view === 'srd' ? (
-        <SrdSearch key={kind} kind={kind === 'sheets' ? 'monsters' : kind} actions={srdActions} />
+        <SrdSearch
+          key={kind}
+          kind={kind === 'sheets' ? 'monsters' : (kind as 'features' | 'spells')}
+          actions={srdActions}
+        />
       ) : (
         <SavedEntries key={kind} adapter={adapter} onPick={onPick} />
       )}
@@ -299,7 +338,7 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
         : 'It disappears from this campaign’s library file.';
     const ok = await confirm({
       title: `Delete “${entry.name}” from the ${libraryName(scope)}?`,
-      message: `${elsewhere} This cannot be undone. Stat sheets that already use it keep their own copy.`,
+      message: `${elsewhere} This cannot be undone. ${adapter.usedBy} that already use it keep their own copy.`,
       confirmLabel: 'Delete for good',
       danger: true,
     });
@@ -385,6 +424,7 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
                 <ul>
                   {entries.map((entry) => {
                     const meta = adapter.meta(entry);
+                    const preview = adapter.preview ? adapter.preview(entry) : entry.description;
                     return editing?.scope === section.scope && editing.name === entry.name ? (
                       <li key={entry.name}>
                         <EntryEditor
@@ -413,9 +453,7 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
                             <strong>{entry.name}</strong>
                             {meta && <span className="text-muted"> · {meta}</span>}
                           </span>
-                          {entry.description && (
-                            <span className="feature-library__description text-muted">{entry.description}</span>
-                          )}
+                          {preview && <span className="feature-library__description text-muted">{preview}</span>}
                         </button>
                         {manage && (hasCampaign || section.scope === 'campaign') && (
                           <button
@@ -453,8 +491,8 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
 }
 
 /**
- * Inline form to edit or create a library entry; spells also have a level and damage dice. Stat sheets can only
- * be renamed here (they are changed on a sheet and saved again).
+ * Inline form to edit or create a library entry; spells also have a level and damage dice, random tables their rows
+ * (one per line). Stat sheets can only be renamed here (they are changed on a sheet and saved again).
  */
 function EntryEditor<T extends Entry>({
   adapter,
@@ -472,6 +510,11 @@ function EntryEditor<T extends Entry>({
   const [draft, setDraft] = useState(entry);
   const what = oldName ?? `new ${adapter.noun}`;
   const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
+  const table = adapter.noun === 'table';
+  // Rows of a random table, one per line; kept as typed so empty lines can be filled in later.
+  const [rowsText, setRowsText] = useState(() =>
+    table ? (entry as unknown as LibraryTable).rows.map((r) => r.text).join('\n') : '',
+  );
 
   async function save() {
     const store = adapter.useStore.getState();
@@ -482,7 +525,13 @@ function EntryEditor<T extends Entry>({
       });
       return;
     }
-    const ok = oldName === null ? await store.save(scope, draft) : await store.update(scope, oldName, draft);
+    const rows = rowsText
+      .split('\n')
+      .map((text) => text.trim())
+      .filter(Boolean)
+      .map((text) => ({ text }));
+    const next = table ? { ...draft, rows } : draft;
+    const ok = oldName === null ? await store.save(scope, next) : await store.update(scope, oldName, next);
     if (ok) onDone();
   }
 
@@ -504,7 +553,7 @@ function EntryEditor<T extends Entry>({
           autoFocus
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-        {adapter.editable && (
+        {adapter.editable && !table && (
           <input
             className="text-input"
             aria-label="Source"
@@ -559,7 +608,17 @@ function EntryEditor<T extends Entry>({
           </label>
         </div>
       )}
-      {adapter.editable && (
+      {table && (
+        <textarea
+          className="text-input"
+          aria-label="Rows, one per line"
+          placeholder="One row per line, in roll order"
+          rows={6}
+          value={rowsText}
+          onChange={(e) => setRowsText(e.target.value)}
+        />
+      )}
+      {adapter.editable && !table && (
         <textarea
           className="text-input"
           aria-label="Description"

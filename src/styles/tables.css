@@ -200,8 +200,11 @@
   }
 }
 
-.tables__add {
+.tables__adds {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   margin: 20px auto 8px;
 }
 
