@@ -58,6 +58,7 @@ and every step has a time limit with a visible error
 - [x] Random tables in the campaign and global library: bookmark on a table card, *Add from library* below the tables, editor in the library dialog
 - [x] Row fields edited in place like document titles; no die button or move arrows in edit mode
 - [x] Rename the document type to *Random Tables* in the app and the docs
+- [x] Click a table name or a row's text in view mode to edit it in place, like renaming a document title
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
 - [ ] Decide whether the tables view leaves its experimental state
 

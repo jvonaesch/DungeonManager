@@ -260,4 +260,33 @@ describe('TablesView', () => {
     fireEvent.dragEnd(row);
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Rain', 'Fog']);
   });
+
+  it('renames a table and edits a row by clicking its text in view mode', () => {
+    render(<Harness initial={weather} />);
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Weather' }));
+    const name = screen.getByLabelText('Table name');
+    fireEvent.change(name, { target: { value: 'Skies' } });
+    expect(latest!.tables[0].name).toBe('Skies');
+    fireEvent.keyDown(name, { key: 'Enter' });
+    expect(screen.queryByLabelText('Table name')).toBeNull();
+
+    fireEvent.click(rowsOf('Skies')[1].querySelector('.tables__row-text')!);
+    const row = screen.getByLabelText('Row 2');
+    expect(rowsOf('Skies')[1]).toHaveAttribute('draggable', 'false');
+    fireEvent.change(row, { target: { value: 'Storm' } });
+    expect(latest!.tables[0].rows[1].text).toBe('Storm');
+    // Escape restores the text the row had before; the row can be dragged again afterwards.
+    fireEvent.keyDown(row, { key: 'Escape' });
+    expect(latest!.tables[0].rows[1].text).toBe('Rain');
+    expect(rowsOf('Skies')[1]).toHaveAttribute('draggable', 'true');
+  });
+
+  it('keeps file entries as links in view mode', () => {
+    const linked: Tables = {
+      ...weather,
+      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'Aria', file: 'characters/aria.json' }] }],
+    };
+    render(<Harness initial={linked} />);
+    expect(screen.getByRole('button', { name: 'Aria' })).toBeInTheDocument();
+  });
 });

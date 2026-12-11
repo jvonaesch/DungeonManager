@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, type HTMLAttributes, type KeyboardEvent } from 'react';
 
 /**
- * The name at the top of a document (stat sheet, initiative, party, tables). It reads as the heading; clicking it
+ * The name at the top of a document (stat sheet, initiative, party, tables), also used for table names and rows
+ * in the tables view (`as`). It reads as the heading; clicking it
  * (when the campaign is writable, in view and edit mode) swaps in an unframed input in the same font, with the
  * caret where it was clicked, so the title is edited where it is written. Enter or leaving the field ends
  * editing, Escape restores the name it had before. Tabbing
@@ -16,6 +17,7 @@ export function TitleField({
   onCommit,
   inputRef,
   startEditing = false,
+  as: Tag = 'h2',
   className,
   ...heading
 }: {
@@ -33,6 +35,8 @@ export function TitleField({
   inputRef?: (input: HTMLInputElement | null) => void;
   /** Open as an input right away (a file just created from the toolbar, whose name is selected). */
   startEditing?: boolean;
+  /** The element that shows the text: a heading by default, or e.g. `span` for a line of text in a list. */
+  as?: 'h2' | 'h3' | 'span';
 } & Omit<HTMLAttributes<HTMLHeadingElement>, 'onChange'>) {
   const [editing, setEditing] = useState(editable && startEditing);
   /** Caret offset from the click; null selects nothing special (the input's own ref may select all). */
@@ -76,7 +80,7 @@ export function TitleField({
 
   if (editable && editing)
     return (
-      <h2 className={`title-field title-field--editing ${className ?? ''}`}>
+      <Tag className={`title-field title-field--editing ${className ?? ''}`}>
         {/* Invisible copy of the text that gives the heading the text's width, so nothing around it moves. */}
         <span className="title-field__sizer" aria-hidden="true">
           {value || fallback}
@@ -93,7 +97,7 @@ export function TitleField({
           onBlur={(e) => finish(e.target.value)}
           onKeyDown={onKeyDown}
         />
-      </h2>
+      </Tag>
     );
 
   const start = (at: number) => {
@@ -104,7 +108,7 @@ export function TitleField({
   };
 
   return (
-    <h2
+    <Tag
       {...heading}
       className={`title-field ${editable ? 'title-field--editable' : ''} ${className ?? ''}`}
       // Reached with Tab, the title opens like a text field would; a click opens it in onClick at the clicked spot.
@@ -128,7 +132,7 @@ export function TitleField({
       }
     >
       {value.trim() || fallback}
-    </h2>
+    </Tag>
   );
 }
 
