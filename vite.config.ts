@@ -5,12 +5,17 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vite.dev/config/
 // PWA setup: see docs/setup/PWA and Release.md
+// The "latest" preview site (docs/setup/PWA and Release.md#Latest preview) is built with VITE_BUILD_BRANCH set:
+// it has no service worker or manifest, so a reload always loads the newest deployed build.
+const latestPreview = !!process.env.VITE_BUILD_BRANCH;
+
 export default defineConfig({
   // Hosting under a sub-path (GitHub Pages): build with `npm run build -- --base=/DungeonManager/`,
   // see .github/workflows/deploy.yml. Everything else (manifest, service worker) uses relative paths.
   plugins: [
     react(),
     VitePWA({
+      disable: latestPreview,
       // New versions wait until the user agrees to reload (see src/app/pwa/), so unsaved edits are never lost.
       registerType: 'prompt',
       injectRegister: false,
@@ -33,6 +38,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // The /latest/ preview lives under the stable site's scope: never answer it with the stable app shell.
+        navigateFallbackDenylist: [/\/latest\//],
         // App shell plus the Latin font files, so the UI renders offline with the right fonts.
         globPatterns: ['**/*.{js,css,html,svg}', 'icons/*.png', '**/*-latin-*-normal-*.woff2'],
         // Other font subsets (Greek, Cyrillic, ...) are cached the first time they are used.

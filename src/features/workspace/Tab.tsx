@@ -5,10 +5,10 @@ import { useDocuments } from '../documents/documentStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { DRAG_TYPE } from '../campaign/actions';
 import { carriesSheets, dropIntoFile, openFileType, readDropPayload, takesDrops } from './dropIntoFile';
-import { useWorkspace, type DocumentParams } from './workspaceStore';
+import type { DocumentParams } from './workspaceStore';
 
 /** Tab with rounded top corners, a close button and an unsaved-changes dot. See docs/ui/Canvas and Tiles.md#Tabs */
-export function Tab({ api, containerApi, params }: IDockviewPanelHeaderProps<Partial<DocumentParams>>) {
+export function Tab({ api, params }: IDockviewPanelHeaderProps<Partial<DocumentParams>>) {
   const [title, setTitle] = useState(api.title ?? '');
   const dirty = useDocuments((s) => (params.path ? !!s.docs[params.path]?.dirty : false));
   const [dropTarget, setDropTarget] = useState(false);
@@ -62,79 +62,53 @@ export function Tab({ api, containerApi, params }: IDockviewPanelHeaderProps<Par
     };
   }, [api]);
 
-  /** The rightmost tab of a tile carries the + button (visible while the tab bar is hovered). */
-  const [last, setLast] = useState(false);
-  useEffect(() => {
-    const update = () => {
-      const panels = api.group.panels;
-      setLast(panels.at(-1)?.id === api.id);
-    };
-    update();
-    const ds = [containerApi.onDidLayoutChange(update), api.onDidGroupChange(update)];
-    return () => ds.forEach((d) => d.dispose());
-  }, [api, containerApi]);
-
   useEffect(() => {
     const d = api.onDidTitleChange((e) => setTitle(e.title));
     return () => d.dispose();
   }, [api]);
 
   return (
-    <div className="dm-tab-wrap">
-      <div
-        ref={root}
-        className={`dm-tab${dropTarget ? ' dm-tab--drop' : ''}`}
-        title={params.path ?? title}
-        onDragOver={(e) => {
-          if (!accepts(e.dataTransfer.types)) return;
-          e.preventDefault();
+    <div
+      ref={root}
+      className={`dm-tab${dropTarget ? ' dm-tab--drop' : ''}`}
+      title={params.path ?? title}
+      onDragOver={(e) => {
+        if (!accepts(e.dataTransfer.types)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'copy';
+        setDropTarget(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTarget(false);
+      }}
+      onDrop={(e) => {
+        setDropTarget(false);
+        if (!params.path || !accepts(e.dataTransfer.types)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        void dropIntoFile(params.path, readDropPayload(e.dataTransfer));
+      }}
+      onAuxClick={(e) => {
+        // Middle click closes, like in browsers and editors.
+        if (e.button === 1) api.close();
+      }}
+    >
+      <span className="dm-tab__title">{title}</span>
+      <button
+        type="button"
+        className={`dm-tab__close${dirty ? ' is-dirty' : ''}`}
+        title="Close tab"
+        aria-label={`Close ${title}`}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
           e.stopPropagation();
-          e.dataTransfer.dropEffect = 'copy';
-          setDropTarget(true);
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTarget(false);
-        }}
-        onDrop={(e) => {
-          setDropTarget(false);
-          if (!params.path || !accepts(e.dataTransfer.types)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          void dropIntoFile(params.path, readDropPayload(e.dataTransfer));
-        }}
-        onAuxClick={(e) => {
-          // Middle click closes, like in browsers and editors.
-          if (e.button === 1) api.close();
+          api.close();
         }}
       >
-        <span className="dm-tab__title">{title}</span>
-        <button
-          type="button"
-          className={`dm-tab__close${dirty ? ' is-dirty' : ''}`}
-          title="Close tab"
-          aria-label={`Close ${title}`}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            api.close();
-          }}
-        >
-          <span className="dm-tab__dot" aria-hidden />
-          <Icon name="close" size={14} />
-        </button>
-      </div>
-      {last && (
-        <button
-          type="button"
-          className="dm-tab__add"
-          title="New tab"
-          aria-label="New tab"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => useWorkspace.getState().addBlankTab(api.group.id)}
-        >
-          <Icon name="plus" size={14} />
-        </button>
-      )}
+        <span className="dm-tab__dot" aria-hidden />
+        <Icon name="close" size={14} />
+      </button>
     </div>
   );
 }

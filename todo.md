@@ -10,6 +10,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Initiative
 
+- [x] Spell list, feature list and resources float over the app on desktop, always kept on screen or scrollable
+- [x] Initiative cards wrap into columns on wide tiles, like the party view
+- [x] Initiative columns are a setting (off by default); the remove button always sticks right
+
 
 
 ## Rests & Parties
@@ -26,6 +30,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Desktop App
 
+- [ ] Pages: allow all branches in Settings → Environments → github-pages, then check the `/latest/` preview after the first branch push (see docs/setup/PWA and Release.md#Latest preview)
 - [ ] Check the first start of the macOS package on real machines
 - [ ] Auto-updater: create the update signing key and add the `UPDATE_SIGNING_KEY` secret (see docs/setup/Auto Updates.md#One-time setup)
 - [ ] Auto-updater: check a real update on Windows (setup and script installs), Linux and macOS
@@ -53,6 +58,7 @@ and every step has a time limit with a visible error
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
 - [x] Add rows with a plus on the edge between two rows (or below the last one) while hovering it, in edit mode
+- [x] Random tables: drop a file onto an unlinked entry to link it, *Unlink file* / *Unlink table* in the entry menu, file icons hidden in edit mode
 - [x] File type icons in the sidebar file tree, with a setting to turn them off
 - [x] Dragging a linked entry out works like dropping its file (initiative, party, tab header, other tables file: adds a link, entry stays)
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer

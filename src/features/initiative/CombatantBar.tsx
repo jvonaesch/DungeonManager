@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
+import { useUi } from '../../app/uiStore';
+import { FloatingPanel } from '../../app/floating/FloatingPanel';
 import type { Feature, Spell } from '../../types/statSheet';
 import { SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
 import { ConcentrationMark } from '../stat-sheet/ConcentrationMark';
@@ -56,6 +58,10 @@ export function CombatantBar({
   // An open list or the resources fold back when the user clicks or taps anywhere else (not in a dialog or menu
   // opened from it, e.g. the dice popup), or presses Escape.
   const bar = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
+  // On desktop the lists float over the app; on phones they unfold inside the card.
+  const floating = !useUi((s) => s.phone);
+  const shell = (node: ReactNode) => (floating ? <FloatingPanel anchor={buttons}>{node}</FloatingPanel> : node);
   useEffect(() => {
     if (!panel) return;
     const outside = (e: PointerEvent) => {
@@ -77,7 +83,7 @@ export function CombatantBar({
   return (
     <div className="combatant-bar" ref={bar}>
       {hasButtons && (
-        <div className="combatant-bar__buttons" role="toolbar" aria-label={`${name} tools`}>
+        <div className="combatant-bar__buttons" ref={buttons} role="toolbar" aria-label={`${name} tools`}>
           {live && (
             <button
               type="button"
@@ -128,17 +134,18 @@ export function CombatantBar({
           </span>
         </div>
       )}
-      {panel === 'spells' && (
-        <SpellListPanel
-          name={name}
-          spells={spells}
-          concentration={concentration}
-          live={live}
-          onConcentrate={onConcentrate}
-        />
-      )}
-      {panel === 'features' && <FeatureListPanel name={name} features={features} />}
-      {panel === 'resources' && resources}
+      {panel === 'spells' &&
+        shell(
+          <SpellListPanel
+            name={name}
+            spells={spells}
+            concentration={concentration}
+            live={live}
+            onConcentrate={onConcentrate}
+          />,
+        )}
+      {panel === 'features' && shell(<FeatureListPanel name={name} features={features} />)}
+      {panel === 'resources' && shell(resources)}
       <TagList
         label={`${name} status effects`}
         items={statusEffects}

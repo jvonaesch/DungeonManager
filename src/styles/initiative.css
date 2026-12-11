@@ -1,6 +1,6 @@
 /* ---- Initiative view: docs/ui/Initiative View.md (builds on stat-sheet.css) ---- */
 .initiative {
-  max-width: 1100px;
+  max-width: 1800px;
 }
 
 /* ---- Encounter bar: name, round, turn controls ----
@@ -89,15 +89,23 @@
 
 /* ---- Turn order: one card per participant ---- */
 .initiative__list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Settings → Initiative columns: cards wrap into columns when the tile is wide enough, like the party view. */
+.initiative__list--columns {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
+}
+
 .combatant {
+  /* Narrow cards (several columns) lay out their own rows, see the @container rule below. */
+  container: combatant / inline-size;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -493,16 +501,18 @@
 }
 
 @container (max-width: 640px) {
+  .initiative__tools {
+    justify-content: flex-start;
+  }
+}
+
+@container combatant (max-width: 640px) {
   .combatant__conditions {
     grid-template-columns: 1fr;
   }
 
   .combatant__hp {
     flex-basis: 100%;
-  }
-
-  .initiative__tools {
-    justify-content: flex-start;
   }
 }
 
@@ -578,6 +588,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  /* Always at the right edge of the card, also when the row wraps or the concentration field is wide. */
+  flex: none;
   margin-left: auto;
 }
 
@@ -593,6 +605,22 @@
   border-radius: 8px;
   background: var(--color-surface-raised);
   animation: menu-in var(--duration) var(--ease);
+}
+
+/* On desktop the lists and resources float over the app instead of extending the card (FloatingPanel.tsx); the
+   placement keeps them inside the window and makes them scroll when the window is too small. */
+.floating-panel {
+  position: fixed;
+  z-index: 50;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 8px;
+  box-shadow: var(--shadow-dialog);
+}
+
+.floating-panel > .combatant-bar__panel {
+  max-height: none;
+  overflow: visible;
 }
 
 .combatant-bar__level .sheet__subhead {
@@ -705,6 +733,7 @@ button.turn-action {
 /* Participants without initiative: below a small separator, without a turn dot (they never get a turn). */
 
 .initiative__separator {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 8px;

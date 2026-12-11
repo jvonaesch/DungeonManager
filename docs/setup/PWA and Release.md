@@ -58,8 +58,19 @@ Checked with Playwright against a production build served under `/DungeonManager
 The build is static (`dist/`), so any static host works. The repository ships a **GitHub Pages** workflow, `.github/workflows/deploy.yml`:
 
 - It builds with `--base=/<repository name>/` (project pages live under a sub-path; the manifest and service worker use relative paths, so nothing else changes) and copies `index.html` to `404.html`.
-- It runs on every push to `main` and when started by hand (*Actions → Deploy → Run workflow*). On pushes the CI workflow calls it after its checks passed (with `skip-tests`, so the tests run once); a run by hand runs the checks first ([[Tooling#CI]]). Set the repository variable `DEPLOY_PAGES` to `false` to deploy by hand only.
+- It runs on every push to `main` (through CI), on every push to another branch (the [[#Latest preview]]) and when started by hand (*Actions → Deploy → Run workflow*). On pushes the CI workflow calls it after its checks passed (with `skip-tests`, so the tests run once); a run by hand runs the checks first ([[Tooling#CI]]). Set the repository variable `DEPLOY_PAGES` to `false` to deploy by hand only.
 - **One-time setup**: *Settings → Pages → Build and deployment → Source: GitHub Actions*. GitHub Pages for a private repository needs a paid GitHub plan; alternatively make the repository public or use Netlify/Vercel/Cloudflare Pages with build command `npm run build` and output folder `dist` (no base path needed on their own domains).
+
+### Latest preview
+
+Besides the stable site the same workflow publishes an **always-latest preview** at `https://<user>.github.io/<repository name>/latest/`. GitHub Pages takes only one deployment per repository, so every run builds and publishes both together as one artifact:
+
+- **Stable** (site root): the default branch (`main`), built with `--base=/<repository name>/`, exactly as before.
+- **Latest** (`/latest/`): the commit that triggered the run, built with `--base=/<repository name>/latest/` and the variables `VITE_BUILD_BRANCH` and `VITE_BUILD_COMMIT`. A small label in the bottom-left corner shows branch and short commit (`src/app/preview/`). This build has no service worker and no manifest (`vite.config.ts`), so it cannot be installed and a reload always loads the newest build. The stable build's service worker never answers `/latest/` with the stable app (`navigateFallbackDenylist`; installs that still have the old worker pick that up with the next update).
+- **Which commits count**: every push to any branch except `main` (pull request branches included) deploys its commit as the preview without running the checks (the pull request's CI run has them); pushes to `main` deploy through CI after its checks, and then stable and latest are the same commit. The preview shows whichever branch was pushed last. A branch deleted or merged leaves its preview up until the next push anywhere.
+- **Newest wins**: the deploy job uses the `pages` concurrency group without cancelling a running deploy; GitHub keeps only the newest waiting run, so older queued commits are dropped. Runs that finish building out of order can in rare cases publish an older commit last; push again or re-run the newest run.
+- **One-time setting**: *Settings → Environments → github-pages → Deployment branches and tags* must allow all branches (the default of many repositories is `main` only, which makes deploys from other branches fail). Set the repository variable `DEPLOY_PAGES` to `false` to stop automatic deploys (also the previews).
+- Stable is built from a second checkout of `main`, so a feature branch cannot change the stable site; a change to `deploy.yml` itself only takes effect for runs of a branch that contains it.
 
 ### Troubleshooting
 

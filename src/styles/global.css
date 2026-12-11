@@ -690,7 +690,17 @@ select {
 }
 
 .file-tree__row:focus-visible {
-  outline-offset: -2px;
+  /* Keyboard focus stays on the row, shown as a light background instead of a frame. */
+  outline: none;
+  background: var(--color-hover);
+}
+
+.file-tree__row.is-selected:focus-visible {
+  background: var(--color-mana-soft);
+}
+
+.file-tree-root:focus-visible {
+  outline: none;
 }
 
 .file-tree__label {
@@ -710,6 +720,8 @@ select {
 }
 
 .file-tree__file-icon {
+  /* Inset from the left so a file icon is clearly not a folder arrow. */
+  margin-left: 6px;
   color: var(--color-text-muted);
 }
 
@@ -1013,13 +1025,23 @@ select {
   background: var(--color-hover);
 }
 
-.dm-tab-wrap {
-  display: flex;
+/*
+ * The + is dockview's left actions slot, moved behind the tabs: the tab bar is a flex row, so the order
+ * puts tabs, +, free space and the tile menu in that sequence. It shows while the tab bar is hovered.
+ */
+.dockview-theme-dm .dv-left-actions-container {
+  order: 1;
   align-items: center;
-  height: 100%;
 }
 
-/* The + after the last tab of a tile shows while the tab bar is hovered. */
+.dockview-theme-dm .dv-void-container {
+  order: 2;
+}
+
+.dockview-theme-dm .dv-right-actions-container {
+  order: 3;
+}
+
 .dm-tab__add {
   display: grid;
   place-items: center;
@@ -1345,4 +1367,23 @@ select {
   margin-top: 8px;
   margin-left: -8px;
   text-decoration: none;
+}
+
+/* "Latest preview" site: which branch and commit the build is from (src/app/preview/). */
+.preview-badge {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 60;
+  max-width: calc(100vw - 16px);
+  padding: 3px 10px;
+  overflow: hidden;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }

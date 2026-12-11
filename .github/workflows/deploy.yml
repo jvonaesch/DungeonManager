@@ -2,7 +2,10 @@
 # One-time setup: repository Settings → Pages → Build and deployment → Source "GitHub Actions" (GitHub Pages
 # on a private repository needs a paid plan). With Source "Deploy from a branch", GitHub serves the raw
 # repository files instead of this build, and the site stays empty.
-# Deploys every push to main and can be run by hand (Actions → Deploy → Run workflow). Set the repository
+# The site holds two builds (Pages takes one deployment per repository, so they are published together):
+# the stable app at the root, built from main, and the always-latest preview under /latest/, built from the commit
+# that triggered the run (any branch, pull request branches included). See docs/setup/PWA and Release.md#Latest preview
+# Deploys every push to any branch and can be run by hand (Actions → Deploy → Run workflow). Set the repository
 # variable DEPLOY_PAGES to "false" to only deploy by hand.
 # Pushes to main deploy through the CI workflow (ci.yml), which calls this one with skip-tests after its own checks,
 # so the tests run once per push. Runs by hand run the checks (test.yml) first.
@@ -10,6 +13,10 @@ name: Deploy
 
 on:
   workflow_dispatch:
+  # Pushes to main come through CI (ci.yml, which runs the checks first); every other branch deploys its newest
+  # commit as the /latest/ preview without the checks (the pull request's CI run has them).
+  push:
+    branches-ignore: [main]
   workflow_call:
     inputs:
       skip-tests:
@@ -24,7 +31,7 @@ permissions:
 
 jobs:
   test:
-    if: ${{ !inputs.skip-tests }}
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip-tests }}
     uses: ./.github/workflows/test.yml
 
   build:
@@ -34,19 +41,46 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Stable: the default branch, at the root of the site.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: stable
+      # Latest: the commit that triggered this run, under /latest/.
+      - uses: actions/checkout@v7
+        with:
+          path: latest
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            stable/package-lock.json
+            latest/package-lock.json
       - run: npm ci
+        working-directory: stable
+      - run: npm ci
+        working-directory: latest
       # Project pages live under /<repository name>/.
       - run: npm run build -- --base=/${{ github.event.repository.name }}/
-      # Single-page app: unknown paths fall back to the app.
-      - run: cp dist/index.html dist/404.html
+        working-directory: stable
+      # The preview has no service worker (it always loads the newest build) and shows its branch and commit.
+      - run: npm run build -- --base=/${{ github.event.repository.name }}/latest/
+        working-directory: latest
+        env:
+          VITE_BUILD_BRANCH: ${{ github.ref_name }}
+          VITE_BUILD_COMMIT: ${{ github.sha }}
+      - name: Put the two builds together
+        run: |
+          mkdir site
+          cp -r stable/dist/. site/
+          # Single-page app: unknown paths fall back to the app.
+          cp site/index.html site/404.html
+          mkdir site/latest
+          cp -r latest/dist/. site/latest/
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build

@@ -163,7 +163,7 @@ describe('TablesView', () => {
     const data = { types, getData: () => 'characters/aria.json', dropEffect: 'none' };
     fireEvent.drop(screen.getByRole('heading', { name: 'Random Tables' }), { dataTransfer: data });
     expect(latest).toBeUndefined();
-    fireEvent.drop(screen.getByRole('listitem', { name: 'Loot' }), { dataTransfer: data });
+    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), data, 99);
     expect(latest!.tables[1].rows.map((r) => [r.text, r.file])).toEqual([
       ['Copper', undefined],
       ['aria', 'characters/aria.json'],
@@ -367,6 +367,39 @@ describe('TablesView', () => {
     const rows = latest!.tables[1].rows;
     expect(rows.map((r) => r.file)).toEqual([undefined, 'characters/aria.json']);
     expect(takeRowMovedOut('tables/other.json', 'x2')).toBe(false);
+  });
+
+  it('links a file dropped onto a plain entry and offers to unlink it', () => {
+    render(<Harness initial={weather} />);
+    const rows = rowsOf('Weather');
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    const types = ['application/x-dungeon-manager-path'];
+    const data = { types, getData: () => 'characters/aria.json' };
+    expect(rows).toHaveLength(3);
+    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), data, 15);
+    expect(latest!.tables[1].rows).toHaveLength(1);
+    expect(latest!.tables[1].rows[0].file).toBe('characters/aria.json');
+    fireEvent.contextMenu(rowsOf('Loot')[0]);
+    act(() => findItem('Unlink file').onSelect());
+    expect(latest!.tables[1].rows[0].file).toBeUndefined();
+  });
+
+  it('unlinks a table entry again', () => {
+    render(<Harness initial={weather} />);
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    const list = screen.getByRole('list', { name: 'Rows of Loot' });
+    Object.assign(list, { getBoundingClientRect: () => ({ top: 0, bottom: 30, height: 30, left: 0, width: 100 }) });
+    const dragged = JSON.stringify({ file: 'tables/random.json', table: weather.tables[0] });
+    const data = { types: ['application/x-dungeon-manager-table'], getData: () => dragged };
+    dragAt('drop', rowsOf('Loot')[0], data, 15);
+    expect(latest!.tables[1].rows[1].table).toBe(weather.tables[0].id);
+    fireEvent.contextMenu(rowsOf('Loot')[1]);
+    act(() => findItem('Unlink table').onSelect());
+    expect(latest!.tables[1].rows[1].table).toBeUndefined();
   });
 
   it('removes a row from its file once it was dropped into another tables file', () => {
