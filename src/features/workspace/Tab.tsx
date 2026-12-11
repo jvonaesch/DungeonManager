@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { IDockviewPanelHeaderProps } from 'dockview-react';
 import { Icon } from '../../icons/Icon';
 import { useDocuments } from '../documents/documentStore';
 import { useCampaign } from '../campaign/campaignStore';
+import { DRAG_TYPE } from '../campaign/actions';
 import { carriesSheets, dropIntoFile, openFileType, readDropPayload, takesDrops } from './dropIntoFile';
 import type { DocumentParams } from './workspaceStore';
 
@@ -18,6 +19,25 @@ export function Tab({ api, params }: IDockviewPanelHeaderProps<Partial<DocumentP
     carriesSheets(types) &&
     takesDrops(openFileType(params.path));
 
+  /**
+   * Dragging the tab also carries its file like a sidebar row does, so it works as a handle: drop it on an
+   * initiative or party row in the sidebar or on their tab header (or on a table card outside the tile layout).
+   * The listener sits on the draggable element around this header, which is dockview's.
+   */
+  const root = useRef<HTMLDivElement>(null);
+  const path = params.path;
+  useEffect(() => {
+    const el = root.current?.closest<HTMLElement>('.dv-tab') ?? root.current?.parentElement;
+    if (!el || !path) return;
+    const onDragStart = (e: DragEvent) => {
+      if (!e.dataTransfer) return;
+      e.dataTransfer.setData(DRAG_TYPE, path);
+      e.dataTransfer.effectAllowed = 'copyMove';
+    };
+    el.addEventListener('dragstart', onDragStart);
+    return () => el.removeEventListener('dragstart', onDragStart);
+  }, [path]);
+
   useEffect(() => {
     const d = api.onDidTitleChange((e) => setTitle(e.title));
     return () => d.dispose();
@@ -25,6 +45,7 @@ export function Tab({ api, params }: IDockviewPanelHeaderProps<Partial<DocumentP
 
   return (
     <div
+      ref={root}
       className={`dm-tab${dropTarget ? ' dm-tab--drop' : ''}`}
       title={params.path ?? title}
       onDragOver={(e) => {

@@ -7,6 +7,8 @@ import { z } from 'zod';
 export const tableRowSchema = z.looseObject({
   id: z.string(),
   text: z.string(),
+  /** A campaign file (path relative to the campaign root) this entry stands for, e.g. a stat sheet; clickable. */
+  file: z.string().optional(),
 });
 export type TableRow = z.infer<typeof tableRowSchema>;
 

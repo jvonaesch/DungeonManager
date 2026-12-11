@@ -89,6 +89,30 @@ export function addRow(file: Tables, tableId: string, index: number): { file: Ta
   return { file: next, rowId };
 }
 
+/** Appends one entry per dropped file (named after it) to a table, at `index` or at the bottom. */
+export function addFileRows(
+  file: Tables,
+  tableId: string,
+  paths: string[],
+  name: (path: string) => string,
+  index?: number,
+): Tables {
+  const taken = allRowIds(file);
+  const rows = paths.map((path): TableRow => {
+    const id = newId('row', taken);
+    taken.push(id);
+    return { id, text: name(path), file: path };
+  });
+  return {
+    ...file,
+    tables: file.tables.map((t) => {
+      if (t.id !== tableId) return t;
+      const at = Math.max(0, Math.min(t.rows.length, index ?? t.rows.length));
+      return { ...t, rows: [...t.rows.slice(0, at), ...rows, ...t.rows.slice(at)] };
+    }),
+  };
+}
+
 export function updateRow(file: Tables, tableId: string, rowId: string, text: string): Tables {
   return {
     ...file,

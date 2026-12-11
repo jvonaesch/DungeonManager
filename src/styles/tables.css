@@ -204,3 +204,29 @@
   display: flex;
   margin: 20px auto 8px;
 }
+
+/* Files dropped on a card become entries: the whole card is outlined while dragging over it. */
+.tables__card--files {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: 2px;
+  transition: outline-color var(--duration) var(--ease);
+}
+
+/* An entry that stands for a file: a link-like button that opens it; draggable into initiatives and parties. */
+.tables__row-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-mana-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tables__row-link:hover {
+  text-decoration: underline;
+}
+
+.tables__row[draggable='true'] {
+  cursor: grab;
+}

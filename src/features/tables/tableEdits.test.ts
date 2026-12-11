@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newTables, type RollTable, type Tables } from '../../types/tables';
 import {
+  addFileRows,
   addRow,
   addTable,
   copyTable,
@@ -80,6 +81,20 @@ describe('rows', () => {
     expect(texts(moveRow(file, 'a', 'a-0', 1), 'a')).toEqual(['two', 'one', 'three']);
     expect(texts(moveRow(file, 'a', 'a-0', -1), 'a')).toEqual(['one', 'two', 'three']);
     expect(texts(removeRow(file, 'a', 'a-1'), 'b')).toEqual(['one']);
+  });
+});
+
+describe('addFileRows', () => {
+  it('appends or inserts one named entry per file', () => {
+    const file = fileOf(table('a', ['one', 'two']));
+    const name = (p: string) => p.replace(/^.*\//, '').replace(/\.json$/, '');
+    const added = addFileRows(file, 'a', ['characters/aria.json', 'parties/crew.json'], name);
+    expect(added.tables[0].rows.slice(2).map((r) => [r.text, r.file])).toEqual([
+      ['aria', 'characters/aria.json'],
+      ['crew', 'parties/crew.json'],
+    ]);
+    expect(new Set(added.tables[0].rows.map((r) => r.id)).size).toBe(4);
+    expect(texts(addFileRows(file, 'a', ['x/y.json'], name, 1), 'a')).toEqual(['one', 'y', 'two']);
   });
 });
 

@@ -23,7 +23,7 @@ const weather: Tables = {
   ],
 };
 
-let latest: Tables;
+let latest: Tables | undefined;
 function Harness({ initial, mode = 'view' }: { initial: Tables; mode?: 'view' | 'edit' }) {
   const [file, setFile] = useState(initial);
   return (
@@ -47,6 +47,7 @@ const menuItem = (label: string) =>
   );
 
 beforeEach(() => {
+  latest = undefined;
   useMenuStore.setState({ open: null });
 });
 
@@ -77,38 +78,61 @@ describe('TablesView', () => {
     expect(within(card).getByLabelText('Table name')).toHaveValue('Weather');
     expect(within(screen.getByRole('listitem', { name: 'Loot' })).queryByLabelText('Table name')).toBeNull();
     fireEvent.change(within(card).getByLabelText('Row 2'), { target: { value: 'Storm' } });
-    expect(latest.tables[0].rows[1].text).toBe('Storm');
+    expect(latest!.tables[0].rows[1].text).toBe('Storm');
+  });
+
+  it('has no add-row plus in view mode', () => {
+    render(<Harness initial={weather} />);
+    expect(screen.queryByRole('button', { name: 'Add a row to Weather' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    expect(screen.getByRole('button', { name: 'Add a row to Weather' })).toBeInTheDocument();
+  });
+
+  it('turns files dropped on a table into clickable entries, not on the file name', () => {
+    render(<Harness initial={weather} />);
+    const types = ['application/x-dungeon-manager-path'];
+    const data = { types, getData: () => 'characters/aria.json', dropEffect: 'none' };
+    fireEvent.drop(screen.getByRole('heading', { name: 'Random Tables' }), { dataTransfer: data });
+    expect(latest).toBeUndefined();
+    fireEvent.drop(screen.getByRole('listitem', { name: 'Loot' }), { dataTransfer: data });
+    expect(latest!.tables[1].rows.map((r) => [r.text, r.file])).toEqual([
+      ['Copper', undefined],
+      ['aria', 'characters/aria.json'],
+    ]);
+    const link = within(screen.getByRole('listitem', { name: 'Loot' })).getByRole('button', { name: 'aria' });
+    expect(link.closest('li')).toHaveAttribute('draggable', 'true');
   });
 
   it('adds rows at the bottom with the hover plus and before / after a row from its menu', () => {
     render(<Harness initial={weather} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add a row to Weather' }));
-    expect(latest.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Rain', 'Fog', '']);
+    expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Rain', 'Fog', '']);
     // The new row opens the table for editing and gets the focus.
     expect(screen.getByLabelText('Row 4')).toHaveFocus();
     fireEvent.change(screen.getByLabelText('Row 4'), { target: { value: 'Snow' } });
 
     fireEvent.contextMenu(rowsOf('Weather')[1]);
     menuItem('Add row before');
-    expect(latest.tables[0].rows.map((r) => r.text)).toEqual(['Sun', '', 'Rain', 'Fog', 'Snow']);
+    expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', '', 'Rain', 'Fog', 'Snow']);
     fireEvent.contextMenu(rowsOf('Weather')[0]);
     menuItem('Add row after');
-    expect(latest.tables[0].rows.map((r) => r.text)).toEqual(['Sun', '', '', 'Rain', 'Fog', 'Snow']);
+    expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', '', '', 'Rain', 'Fog', 'Snow']);
     fireEvent.contextMenu(rowsOf('Weather')[1]);
     menuItem('Remove row');
-    expect(latest.tables[0].rows).toHaveLength(5);
+    expect(latest!.tables[0].rows).toHaveLength(5);
   });
 
   it('adds new tables at the bottom and reorders them', () => {
     render(<Harness initial={weather} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add table' }));
-    expect(latest.tables).toHaveLength(3);
+    expect(latest!.tables).toHaveLength(3);
     const name = screen.getByLabelText('Table name');
     expect(name).toHaveFocus();
     fireEvent.change(name, { target: { value: 'Names' } });
-    expect(latest.tables[2].name).toBe('Names');
+    expect(latest!.tables[2].name).toBe('Names');
     fireEvent.click(screen.getByRole('button', { name: 'Move Names up' }));
-    expect(latest.tables.map((t) => t.name)).toEqual(['Weather', 'Names', 'Loot']);
+    expect(latest!.tables.map((t) => t.name)).toEqual(['Weather', 'Names', 'Loot']);
   });
 
   it('shows every table editable in edit mode, without the per-table pencils', () => {
