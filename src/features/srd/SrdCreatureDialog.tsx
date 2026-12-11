@@ -9,7 +9,7 @@ import '../../styles/library.css';
 
 /**
  * Dialog that imports a creature from the SRD, mounted once in App.tsx: as a new stat sheet file
- * (*New Stat Sheet from SRD…*) or as initiative participants (*Add from SRD…*).
+ * (*New Stat Sheet from SRD…*), as initiative participants or as party members (*From SRD…*).
  * See docs/ui/SRD Import.md#Creatures
  */
 export function SrdCreatureDialog() {
@@ -46,6 +46,7 @@ export function SrdCreatureDialog() {
           Create stat sheet
         </button>
       );
+    const into = request.target === 'party' ? 'party' : 'initiative';
     const add = (withSheet: boolean) => {
       request.onAdd(sheet, count, withSheet);
       closeSrdCreatures();
@@ -58,13 +59,13 @@ export function SrdCreatureDialog() {
         </span>
         <button type="button" className="mana-button" onClick={() => add(false)}>
           <Icon name="plus" size={14} />
-          Add to initiative
+          Add to {into}
         </button>
         {request.canSaveSheet && (
           <button
             type="button"
             className="text-button"
-            title="Also saves the creature as a stat sheet next to the initiative and links the participants to it"
+            title={`Also saves the creature as a stat sheet next to the ${into} and links the ${into === 'party' ? 'members' : 'participants'} to it`}
             onClick={() => add(true)}
           >
             <Icon name="link" size={14} />
@@ -85,7 +86,7 @@ export function SrdCreatureDialog() {
     >
       <header className="settings__header">
         <h2 id="srd-creature-title">
-          {request?.target === 'initiative' ? 'Add a creature from the SRD' : 'New stat sheet from the SRD'}
+          {request && request.target !== 'file' ? 'Add a creature from the SRD' : 'New stat sheet from the SRD'}
         </h2>
         <button type="button" className="icon-button" onClick={closeSrdCreatures} title="Close">
           <Icon name="close" label="Close creature search" />
