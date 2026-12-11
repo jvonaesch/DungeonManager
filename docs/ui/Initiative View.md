@@ -106,7 +106,7 @@ Temporary HP absorb damage first, synced sheets are updated, and [[#Concentratio
 
 ## Concentration control
 
-It is the **leftmost item of the [[#Button bar]]** (before the status effect flask). While a live participant is **not** concentrating, the card shows only a small concentration icon (`concentration`, a ring with a dot). Pressing it expands a field for the spell: **Enter** or leaving the field starts concentration, **Escape** (or an empty field) folds it back. While concentrating, the icon turns into the same *Concentrating on …* line with **End** as in the [[Party View]] (`ConcentrationLine`, shared). Without edit rights the line shows only while concentrating. The save and reminder popups below are unchanged.
+It is the **rightmost item of the [[#Button bar]]**, after the bolt and before *Remove*. While a live participant is **not** concentrating, the card shows only a small concentration icon (`concentration`, a ring with a dot). Pressing it expands a field for the spell: **Enter** or leaving the field starts concentration, **Escape** (or an empty field) folds it back. While concentrating, the icon turns into the same *Concentrating on …* line with **End** as in the [[Party View]] (`ConcentrationLine`, shared). Without edit rights the line shows only while concentrating. The save and reminder popups below are unchanged.
 
 ## Concentration saves
 
