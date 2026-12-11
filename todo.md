@@ -44,7 +44,7 @@ and every step has a time limit with a visible error
 - [ ] Android app: check the in-app update on a real phone (download, "install unknown apps" permission, install over the old app)
 - [ ] Android app: replace the signing key that was committed to the repository, and update the secrets
 
-## Random tables (experimental)
+## Random tables
 
 - [x] Tables document type with a toolbar button: roll tables as cards (like the initiative's sheet cards), reorder them by dragging, add new tables at the bottom with a plus button
 - [x] Roll a table with 1d*n* (*n* = number of rows) in the dice popup; the card shows the roll and highlights the row
@@ -60,7 +60,9 @@ and every step has a time limit with a visible error
 - [x] Rename the document type to *Random Tables* in the app and the docs
 - [x] Click a table name or a row's text in view mode to edit it in place, like renaming a document title
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
-- [ ] Decide whether the tables view leaves its experimental state
+- [x] Random Tables are no longer experimental: badge and *(experimental)* labels removed
+- [x] Swap two rows by dropping one on the middle of the other (the edges insert), like the party view
+- [x] Edit mode looks like view mode: only the die input and the hover plus differ; removing goes through right-click menus
 
 ## Canvas
 

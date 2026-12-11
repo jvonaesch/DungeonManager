@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import type { RollTable, Tables } from '../../types/tables';
@@ -43,6 +43,9 @@ import {
   removeRow,
   removeTable,
   rowDropIndex,
+  rowDropPlace,
+  type RowPlace,
+  swapRows,
   swapTables,
   takeRowMovedOut,
   updateRow,
@@ -52,7 +55,7 @@ import '../../styles/stat-sheet.css';
 import '../../styles/tables.css';
 
 /**
- * The view of a tables file (experimental): roll tables as cards. A table is rolled with one die that has as many
+ * The view of a random tables file: roll tables as cards. A table is rolled with one die that has as many
  * sides as the table has rows, or with dice of its own, and the rolled row is highlighted. Each card has its own
  * pencil for edit mode; rows are added with the plus that shows when hovering the edge between two rows (or below the
  * last one), or before / after a row from its context menu, and are reordered or moved into other tables by dragging.
@@ -91,6 +94,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   const [editing, setEditing] = useState<Set<string>>(() => new Set());
   const [rolled, setRolled] = useState<Record<string, Rolled>>({});
   const focus = useFocusNew();
+  /** The row or table that was just added: it opens for typing as soon as it appears. */
+  const [fresh, setFresh] = useState<string | null>(null);
   const nameField = useNameField(path);
   const title = file.name.trim() || displayName(path);
 
@@ -165,6 +170,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   const insertRow = (table: RollTable, index: number) => {
     const result = addRow(file, table.id, index);
     focus.request(result.rowId);
+    setFresh(result.rowId);
     setEditingOf(table.id, true);
     // Row numbers move, so an old highlight would point at the wrong row.
     clearRoll(table.id);
@@ -174,6 +180,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   const addNewTable = () => {
     const table = newTable(file);
     focus.request(table.id);
+    setFresh(table.id);
     setEditingOf(table.id, true);
     onChange(addTable(file, table));
   };
@@ -195,15 +202,18 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     onChange(addFileRows(file, table.id, paths, displayName, index));
   };
   /** A row dropped into a gap of a table: moved within this file, or moved here from another tables file. */
-  const dropRow = (table: RollTable, data: DataTransfer, index: number) => {
+  const dropRow = (table: RollTable, data: DataTransfer, place: RowPlace) => {
     const dragged = readRowDrag(data.getData(ROW_DRAG_TYPE));
     if (!dragged) return;
     clearRoll(table.id);
     if (dragged.file === path) {
       clearRoll(dragged.table);
-      return onChange(placeRow(file, dragged.row.id, table.id, index));
+      // Dropped on the middle of another row the two swap places; near an edge the row goes into that gap.
+      if ('swap' in place) return onChange(swapRows(file, dragged.row.id, table.rows[place.swap].id));
+      return onChange(placeRow(file, dragged.row.id, table.id, place.gap));
     }
-    onChange(insertRows(file, table.id, [dragged.row], index));
+    // From another file there is nothing to swap with, so the row goes in front of the one it was dropped on.
+    onChange(insertRows(file, table.id, [dragged.row], 'swap' in place ? place.swap : place.gap));
     // The file it came from removes it when the drag ends.
     markRowMovedOut(dragged.file, dragged.row.id);
   };
@@ -255,9 +265,6 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
           />
           <p className="sheet__subtitle text-muted">
             {file.tables.length === 1 ? '1 table' : `${file.tables.length} tables`}
-            <span className="tables__badge" title="This document type is experimental and may still change">
-              Experimental
-            </span>
           </p>
         </div>
       </header>
@@ -276,6 +283,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               live={live}
               rolled={rolled[table.id]}
               focusRef={focus.ref}
+              fresh={fresh}
+              onSettled={(id) => setFresh((now) => (now === id ? null : now))}
               onToggleEdit={() => setEditingOf(table.id, !editing.has(table.id))}
               onRoll={() => roll(table)}
               onClearRoll={() => clearRoll(table.id)}
@@ -310,7 +319,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               acceptsDrag={acceptsDrag}
               acceptsFiles={acceptsFiles}
               onDropFiles={(data, index) => dropFiles(table, data, index)}
-              onDropRow={(data, index) => dropRow(table, data, index)}
+              onDropRow={(data, place) => dropRow(table, data, place)}
               onRowDragEnd={(rowId) => rowDragEnded(table.id, rowId)}
             />
           ))}
@@ -341,6 +350,8 @@ function TableCard({
   live,
   rolled,
   focusRef,
+  fresh,
+  onSettled,
   onToggleEdit,
   onRoll,
   onClearRoll,
@@ -366,6 +377,8 @@ function TableCard({
   live: boolean;
   rolled?: Rolled;
   focusRef: (key: string) => (el: HTMLInputElement | null) => void;
+  fresh: string | null;
+  onSettled: (id: string) => void;
   onToggleEdit: () => void;
   onRoll: () => void;
   onClearRoll: () => void;
@@ -381,14 +394,14 @@ function TableCard({
   acceptsDrag: (e: DragEvent) => boolean;
   acceptsFiles: (e: DragEvent) => boolean;
   onDropFiles: (data: DataTransfer, index?: number) => void;
-  onDropRow: (data: DataTransfer, index: number) => void;
+  onDropRow: (data: DataTransfer, place: RowPlace) => void;
   onRowDragEnd: (rowId: string) => void;
 }) {
   const edit = tabEdit || (live && editing);
   const [target, setTarget] = useDropHighlight<DropZone>();
   const [fileTarget, setFileTarget] = useDropHighlight();
-  /** The gap between rows a dragged row or file would drop into (0 = above the first row). */
-  const [gap, setGap] = useDropHighlight<{ at: number }>();
+  /** Where a dragged row or file would land: a gap between rows (0 = above the first row), or on a row to swap. */
+  const [gap, setGap] = useDropHighlight<RowPlace>();
   /** A name or row is being typed in: its element is not draggable meanwhile, so text can be selected with the mouse. */
   const [naming, setNaming] = useState(false);
   const [typing, setTyping] = useState<string | null>(null);
@@ -401,11 +414,10 @@ function TableCard({
   const mismatch = edit ? diceMismatch(table) : null;
 
   const carriesRow = (e: DragEvent) => live && e.dataTransfer.types.includes(ROW_DRAG_TYPE);
-  const gapAt = (y: number) =>
-    rowDropIndex(
-      Array.from(rowList.current?.children ?? [], (el) => el.getBoundingClientRect()),
-      y,
-    );
+  const rowRects = () => Array.from(rowList.current?.children ?? [], (el) => el.getBoundingClientRect());
+  const gapAt = (y: number) => rowDropIndex(rowRects(), y);
+  const placeAt = (e: DragEvent): RowPlace =>
+    carriesRow(e) ? rowDropPlace(rowRects(), e.clientY) : { gap: gapAt(e.clientY) };
 
   const rowMenu = (e: { preventDefault: () => void; clientX: number; clientY: number }, i: number) => {
     if (!live) return;
@@ -443,22 +455,18 @@ function TableCard({
     );
   };
 
-  const rowKeys = (e: KeyboardEvent<HTMLInputElement>, i: number) => {
-    // Enter adds the next row right below, so a whole table can be typed in one go.
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      onInsertRow(i + 1);
-    }
-  };
-
   const dropClass = (i: number) =>
     !gap
       ? ''
-      : gap.at === i
-        ? ' tables__row--drop-before'
-        : gap.at === sides && i === sides - 1
-          ? ' tables__row--drop-after'
-          : '';
+      : 'swap' in gap
+        ? gap.swap === i
+          ? ' tables__row--swap'
+          : ''
+        : gap.gap === i
+          ? ' tables__row--drop-before'
+          : gap.gap === sides && i === sides - 1
+            ? ' tables__row--drop-after'
+            : '';
 
   return (
     <li
@@ -470,7 +478,7 @@ function TableCard({
           e.preventDefault();
           e.stopPropagation();
           e.dataTransfer.dropEffect = carriesRow(e) && e.dataTransfer.effectAllowed !== 'copy' ? 'move' : 'copy';
-          setGap({ at: gapAt(e.clientY) });
+          setGap(placeAt(e));
           return;
         }
         if (!acceptsDrag(e)) return;
@@ -490,7 +498,7 @@ function TableCard({
         if (carriesRow(e)) {
           e.preventDefault();
           e.stopPropagation();
-          onDropRow(e.dataTransfer, gapAt(e.clientY));
+          onDropRow(e.dataTransfer, placeAt(e));
           return;
         }
         if (acceptsFiles(e)) {
@@ -507,31 +515,25 @@ function TableCard({
     >
       <header
         className="tables__card-head"
-        draggable={live && !edit && !naming}
+        draggable={live && !naming}
         onFocus={(e) => e.target instanceof HTMLInputElement && setNaming(true)}
         onBlur={() => setNaming(false)}
-        title={live && !edit ? 'Drag to reorder, or into another random tables file' : undefined}
+        title={live ? 'Drag to reorder, or into another random tables file' : undefined}
+        onContextMenu={(e) => {
+          if (!live || e.target instanceof HTMLInputElement) return;
+          e.preventDefault();
+          openMenu(
+            { x: e.clientX, y: e.clientY },
+            [{ label: 'Remove table', icon: 'trash', danger: true, onSelect: onRemove }],
+            'Table options',
+          );
+        }}
         onDragStart={(e) => {
           e.dataTransfer.setData(TABLE_DRAG_TYPE, JSON.stringify({ file: filePath, table }));
           e.dataTransfer.effectAllowed = 'copyMove';
         }}
       >
-        {edit ? (
-          <input
-            ref={focusRef(table.id)}
-            className="text-input tables__name-input"
-            aria-label="Table name"
-            placeholder="Table name"
-            value={table.name}
-            onChange={(e) => onRename(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && sides === 0) {
-                e.preventDefault();
-                onInsertRow(0);
-              }
-            }}
-          />
-        ) : live ? (
+        {live ? (
           // Click the name to rename it where it is written, like a document title.
           <TitleField
             as="h3"
@@ -539,16 +541,25 @@ function TableCard({
             value={table.name}
             fallback={name}
             editable
+            startEditing={fresh === table.id}
+            inputRef={focusRef(table.id)}
             onChange={onRename}
             // A removed input fires no blur, so the end of editing resets the drag state itself.
-            onCommit={() => setNaming(false)}
+            onCommit={() => {
+              setNaming(false);
+              onSettled(table.id);
+            }}
+            // Enter in the name of an empty table adds its first row (edit mode).
+            onEnter={() => edit && sides === 0 && onInsertRow(0)}
             className="card__title tables__name"
           />
         ) : (
           <h3 className="card__title tables__name">{name}</h3>
         )}
-        {!edit && <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />}
-        {!edit && (
+        <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />
+        {edit ? (
+          <DieField table={table} name={name} onDice={onDice} />
+        ) : (
           <button
             type="button"
             className="secondary-button tables__roll"
@@ -566,17 +577,9 @@ function TableCard({
             {label}
           </button>
         )}
-        {edit && (
-          <span className="tables__card-tools">
-            <button type="button" className="icon-button icon-button--small" title="Remove table" onClick={onRemove}>
-              <Icon name="trash" size={14} label={`Remove ${name}`} />
-            </button>
-          </span>
-        )}
+        {mismatch && <DiceWarning table={table} name={name} mismatch={mismatch} onDice={onDice} />}
         {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={onToggleEdit} />}
       </header>
-
-      {edit && <DiceSettings table={table} name={name} mismatch={mismatch} onDice={onDice} />}
 
       {rolled && (
         <p className="tables__result" role="status">
@@ -602,20 +605,17 @@ function TableCard({
               className={`tables__row${rolled?.index === i ? ' tables__row--rolled' : ''}${dropClass(i)}`}
               aria-current={rolled?.index === i ? 'true' : undefined}
               onContextMenu={(e) => rowMenu(e, i)}
-              draggable={(live || !!row.file) && !edit && typing !== row.id}
+              draggable={live && typing !== row.id}
               onFocus={(e) => e.target instanceof HTMLInputElement && setTyping(row.id)}
               onBlur={() => setTyping(null)}
               title={
-                edit
-                  ? undefined
-                  : row.file
-                    ? `${row.file} · drag to reorder, into another table or into an initiative or party`
-                    : live
-                      ? 'Drag to reorder or into another table'
-                      : undefined
+                row.file
+                  ? `${row.file} · drag to reorder, into another table or into an initiative or party`
+                  : live
+                    ? 'Drag to reorder or into another table'
+                    : undefined
               }
               onDragStart={(e) => {
-                // In edit mode only the row number starts a drag (the text field keeps its own mouse handling).
                 if (live)
                   e.dataTransfer.setData(ROW_DRAG_TYPE, JSON.stringify({ file: filePath, table: table.id, row }));
                 if (row.file) e.dataTransfer.setData(DRAG_TYPE, row.file);
@@ -630,24 +630,8 @@ function TableCard({
                   onAdd={() => onInsertRow(i)}
                 />
               )}
-              <span
-                className="tables__row-number num-value"
-                draggable={live && edit}
-                title={live && edit ? 'Drag to reorder or into another table' : undefined}
-              >
-                {first + i}
-              </span>
-              {edit ? (
-                <input
-                  ref={focusRef(row.id)}
-                  className="text-input tables__row-input"
-                  aria-label={`Row ${first + i}`}
-                  placeholder="Entry"
-                  value={row.text}
-                  onChange={(e) => onRowText(row.id, e.target.value)}
-                  onKeyDown={(e) => rowKeys(e, i)}
-                />
-              ) : row.file ? (
+              <span className="tables__row-number num-value">{first + i}</span>
+              {row.file && !edit ? (
                 <button
                   type="button"
                   className="tables__row-text tables__row-link"
@@ -657,29 +641,27 @@ function TableCard({
                   {row.text || displayName(row.file)}
                 </button>
               ) : live ? (
-                // Click the text to edit it where it is written, like a document title (Enter or leaving ends it).
+                // Click the text to edit it where it is written, like a document title. Entries that stand for a file
+                // look like links and are opened by a click in view mode; in edit mode a click edits their label.
                 <TitleField
                   as="span"
                   label={`Row ${first + i}`}
                   value={row.text}
-                  fallback="(empty)"
+                  fallback={row.file ? displayName(row.file) : '(empty)'}
                   editable
+                  startEditing={fresh === row.id}
+                  inputRef={focusRef(row.id)}
                   onChange={(text) => onRowText(row.id, text)}
-                  onCommit={() => setTyping(null)}
-                  className="tables__row-text"
+                  onCommit={() => {
+                    setTyping(null);
+                    onSettled(row.id);
+                  }}
+                  // Enter adds the next row right below, so a whole table can be typed in one go (edit mode).
+                  onEnter={() => edit && onInsertRow(i + 1)}
+                  className={`tables__row-text${row.file ? ' tables__row-link' : ''}`}
                 />
               ) : (
                 <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
-              )}
-              {edit && (
-                <button
-                  type="button"
-                  className="icon-button icon-button--small tables__row-remove"
-                  title="Remove row"
-                  onClick={() => onRemoveRow(row.id)}
-                >
-                  <Icon name="close" size={12} label={`Remove row ${first + i}`} />
-                </button>
               )}
               {edit && i === sides - 1 && (
                 <RowGap bottom label={`Add a row to ${name}`} onAdd={() => onInsertRow(sides)} />
@@ -727,18 +709,16 @@ function RowGap({ label, bottom = false, onAdd }: { label: string; bottom?: bool
 }
 
 /**
- * The die of a table in edit mode: any notation (empty = one side per row), what happens to rolls without a row, and
- * a small warning when the die and the rows don't match. See docs/ui/Random Tables View.md#Dice
+ * The die of a table in edit mode: an input in the place of the roll button, taking any notation (empty = one side per
+ * row). See docs/ui/Random Tables View.md#Dice
  */
-function DiceSettings({
+function DieField({
   table,
   name,
-  mismatch,
   onDice,
 }: {
   table: RollTable;
   name: string;
-  mismatch: string | null;
   onDice: (patch: Pick<RollTable, 'dice' | 'outOfRange'>) => void;
 }) {
   // What is being typed; the file only takes readable notation (or none).
@@ -747,46 +727,71 @@ function DiceSettings({
   const parsed = value.trim() ? parseNotation(value) : null;
   const error = parsed && !parsed.ok ? parsed.error : null;
   return (
-    <div className="tables__dice">
-      <label className="tables__dice-field">
-        <span className="text-muted">Die</span>
-        <input
-          className="text-input tables__dice-input"
-          aria-label={`Die of ${name}`}
-          aria-invalid={error ? 'true' : undefined}
-          title={error ?? 'Any dice notation, e.g. 2d6 or 1d100. Empty: one side per row.'}
-          placeholder={`1d${Math.max(table.rows.length, 1)}`}
-          value={value}
-          onChange={(e) => {
-            const text = e.target.value;
-            setDraft(text);
-            if (!text.trim()) onDice({ dice: undefined, outOfRange: table.outOfRange });
-            else if (parseNotation(text).ok) onDice({ dice: text.trim(), outOfRange: table.outOfRange });
-          }}
-          onBlur={() => setDraft(null)}
-        />
-      </label>
-      {mismatch && (
-        <span className="tables__dice-warning" role="img" aria-label={`Warning: ${mismatch}`} title={mismatch}>
-          <Icon name="alert" size={14} />
-        </span>
-      )}
-      {table.dice && (
-        <label className="tables__dice-field">
-          <span className="text-muted">No row</span>
-          <select
-            className="text-input tables__dice-select"
-            aria-label={`Rolls without a row on ${name}`}
-            value={table.outOfRange ?? 'reroll'}
-            onChange={(e) =>
-              onDice({ dice: table.dice, outOfRange: e.target.value === 'nearest' ? 'nearest' : undefined })
-            }
-          >
-            <option value="reroll">Roll again</option>
-            <option value="nearest">Nearest row</option>
-          </select>
-        </label>
-      )}
-    </div>
+    <span className="secondary-button tables__roll tables__die">
+      <Icon name="d20" size={14} />
+      <input
+        className="tables__die-input"
+        aria-label={`Die of ${name}`}
+        aria-invalid={error ? 'true' : undefined}
+        title={error ?? 'Any dice notation, e.g. 2d6 or 1d100. Empty: one side per row.'}
+        placeholder={`1d${Math.max(table.rows.length, 1)}`}
+        size={5}
+        spellCheck={false}
+        value={value}
+        onChange={(e) => {
+          const text = e.target.value;
+          setDraft(text);
+          if (!text.trim()) onDice({ dice: undefined, outOfRange: table.outOfRange });
+          else if (parseNotation(text).ok) onDice({ dice: text.trim(), outOfRange: table.outOfRange });
+        }}
+        onBlur={() => setDraft(null)}
+      />
+    </span>
+  );
+}
+
+/**
+ * The small (!) in edit mode when the die and the rows don't match; its text says how. Clicking it opens a menu to
+ * choose what a roll without a row does (roll again, or take the nearest row).
+ */
+function DiceWarning({
+  table,
+  name,
+  mismatch,
+  onDice,
+}: {
+  table: RollTable;
+  name: string;
+  mismatch: string;
+  onDice: (patch: Pick<RollTable, 'dice' | 'outOfRange'>) => void;
+}) {
+  const nearest = table.outOfRange === 'nearest';
+  return (
+    <button
+      type="button"
+      className="icon-button icon-button--small tables__dice-warning"
+      aria-label={`Warning: ${mismatch}`}
+      title={`${mismatch} Click to choose what happens to rolls without a row.`}
+      onClick={(e) =>
+        openMenu(
+          e.currentTarget,
+          [
+            {
+              label: 'Roll again',
+              icon: nearest ? undefined : 'check',
+              onSelect: () => onDice({ dice: table.dice, outOfRange: undefined }),
+            },
+            {
+              label: 'Take the nearest row',
+              icon: nearest ? 'check' : undefined,
+              onSelect: () => onDice({ dice: table.dice, outOfRange: 'nearest' }),
+            },
+          ],
+          `Rolls without a row in ${name}`,
+        )
+      }
+    >
+      <Icon name="alert" size={14} />
+    </button>
   );
 }

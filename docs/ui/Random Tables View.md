@@ -1,20 +1,16 @@
 ---
 tags: [ui]
-status: experimental
 ---
 # Random Tables View
 
 Back to [[index]] · Shows a [[Random Tables Format|Tables]] file · Code: `src/features/tables/` (`TablesView.tsx`, `tableEdits.ts`) · Styles: `src/styles/tables.css`
-
-> [!warning] Experimental
-> The tables view is new; its look and behaviour may still change. The header shows an *Experimental* badge.
 
 The tab view of random tables files (labelled *Random Tables* everywhere in the app): roll tables as cards, laid out like the member cards of the [[Party View]] (they wrap into columns on wide tiles). Create a file with the toolbar's **New random tables** button (`table` icon, [[Window Layout#Toolbar]]), which creates *New random tables.json* in the current folder and focuses its name, or with **New Random Tables** in the sidebar's new-file menu.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
 │ Random Tables                                                   │
-│ 2 tables  EXPERIMENTAL                                          │
+│ 2 tables                                                        │
 ├───────────────────────────────┬────────────────────────────────┤
 │ Weather on the road [⬢ 1d6] ✎ │ Tavern rumours     [⬢ 1d4]  ✎ │
 │ Rolled 3                Clear │  1  The miller's daughter …    │
@@ -49,42 +45,44 @@ The last roll is kept per open tab and is not saved. Adding, moving or removing 
 
 ## Dice
 
-In edit mode a line under the table's head sets its die (`DiceSettings` in `TablesView.tsx`, logic in `tableDice.ts`):
+In edit mode the **roll button turns into an input** in the same place, with the same frame (`DieField` in `TablesView.tsx`, logic in `tableDice.ts`):
 
 - **Die**: any dice notation the [[Dice Roller#Notation|dice roller]] reads, e.g. `2d6`, `1d100`, `1d8+2`, `4d6kh3`. Empty (placeholder *1d*n**) means one side per row, which follows the row count. Unreadable notation is marked as invalid (its error is the field's tooltip) and not saved.
-- **No row** (only with a die of its own): *Roll again* (default) or *Nearest row*, what a total without a row does.
-- **(!)**: a small warning icon, **only in edit mode**, when the die and the rows don't match. Its tooltip says how: *2d6 rolls 2–12, but the rows only go to 9: rolls of 10–12 are rolled again* (or *land on the last row*), or *1d4 rolls 1–4: rows 5–6 can never be rolled*. View mode shows no warning.
+- **(!)**: a small warning icon next to it, **only in edit mode**, when the die and the rows don't match. Its tooltip says how: *2d6 rolls 2–12, but the rows only go to 9: rolls of 10–12 are rolled again* (or *land on the last row*), or *1d4 rolls 1–4: rows 5–6 can never be rolled*. Clicking it opens a menu with what a roll without a row does: **Roll again** (default) or **Take the nearest row**. View mode shows no warning.
 
 Stored as `dice` and `outOfRange` on the table ([[Random Tables Format#Table]]).
 
 ## Editing a table
 
-- Each card has a small **pencil** in its head that puts just that table into edit mode (a tick ends it), like the cards of the [[Initiative View]] and [[Party View]]. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once. The name in the header is edited by clicking it, in view and edit mode ([[Documents#Document titles]]).
-- **Click to edit (view mode too)**: in a writable campaign, clicking a **table name** or the **text of a row** turns it into an input in its place, with the caret where it was clicked (`TitleField` with `as`, the same as renaming a document, [[Documents#Document titles]]). Tab opens it too. Enter or leaving the field ends editing, Escape restores the text it had before; every change goes into the file at once (autosave, undo). The name or row isn't draggable while it is edited, so text can be selected with the mouse. Entries that stand for a file stay links in view mode (a click opens the file); their label is edited in edit mode.
-- In edit mode the table name and every row are text fields. Rows are edited where they are written, like document titles ([[Documents#Document titles]]): no frame and no background, only the row being edited gets the hover tint. The head shows no die button and no move arrows in edit mode. **Enter** in a row adds a new row right below it and moves there, so a whole table can be typed in one go; Enter in the name of an empty table adds its first row. Each row has a × to remove it; the head has *Remove table* (asks first when the table has rows).
+**View and edit mode look the same.** The only visual differences are that the roll button becomes the die input ([[#Dice]]) and that the plus shows when hovering an edge ([[#Adding rows]]). Everything else works in both modes:
+
+- **Click to edit**: in a writable campaign, clicking a **table name** or the **text of a row** turns it into an input in its place, with the caret where it was clicked (`TitleField` with `as`, the same as renaming a document, [[Documents#Document titles]]). Tab opens it too. Enter or leaving the field ends editing, Escape restores the text it had before; every change goes into the file at once (autosave, undo). The name or row isn't draggable while it is edited, so text can be selected with the mouse. In edit mode **Enter** in a row also adds a new row right below it and starts typing there, so a whole table can be typed in one go; Enter in the name of an empty table adds its first row.
+- **Entries that stand for a file** look like links: a click opens the file in view mode and edits the label in edit mode.
+- **Removing** goes through right-click menus: *Remove row* on a row ([[#Adding rows]]), *Remove table* on a table's head (asks first when the table has rows). There are no × or trash buttons, and no move arrows: rows and tables are reordered by dragging.
+- Each card has a small **pencil** in its head that puts just that table into edit mode (a tick ends it), like the cards of the [[Initiative View]] and [[Party View]]. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once.
 
 ## Adding rows
 
 - **On an edge**: in a table's edit mode, hovering the edge **between two rows** shows a mana line with a round **plus** on it; clicking adds an empty row there. The same plus shows on the bottom edge of the **last row** and adds a row at the end (it is the only one that is a tab stop, and it stays visible on touch screens, `hover: none`). An empty table shows a plain plus instead. View mode has no such buttons.
 - **Before / after a row**: right-clicking a row opens a menu with **Add row before** and **Add row after**, plus *Move row up*, *Move row down* and *Remove row* (and, for entries without a file, [[#Creating a file for an entry]]).
 
-A new row switches its table to edit mode and focuses the new row, in view mode too (via the context menu).
+A new row switches its table to edit mode and opens the new row for typing, in view mode too (via the context menu).
 
 ## Moving rows
 
-Rows are dragged like the cards of the [[Initiative View#Reordering|initiative]]: in view mode by the whole row, in edit mode by the **row number** (the text field keeps its own mouse handling). While dragging over a table, a mana bar marks the **gap under the pointer** (between the rows whose middles are above and below it, `rowDropIndex()`), and the row lands exactly there:
+Rows are dragged like the cards of the [[Initiative View#Reordering|initiative]] and [[Party View]] members, by the whole row in both modes (not while its text is being edited). Over a row the drop zones are the same as for party members (`rowDropPlace()`): near its **top or bottom edge** (a third each) a mana bar marks the **gap** the row would go into; over the **middle** the row gets a dashed outline and the two rows **swap** places.
 
-- in the same table it is **reordered**;
-- in another table of the same file it is **moved** there (`placeRow()`);
-- in a table of **another tables file** it is **moved** too: the target inserts it (`insertRows()`, with a fresh id if its id is taken there) and tells the source, which removes it when the drag ends (`markRowMovedOut()` / `takeRowMovedOut()` in `tableEdits.ts`).
+- in the same table the row is **reordered** (gap) or **swapped** (middle);
+- in another table of the same file it is **moved** there (`placeRow()`) or swapped with the row under it (`swapRows()`);
+- in a table of **another tables file** it is **moved** too (there is nothing to swap with, so a drop on the middle of a row inserts before that row): the target inserts it (`insertRows()`, with a fresh id if its id is taken there) and tells the source, which removes it when the drag ends (`markRowMovedOut()` / `takeRowMovedOut()` in `tableEdits.ts`).
 
 Drag data `ROW_DRAG_TYPE`, JSON `{ file, table, row }`. A file entry also carries its file, so it can still be dropped on an initiative or party; it is offered as *copy* only, so dropping it on a sidebar folder never moves the file it stands for.
 
 ## File entries
 
-Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries of that table, in the gap under the pointer (like [[#Moving rows]]; below the last row when dropped under it), named after the file and stored with `file` ([[Random Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
+Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries of that table, in the gap under the pointer (the nearer edge of the row it is dropped on; below the last row when dropped under it), named after the file and stored with `file` ([[Random Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
 
-An entry with a file is a **link**: clicking it opens the file as a tab. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it is moved ([[#Moving rows]]). In edit mode its text is the label.
+An entry with a file is a **link**: clicking it opens the file as a tab. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it is moved ([[#Moving rows]]). In edit mode a click edits its label.
 
 ### Creating a file for an entry
 
@@ -101,13 +99,13 @@ A **tab** can be used as such a handle too: dragging a tab also carries its file
 
 - **Add table** at the bottom of the view adds an empty table at the end, in edit mode with its name focused.
 - **Add from library** next to it adds a copy of a table from the campaign or global [[Library]] at the end ([[Library#Random tables]]).
-- The **bookmark** button in a table's head, left of the die button (outside edit mode), saves the table to the campaign or global library, to use it in other files and campaigns.
-- Drag a table by its **head** (outside edit mode) onto another card: near an edge it goes before or after that card, over the middle the two swap (the same drop zones as party members, `dropZone()` in `features/party/dropZone.ts`).
+- The **bookmark** button in a table's head, left of the die button, saves the table to the campaign or global library, to use it in other files and campaigns.
+- Drag a table by its **head** onto another card: near an edge it goes before or after that card, over the middle the two swap (the same drop zones as party members, `dropZone()` in `features/party/dropZone.ts`).
 - A table dragged into another tables file is **copied** there with new ids (drag data `TABLE_DRAG_TYPE`, JSON `{ file, table }`).
 
 ## Code
 
-`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `moveRow`, `placeRow`, `insertRows`, `removeRow` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
+`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `moveRow`, `placeRow`, `swapRows`, `insertRows`, `removeRow`, `rowDropPlace` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
 
 ## Related
 - [[Random Tables Format]]

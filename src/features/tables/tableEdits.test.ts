@@ -17,6 +17,8 @@ import {
   markRowMovedOut,
   placeRow,
   readRowDrag,
+  rowDropPlace,
+  swapRows,
   rowDropIndex,
   takeRowMovedOut,
   swapTables,
@@ -131,6 +133,30 @@ describe('dragging rows', () => {
     expect(texts(next, 'a')).toEqual(['one', 'new', 'kept', 'two']);
     expect(next.tables[0].rows[1].id).not.toBe('a-0');
     expect(next.tables[0].rows[2].id).toBe('other');
+  });
+
+  it('swaps two rows, also across tables', () => {
+    const file = fileOf(table('a', ['one', 'two']), table('b', ['x']));
+    const swapped = swapRows(file, 'a-0', 'b-0');
+    expect(texts(swapped, 'a')).toEqual(['x', 'two']);
+    expect(texts(swapped, 'b')).toEqual(['one']);
+    expect(texts(swapRows(file, 'a-0', 'a-1'), 'a')).toEqual(['two', 'one']);
+    expect(swapRows(file, 'a-0', 'a-0')).toBe(file);
+    expect(swapRows(file, 'a-0', 'missing')).toBe(file);
+  });
+
+  it('puts the pointer in a gap near a row edge and on a row in its middle', () => {
+    const rows = [
+      { top: 0, height: 30 },
+      { top: 30, height: 30 },
+    ];
+    expect(rowDropPlace(rows, 3)).toEqual({ gap: 0 });
+    expect(rowDropPlace(rows, 15)).toEqual({ swap: 0 });
+    expect(rowDropPlace(rows, 28)).toEqual({ gap: 1 });
+    expect(rowDropPlace(rows, 45)).toEqual({ swap: 1 });
+    expect(rowDropPlace(rows, 59)).toEqual({ gap: 2 });
+    expect(rowDropPlace(rows, 99)).toEqual({ gap: 2 });
+    expect(rowDropPlace([], 5)).toEqual({ gap: 0 });
   });
 
   it('finds the gap under the pointer', () => {

@@ -1,7 +1,7 @@
 import type { RollTable, TableRow, Tables } from '../../types/tables';
 
 /**
- * Changes to a tables file (experimental): adding, moving and removing tables and rows, and which row a roll
+ * Changes to a random tables file: adding, moving and removing tables and rows, and which row a roll
  * lands on. Every function returns a new file and leaves the old one alone. See docs/ui/Random Tables View.md
  */
 
@@ -208,6 +208,28 @@ export function placeRow(file: Tables, rowId: string, tableId: string, index: nu
   };
 }
 
+/** Swaps two rows of a file, also across tables (a row dropped onto the middle of another one). */
+export function swapRows(file: Tables, a: string, b: string): Tables {
+  if (a === b) return file;
+  const find = (id: string) => {
+    for (const t of file.tables) {
+      const at = t.rows.findIndex((r) => r.id === id);
+      if (at >= 0) return { table: t.id, at, row: t.rows[at] };
+    }
+    return null;
+  };
+  const from = find(a);
+  const to = find(b);
+  if (!from || !to) return file;
+  return {
+    ...file,
+    tables: file.tables.map((t) => ({
+      ...t,
+      rows: t.rows.map((r) => (r.id === a ? to.row : r.id === b ? from.row : r)),
+    })),
+  };
+}
+
 /** Inserts rows from another file at `index` of a table, with fresh ids where theirs are already taken here. */
 export function insertRows(file: Tables, tableId: string, rows: TableRow[], index: number): Tables {
   const taken = allRowIds(file);
@@ -242,6 +264,19 @@ export function readRowDrag(text: string): { file: string; table: string; row: T
 export function rowDropIndex(rows: { top: number; height: number }[], y: number): number {
   const i = rows.findIndex((r) => y < r.top + r.height / 2);
   return i < 0 ? rows.length : i;
+}
+
+/** Where a row dragged over a list of rows lands: in a gap (top / bottom third of a row, or beyond the rows) or swapped with the row under the pointer (middle third). */
+export type RowPlace = { gap: number } | { swap: number };
+
+export function rowDropPlace(rows: { top: number; height: number }[], y: number): RowPlace {
+  for (let i = 0; i < rows.length; i++) {
+    const { top, height } = rows[i];
+    if (y >= top + height) continue;
+    const f = height > 0 ? (y - top) / height : 0.5;
+    return f < 1 / 3 ? { gap: i } : f > 2 / 3 ? { gap: i + 1 } : { swap: i };
+  }
+  return { gap: rows.length };
 }
 
 /**

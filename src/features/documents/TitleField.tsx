@@ -15,6 +15,7 @@ export function TitleField({
   editable,
   onChange,
   onCommit,
+  onEnter,
   inputRef,
   startEditing = false,
   as: Tag = 'h2',
@@ -32,6 +33,8 @@ export function TitleField({
    * the name, see `useNameField`).
    */
   onCommit?: (value: string, before: string) => void;
+  /** Called after Enter ended editing (e.g. to add the next row of a list and start typing in it). */
+  onEnter?: () => void;
   inputRef?: (input: HTMLInputElement | null) => void;
   /** Open as an input right away (a file just created from the toolbar, whose name is selected). */
   startEditing?: boolean;
@@ -70,6 +73,7 @@ export function TitleField({
     if (e.key === 'Enter') {
       e.preventDefault();
       finish(e.currentTarget.value);
+      onEnter?.();
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();

@@ -1,4 +1,4 @@
-/* Tables view (experimental): see docs/ui/Random Tables View.md */
+/* Random tables view: see docs/ui/Random Tables View.md */
 .tables {
   max-width: 1100px;
 }
@@ -9,19 +9,6 @@
   z-index: 2;
   padding-block: 4px;
   background: var(--color-surface);
-}
-
-.tables__badge {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border: var(--stroke) solid var(--color-mana-1);
-  border-radius: 999px;
-  color: var(--color-mana-1);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  vertical-align: middle;
 }
 
 .tables__empty {
@@ -78,8 +65,7 @@
   cursor: grab;
 }
 
-.tables__name,
-.tables__name-input {
+.tables__name {
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -99,11 +85,6 @@
 .tables__roll:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.tables__card-tools {
-  display: inline-flex;
-  flex: none;
 }
 
 .tables__card .card-edit-toggle[aria-pressed='true'] {
@@ -161,31 +142,7 @@
   overflow-wrap: anywhere;
 }
 
-.tables__row-input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/*
- * Rows are edited where they are written, like document titles (.title-field__input): the input has no frame and no
- * background and takes the row's font and color. The row being edited gets the hover tint, so the focus stays visible.
- */
-.tables__row-input.text-input {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-  color: inherit;
-  outline: none;
-}
-
-.tables__row-input.text-input::placeholder {
-  color: var(--color-text-muted);
-}
-
+/* The row being edited gets the hover tint, so the focus stays visible. */
 .tables__row:focus-within {
   background: var(--color-hover);
 }
@@ -274,38 +231,55 @@
   box-shadow: inset 0 3px 0 var(--color-mana-1);
 }
 
+.tables__row--swap {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: -2px;
+  transition: outline-color var(--duration) var(--ease);
+}
+
 .tables__row--drop-after {
   box-shadow: inset 0 -3px 0 var(--color-mana-1);
 }
 
-.tables__row-number[draggable='true'] {
-  cursor: grab;
-}
-
-/* The die of a table in edit mode, with the warning when it doesn't match the rows. */
-.tables__dice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  font-size: 0.875rem;
-}
-
-.tables__dice-field {
+/* The die in edit mode takes the place of the roll button: same size and frame, with an input instead of the number. */
+.tables__die {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.tables__dice-input {
-  width: 10ch;
+.tables__die-input {
+  width: 5ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   font-variant-numeric: tabular-nums;
+  color: inherit;
+  outline: none;
+}
+
+.tables__die-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.tables__die-input:focus-visible {
+  outline: none;
+}
+
+.tables__die[aria-invalid='true'],
+.tables__die:has(.tables__die-input[aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+
+.tables__die:focus-within {
+  border-color: var(--color-mana-1);
 }
 
 .tables__dice-warning {
-  display: inline-flex;
+  flex: none;
   color: var(--color-crit);
-  cursor: help;
 }
 
 .tables__adds {
@@ -366,19 +340,8 @@
 }
 
 /* The name in edit mode is plain too, like the rows. */
-.tables__name-input.text-input {
-  margin: 0;
-  padding: 0 0 4px;
-  border: 0;
-  border-bottom: var(--stroke) solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  outline: none;
-}
 
-.tables__name-input.text-input::placeholder {
-  color: var(--color-text-muted);
+/* An entry that stands for a file is edited by clicking its label in edit mode: keep the text cursor. */
+.tables__row-link.title-field--editable {
+  cursor: text;
 }
