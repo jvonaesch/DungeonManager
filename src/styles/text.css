@@ -1,0 +1,208 @@
+/* Text view of markdown files: see docs/ui/Text View.md */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100%;
+  max-width: 820px;
+}
+
+.text__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+/* Experimental document type: the same badge as the tables used to have. */
+.badge-experimental {
+  padding: 1px 8px;
+  border: var(--stroke) solid var(--color-mana-1);
+  border-radius: 999px;
+  color: var(--color-mana-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.text__title {
+  margin: 0;
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+/* The editor looks like the text it replaces: no frame, no background, same font and line height. */
+.text__editor {
+  display: block;
+  width: 100%;
+  min-height: 6em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.6;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+
+.text__body--editable {
+  min-height: 6em;
+  cursor: text;
+}
+
+.text__body--editable:focus-visible {
+  outline-offset: 4px;
+}
+
+.text__body {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.text__body > :first-child {
+  margin-top: 0;
+}
+
+.text__body p,
+.text__body ul,
+.text__body ol,
+.text__body blockquote,
+.text__body pre,
+.text__table {
+  margin: 0 0 0.8em;
+}
+
+.text__heading {
+  margin: 1.2em 0 0.4em;
+  line-height: 1.25;
+  color: var(--color-text-strong);
+}
+
+.text__body h1 {
+  font-size: 1.5rem;
+}
+
+.text__body h2 {
+  font-size: 1.3rem;
+}
+
+.text__body h3 {
+  font-size: 1.15rem;
+}
+
+.text__body h4,
+.text__body h5,
+.text__body h6 {
+  font-size: 1rem;
+}
+
+.text__body ul,
+.text__body ol {
+  padding-left: 1.5em;
+}
+
+.text__body li > p {
+  margin: 0;
+}
+
+.text__tasks {
+  list-style: none;
+  padding-left: 0.4em;
+}
+
+.text__tasks input {
+  margin-right: 0.5em;
+}
+
+.text__body blockquote {
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--color-mana-1);
+  color: var(--color-text-muted);
+}
+
+.text__body hr {
+  border: 0;
+  border-top: var(--stroke) solid var(--color-border-strong);
+  margin: 1.2em 0;
+}
+
+.text__body code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-bg);
+  font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 0.88em;
+}
+
+.text__code {
+  padding: 10px 12px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  overflow-x: auto;
+}
+
+.text__code code {
+  padding: 0;
+  background: none;
+}
+
+.text__body mark {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--color-mana-soft);
+  color: inherit;
+}
+
+.text__table {
+  overflow-x: auto;
+}
+
+.text__table table {
+  border-collapse: collapse;
+}
+
+.text__table th,
+.text__table td {
+  padding: 4px 10px;
+  border: var(--stroke) solid var(--color-border);
+  text-align: left;
+}
+
+.text__table th {
+  background: var(--color-surface-raised);
+}
+
+.text__image {
+  max-width: 100%;
+  border-radius: var(--radius);
+}
+
+.text__link {
+  color: var(--color-mana-1);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+  transition: text-decoration-color var(--duration) var(--ease);
+  cursor: pointer;
+}
+
+.text__link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A [[link]] to a note that does not exist yet: dimmed and dashed, like Obsidian's unresolved links. */
+.text__link--missing {
+  color: var(--color-text-muted);
+  text-decoration-style: dashed;
+}
+
+.text__link--unsafe {
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+}

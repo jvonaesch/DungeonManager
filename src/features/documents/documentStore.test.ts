@@ -93,3 +93,21 @@ describe('save shortcut', () => {
     expect(key({ ctrlKey: true, shiftKey: true })).toBe(false);
   });
 });
+
+describe('markdown texts', () => {
+  it('are free text: never rejected as invalid JSON, saved as they are', async () => {
+    await useCampaign.getState().createFile('', 'Notes', 'text');
+    expect((await fs.readText('Notes.md')).text).toBe('');
+    await useDocuments.getState().load('Notes.md');
+    useDocuments.getState().setText('Notes.md', '# Notes\n\n[[Aria]] { not json');
+    expect(useDocuments.getState().docs['Notes.md'].parsed.status).toBe('unknown');
+    await useDocuments.getState().save('Notes.md');
+    expect((await fs.readText('Notes.md')).text).toBe('# Notes\n\n[[Aria]] { not json');
+    expect(useDocuments.getState().docs['Notes.md'].dirty).toBe(false);
+  });
+
+  it('are created with the .md extension, and not twice', async () => {
+    expect(await useCampaign.getState().createFile('', 'Plot.md', 'text')).toBe('Plot.md');
+    expect(await useCampaign.getState().createFile('', 'Plot', 'text')).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
 import { onPathEvent } from '../campaign/events';
 import { useCampaign } from '../campaign/campaignStore';
-import { isInside, rebasePath } from '../campaign/fs/paths';
+import { basename, displayName, isInside, isMarkdownPath, rebasePath } from '../campaign/fs/paths';
 import type { CampaignFs, TreeNode } from '../campaign/fs/types';
 import { useDocuments } from './documentStore';
 
@@ -8,7 +8,7 @@ import { useDocuments } from './documentStore';
  * Keeps references between campaign files pointing at their files when a file or folder is renamed or moved in the
  * sidebar: stat sheets in initiatives and parties, portraits of stat sheets, and any reference a future file type
  * stores. It does not need to know the file types: every string value in a JSON file that is the path of a file
- * inside the moved file or folder is rewritten.
+ * inside the moved file or folder is rewritten, and so are the links in markdown texts (`rebaseMarkdownLinks`).
  *
  * When a file or folder is deleted (in the sidebar or outside the app), the links to the files in it are removed:
  * see `LINK_KEYS`. See docs/concepts/Documents.md#Renames and deletions
@@ -66,6 +66,67 @@ export function unlinkReferences(value: unknown, removed: string[]): unknown {
   return changed ? next : null;
 }
 
+const withoutExt = (path: string) => path.replace(/\.[^./]+$/, '');
+
+/**
+ * `text` (a markdown file) with its links to `from` rewritten for the move to `to`, or null when none changes:
+ * `[text](path)` links and `![](path)` images (paths from the campaign folder, also without the `.md`), and `[[links]]`
+ * and `![[embeds]]` that spell the path of the file or a folder it is in. A `[[Name]]` link that finds its file by name
+ * follows a rename (`[[Old]]` becomes `[[New]]`, `#heading` and `|alias` are kept) and needs nothing for a move to
+ * another folder. Links that start with `./` or `../` and links to a file that only shares the name are not followed.
+ */
+export function rebaseMarkdownLinks(text: string, from: string, to: string): string | null {
+  const lowerFrom = from.toLowerCase();
+  const fromNote = isMarkdownPath(from);
+  /** The new spelling of `value` when it points into `from` (case-insensitive), else null. */
+  const move = (value: string): string | null => {
+    const lower = value.toLowerCase();
+    if (fromNote && lower === withoutExt(lowerFrom)) return withoutExt(to);
+    if (from !== '' && (lower === lowerFrom || lower.startsWith(lowerFrom + '/'))) return to + value.slice(from.length);
+    return null;
+  };
+  let changed = false;
+  const next = text
+    .replace(/(\]\()(<?)([^)\s>]+)(>?)/g, (all, open: string, lt: string, href: string, gt: string) => {
+      if (/^([a-z][a-z0-9+.-]*:|#|\.{1,2}\/|\/\/)/i.test(href)) return all;
+      const hash = href.indexOf('#');
+      const path = hash === -1 ? href : href.slice(0, hash);
+      const encoded = path.includes('%');
+      let decoded = path;
+      try {
+        decoded = decodeURIComponent(path);
+      } catch {
+        // Keep the text as written.
+      }
+      const moved = move(decoded);
+      if (moved === null) return all;
+      changed = true;
+      return `${open}${lt}${encoded ? encodeURI(moved) : moved}${hash === -1 ? '' : href.slice(hash)}${gt}`;
+    })
+    .replace(/(!?\[\[)([^\]|#\n]*)([^\]\n]*\]\])/g, (all, open: string, target: string, rest: string) => {
+      const trimmed = target.trim();
+      if (!trimmed) return all;
+      const lower = trimmed.toLowerCase();
+      let result: string | null = null;
+      if (trimmed.includes('/')) {
+        result = move(trimmed);
+      } else if (lower === displayName(from).toLowerCase() || lower === basename(from).toLowerCase()) {
+        const renamed = lower === basename(from).toLowerCase() ? basename(to) : displayName(to);
+        if (renamed !== trimmed && basename(to) !== basename(from)) result = renamed;
+      }
+      if (result === null || result === trimmed) return all;
+      changed = true;
+      return `${open}${result}${rest}`;
+    });
+  return changed ? next : null;
+}
+
+function notePaths(nodes: TreeNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.kind === 'directory' ? notePaths(node.children) : isMarkdownPath(node.name) ? [node.path] : [],
+  );
+}
+
 function jsonPaths(nodes: TreeNode[]): string[] {
   return nodes.flatMap((node) =>
     node.kind === 'directory' ? jsonPaths(node.children) : node.name.toLowerCase().endsWith('.json') ? [node.path] : [],
@@ -77,7 +138,11 @@ function jsonPaths(nodes: TreeNode[]): string[] {
  * through the document store (so they autosave and can be undone). Returns how many files changed.
  */
 export function updateReferences(fs: CampaignFs, from: string, to: string): Promise<number> {
-  return rewriteAll(fs, (data) => rebaseReferences(data, from, to));
+  return rewriteAll(
+    fs,
+    (data) => rebaseReferences(data, from, to),
+    (text) => rebaseMarkdownLinks(text, from, to),
+  );
 }
 
 /** Removes the links to deleted files and folders from every JSON file of the campaign, like `updateReferences`. */
@@ -142,10 +207,28 @@ export async function restoreLinks(fs: CampaignFs, snapshots: LinkSnapshot[], re
   return restored;
 }
 
-async function rewriteAll(fs: CampaignFs, change: (data: unknown) => unknown): Promise<number> {
+async function rewriteAll(
+  fs: CampaignFs,
+  change: (data: unknown) => unknown,
+  changeText?: (text: string) => string | null,
+): Promise<number> {
   if (!fs.writable) return 0;
   let updated = 0;
-  for (const path of jsonPaths(await fs.readTree())) {
+  const tree = await fs.readTree();
+  // Markdown texts: their links are rewritten as text, through the document store when open.
+  for (const path of changeText ? notePaths(tree) : []) {
+    try {
+      const text = await currentText(fs, path);
+      const next = changeText?.(text);
+      if (next == null) continue;
+      if (useDocuments.getState().docs[path]) useDocuments.getState().setText(path, next);
+      else await fs.writeText(path, next);
+      updated++;
+    } catch {
+      // A text that cannot be read or written keeps its old links.
+    }
+  }
+  for (const path of jsonPaths(tree)) {
     try {
       const doc = useDocuments.getState().docs[path];
       const text = await currentText(fs, path);
