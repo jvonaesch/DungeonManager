@@ -72,6 +72,7 @@ and every step has a time limit with a visible error
 ## Editing
 
 - [x] Document titles (stat sheet, initiative, party, tables) turn into an unframed text input when clicked, in view and edit mode
+- [x] Renaming a document renames its file and updates its links (setting *Rename files with their documents*, on by default)
 
 
 ## Settings
@@ -141,3 +142,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: move (not copy) a whole table dragged into another tables file, like rows
 - [ ] Tables: *New Stat Sheet from library for entry…* in the entry menu, like the sidebar's new-file menu
 - [ ] Settings: a search box that filters settings across all tabs
+- [ ] Files: rename a file when only the letter case of its document's name changes (needs a two-step move on case-insensitive folders)
