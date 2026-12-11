@@ -387,16 +387,13 @@
   color: var(--color-text-muted);
 }
 
-.tables__hint {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  margin: 0;
-  padding: 4px 6px;
-  font-size: var(--font-size-small, 0.85em);
+.tables__row-table-jump {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.tables__hint .text-button:last-child {
-  margin-left: auto;
+.tables__row-table-jump:hover {
+  color: var(--color-text);
 }
