@@ -75,7 +75,7 @@ and every step has a time limit with a visible error
 - [x] Random Tables are no longer experimental: badge and *(experimental)* labels removed
 - [x] Swap two rows by dropping one on the middle of the other (the edges insert), like the party view
 - [x] Edit mode looks like view mode: only the die input, the hover plus and the row × differ
-- [x] Drop a table card on the rows of another table to make it an entry; rolling that entry rolls the referenced table too
+- [x] Drop a table card on the rows of another table to make it an entry; rolling it shows a hint at the bottom of the card (name scrolls to the table, *Roll it* rolls it) instead of rolling it right away
 
 ## Text notes
 
@@ -166,7 +166,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: *Check for updates* button in Settings (today the check only runs on start)
 - [ ] Desktop: Linux auto-update on systems that restrict user namespaces (needs sudo for `chrome-sandbox`; today they get the download page)
 - [ ] Tables: rows with ranges or weights (e.g. *01–02* on a d100), so printed tables can be copied as they are
-- [ ] Tables: a row that points to another table ("roll on Treasure"), rolled right after
 - [ ] Tables: paste a whole table from text (one row per line, leading numbers stripped)
 - [ ] Tables: a common roll or dice notation that rolls a table by name
 - [ ] Tables: move (not copy) a whole table dragged into another tables file, like rows

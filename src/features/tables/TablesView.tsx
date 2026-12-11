@@ -97,6 +97,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
   const [editing, setEditing] = useState<Set<string>>(() => new Set());
   const [rolled, setRolled] = useState<Record<string, Rolled>>({});
   const focus = useFocusNew();
+  const root = useRef<HTMLDivElement>(null);
   /** The row or table that was just added: it opens for typing as soon as it appears. */
   const [fresh, setFresh] = useState<string | null>(null);
   const nameField = useNameField(path);
@@ -146,10 +147,10 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     });
 
   /**
-   * Rolls on a table. When the roll lands on an entry that stands for another table, that table is rolled on next
-   * (`chain` holds the tables rolled so far, so a loop can't go on forever).
+   * Rolls on a table. When the roll lands on an entry that stands for another table, that table is not rolled: the
+   * card shows a hint at its bottom that offers to (`linked` of `TableCard`).
    */
-  const roll = (table: RollTable, chain: string[] = [table.id]) => {
+  const roll = (table: RollTable) => {
     const rollDice = tableDice(table);
     if (!rollDice) return;
     const name = table.name.trim() || 'Table';
@@ -168,12 +169,24 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
             return;
           }
           setRolled((all) => ({ ...all, [table.id]: { total, index } }));
-          const next = latest.current.tables.find((t) => t.id === table.rows[index]?.table);
-          if (next && !chain.includes(next.id)) setTimeout(() => roll(next, [...chain, next.id]), 0);
         },
         { target: `Row highlighted in ${name}` },
       ),
     );
+  };
+
+  /** The table the rolled entry of a table stands for (the hint at the bottom of its card offers to roll it). */
+  const linkedTable = (table: RollTable, at?: Rolled) => {
+    const id = at && table.rows[at.index]?.table;
+    return id ? file.tables.find((t) => t.id === id) : undefined;
+  };
+
+  /** Scrolls a table's card into the middle of the tab. */
+  const showTable = (id: string) => {
+    const card = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-table-id]') ?? []).find(
+      (el) => el.dataset.tableId === id,
+    );
+    card?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' });
   };
 
   const insertRow = (table: RollTable, index: number) => {
@@ -268,6 +281,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
 
   return (
     <div
+      ref={root}
       className={`tables sheet sheet--${tabEdit ? 'edit' : 'view'}`}
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
@@ -310,6 +324,9 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               editing={editing.has(table.id)}
               live={live}
               rolled={rolled[table.id]}
+              linked={linkedTable(table, rolled[table.id])}
+              onShowLinked={showTable}
+              onRollLinked={roll}
               focusRef={focus.ref}
               fresh={fresh}
               onSettled={(id) => setFresh((now) => (now === id ? null : now))}
@@ -398,6 +415,9 @@ function TableCard({
   editing,
   live,
   rolled,
+  linked,
+  onShowLinked,
+  onRollLinked,
   focusRef,
   fresh,
   onSettled,
@@ -427,6 +447,10 @@ function TableCard({
   editing: boolean;
   live: boolean;
   rolled?: Rolled;
+  /** The table the rolled entry stands for, if any: the card hints at it below its rows. */
+  linked?: RollTable;
+  onShowLinked: (id: string) => void;
+  onRollLinked: (table: RollTable) => void;
   focusRef: (key: string) => (el: HTMLInputElement | null) => void;
   fresh: string | null;
   onSettled: (id: string) => void;
@@ -547,6 +571,7 @@ function TableCard({
     <li
       className={`card tables__card${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
+      data-table-id={table.id}
       onDragOver={(e) => {
         // Rows and files land in the gap under the pointer (a row also carries its file, so it comes first).
         if (carriesRow(e) || acceptsFiles(e)) {
@@ -782,6 +807,27 @@ function TableCard({
             </li>
           ))}
         </ol>
+      )}
+
+      {linked && (
+        <p className="tables__hint text-muted" role="note">
+          <Icon name="table" size={14} />
+          <span>
+            The rolled entry stands for{' '}
+            <button
+              type="button"
+              className="text-button"
+              title="Scroll to this table"
+              onClick={() => onShowLinked(linked.id)}
+            >
+              {linked.name.trim() || 'Untitled table'}
+            </button>
+            .
+          </span>
+          <button type="button" className="text-button" onClick={() => onRollLinked(linked)}>
+            Roll it
+          </button>
+        </p>
       )}
 
       {edit && sides === 0 && (
