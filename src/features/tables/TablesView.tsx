@@ -147,8 +147,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     });
 
   /**
-   * Rolls on a table. When the roll lands on an entry that stands for another table, that table is not rolled: the
-   * card shows a hint at its bottom that offers to (`linked` of `TableCard`).
+   * Rolls on a table. Entries that stand for another table are not rolled on; their table icon jumps to that table.
    */
   const roll = (table: RollTable) => {
     const rollDice = tableDice(table);
@@ -173,12 +172,6 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
         { target: `Row highlighted in ${name}` },
       ),
     );
-  };
-
-  /** The table the rolled entry of a table stands for (the hint at the bottom of its card offers to roll it). */
-  const linkedTable = (table: RollTable, at?: Rolled) => {
-    const id = at && table.rows[at.index]?.table;
-    return id ? file.tables.find((t) => t.id === id) : undefined;
   };
 
   /** Scrolls a table's card into the middle of the tab. */
@@ -324,9 +317,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               editing={editing.has(table.id)}
               live={live}
               rolled={rolled[table.id]}
-              linked={linkedTable(table, rolled[table.id])}
-              onShowLinked={showTable}
-              onRollLinked={roll}
+              onShowTable={showTable}
               focusRef={focus.ref}
               fresh={fresh}
               onSettled={(id) => setFresh((now) => (now === id ? null : now))}
@@ -415,9 +406,7 @@ function TableCard({
   editing,
   live,
   rolled,
-  linked,
-  onShowLinked,
-  onRollLinked,
+  onShowTable,
   focusRef,
   fresh,
   onSettled,
@@ -447,10 +436,8 @@ function TableCard({
   editing: boolean;
   live: boolean;
   rolled?: Rolled;
-  /** The table the rolled entry stands for, if any: the card hints at it below its rows. */
-  linked?: RollTable;
-  onShowLinked: (id: string) => void;
-  onRollLinked: (table: RollTable) => void;
+  /** Scrolls the card of the table an entry stands for into the middle of the tab. */
+  onShowTable: (id: string) => void;
   focusRef: (key: string) => (el: HTMLInputElement | null) => void;
   fresh: string | null;
   onSettled: (id: string) => void;
@@ -787,9 +774,14 @@ function TableCard({
               )}
               {row.file && !edit && <RowFileIcon path={row.file} />}
               {row.table && !row.file && !edit && (
-                <span className="tables__row-file-icon" title="Rolled on too when this entry is rolled">
-                  <Icon name="table" size={14} />
-                </span>
+                <button
+                  type="button"
+                  className="tables__row-file-icon tables__row-table-jump"
+                  title="Show this table"
+                  onClick={() => onShowTable(row.table!)}
+                >
+                  <Icon name="table" size={14} label="Show the table of this entry" />
+                </button>
               )}
               {edit && (
                 <button
@@ -807,27 +799,6 @@ function TableCard({
             </li>
           ))}
         </ol>
-      )}
-
-      {linked && (
-        <p className="tables__hint text-muted" role="note">
-          <Icon name="table" size={14} />
-          <span>
-            The rolled entry stands for{' '}
-            <button
-              type="button"
-              className="text-button"
-              title="Scroll to this table"
-              onClick={() => onShowLinked(linked.id)}
-            >
-              {linked.name.trim() || 'Untitled table'}
-            </button>
-            .
-          </span>
-          <button type="button" className="text-button" onClick={() => onRollLinked(linked)}>
-            Roll it
-          </button>
-        </p>
       )}
 
       {edit && sides === 0 && (

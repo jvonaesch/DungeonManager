@@ -105,7 +105,7 @@ describe('TablesView', () => {
     );
   });
 
-  it('hints at the table an entry stands for instead of rolling it', () => {
+  it('does not roll a table an entry stands for; its icon scrolls to that table', () => {
     const callbacks: { label?: string; onResult?: ResultCallback }[] = [];
     useRoller.setState({
       openRoller: (_d?: DiceRoll, label?: string, onResult?: ResultCallback) => {
@@ -119,7 +119,7 @@ describe('TablesView', () => {
           ...weather.tables[0],
           rows: [weather.tables[0].rows[0], { id: 'w2', text: 'Loot', table: 'loot' }, weather.tables[0].rows[2]],
         },
-        { ...weather.tables[1], rows: [...weather.tables[1].rows, { id: 'l2', text: 'Silver' }] },
+        weather.tables[1],
       ],
     };
     vi.useFakeTimers();
@@ -130,21 +130,12 @@ describe('TablesView', () => {
       vi.runAllTimers();
     });
     vi.useRealTimers();
-    // Only the first table was rolled; the card of the rolled entry offers the linked one.
     expect(callbacks).toHaveLength(1);
-    const card = screen.getByRole('listitem', { name: 'Weather' });
-    const hint = within(card).getByRole('note');
-    expect(hint).toHaveTextContent('Loot');
-    expect(rowsOf('Loot')[1]).not.toHaveClass('tables__row--rolled');
-    // Its name scrolls to the table; "Roll it" rolls it.
+    expect(rowsOf('Loot')[0]).not.toHaveClass('tables__row--rolled');
     const scroll = vi.fn();
     screen.getByRole('listitem', { name: 'Loot' }).scrollIntoView = scroll;
-    fireEvent.click(within(hint).getByRole('button', { name: 'Loot' }));
+    fireEvent.click(within(rowsOf('Weather')[1]).getByRole('button', { name: 'Show the table of this entry' }));
     expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
-    fireEvent.click(within(hint).getByRole('button', { name: 'Roll it' }));
-    expect(callbacks[1].label).toBe('Random Tables · Loot');
-    act(() => callbacks[1].onResult!(2));
-    expect(rowsOf('Loot')[1]).toHaveClass('tables__row--rolled');
   });
 
   it('switches only one table to edit mode with its pencil', () => {
