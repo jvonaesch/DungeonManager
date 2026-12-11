@@ -8,6 +8,9 @@ import type { RollTable, TableRow, Tables } from '../../types/tables';
 /** Drag data of a table card (JSON `{ file, table }`), for reordering and copying into other tables files. */
 export const TABLE_DRAG_TYPE = 'application/x-dungeon-manager-table';
 
+/** Drag data of a table row (JSON `{ file, table, row }`), for reordering and moving it into other tables. */
+export const ROW_DRAG_TYPE = 'application/x-dungeon-manager-table-row';
+
 /** A short random id, unique enough within one file; `taken` ids are skipped. */
 export function newId(prefix: string, taken: Iterable<string> = []): string {
   const used = new Set(taken);
@@ -145,15 +148,6 @@ export function moveRow(file: Tables, tableId: string, rowId: string, by: -1 | 1
   };
 }
 
-/**
- * Index of the row a roll lands on: a roll of 1 is the first row. Totals outside the table (e.g. after a modifier
- * was added in the dice popup) are clamped to the first or last row; null for an empty table.
- */
-export function rowForRoll(table: RollTable, total: number): number | null {
-  if (table.rows.length === 0) return null;
-  return Math.max(0, Math.min(table.rows.length - 1, Math.round(total) - 1));
-}
-
 /** Reads the drag data of a table card, or null when it is not one. */
 export function readTableDrag(text: string): { file: string; table: RollTable } | null {
   try {
@@ -173,4 +167,77 @@ export function swapTables(file: Tables, a: string, b: string): Tables {
   const tables = [...file.tables];
   [tables[i], tables[j]] = [tables[j], tables[i]];
   return { ...file, tables };
+}
+
+/**
+ * Moves a row to `index` of a table of the same file (also from another table). `index` counts the target's rows as
+ * they are shown, the dragged row included, so it is the gap the row was dropped into.
+ */
+export function placeRow(file: Tables, rowId: string, tableId: string, index: number): Tables {
+  const from = file.tables.find((t) => t.rows.some((r) => r.id === rowId));
+  const target = file.tables.find((t) => t.id === tableId);
+  if (!from || !target) return file;
+  const row = from.rows.find((r) => r.id === rowId)!;
+  const current = target.rows.findIndex((r) => r.id === rowId);
+  let at = Math.max(0, Math.min(target.rows.length, index));
+  // Taking the row out first moves the gaps below it up by one.
+  if (current >= 0 && current < at) at -= 1;
+  if (current === at) return file;
+  return {
+    ...file,
+    tables: file.tables.map((t) => {
+      const rows = t.rows.filter((r) => r.id !== rowId);
+      if (t.id === tableId) return { ...t, rows: [...rows.slice(0, at), row, ...rows.slice(at)] };
+      return t.id === from.id ? { ...t, rows } : t;
+    }),
+  };
+}
+
+/** Inserts rows from another file at `index` of a table, with fresh ids where theirs are already taken here. */
+export function insertRows(file: Tables, tableId: string, rows: TableRow[], index: number): Tables {
+  const taken = allRowIds(file);
+  const added = rows.map((r) => {
+    const id = taken.includes(r.id) ? newId('row', taken) : r.id;
+    taken.push(id);
+    return { ...r, id };
+  });
+  return {
+    ...file,
+    tables: file.tables.map((t) => {
+      if (t.id !== tableId) return t;
+      const at = Math.max(0, Math.min(t.rows.length, index));
+      return { ...t, rows: [...t.rows.slice(0, at), ...added, ...t.rows.slice(at)] };
+    }),
+  };
+}
+
+/** Reads the drag data of a table row, or null when it is not one. */
+export function readRowDrag(text: string): { file: string; table: string; row: TableRow } | null {
+  try {
+    const data = JSON.parse(text) as { file?: unknown; table?: unknown; row?: TableRow };
+    if (typeof data.file !== 'string' || typeof data.table !== 'string') return null;
+    if (!data.row || typeof data.row.id !== 'string' || typeof data.row.text !== 'string') return null;
+    return { file: data.file, table: data.table, row: data.row };
+  } catch {
+    return null;
+  }
+}
+
+/** The gap a dragged row would drop into: before the first row whose middle is below the pointer, else the end. */
+export function rowDropIndex(rows: { top: number; height: number }[], y: number): number {
+  const i = rows.findIndex((r) => y < r.top + r.height / 2);
+  return i < 0 ? rows.length : i;
+}
+
+/**
+ * Rows dropped into another tables file: the file they came from removes them when the drag ends, so they are
+ * moved, not copied. Keyed by `file` and row id.
+ */
+const movedOut = new Set<string>();
+export function markRowMovedOut(file: string, rowId: string) {
+  movedOut.add(`${file}\n${rowId}`);
+}
+/** Whether a row of `file` was moved into another file by the drag that just ended (asks only once). */
+export function takeRowMovedOut(file: string, rowId: string): boolean {
+  return movedOut.delete(`${file}\n${rowId}`);
 }

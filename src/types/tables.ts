@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Tables (experimental): a file of roll tables. Each table is rolled on with one die that has as many sides as the
- * table has rows (1d<n>), and the rolled row is highlighted. See docs/data/Tables Format.md
+ * table has rows (1d<n>) or with dice of its own, and the rolled row is highlighted. See docs/data/Tables Format.md
  */
 export const tableRowSchema = z.looseObject({
   id: z.string(),
@@ -15,7 +15,14 @@ export type TableRow = z.infer<typeof tableRowSchema>;
 export const rollTableSchema = z.looseObject({
   id: z.string(),
   name: z.string(),
-  /** In roll order: a roll of 1 is the first row. */
+  /**
+   * Dice notation the table is rolled with (e.g. `2d6`, `1d100`, `1d8+2`); without it one die with a side per row
+   * (1d<n>). The first row is the lowest possible roll.
+   */
+  dice: z.string().optional(),
+  /** A roll without a row is rolled again (`reroll`, the default) or lands on the first / last row (`nearest`). */
+  outOfRange: z.enum(['reroll', 'nearest']).optional(),
+  /** In roll order: the lowest possible roll is the first row. */
   rows: z.array(tableRowSchema),
 });
 export type RollTable = z.infer<typeof rollTableSchema>;

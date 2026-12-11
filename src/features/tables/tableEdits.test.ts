@@ -12,7 +12,12 @@ import {
   readTableDrag,
   removeRow,
   removeTable,
-  rowForRoll,
+  insertRows,
+  markRowMovedOut,
+  placeRow,
+  readRowDrag,
+  rowDropIndex,
+  takeRowMovedOut,
   swapTables,
   updateRow,
   updateTable,
@@ -98,14 +103,55 @@ describe('addFileRows', () => {
   });
 });
 
-describe('rowForRoll', () => {
-  it('maps a 1dn roll to its row and clamps totals outside the table', () => {
-    const t = table('a', ['one', 'two', 'three']);
-    expect(rowForRoll(t, 1)).toBe(0);
-    expect(rowForRoll(t, 3)).toBe(2);
-    expect(rowForRoll(t, 7)).toBe(2);
-    expect(rowForRoll(t, -1)).toBe(0);
-    expect(rowForRoll(table('empty'), 1)).toBeNull();
+describe('dragging rows', () => {
+  it('moves a row to the gap it was dropped into, within a table and across tables', () => {
+    const file = fileOf(table('a', ['one', 'two', 'three']), table('b', ['x']));
+    // Gaps count the rows as shown: dropping "one" into gap 2 puts it between "two" and "three".
+    expect(texts(placeRow(file, 'a-0', 'a', 2), 'a')).toEqual(['two', 'one', 'three']);
+    expect(texts(placeRow(file, 'a-2', 'a', 0), 'a')).toEqual(['three', 'one', 'two']);
+    expect(placeRow(file, 'a-1', 'a', 1)).toBe(file);
+    expect(placeRow(file, 'a-1', 'a', 2)).toBe(file);
+    const moved = placeRow(file, 'a-1', 'b', 0);
+    expect(texts(moved, 'a')).toEqual(['one', 'three']);
+    expect(texts(moved, 'b')).toEqual(['two', 'x']);
+  });
+
+  it('inserts rows from another file with fresh ids where needed', () => {
+    const file = fileOf(table('a', ['one', 'two']));
+    const next = insertRows(
+      file,
+      'a',
+      [
+        { id: 'a-0', text: 'new' },
+        { id: 'other', text: 'kept' },
+      ],
+      1,
+    );
+    expect(texts(next, 'a')).toEqual(['one', 'new', 'kept', 'two']);
+    expect(next.tables[0].rows[1].id).not.toBe('a-0');
+    expect(next.tables[0].rows[2].id).toBe('other');
+  });
+
+  it('finds the gap under the pointer', () => {
+    const rows = [
+      { top: 0, height: 20 },
+      { top: 20, height: 20 },
+    ];
+    expect(rowDropIndex(rows, 5)).toBe(0);
+    expect(rowDropIndex(rows, 15)).toBe(1);
+    expect(rowDropIndex(rows, 35)).toBe(2);
+    expect(rowDropIndex([], 10)).toBe(0);
+  });
+
+  it('reads row drag data and remembers rows moved into other files once', () => {
+    const data = { file: 'a.json', table: 'a', row: { id: 'r', text: 'x' } };
+    expect(readRowDrag(JSON.stringify(data))).toEqual(data);
+    expect(readRowDrag(JSON.stringify({ file: 'a.json', table: 'a' }))).toBeNull();
+    expect(readRowDrag('nope')).toBeNull();
+    markRowMovedOut('a.json', 'r');
+    expect(takeRowMovedOut('b.json', 'r')).toBe(false);
+    expect(takeRowMovedOut('a.json', 'r')).toBe(true);
+    expect(takeRowMovedOut('a.json', 'r')).toBe(false);
   });
 });
 

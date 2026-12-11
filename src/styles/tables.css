@@ -135,6 +135,7 @@
 }
 
 .tables__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -176,28 +177,111 @@
   font-weight: 700;
 }
 
-/* The plus below the last row only shows while hovering there (or when it has keyboard focus). */
+/* An empty table in edit mode: a plus to add its first row. */
 .tables__row-adder {
   display: flex;
   justify-content: center;
   min-height: 28px;
 }
 
-.tables__row-add {
+/*
+ * The plus on the edge between two rows (or below the last one): a thin strip over the edge that shows a mana line
+ * and a round plus while hovered (or focused), and adds a row there when clicked.
+ */
+.tables__gap {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-on-mana);
+  cursor: pointer;
   opacity: 0;
   transition: opacity var(--duration) var(--ease);
 }
 
-.tables__row-adder:hover .tables__row-add,
-.tables__row-add:focus-visible {
+.tables__gap--bottom {
+  top: auto;
+  bottom: -7px;
+}
+
+.tables__gap::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--color-mana-1);
+  transform: translateY(-50%);
+}
+
+.tables__gap-plus {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-mana-1);
+}
+
+.tables__gap:hover,
+.tables__gap:focus-visible {
   opacity: 1;
 }
 
-/* Touch screens have no hover: keep the plus visible there. */
+/* Touch screens have no hover: keep the plus at the bottom visible there. */
 @media (hover: none) {
-  .tables__row-add {
+  .tables__gap--bottom {
     opacity: 1;
   }
+}
+
+/* A row or file dragged over a table: a mana bar on the edge of the gap it would drop into. */
+.tables__row--drop-before {
+  box-shadow: inset 0 3px 0 var(--color-mana-1);
+}
+
+.tables__row--drop-after {
+  box-shadow: inset 0 -3px 0 var(--color-mana-1);
+}
+
+.tables__row-number[draggable='true'] {
+  cursor: grab;
+}
+
+/* The die of a table in edit mode, with the warning when it doesn't match the rows. */
+.tables__dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 0.875rem;
+}
+
+.tables__dice-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tables__dice-input {
+  width: 10ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.tables__dice-warning {
+  display: inline-flex;
+  color: var(--color-crit);
+  cursor: help;
 }
 
 .tables__add {

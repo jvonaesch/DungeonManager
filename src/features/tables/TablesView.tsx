@@ -1,9 +1,9 @@
-import { useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { RollTable, Tables } from '../../types/tables';
 import type { SheetMode } from '../settings/settingsStore';
-import { dice } from '../dice/dice';
 import { useRoller } from '../dice/rollerStore';
+import { parseNotation } from '../dice/notation';
 import { openMenu } from '../../app/menu/menuStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { displayName } from '../campaign/fs/paths';
@@ -15,21 +15,28 @@ import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { useDropHighlight } from '../party/useDropHighlight';
 import { TextField } from '../stat-sheet/fields';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
+import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
 import {
+  ROW_DRAG_TYPE,
   TABLE_DRAG_TYPE,
   addFileRows,
   addRow,
   addTable,
   copyTable,
   dropTable,
+  insertRows,
+  markRowMovedOut,
   moveRow,
   moveTable,
   newTable,
+  placeRow,
+  readRowDrag,
   readTableDrag,
   removeRow,
   removeTable,
-  rowForRoll,
+  rowDropIndex,
   swapTables,
+  takeRowMovedOut,
   updateRow,
   updateTable,
 } from './tableEdits';
@@ -38,9 +45,10 @@ import '../../styles/tables.css';
 
 /**
  * The view of a tables file (experimental): roll tables as cards. A table is rolled with one die that has as many
- * sides as the table has rows, and the rolled row is highlighted. Each card has its own pencil for edit mode; rows
- * are added with the plus that shows when hovering below the last row, or before / after a row from its context
- * menu; tables are added with the plus button at the bottom and reordered by dragging their head.
+ * sides as the table has rows, or with dice of its own, and the rolled row is highlighted. Each card has its own
+ * pencil for edit mode; rows are added with the plus that shows when hovering the edge between two rows (or below the
+ * last one), or before / after a row from its context menu, and are reordered or moved into other tables by dragging.
+ * Tables are added with the plus button at the bottom and reordered by dragging their head.
  * See docs/ui/Tables View.md
  */
 export interface TablesViewProps {
@@ -84,14 +92,24 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     });
 
   const roll = (table: RollTable) => {
+    const rollDice = tableDice(table);
+    if (!rollDice) return;
     const name = table.name.trim() || 'Table';
+    let rerolls = 0;
     useRoller.getState().openRoller(
-      dice(1, table.rows.length),
+      rollDice,
       `${title} · ${name}`,
       Object.assign(
         (total: number) => {
-          const index = rowForRoll(table, total);
-          if (index !== null) setRolled((all) => ({ ...all, [table.id]: { total, index } }));
+          const roller = useRoller.getState();
+          // A total without a row is rolled again (unless the popup was closed or it keeps missing).
+          const index = rowForRoll(table, total, !roller.open || rerolls >= MAX_REROLLS ? true : undefined);
+          if (index === null) {
+            rerolls += 1;
+            setTimeout(() => useRoller.getState().reroll(), 0);
+            return;
+          }
+          setRolled((all) => ({ ...all, [table.id]: { total, index } }));
         },
         { target: `Row highlighted in ${name}` },
       ),
@@ -122,6 +140,29 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     if (!paths.length) return;
     clearRoll(table.id);
     onChange(addFileRows(file, table.id, paths, displayName, index));
+  };
+  /** A row dropped into a gap of a table: moved within this file, or moved here from another tables file. */
+  const dropRow = (table: RollTable, data: DataTransfer, index: number) => {
+    const dragged = readRowDrag(data.getData(ROW_DRAG_TYPE));
+    if (!dragged) return;
+    clearRoll(table.id);
+    if (dragged.file === path) {
+      clearRoll(dragged.table);
+      return onChange(placeRow(file, dragged.row.id, table.id, index));
+    }
+    onChange(insertRows(file, table.id, [dragged.row], index));
+    // The file it came from removes it when the drag ends.
+    markRowMovedOut(dragged.file, dragged.row.id);
+  };
+  /** The drag of a row ended: if it was dropped into another tables file it leaves this one. */
+  const latest = useRef(file);
+  useEffect(() => {
+    latest.current = file;
+  }, [file]);
+  const rowDragEnded = (tableId: string, rowId: string) => {
+    if (!takeRowMovedOut(path, rowId)) return;
+    clearRoll(tableId);
+    onChange(removeRow(latest.current, tableId, rowId));
   };
   /** A card dropped on a card: swap (middle) or before / after it (edges); from another file it is copied in. */
   const drop = (data: DataTransfer, onto?: { id: string; zone: DropZone }) => {
@@ -195,6 +236,10 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               onRoll={() => roll(table)}
               onClearRoll={() => clearRoll(table.id)}
               onRename={(name) => onChange(updateTable(file, table.id, { name }))}
+              onDice={(patch) => {
+                clearRoll(table.id);
+                onChange(updateTable(file, table.id, patch));
+              }}
               onMove={(by) => onChange(moveTable(file, table.id, i + by))}
               onRemove={async () => {
                 const ok =
@@ -221,6 +266,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
               acceptsDrag={acceptsDrag}
               acceptsFiles={acceptsFiles}
               onDropFiles={(data, index) => dropFiles(table, data, index)}
+              onDropRow={(data, index) => dropRow(table, data, index)}
+              onRowDragEnd={(rowId) => rowDragEnded(table.id, rowId)}
             />
           ))}
         </ul>
@@ -250,6 +297,7 @@ function TableCard({
   onRoll,
   onClearRoll,
   onRename,
+  onDice,
   onMove,
   onRemove,
   onInsertRow,
@@ -260,6 +308,8 @@ function TableCard({
   acceptsDrag,
   acceptsFiles,
   onDropFiles,
+  onDropRow,
+  onRowDragEnd,
 }: {
   table: RollTable;
   index: number;
@@ -274,6 +324,7 @@ function TableCard({
   onRoll: () => void;
   onClearRoll: () => void;
   onRename: (name: string) => void;
+  onDice: (patch: Pick<RollTable, 'dice' | 'outOfRange'>) => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onInsertRow: (index: number) => void;
@@ -284,13 +335,28 @@ function TableCard({
   acceptsDrag: (e: DragEvent) => boolean;
   acceptsFiles: (e: DragEvent) => boolean;
   onDropFiles: (data: DataTransfer, index?: number) => void;
+  onDropRow: (data: DataTransfer, index: number) => void;
+  onRowDragEnd: (rowId: string) => void;
 }) {
   const edit = tabEdit || (live && editing);
   const [target, setTarget] = useDropHighlight<DropZone>();
   const [fileTarget, setFileTarget] = useDropHighlight();
+  /** The gap between rows a dragged row or file would drop into (0 = above the first row). */
+  const [gap, setGap] = useDropHighlight<{ at: number }>();
+  const rowList = useRef<HTMLOListElement>(null);
   const name = table.name.trim() || 'Untitled table';
   const sides = table.rows.length;
-  const canRoll = sides >= 2;
+  const canRoll = !!tableDice(table);
+  const label = diceLabel(table);
+  const first = firstRowNumber(table);
+  const mismatch = edit ? diceMismatch(table) : null;
+
+  const carriesRow = (e: DragEvent) => live && e.dataTransfer.types.includes(ROW_DRAG_TYPE);
+  const gapAt = (y: number) =>
+    rowDropIndex(
+      Array.from(rowList.current?.children ?? [], (el) => el.getBoundingClientRect()),
+      y,
+    );
 
   const rowMenu = (e: { preventDefault: () => void; clientX: number; clientY: number }, i: number) => {
     if (!live) return;
@@ -321,15 +387,26 @@ function TableCard({
     }
   };
 
+  const dropClass = (i: number) =>
+    !gap
+      ? ''
+      : gap.at === i
+        ? ' tables__row--drop-before'
+        : gap.at === sides && i === sides - 1
+          ? ' tables__row--drop-after'
+          : '';
+
   return (
     <li
-      className={`card tables__card${fileTarget ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
+      className={`card tables__card${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       onDragOver={(e) => {
-        if (acceptsFiles(e)) {
+        // Rows and files land in the gap under the pointer (a row also carries its file, so it comes first).
+        if (carriesRow(e) || acceptsFiles(e)) {
           e.preventDefault();
-          e.dataTransfer.dropEffect = 'copy';
-          setFileTarget(true);
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = carriesRow(e) && e.dataTransfer.effectAllowed !== 'copy' ? 'move' : 'copy';
+          setGap({ at: gapAt(e.clientY) });
           return;
         }
         if (!acceptsDrag(e)) return;
@@ -339,15 +416,23 @@ function TableCard({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
           setTarget(false);
           setFileTarget(false);
+          setGap(false);
         }
       }}
       onDrop={(e) => {
         setTarget(false);
         setFileTarget(false);
+        setGap(false);
+        if (carriesRow(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          onDropRow(e.dataTransfer, gapAt(e.clientY));
+          return;
+        }
         if (acceptsFiles(e)) {
           e.preventDefault();
           e.stopPropagation();
-          onDropFiles(e.dataTransfer);
+          onDropFiles(e.dataTransfer, gapAt(e.clientY));
           return;
         }
         if (!acceptsDrag(e)) return;
@@ -387,11 +472,17 @@ function TableCard({
           type="button"
           className="secondary-button tables__roll"
           disabled={!canRoll}
-          title={canRoll ? `Roll 1d${sides} on ${name}` : 'Add at least two rows to roll on this table'}
+          title={
+            canRoll
+              ? `Roll ${label} on ${name}`
+              : table.dice
+                ? 'Add a row to roll on this table'
+                : 'Add at least two rows to roll on this table'
+          }
           onClick={onRoll}
         >
           <Icon name="d20" size={14} />
-          1d{Math.max(sides, 1)}
+          {label}
         </button>
         {edit && (
           <span className="tables__card-tools">
@@ -421,11 +512,13 @@ function TableCard({
         {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={onToggleEdit} />}
       </header>
 
+      {edit && <DiceSettings table={table} name={name} mismatch={mismatch} onDice={onDice} />}
+
       {rolled && (
         <p className="tables__result" role="status">
           <span>
             Rolled <strong className="num-value">{rolled.total}</strong>
-            {rolled.total !== rolled.index + 1 && <> (row {rolled.index + 1})</>}
+            {rolled.total !== first + rolled.index && <> (row {first + rolled.index})</>}
           </span>
           <button type="button" className="text-button" onClick={onClearRoll}>
             Clear
@@ -435,30 +528,54 @@ function TableCard({
 
       {sides === 0 ? (
         <p className="text-muted tables__empty-rows">
-          No rows yet.{live ? ' Hover below to add one, or press Enter in the name.' : ''}
+          No rows yet.{live ? ' Add one with the plus below, press Enter in the name, or drop an entry here.' : ''}
         </p>
       ) : (
-        <ol className="tables__rows" aria-label={`Rows of ${name}`}>
+        <ol ref={rowList} className="tables__rows" aria-label={`Rows of ${name}`}>
           {table.rows.map((row, i) => (
             <li
               key={row.id}
-              className={`tables__row${rolled?.index === i ? ' tables__row--rolled' : ''}`}
+              className={`tables__row${rolled?.index === i ? ' tables__row--rolled' : ''}${dropClass(i)}`}
               aria-current={rolled?.index === i ? 'true' : undefined}
               onContextMenu={(e) => rowMenu(e, i)}
-              draggable={!!row.file && !edit}
-              title={row.file && !edit ? `${row.file} · drag into an initiative or party` : undefined}
+              draggable={(live || !!row.file) && !edit}
+              title={
+                edit
+                  ? undefined
+                  : row.file
+                    ? `${row.file} · drag to reorder, into another table or into an initiative or party`
+                    : live
+                      ? 'Drag to reorder or into another table'
+                      : undefined
+              }
               onDragStart={(e) => {
-                if (!row.file) return;
-                e.dataTransfer.setData(DRAG_TYPE, row.file);
-                e.dataTransfer.effectAllowed = 'copy';
+                // In edit mode only the row number starts a drag (the text field keeps its own mouse handling).
+                if (live)
+                  e.dataTransfer.setData(ROW_DRAG_TYPE, JSON.stringify({ file: filePath, table: table.id, row }));
+                if (row.file) e.dataTransfer.setData(DRAG_TYPE, row.file);
+                // File entries stay "copy" so a sidebar folder never moves the file they stand for.
+                e.dataTransfer.effectAllowed = row.file ? 'copy' : 'move';
               }}
+              onDragEnd={() => onRowDragEnd(row.id)}
             >
-              <span className="tables__row-number num-value">{i + 1}</span>
+              {edit && i > 0 && (
+                <RowGap
+                  label={`Add a row between rows ${first + i - 1} and ${first + i}`}
+                  onAdd={() => onInsertRow(i)}
+                />
+              )}
+              <span
+                className="tables__row-number num-value"
+                draggable={live && edit}
+                title={live && edit ? 'Drag to reorder or into another table' : undefined}
+              >
+                {first + i}
+              </span>
               {edit ? (
                 <input
                   ref={focusRef(row.id)}
                   className="text-input tables__row-input"
-                  aria-label={`Row ${i + 1}`}
+                  aria-label={`Row ${first + i}`}
                   placeholder="Entry"
                   value={row.text}
                   onChange={(e) => onRowText(row.id, e.target.value)}
@@ -483,26 +600,115 @@ function TableCard({
                   title="Remove row"
                   onClick={() => onRemoveRow(row.id)}
                 >
-                  <Icon name="close" size={12} label={`Remove row ${i + 1}`} />
+                  <Icon name="close" size={12} label={`Remove row ${first + i}`} />
                 </button>
+              )}
+              {edit && i === sides - 1 && (
+                <RowGap bottom label={`Add a row to ${name}`} onAdd={() => onInsertRow(sides)} />
               )}
             </li>
           ))}
         </ol>
       )}
 
-      {edit && (
+      {edit && sides === 0 && (
         <div className="tables__row-adder">
           <button
             type="button"
             className="icon-button icon-button--small tables__row-add"
             title="Add row"
-            onClick={() => onInsertRow(sides)}
+            onClick={() => onInsertRow(0)}
           >
             <Icon name="plus" size={14} label={`Add a row to ${name}`} />
           </button>
         </div>
       )}
     </li>
+  );
+}
+
+/**
+ * The plus on the edge between two rows (or below the last one): it shows while hovering that edge and adds a row
+ * there. Only the one at the bottom is a tab stop; Enter in a row adds the next one anyway.
+ */
+function RowGap({ label, bottom = false, onAdd }: { label: string; bottom?: boolean; onAdd: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`tables__gap${bottom ? ' tables__gap--bottom' : ''}`}
+      title="Add row"
+      aria-label={label}
+      tabIndex={bottom ? undefined : -1}
+      onClick={onAdd}
+    >
+      <span className="tables__gap-plus">
+        <Icon name="plus" size={12} />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The die of a table in edit mode: any notation (empty = one side per row), what happens to rolls without a row, and
+ * a small warning when the die and the rows don't match. See docs/ui/Tables View.md#Dice
+ */
+function DiceSettings({
+  table,
+  name,
+  mismatch,
+  onDice,
+}: {
+  table: RollTable;
+  name: string;
+  mismatch: string | null;
+  onDice: (patch: Pick<RollTable, 'dice' | 'outOfRange'>) => void;
+}) {
+  // What is being typed; the file only takes readable notation (or none).
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? table.dice ?? '';
+  const parsed = value.trim() ? parseNotation(value) : null;
+  const error = parsed && !parsed.ok ? parsed.error : null;
+  return (
+    <div className="tables__dice">
+      <label className="tables__dice-field">
+        <span className="text-muted">Die</span>
+        <input
+          className="text-input tables__dice-input"
+          aria-label={`Die of ${name}`}
+          aria-invalid={error ? 'true' : undefined}
+          title={error ?? 'Any dice notation, e.g. 2d6 or 1d100. Empty: one side per row.'}
+          placeholder={`1d${Math.max(table.rows.length, 1)}`}
+          value={value}
+          onChange={(e) => {
+            const text = e.target.value;
+            setDraft(text);
+            if (!text.trim()) onDice({ dice: undefined, outOfRange: table.outOfRange });
+            else if (parseNotation(text).ok) onDice({ dice: text.trim(), outOfRange: table.outOfRange });
+          }}
+          onBlur={() => setDraft(null)}
+        />
+      </label>
+      {mismatch && (
+        <span className="tables__dice-warning" role="img" aria-label={`Warning: ${mismatch}`} title={mismatch}>
+          <Icon name="alert" size={14} />
+        </span>
+      )}
+      {table.dice && (
+        <label className="tables__dice-field">
+          <span className="text-muted">No row</span>
+          <select
+            className="text-input tables__dice-select"
+            aria-label={`Rolls without a row on ${name}`}
+            value={table.outOfRange ?? 'reroll'}
+            onChange={(e) =>
+              onDice({ dice: table.dice, outOfRange: e.target.value === 'nearest' ? 'nearest' : undefined })
+            }
+          >
+            <option value="reroll">Roll again</option>
+            <option value="nearest">Nearest row</option>
+          </select>
+        </label>
+      )}
+    </div>
   );
 }

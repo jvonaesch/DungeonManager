@@ -38,6 +38,30 @@ export function Tab({ api, params }: IDockviewPanelHeaderProps<Partial<DocumentP
     return () => el.removeEventListener('dragstart', onDragStart);
   }, [path]);
 
+  /**
+   * A tab opens when it is clicked, not when a drag starts on it: dockview activates tabs on pointer down, so that
+   * event is marked as handled for it (dockview skips events whose `defaultPrevented` is set, but the browser still
+   * starts the drag), and a plain click activates the tab instead. Shift + drag still pulls a tab out as floating.
+   */
+  useEffect(() => {
+    const el = root.current?.closest<HTMLElement>('.dv-tab') ?? root.current?.parentElement;
+    if (!el) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 || e.shiftKey) return;
+      Object.defineProperty(e, 'defaultPrevented', { value: true });
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || (e.target as Element | null)?.closest?.('.dm-tab__close')) return;
+      api.setActive();
+    };
+    el.addEventListener('pointerdown', onPointerDown, true);
+    el.addEventListener('click', onClick);
+    return () => {
+      el.removeEventListener('pointerdown', onPointerDown, true);
+      el.removeEventListener('click', onClick);
+    };
+  }, [api]);
+
   useEffect(() => {
     const d = api.onDidTitleChange((e) => setTitle(e.title));
     return () => d.dispose();

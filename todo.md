@@ -50,6 +50,9 @@ and every step has a time limit with a visible error
 - [x] Roll a table with 1d*n* (*n* = number of rows) in the dice popup; the card shows the roll and highlights the row
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
+- [x] Add rows with a plus on the edge between two rows (or below the last one) while hovering it, in edit mode
+- [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
+- [x] Any die per table in edit mode (e.g. 2d6, 1d100): the first row is the lowest roll, rolls without a row are rolled again (or land on the nearest row), and a (!) warns in edit mode when die and rows don't match
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
 - [ ] Decide whether the tables view leaves its experimental state
 
@@ -126,3 +129,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: paste a whole table from text (one row per line, leading numbers stripped)
 - [ ] Tables: a common roll or dice notation that rolls a table by name
 - [ ] Tables: save tables to the library and use them in other campaigns
+- [ ] Tables: move (not copy) a whole table dragged into another tables file, like rows
