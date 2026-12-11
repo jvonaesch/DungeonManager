@@ -50,6 +50,9 @@ and every step has a time limit with a visible error
 - [x] Roll a table with 1d*n* (*n* = number of rows) in the dice popup; the card shows the roll and highlights the row
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
+- [x] Add rows with a plus on the edge between two rows (or below the last one) while hovering it, in edit mode
+- [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
+- [x] Any die per table in edit mode (e.g. 2d6, 1d100): the first row is the lowest roll, rolls without a row are rolled again (or land on the nearest row), and a (!) warns in edit mode when die and rows don't match
 - [x] Right-click a table entry without a file to create a stat sheet (blank or from the SRD), initiative or party for it and link it
 - [x] Deleting a file or folder (in the sidebar or outside the app) removes the links to it: table entries, stat sheets of initiatives and parties, portraits
 - [x] Random tables in the campaign and global library: bookmark on a table card, *Add from library* below the tables, editor in the library dialog
@@ -133,5 +136,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: a row that points to another table ("roll on Treasure"), rolled right after
 - [ ] Tables: paste a whole table from text (one row per line, leading numbers stripped)
 - [ ] Tables: a common roll or dice notation that rolls a table by name
+- [ ] Tables: move (not copy) a whole table dragged into another tables file, like rows
 - [ ] Tables: *New Stat Sheet from library for entry…* in the entry menu, like the sidebar's new-file menu
 - [ ] Settings: a search box that filters settings across all tabs

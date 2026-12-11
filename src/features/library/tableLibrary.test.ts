@@ -40,6 +40,13 @@ describe('random table library', () => {
     });
   });
 
+  it('keeps a die of its own', () => {
+    const entry = toLibraryTable({ ...weather, dice: '2d6', outOfRange: 'nearest' });
+    expect(entry).toMatchObject({ dice: '2d6', outOfRange: 'nearest' });
+    expect(tableSummary(entry)).toBe('2d6 · 3 rows');
+    expect(fromLibraryTable(newTables('Random'), entry)).toMatchObject({ dice: '2d6', outOfRange: 'nearest' });
+  });
+
   it('summarises and searches tables by name and rows', () => {
     const loot = { name: 'Loot', rows: [{ text: 'Copper coins' }] };
     expect(tableSummary(toLibraryTable(weather))).toBe('1d3 · 3 rows');
@@ -61,6 +68,7 @@ describe('random table library', () => {
     expect(table.name).toBe('Weather');
     expect(table.rows.map((r) => r.text)).toEqual(['Sun', 'Rain', 'Goblin']);
     expect(table.id).not.toBe('weather');
+    expect(table.dice).toBeUndefined();
     const ids = [...weather.rows, ...table.rows].map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
   });

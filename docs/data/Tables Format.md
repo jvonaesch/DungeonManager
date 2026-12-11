@@ -9,7 +9,7 @@ Back to [[index]] · Part of [[Data Files]] · Code: `src/types/tables.ts` · Sh
 > [!warning] Experimental
 > This file type is new and may still change. Files written now will keep opening, but fields may be added.
 
-A Tables file holds several **roll tables**. Each table is rolled on with one die that has as many sides as the table has rows (1d*n*), so a roll of 1 is the first row. `type` is `"tables"`, `version` is `1`.
+A Tables file holds several **roll tables**. Each table is rolled on with one die that has as many sides as the table has rows (1d*n*), so a roll of 1 is the first row, or with dice of its own (`dice`), where the first row is the lowest possible roll. `type` is `"tables"`, `version` is `1`.
 
 ## Fields
 
@@ -24,7 +24,9 @@ A Tables file holds several **roll tables**. Each table is rolled on with one di
 | --- | --- | --- |
 | `id` | string | Unique in the file. |
 | `name` | string | Shown as the card title. |
-| `rows` | Row[] | In roll order: the *k*-th row is what a roll of *k* gives. |
+| `dice` | string? | Dice notation the table is rolled with, e.g. `2d6`, `1d100`, `1d8+2` ([[Dice Roller#Notation]]). Without it: 1d*n*, one side per row. |
+| `outOfRange` | `"reroll"` \| `"nearest"`? | What a roll without a row does: rolled again (`reroll`, the default when missing) or the first / last row (`nearest`). |
+| `rows` | Row[] | In roll order: the first row is the lowest possible roll (1 with 1d*n*, 2 with 2d6), the next row one more, and so on. |
 
 ### Row
 

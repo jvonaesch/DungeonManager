@@ -21,17 +21,41 @@ The tab view of tables files: roll tables as cards, laid out like the member car
 │  1  Clear skies …             │  2  Goblins have been …        │
 │  2  Light drizzle …           │  3  A travelling priest …      │
 │▌ 3  Thick morning fog …       │  4  The ferryman …             │
-│  4  Strong winds …            │              (+)               │
-│              (+)              │                                │
+│  4  Strong winds …            │                                │
 └───────────────────────────────┴────────────────────────────────┘
                          [+ Add table]
 ```
 
+A table in edit mode, with its die and the plus that shows on the edge between two rows while hovering it:
+
+```text
+┌───────────────────────────────┐
+│ [Weather   ] [⬢ 2d6]  ˄ ˅ 🗑 ✓ │
+│ Die [2d6 ] (!) [Roll again ▾] │
+│  2  [Clear skies …       ]  × │
+│ ─────────────(+)───────────── │
+│  3  [Light drizzle …     ]  × │
+│  4  [Thick morning fog … ]  × │
+└───────────────────────────────┘
+```
+
 ## Rolling
 
-The die button in a table's head shows **1d*n***, where *n* is the number of rows. Pressing it opens the [[Dice Roller]] with that die, titled *File · Table*. When the result is revealed, the card shows **Rolled *k*** (with *Clear*) and the *k*-th row is **highlighted** with a mana background and a bar on its left edge. Rerolling in the popup moves the highlight; a total outside the table (e.g. after adding a modifier in the popup) lands on the first or last row and says which row it is. Tables with fewer than two rows can't be rolled (the smallest die is a d2).
+The die button in a table's head shows the table's die: **1d*n*** by default, where *n* is the number of rows, or the table's own die ([[#Dice]]). Pressing it opens the [[Dice Roller]] with that die, titled *File · Table*. When the result is revealed, the card shows **Rolled *k*** (with *Clear*) and the row numbered *k* is **highlighted** with a mana background and a bar on its left edge. Rerolling in the popup moves the highlight. Tables with fewer than two rows can't be rolled with the default die (the smallest die is a d2); with a die of their own one row is enough.
 
-The last roll is kept per open tab and is not saved. Adding, moving or removing rows of a table clears its highlight, since the numbers change.
+The rows are numbered from the **lowest possible roll**: 1 for 1d*n*, 2 for 2d6, 3 for 1d8+2 or 4d6kh3. A total without a row (e.g. 11 on 2d6 with only eight rows, or after adding a modifier in the popup) is **rolled again** in the popup by default; after 20 misses in a row, or when the popup was closed while it was still shuffling, it lands on the nearest row instead and the card says which (*Rolled 14 (row 9)*). A table can be set to always take the nearest row ([[#Dice]]).
+
+The last roll is kept per open tab and is not saved. Adding, moving or removing rows of a table, or changing its die, clears its highlight, since the numbers change.
+
+## Dice
+
+In edit mode a line under the table's head sets its die (`DiceSettings` in `TablesView.tsx`, logic in `tableDice.ts`):
+
+- **Die**: any dice notation the [[Dice Roller#Notation|dice roller]] reads, e.g. `2d6`, `1d100`, `1d8+2`, `4d6kh3`. Empty (placeholder *1d*n**) means one side per row, which follows the row count. Unreadable notation is marked as invalid (its error is the field's tooltip) and not saved.
+- **No row** (only with a die of its own): *Roll again* (default) or *Nearest row*, what a total without a row does.
+- **(!)**: a small warning icon, **only in edit mode**, when the die and the rows don't match. Its tooltip says how: *2d6 rolls 2–12, but the rows only go to 9: rolls of 10–12 are rolled again* (or *land on the last row*), or *1d4 rolls 1–4: rows 5–6 can never be rolled*. View mode shows no warning.
+
+Stored as `dice` and `outOfRange` on the table ([[Tables Format#Table]]).
 
 ## Editing a table
 
@@ -40,16 +64,26 @@ The last roll is kept per open tab and is not saved. Adding, moving or removing 
 
 ## Adding rows
 
-- **At the bottom**: in a table's edit mode, hovering below the last row shows a **plus** button that adds an empty row at the end. It is always visible on touch screens (`hover: none`) and when it has keyboard focus. View mode has no such button.
-- **Between rows**: right-clicking a row opens a menu with **Add row before** and **Add row after**, plus *Move row up*, *Move row down* and *Remove row* (and, for entries without a file, [[#Creating a file for an entry]]).
+- **On an edge**: in a table's edit mode, hovering the edge **between two rows** shows a mana line with a round **plus** on it; clicking adds an empty row there. The same plus shows on the bottom edge of the **last row** and adds a row at the end (it is the only one that is a tab stop, and it stays visible on touch screens, `hover: none`). An empty table shows a plain plus instead. View mode has no such buttons.
+- **Before / after a row**: right-clicking a row opens a menu with **Add row before** and **Add row after**, plus *Move row up*, *Move row down* and *Remove row* (and, for entries without a file, [[#Creating a file for an entry]]).
 
 A new row switches its table to edit mode and focuses the new row, in view mode too (via the context menu).
 
+## Moving rows
+
+Rows are dragged like the cards of the [[Initiative View#Reordering|initiative]]: in view mode by the whole row, in edit mode by the **row number** (the text field keeps its own mouse handling). While dragging over a table, a mana bar marks the **gap under the pointer** (between the rows whose middles are above and below it, `rowDropIndex()`), and the row lands exactly there:
+
+- in the same table it is **reordered**;
+- in another table of the same file it is **moved** there (`placeRow()`);
+- in a table of **another tables file** it is **moved** too: the target inserts it (`insertRows()`, with a fresh id if its id is taken there) and tells the source, which removes it when the drag ends (`markRowMovedOut()` / `takeRowMovedOut()` in `tableEdits.ts`).
+
+Drag data `ROW_DRAG_TYPE`, JSON `{ file, table, row }`. A file entry also carries its file, so it can still be dropped on an initiative or party; it is offered as *copy* only, so dropping it on a sidebar folder never moves the file it stands for.
+
 ## File entries
 
-Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries at the bottom of that table, named after the file and stored with `file` ([[Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
+Stat sheets, parties, initiatives and any other file dragged from the **sidebar** (one or several selected) onto a **table card** become entries of that table, in the gap under the pointer (like [[#Moving rows]]; below the last row when dropped under it), named after the file and stored with `file` ([[Tables Format#Row]]). Dropping on the file name in the header or on empty space does nothing, since a file can have several tables. The card is outlined while a file is dragged over it.
 
-An entry with a file is a **link**: clicking it opens the file as a tab. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]) or into another table. In edit mode its text is the label.
+An entry with a file is a **link**: clicking it opens the file as a tab. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it is moved ([[#Moving rows]]). In edit mode its text is the label.
 
 ### Creating a file for an entry
 
@@ -60,7 +94,7 @@ Right-clicking an entry **without** a file adds a section to its menu that creat
 
 The file goes into the folder of the tables file and opens as a tab (stat sheets in edit mode, like new sheets from the sidebar). The entry keeps its text; an empty entry gets the file's name. Entries that already have a file don't show the section.
 
-A **tab** can be used as such a handle too: dragging a tab also carries its file (`Tab.tsx`), so it can be dropped on an initiative or party row in the sidebar or on their tab headers. Dropping it onto a view inside the tile layout still moves the tab, as dockview handles those drops itself.
+A **tab** can be used as such a handle too: dragging a tab also carries its file (`Tab.tsx`), so it can be dropped on an initiative or party row in the sidebar or on their tab headers. Dropping it onto a view inside the tile layout still moves the tab, as dockview handles those drops itself. Dragging a tab doesn't open it; only a click does ([[Canvas and Tiles#Tabs]]).
 
 ## Adding and reordering tables
 
@@ -72,7 +106,7 @@ A **tab** can be used as such a handle too: dragging a tab also carries its file
 
 ## Code
 
-`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `moveRow`, `removeRow`, `rowForRoll` …), tested in `tableEdits.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
+`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `moveRow`, `placeRow`, `insertRows`, `removeRow` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
 
 ## Related
 - [[Tables Format]]

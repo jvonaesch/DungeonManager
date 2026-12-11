@@ -6,6 +6,7 @@ import { newTables, type Tables } from '../../types/tables';
 import { useRoller, type ResultCallback } from '../dice/rollerStore';
 import { useMenuStore, type MenuItem } from '../../app/menu/menuStore';
 import type { DiceRoll } from '../dice/dice';
+import { markRowMovedOut, takeRowMovedOut } from './tableEdits';
 import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useCreaturePicker } from '../srd/creaturePicker';
@@ -175,5 +176,88 @@ describe('TablesView', () => {
     expect(screen.queryByRole('button', { name: 'Edit Weather' })).toBeNull();
     fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Random Tables' }));
     expect(screen.getByLabelText('Tables name')).toHaveValue('Random Tables');
+  });
+
+  it('rolls any die, numbers rows from its lowest roll and rerolls totals without a row', () => {
+    vi.useFakeTimers();
+    let onResult: ResultCallback | undefined;
+    let rolledDice: DiceRoll | undefined;
+    const reroll = vi.fn();
+    useRoller.setState({
+      open: true,
+      reroll,
+      openRoller: (d?: DiceRoll, _label?: string, cb?: ResultCallback) => {
+        rolledDice = d;
+        onResult = cb;
+      },
+    });
+    render(<Harness initial={weather} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    expect(screen.queryByRole('img', { name: /Warning/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Die of Weather'), { target: { value: '2d6' } });
+    expect(latest!.tables[0].dice).toBe('2d6');
+    // 2d6 rolls 2–12 but there are only three rows: a warning, in edit mode only.
+    expect(screen.getByRole('img', { name: /Warning: 2d6 rolls 2–12/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Row 2')).toHaveValue('Sun');
+    fireEvent.click(screen.getByRole('button', { name: 'Done editing Weather' }));
+    expect(screen.queryByRole('img', { name: /Warning/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '2d6' }));
+    expect(rolledDice?.groups).toEqual([{ count: 2, sides: 6 }]);
+    act(() => onResult!(9));
+    act(() => vi.runAllTimers());
+    expect(reroll).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/^Rolled/)).toBeNull();
+    act(() => onResult!(3));
+    expect(rowsOf('Weather')[1]).toHaveClass('tables__row--rolled');
+    expect(screen.getByText(/^Rolled/).closest('[role="status"]')).toHaveTextContent('Rolled 3');
+    vi.useRealTimers();
+  });
+
+  it('adds a row on the edge between two rows in edit mode', () => {
+    render(<Harness initial={weather} />);
+    expect(screen.queryByRole('button', { name: 'Add a row between rows 1 and 2' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a row between rows 1 and 2' }));
+    expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', '', 'Rain', 'Fog']);
+    expect(screen.getByLabelText('Row 2')).toHaveFocus();
+  });
+
+  it('reorders rows by dragging and moves them into other tables', () => {
+    render(<Harness initial={weather} />);
+    const store = new Map<string, string>();
+    const data = {
+      types: [] as string[],
+      effectAllowed: 'all',
+      dropEffect: 'none',
+      setData: (type: string, value: string) => {
+        store.set(type, value);
+        data.types.push(type);
+      },
+      getData: (type: string) => store.get(type) ?? '',
+    };
+    fireEvent.dragStart(rowsOf('Weather')[2], { dataTransfer: data });
+    expect(data.effectAllowed).toBe('move');
+    // jsdom has no layout, so the drop lands in the last gap: the end of the table.
+    fireEvent.drop(screen.getByRole('listitem', { name: 'Loot' }), { dataTransfer: data });
+    expect(latest!.tables.map((t) => t.rows.map((r) => r.text))).toEqual([
+      ['Sun', 'Rain'],
+      ['Copper', 'Fog'],
+    ]);
+
+    // A row from another tables file is added here, and that file is told to remove it.
+    const other = JSON.stringify({ file: 'tables/other.json', table: 'x', row: { id: 'x1', text: 'Gold' } });
+    const types = ['application/x-dungeon-manager-table-row'];
+    fireEvent.drop(screen.getByRole('listitem', { name: 'Loot' }), { dataTransfer: { types, getData: () => other } });
+    expect(latest!.tables[1].rows.map((r) => r.text)).toEqual(['Copper', 'Fog', 'Gold']);
+    expect(takeRowMovedOut('tables/other.json', 'x1')).toBe(true);
+  });
+
+  it('removes a row from its file once it was dropped into another tables file', () => {
+    render(<Harness initial={weather} />);
+    const row = rowsOf('Weather')[0];
+    markRowMovedOut('tables/random.json', 'w1');
+    fireEvent.dragEnd(row);
+    expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Rain', 'Fog']);
   });
 });

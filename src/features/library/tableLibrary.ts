@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RollTable, Tables } from '../../types/tables';
 import { copyTable } from '../tables/tableEdits';
+import { diceLabel, tableDice } from '../tables/tableDice';
 import { createLibraryStore, libraryHelpers, type LibraryConfig } from './libraryStore';
 
 /**
@@ -12,9 +13,12 @@ export const TABLE_LIBRARY_FILE = '.dungeon-manager/table-library.json';
 
 export const libraryTableSchema = z.object({
   name: z.string(),
+  /** The table's own die and what a roll without a row does, as in the tables file. */
+  dice: z.string().optional(),
+  outOfRange: z.enum(['reroll', 'nearest']).optional(),
   rows: z.array(z.object({ text: z.string() })),
 });
-/** A roll table in the library: no ids and no file links, only the name and the text of each row. */
+/** A roll table in the library: no ids and no file links, only the name, its die and the text of each row. */
 export type LibraryTable = z.infer<typeof libraryTableSchema>;
 
 /**
@@ -22,19 +26,31 @@ export type LibraryTable = z.infer<typeof libraryTableSchema>;
  * their label but not the file, since the file belongs to one campaign folder.
  */
 export function toLibraryTable(table: LibraryTable): LibraryTable {
-  return { name: table.name.trim(), rows: table.rows.map((r) => ({ text: r.text })) };
+  return {
+    name: table.name.trim(),
+    ...(table.dice ? { dice: table.dice } : {}),
+    ...(table.dice && table.outOfRange ? { outOfRange: table.outOfRange } : {}),
+    rows: table.rows.map((r) => ({ text: r.text })),
+  };
 }
 
-/** "1d6 · 6 rows" */
+/** "1d6 · 6 rows", or with a die of its own "2d6 · 11 rows" */
 export function tableSummary(table: LibraryTable): string {
   const n = table.rows.length;
   const rows = n === 1 ? '1 row' : `${n} rows`;
-  return n >= 2 ? `1d${n} · ${rows}` : rows;
+  const asTable = { id: '', ...table, rows: table.rows.map((r) => ({ id: '', text: r.text })) };
+  return tableDice(asTable) ? `${diceLabel(asTable)} · ${rows}` : rows;
 }
 
 /** A library table as a table of `file`, with fresh ids that are unique there. */
 export function fromLibraryTable(file: Tables, entry: LibraryTable): RollTable {
-  return copyTable(file, { id: '', name: entry.name, rows: entry.rows.map((r) => ({ id: '', text: r.text })) });
+  return copyTable(file, {
+    id: '',
+    name: entry.name,
+    ...(entry.dice ? { dice: entry.dice } : {}),
+    ...(entry.dice && entry.outOfRange ? { outOfRange: entry.outOfRange } : {}),
+    rows: entry.rows.map((r) => ({ id: '', text: r.text })),
+  });
 }
 
 const config: LibraryConfig<LibraryTable> = {

@@ -40,7 +40,7 @@ In the library editor, *Stat sheets* lists both libraries with kind, challenge r
 
 ## Random tables
 
-Roll tables of a [[Tables View|tables file]] (weather, rumours, loot, …) can be kept in the library to use them in other tables files and, through the global library, in other campaigns. A library table keeps its **name** and the **text of its rows** in roll order. File entries keep their label but not the link to the file, since that file belongs to one campaign folder.
+Roll tables of a [[Tables View|tables file]] (weather, rumours, loot, …) can be kept in the library to use them in other tables files and, through the global library, in other campaigns. A library table keeps its **name**, its **die** (when it has one of its own, with what a roll without a row does, [[Tables View#Dice]]) and the **text of its rows** in roll order. File entries keep their label but not the link to the file, since that file belongs to one campaign folder.
 
 - **Saving**: the **bookmark** button in the head of a table card, left of the die button (outside edit mode, also in read-only campaigns for the global library) has *Save to campaign library* and *Save to global library* (*Update in …* when the library already has a table with that name). Tables without a name cannot be saved.
 - **Using**: **Add from library** next to *Add table* at the bottom of the [[Tables View]] opens the dialog (title *Add from library*). Picking a table adds a copy at the end of the file, with new ids; later changes to the library do not change the file.
