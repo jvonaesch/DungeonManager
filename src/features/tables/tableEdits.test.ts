@@ -9,6 +9,7 @@ import {
   copyTable,
   dropTable,
   linkRow,
+  linkRowToTable,
   moveRow,
   moveTable,
   newTable,
@@ -192,6 +193,16 @@ describe('linkRow', () => {
       ['Goblin boss', 'goblin.json'],
       ['crew', 'crew.json'],
     ]);
+  });
+});
+
+describe('linkRowToTable', () => {
+  it('links an entry to a table, replacing a file link, and refuses cycles', () => {
+    const file = fileOf(table('a', ['x', '']), table('b', ['y']));
+    const linked = linkRowToTable(file, 'a', 'a-1', 'b');
+    expect(linked.tables[0].rows[0]).toEqual({ id: 'a-0', text: 'x' });
+    expect(linked.tables[0].rows[1]).toMatchObject({ text: file.tables[1].name, table: 'b' });
+    expect(linkRowToTable(linked, 'b', 'b-0', 'a')).toBe(linked);
   });
 });
 

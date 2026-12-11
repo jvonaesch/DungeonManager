@@ -98,7 +98,11 @@ describe('TablesView', () => {
     );
     expect(latest!.tables.map((t) => t.id)).toEqual(['loot', 'weather']);
     latest = undefined;
-    fireEvent.drop(screen.getByRole('list', { name: 'Rows of Weather' }), { dataTransfer: data });
+    // jsdom has no layout: give the rows a box, so the pointer at the bottom drops into the gap after the last one.
+    rowsOf('Weather').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    dragAt('drop', screen.getByRole('list', { name: 'Rows of Weather' }), data, 999);
     expect(latest!.tables).toHaveLength(2);
     expect(latest!.tables.find((t) => t.id === 'weather')!.rows.at(-1)).toEqual(
       expect.objectContaining({ text: 'Loot', table: 'loot' }),
@@ -398,7 +402,7 @@ describe('TablesView', () => {
     expect(latest!.tables[1].rows[0].file).toBeUndefined();
   });
 
-  it('unlinks a table entry again', () => {
+  it('links a table dropped onto the middle of a plain entry to that entry', () => {
     render(<Harness initial={weather} />);
     rowsOf('Loot').forEach((row) =>
       Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
@@ -408,6 +412,42 @@ describe('TablesView', () => {
     const dragged = JSON.stringify({ file: 'tables/random.json', table: weather.tables[0] });
     const data = { types: ['application/x-dungeon-manager-table'], getData: () => dragged };
     dragAt('drop', rowsOf('Loot')[0], data, 15);
+    expect(latest!.tables[1].rows).toHaveLength(1);
+    expect(latest!.tables[1].rows[0]).toMatchObject({ text: 'Copper', table: weather.tables[0].id });
+  });
+
+  it('links the stat sheet of a party member dropped onto a plain entry', () => {
+    render(<Harness initial={weather} />);
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    const member = JSON.stringify({
+      party: 'party.json',
+      member: {
+        id: 'm1',
+        name: 'Aria',
+        statSheet: 'characters/aria.json',
+        hp: { current: 5, max: 5, temp: 0 },
+        statusEffects: [],
+        concentration: null,
+      },
+    });
+    const data = { types: ['application/x-dungeon-manager-party-member'], getData: () => member };
+    dragAt('drop', rowsOf('Loot')[0], data, 15);
+    expect(latest!.tables[1].rows).toHaveLength(1);
+    expect(latest!.tables[1].rows[0].file).toBe('characters/aria.json');
+  });
+
+  it('unlinks a table entry again', () => {
+    render(<Harness initial={weather} />);
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    const list = screen.getByRole('list', { name: 'Rows of Loot' });
+    Object.assign(list, { getBoundingClientRect: () => ({ top: 0, bottom: 30, height: 30, left: 0, width: 100 }) });
+    const dragged = JSON.stringify({ file: 'tables/random.json', table: weather.tables[0] });
+    const data = { types: ['application/x-dungeon-manager-table'], getData: () => dragged };
+    dragAt('drop', rowsOf('Loot')[0], data, 28);
     expect(latest!.tables[1].rows[1].table).toBe(weather.tables[0].id);
     fireEvent.contextMenu(rowsOf('Loot')[1]);
     act(() => findItem('Unlink table').onSelect());

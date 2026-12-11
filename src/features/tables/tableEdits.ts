@@ -97,6 +97,21 @@ export function addTableRow(file: Tables, tableId: string, ref: string, index?: 
   return updateTable(file, tableId, { rows: [...target.rows.slice(0, at), row, ...target.rows.slice(at)] });
 }
 
+/**
+ * Links an existing entry to the table `ref` (a table dropped onto the entry); the entry keeps its text, or gets the
+ * table's name if it had none. Nothing changes when that would roll a table on itself, directly or through others.
+ */
+export function linkRowToTable(file: Tables, tableId: string, rowId: string, ref: string): Tables {
+  const source = file.tables.find((t) => t.id === ref);
+  const target = file.tables.find((t) => t.id === tableId);
+  if (!source || !target || leadsTo(file, ref, tableId)) return file;
+  const row = target.rows.find((r) => r.id === rowId);
+  if (!row) return file;
+  const linked: TableRow = { ...row, text: row.text.trim() ? row.text : source.name, table: ref };
+  delete linked.file;
+  return updateTable(file, tableId, { rows: target.rows.map((r) => (r.id === rowId ? linked : r)) });
+}
+
 /** Moves a table to `index` (in the list without it), clamped to the list. */
 export function moveTable(file: Tables, id: string, index: number): Tables {
   const table = file.tables.find((t) => t.id === id);

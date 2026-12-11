@@ -62,6 +62,7 @@ and every step has a time limit with a visible error
 - [x] Random tables: drop a file onto an unlinked entry to link it, *Unlink file* / *Unlink table* in the entry menu, file icons hidden in edit mode
 - [x] File type icons in the sidebar file tree, with a setting to turn them off
 - [x] Dragging a linked entry out works like dropping its file (initiative, party, tab header, other tables file: adds a link, entry stays)
+- [x] Random tables: anything dropped on the middle of an unlinked entry links it (files, several files, table cards, party member sheets)
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
 - [x] Any die per table in edit mode (e.g. 2d6, 1d100): the first row is the lowest roll, rolls without a row are rolled again (or land on the nearest row), and a (!) warns in edit mode when die and rows don't match
 - [x] Right-click a table entry without a file to create a stat sheet (blank or from the SRD), initiative or party for it and link it
