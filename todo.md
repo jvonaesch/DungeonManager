@@ -30,7 +30,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Desktop App
 
-- [ ] Pages: allow all branches in Settings → Environments → github-pages, then check the `/latest/` preview after the first branch push (see docs/setup/PWA and Release.md#Latest preview)
+- [x] Pages: deploy only `main` (stable plus `/latest/`), no repository setting needed (see docs/setup/PWA and Release.md#Latest preview)
 - [ ] Check the first start of the macOS package on real machines
 - [ ] Auto-updater: create the update signing key and add the `UPDATE_SIGNING_KEY` secret (see docs/setup/Auto Updates.md#One-time setup)
 - [ ] Auto-updater: check a real update on Windows (setup and script installs), Linux and macOS

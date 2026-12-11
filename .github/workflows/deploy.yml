@@ -3,20 +3,17 @@
 # on a private repository needs a paid plan). With Source "Deploy from a branch", GitHub serves the raw
 # repository files instead of this build, and the site stays empty.
 # The site holds two builds (Pages takes one deployment per repository, so they are published together):
-# the stable app at the root, built from main, and the always-latest preview under /latest/, built from the commit
-# that triggered the run (any branch, pull request branches included). See docs/setup/PWA and Release.md#Latest preview
-# Deploys every push to any branch and can be run by hand (Actions → Deploy → Run workflow). Set the repository
-# variable DEPLOY_PAGES to "false" to only deploy by hand.
+# the stable app at the root and the always-latest build under /latest/. Both are built from main only: the
+# github-pages environment accepts deployments from main alone, so no other branch is ever deployed.
+# See docs/setup/PWA and Release.md#Latest preview
 # Pushes to main deploy through the CI workflow (ci.yml), which calls this one with skip-tests after its own checks,
-# so the tests run once per push. Runs by hand run the checks (test.yml) first.
+# so the tests run once per push. It can also be run by hand (Actions → Deploy → Run workflow, which always builds
+# main, whichever branch is picked, and runs the checks first). Set the repository variable DEPLOY_PAGES to "false"
+# to only deploy by hand.
 name: Deploy
 
 on:
   workflow_dispatch:
-  # Pushes to main come through CI (ci.yml, which runs the checks first); every other branch deploys its newest
-  # commit as the /latest/ preview without the checks (the pull request's CI run has them).
-  push:
-    branches-ignore: [main]
   workflow_call:
     inputs:
       skip-tests:
@@ -46,9 +43,10 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: stable
-      # Latest: the commit that triggered this run, under /latest/.
+      # Latest: main as well (the only branch the github-pages environment accepts), under /latest/.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.repository.default_branch }}
           path: latest
       - uses: actions/setup-node@v7
         with:
@@ -64,12 +62,14 @@ jobs:
       # Project pages live under /<repository name>/.
       - run: npm run build -- --base=/${{ github.event.repository.name }}/
         working-directory: stable
+      - id: latest-commit
+        run: echo "sha=$(git -C latest rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       # The preview has no service worker (it always loads the newest build) and shows its branch and commit.
       - run: npm run build -- --base=/${{ github.event.repository.name }}/latest/
         working-directory: latest
         env:
-          VITE_BUILD_BRANCH: ${{ github.ref_name }}
-          VITE_BUILD_COMMIT: ${{ github.sha }}
+          VITE_BUILD_BRANCH: ${{ github.event.repository.default_branch }}
+          VITE_BUILD_COMMIT: ${{ steps.latest-commit.outputs.sha }}
       - name: Put the two builds together
         run: |
           mkdir site
