@@ -1013,13 +1013,23 @@ select {
   background: var(--color-hover);
 }
 
-.dm-tab-wrap {
-  display: flex;
+/*
+ * The + is dockview's left actions slot, moved behind the tabs: the tab bar is a flex row, so the order
+ * puts tabs, +, free space and the tile menu in that sequence. It shows while the tab bar is hovered.
+ */
+.dockview-theme-dm .dv-left-actions-container {
+  order: 1;
   align-items: center;
-  height: 100%;
 }
 
-/* The + after the last tab of a tile shows while the tab bar is hovered. */
+.dockview-theme-dm .dv-void-container {
+  order: 2;
+}
+
+.dockview-theme-dm .dv-right-actions-container {
+  order: 3;
+}
+
 .dm-tab__add {
   display: grid;
   place-items: center;
