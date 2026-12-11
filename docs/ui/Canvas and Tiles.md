@@ -10,7 +10,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 ## Opening files
 
 - Clicking a file in the [[Window Layout#Sidebar|sidebar]] focuses its tab if it is already open; otherwise the file **replaces the active tab** of the active tile (it does not add a tab). A new tab only opens on a deliberate action:
-  - the **+ button** after the last tab of a tile (visible while the tab bar is hovered, always in high contrast) adds an empty tab that the next opened file fills;
+  - the **+ button** after the last tab of a tile (`NewTabButton.tsx`, an element of the tab bar of its own, not part of a tab: dockview's left actions slot, moved behind the tabs with CSS `order`; visible while the tab bar is hovered, always in high contrast) adds an empty tab that the next opened file fills;
   - context menu → *Open in new tab* (also *Open N files*: the first replaces, the others get tabs);
   - **Ctrl+Shift + click** (or double click) on a file, only when Settings → *Ctrl+Shift opens a new tab* is on ([[Settings]], off by default).
   - Links inside views (party members, initiative sheets, table links, newly created files from a view) still open as new tabs so the view stays open. Empty tabs are not saved in the layout.
