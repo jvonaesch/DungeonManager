@@ -221,6 +221,20 @@ export const icons = {
       <path d="M3 9.5h18M3 14.75h18M9 9.5V20" />
     </>
   ),
+  'row-add-before': (
+    <>
+      <path d="M12 3v5.5M9.25 5.75h5.5" />
+      <rect x="3" y="11.5" width="18" height="3.5" rx="1.5" />
+      <rect x="3" y="17.5" width="18" height="3.5" rx="1.5" />
+    </>
+  ),
+  'row-add-after': (
+    <>
+      <rect x="3" y="3" width="18" height="3.5" rx="1.5" />
+      <rect x="3" y="9" width="18" height="3.5" rx="1.5" />
+      <path d="M12 15.5V21M9.25 18.25h5.5" />
+    </>
+  ),
   hourglass: (
     <>
       <path d="M6.5 3.5h11M6.5 20.5h11" />

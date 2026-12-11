@@ -372,6 +372,33 @@ describe('TablesView', () => {
     expect(screen.getByRole('button', { name: 'Aria W.' })).toBeInTheDocument();
   });
 
+  it('shows the file type of a linked entry on the right and uses table icons in the row menu', () => {
+    const linked: Tables = {
+      ...weather,
+      tables: [
+        {
+          id: 't',
+          name: 'T',
+          rows: [
+            { id: 'r', text: 'Aria', file: 'characters/aria.json' },
+            { id: 'p', text: 'Plain' },
+          ],
+        },
+      ],
+    };
+    render(<Harness initial={linked} />);
+    const [entry, plain] = rowsOf('T');
+    // The type isn't known without the file, so the generic file icon shows until it is read.
+    expect(entry.querySelector('.tables__row-file-icon')).toHaveAttribute('title', 'File');
+    expect(plain.querySelector('.tables__row-file-icon')).toBeNull();
+    fireEvent.contextMenu(plain);
+    const items = useMenuStore
+      .getState()
+      .open!.items.filter((i): i is MenuItem => i !== 'separator' && 'onSelect' in i);
+    expect(items.find((i) => i.label === 'Add row before')?.icon).toBe('row-add-before');
+    expect(items.find((i) => i.label === 'Add row after')?.icon).toBe('row-add-after');
+  });
+
   it('keeps file entries as links in view mode', () => {
     const linked: Tables = {
       ...weather,
