@@ -65,7 +65,7 @@ describe('TablesView', () => {
     expect(rolled.label).toBe('Random Tables · Weather');
     act(() => rolled.onResult!(2));
     expect(rowsOf('Weather')[1]).toHaveClass('tables__row--rolled');
-    expect(screen.getByRole('status')).toHaveTextContent('Rolled 2');
+    expect(screen.getByText(/^Rolled/).closest('[role="status"]')).toHaveTextContent('Rolled 2');
     // A table with one row has nothing to roll.
     expect(screen.getByRole('button', { name: '1d1' })).toBeDisabled();
   });

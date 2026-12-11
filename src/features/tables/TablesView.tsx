@@ -15,6 +15,9 @@ import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { useDropHighlight } from '../party/useDropHighlight';
 import { TextField } from '../stat-sheet/fields';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
+import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { openTableLibrary } from '../library/libraryPicker';
+import { fromLibraryTable, useTableLibrary } from '../library/tableLibrary';
 import {
   TABLE_DRAG_TYPE,
   addFileRows,
@@ -113,6 +116,13 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     setEditingOf(table.id, true);
     onChange(addTable(file, table));
   };
+
+  /** Adds a copy of a table from the campaign or global library at the end. */
+  const addFromLibrary = () =>
+    openTableLibrary((entry) => {
+      const table = fromLibraryTable(file, entry);
+      onChange(addTable(file, table));
+    });
 
   const acceptsDrag = (e: DragEvent) => live && e.dataTransfer.types.includes(TABLE_DRAG_TYPE);
   /** Files dragged from the sidebar (or a tab) become entries of the table they are dropped on, not of the file. */
@@ -227,10 +237,16 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
       )}
 
       {live && (
-        <button type="button" className="secondary-button tables__add" onClick={addNewTable}>
-          <Icon name="plus" size={16} />
-          Add table
-        </button>
+        <div className="tables__adds">
+          <button type="button" className="secondary-button" onClick={addNewTable}>
+            <Icon name="plus" size={16} />
+            Add table
+          </button>
+          <button type="button" className="secondary-button" onClick={addFromLibrary}>
+            <Icon name="book" size={16} />
+            Add from library
+          </button>
+        </div>
       )}
     </div>
   );
@@ -418,6 +434,7 @@ function TableCard({
             </button>
           </span>
         )}
+        {!edit && <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />}
         {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={onToggleEdit} />}
       </header>
 
