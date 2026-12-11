@@ -17,7 +17,14 @@ import {
   removeRow,
   removeTable,
   insertRows,
+  addRemoteTableRow,
+  linkRowToRemoteTable,
+  removeMovedTable,
+  retargetTableLinks,
+  type TableMove,
   markRowMovedOut,
+  markTableMovedOut,
+  takeTableMovedOut,
   placeRow,
   readRowDrag,
   rowDropPlace,
@@ -247,5 +254,85 @@ describe('entries that stand for tables', () => {
     expect(removed.tables[0].rows[2].table).toBeUndefined();
     expect(copyTable(newTables('Other'), ab.tables[0]).rows[2].table).toBeUndefined();
     expect(insertRows(newTables('Other'), 'x', [ab.tables[0].rows[2]], 0)).toBeDefined();
+  });
+});
+
+const move: TableMove = { from: { file: 'a.json', id: 't1' }, to: { file: 'b.json', id: 't9' } };
+
+describe('tables moved into another file', () => {
+  it('is reported once, for the file and table it was marked for', () => {
+    markTableMovedOut(move);
+    expect(takeTableMovedOut('b.json', 't1')).toBeNull();
+    expect(takeTableMovedOut('a.json', 't1')).toEqual(move);
+    expect(takeTableMovedOut('a.json', 't1')).toBeNull();
+  });
+
+  it('keeps the links of the moved table, pointing back into the file it came from', () => {
+    const moved: RollTable = {
+      ...table('t1'),
+      rows: [
+        { id: 'r1', text: 'same file', table: 'other' },
+        { id: 'r2', text: 'far away', table: 'x', tableFile: 'c.json' },
+        { id: 'r3', text: 'into target', table: 'y', tableFile: 'b.json' },
+      ],
+    };
+    const copy = copyTable(newTables('B'), moved, { path: 'a.json', into: 'b.json' });
+    expect(copy.rows.map((r) => [r.table, r.tableFile])).toEqual([
+      ['other', 'a.json'],
+      ['x', 'c.json'],
+      ['y', undefined],
+    ]);
+    expect(copyTable(newTables('B'), moved).rows.every((r) => !r.table && !r.tableFile)).toBe(true);
+  });
+
+  it('adds and sets entries that link to a table of another file', () => {
+    const f = fileOf(table('a', ['x', 'y']));
+    const remote = { file: 'c.json', id: 'z', name: 'Zed' };
+    expect(addRemoteTableRow(f, 'a', remote).tables[0].rows[2]).toMatchObject({
+      text: 'Zed',
+      table: 'z',
+      tableFile: 'c.json',
+    });
+    expect(linkRowToRemoteTable(f, 'a', 'a-0', remote).tables[0].rows[0]).toMatchObject({
+      text: 'x',
+      table: 'z',
+      tableFile: 'c.json',
+    });
+  });
+
+  it('points entries in the source, the target and other files at the new place', () => {
+    const link = (extra: object) => ({ id: 'r', text: 'l', table: 't1', ...extra });
+    const withRow = (row: object): Tables => fileOf({ ...table('q'), rows: [row as never] });
+    // In the file the table left: a plain link becomes a link into the target.
+    expect(retargetTableLinks(withRow(link({})), 'a.json', move)!.tables[0].rows[0]).toMatchObject({
+      table: 't9',
+      tableFile: 'b.json',
+    });
+    // In another file: a link into the source follows.
+    expect(retargetTableLinks(withRow(link({ tableFile: 'a.json' })), 'c.json', move)!.tables[0].rows[0]).toMatchObject(
+      {
+        table: 't9',
+        tableFile: 'b.json',
+      },
+    );
+    // In the target: the link becomes a plain one.
+    const inTarget = retargetTableLinks(withRow(link({ tableFile: 'a.json' })), 'b.json', move)!.tables[0].rows[0];
+    expect(inTarget.table).toBe('t9');
+    expect(inTarget.tableFile).toBeUndefined();
+    // Same id in another file, or links to other tables, are left alone.
+    expect(retargetTableLinks(withRow(link({})), 'c.json', move)).toBeNull();
+    expect(retargetTableLinks(withRow(link({ table: 'zz', tableFile: 'a.json' })), 'c.json', move)).toBeNull();
+  });
+
+  it('removes the moved table from its file without unlinking the entries that stood for it', () => {
+    const f = fileOf(table('t1', ['x']), { ...table('q'), rows: [{ id: 'r', text: 'l', table: 't1' }] });
+    const next = removeMovedTable(f, 'a.json', move);
+    expect(ids(next)).toEqual(['q']);
+    expect(next.tables[0].rows[0]).toMatchObject({ table: 't9', tableFile: 'b.json' });
+  });
+
+  it('keeps entries that link to a same-named table of another file when a table is removed', () => {
+    const f = fileOf(table('t1'), { ...table('q'), rows: [{ id: 'r', text: 'l', table: 't1', tableFile: 'c.json' }] });
+    expect(removeTable(f, 't1').tables[0].rows[0].table).toBe('t1');
   });
 });

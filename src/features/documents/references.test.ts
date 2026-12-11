@@ -154,3 +154,13 @@ describe('references', () => {
     expect(await useCampaign.getState().refreshOutside()).toEqual([]);
   });
 });
+
+describe('table links into other files', () => {
+  it('are followed on renames and removed with their table when the file is deleted', () => {
+    const data = { tables: [{ rows: [{ text: 'x', table: 't1', tableFile: 'tables/a.json' }] }] };
+    expect(rebaseReferences(data, 'tables', 'worlds')).toEqual({
+      tables: [{ rows: [{ text: 'x', table: 't1', tableFile: 'worlds/a.json' }] }],
+    });
+    expect(unlinkReferences(data, ['tables/a.json'])).toEqual({ tables: [{ rows: [{ text: 'x' }] }] });
+  });
+});
