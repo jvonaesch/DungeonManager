@@ -50,7 +50,7 @@ and every step has a time limit with a visible error
 - [ ] Android app: check the in-app update on a real phone (download, "install unknown apps" permission, install over the old app)
 - [ ] Android app: replace the signing key that was committed to the repository, and update the secrets
 
-- [x] Files replace the active tab; new tabs only via the + button, *Open in new tab* or (optional setting, off by default) Ctrl+Shift + click
+- [x] Files replace the active tab; new tabs only via the + button, *Open in new tab* or Ctrl+Shift + click; the optional setting *Always open files in a new tab* (off by default) makes plain clicks do that too
 
 ## Random tables
 

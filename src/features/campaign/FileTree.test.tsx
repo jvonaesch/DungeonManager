@@ -44,6 +44,20 @@ describe('FileTree', () => {
     useSettings.setState({ showFileIcons: true });
   });
 
+  it('opens a file in a new tab on Ctrl+Shift, or on every click with the setting on', () => {
+    const openFile = vi.spyOn(useWorkspace.getState(), 'openFile').mockImplementation(() => {});
+    render(<FileTree />);
+    fireEvent.click(screen.getByText('notes'));
+    expect(openFile).toHaveBeenLastCalledWith('notes.json', { newTab: false });
+    fireEvent.click(screen.getByText('notes'), { ctrlKey: true, shiftKey: true });
+    expect(openFile).toHaveBeenLastCalledWith('notes.json', { newTab: true });
+    useSettings.setState({ alwaysNewTab: true });
+    fireEvent.click(screen.getByText('notes'));
+    expect(openFile).toHaveBeenLastCalledWith('notes.json', { newTab: true });
+    useSettings.setState({ alwaysNewTab: false });
+    openFile.mockRestore();
+  });
+
   it('creates a folder from the inline name field', async () => {
     useTreeUi.setState({ edit: { mode: 'create', parent: '', kind: 'folder' } });
     render(<FileTree />);

@@ -1034,6 +1034,12 @@ select {
   align-items: center;
 }
 
+.dockview-theme-dm .dv-left-actions-container .dv-react-part {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
 .dockview-theme-dm .dv-void-container {
   order: 2;
 }

@@ -7,7 +7,6 @@ import { useDocuments } from '../documents/documentStore';
 import { useSheetUi } from '../stat-sheet/sheetUi';
 import type { SheetMode } from '../settings/settingsStore';
 import { useUi } from '../../app/uiStore';
-import { useSettings } from '../settings/settingsStore';
 
 /**
  * Tiles and tabs (dockview). Opens files as tabs and saves the layout per campaign.
@@ -54,9 +53,9 @@ let nextId = 1;
 /** Id of the component of tabs that hold no file yet (the + button). */
 export const BLANK_COMPONENT = 'blank';
 
-/** Whether a click or key press asks for a new tab: Ctrl+Shift, when Settings → *Ctrl+Shift opens a new tab* is on. */
+/** Whether a click or key press asks for a new tab: Ctrl+Shift (Cmd+Shift on a Mac), always. */
 export function wantsNewTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): boolean {
-  return useSettings.getState().ctrlShiftNewTab && (e.ctrlKey || !!e.metaKey) && e.shiftKey;
+  return (e.ctrlKey || !!e.metaKey) && e.shiftKey;
 }
 
 export function documentPanels(api: DockviewApi | null): IDockviewPanel[] {
