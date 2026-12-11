@@ -51,6 +51,7 @@ and every step has a time limit with a visible error
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
 - [x] Add rows with a plus on the edge between two rows (or below the last one) while hovering it, in edit mode
+- [x] File type icons in the sidebar file tree, with a setting to turn them off
 - [x] Dragging a linked entry out works like dropping its file (initiative, party, tab header, other tables file: adds a link, entry stays)
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
 - [x] Any die per table in edit mode (e.g. 2d6, 1d100): the first row is the lowest roll, rolls without a row are rolled again (or land on the nearest row), and a (!) warns in edit mode when die and rows don't match

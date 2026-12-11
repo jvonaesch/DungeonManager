@@ -33,6 +33,8 @@ export interface Settings {
   deathSavePrompt: ConcentrationPrompt;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
   showImages: boolean;
+  /** Show an icon for the type of each file (stat sheet, initiative, …) in the sidebar file tree. */
+  showFileIcons: boolean;
   /** Save edits automatically; when off, edits are only saved with Ctrl+S (Cmd+S). */
   autosave: boolean;
   /** How many files keep an undo history (Ctrl+Z / Ctrl+Y); 0 turns undo off. */
@@ -56,6 +58,7 @@ export const defaultSettings: Settings = {
   concentrationPrompt: 'hint',
   deathSavePrompt: 'hint',
   showImages: false,
+  showFileIcons: true,
   autosave: true,
   undoFiles: 20,
   renameFileWithName: true,

@@ -8,6 +8,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { DRAG_PATHS_TYPE } from './actions';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { undoDelete } from './deleteHistory';
+import { useSettings } from '../settings/settingsStore';
 
 beforeEach(async () => {
   await useCampaign
@@ -32,6 +33,15 @@ describe('FileTree', () => {
     expect(screen.queryByText('goblin')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('creatures'));
     expect(screen.getByText('goblin')).toBeInTheDocument();
+  });
+
+  it('shows a file type icon per file unless the setting is off', () => {
+    const { container } = render(<FileTree />);
+    expect(container.querySelectorAll('.file-tree__file-icon')).toHaveLength(1);
+    useSettings.setState({ showFileIcons: false });
+    const off = render(<FileTree />);
+    expect(off.container.querySelectorAll('.file-tree__file-icon')).toHaveLength(0);
+    useSettings.setState({ showFileIcons: true });
   });
 
   it('creates a folder from the inline name field', async () => {
