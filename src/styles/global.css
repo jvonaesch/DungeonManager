@@ -749,6 +749,52 @@ select {
   border-color: var(--color-danger);
 }
 
+/* ---- Document titles, click to edit: docs/concepts/Documents.md#Document titles ---- */
+.title-field--editable,
+.title-field--editable.sheet__name--drag {
+  cursor: text;
+}
+
+/* While editing, the heading is as wide as its text (the sizer), with the input laid over it. */
+.title-field--editing {
+  display: grid;
+  justify-content: start;
+  max-width: 100%;
+}
+
+.title-field__sizer,
+.title-field__input {
+  grid-area: 1 / 1;
+}
+
+.title-field__sizer {
+  visibility: hidden;
+  white-space: pre;
+  overflow: hidden;
+  padding-right: 2px;
+}
+
+/* The input takes the heading's font, size and color and has no frame, so the title is edited where it is written. */
+.title-field__input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  outline: none;
+}
+
+.title-field__input::placeholder {
+  color: var(--color-text-muted);
+}
+
 .file-tree__empty {
   padding: 12px 10px;
   font-size: 0.88rem;

@@ -66,6 +66,7 @@ and every step has a time limit with a visible error
 
 ## Editing
 
+- [x] Document titles (stat sheet, initiative, party, tables) turn into an unframed text input when clicked, in view and edit mode
 
 
 ## Settings

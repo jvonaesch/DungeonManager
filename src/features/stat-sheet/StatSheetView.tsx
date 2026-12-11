@@ -53,6 +53,7 @@ import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
 import { DRAG_TYPE } from '../campaign/actions';
 import { useNameField } from '../documents/namedFiles';
+import { TitleField } from '../documents/TitleField';
 import { usePortraitBanner } from './portraitBanner';
 import { useUi } from '../../app/uiStore';
 import { restMessage, restSheet, type RestKind } from './rest';
@@ -135,29 +136,24 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
         <Portrait path={path} sheet={sheet} editable={edit} onChange={(portrait) => set({ portrait })} />
         <div className="sheet__identity">
           <div className="sheet__name-row">
-            {edit ? (
-              <TextField
-                label="Name"
-                value={sheet.name}
-                onChange={(name) => set({ name })}
-                editable
-                className="sheet__name-input"
-                {...nameField}
-              />
-            ) : (
-              // Dragging the name drags the sheet, like its file in the sidebar (Stat Sheet View.md#Dragging the name).
-              <h2
-                className="sheet__name sheet__name--drag"
-                draggable
-                title="Drag into an initiative or a party"
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(DRAG_TYPE, path);
-                  e.dataTransfer.effectAllowed = 'copy';
-                }}
-              >
-                {who}
-              </h2>
-            )}
+            {/* Click to rename; dragging the name drags the sheet, like its file in the sidebar (Stat Sheet View.md#Dragging the name). */}
+            <TitleField
+              label="Name"
+              value={sheet.name}
+              fallback="Unnamed"
+              editable={live}
+              {...nameField}
+              onChange={(name) => set({ name })}
+              className="sheet__name sheet__name--drag"
+              draggable
+              title={
+                live ? 'Click to rename, drag into an initiative or a party' : 'Drag into an initiative or a party'
+              }
+              onDragStart={(e) => {
+                e.dataTransfer.setData(DRAG_TYPE, path);
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
+            />
             {/* Saves the whole sheet as a template; works in view mode and in read-only campaigns too. */}
             <SaveToLibraryButton entry={sheet} library={useSheetLibrary} noun="stat sheet" />
             {live && <RestButtons onRest={rest} />}

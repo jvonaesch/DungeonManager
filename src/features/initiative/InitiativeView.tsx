@@ -44,6 +44,7 @@ import { effectRoundsAfter } from '../stat-sheet/effectRounds';
 import { useCampaignFiles } from './sheetFiles';
 import { addDroppedEntries } from './droppedEntries';
 import { withShortcut } from '../documents/viewShortcuts';
+import { TitleField } from '../documents/TitleField';
 import { readDroppedFiles, readDroppedSheets, type DroppedEntry } from '../party/partyFiles';
 import { MEMBER_DRAG_TYPE, memberAsParticipant, readMemberDrag } from '../party/partyMembers';
 import { openSheetLibrary } from '../library/libraryPicker';
@@ -407,18 +408,15 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     >
       <header className="initiative__top" ref={headerRef}>
         <div className="initiative__title">
-          {edit ? (
-            <TextField
-              label="Encounter name"
-              value={initiative.name}
-              {...nameField}
-              onChange={(name) => onChange({ ...initiative, name })}
-              editable
-              className="sheet__name-input"
-            />
-          ) : (
-            <h2 className="sheet__name">{initiative.name || 'Unnamed encounter'}</h2>
-          )}
+          <TitleField
+            label="Encounter name"
+            value={initiative.name}
+            fallback="Unnamed encounter"
+            editable={live}
+            {...nameField}
+            onChange={(name) => onChange({ ...initiative, name })}
+            className="sheet__name"
+          />
           <p className="text-muted initiative__summary">
             {participants.length === 1 ? '1 participant' : `${participants.length} participants`}
             {unrolled.length > 0 && participants.length > 0 && ` · ${unrolled.length} without initiative`}

@@ -7,6 +7,7 @@ import type { SheetMode } from '../settings/settingsStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useNameField } from '../documents/namedFiles';
+import { TitleField } from '../documents/TitleField';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
@@ -146,7 +147,6 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
     setDropping(true);
   };
 
-  const title = party.name.trim() || displayName(path);
   /** A party just created from the toolbar starts with its name selected; the file follows the name. */
   const nameField = useNameField(path);
 
@@ -166,29 +166,26 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
     >
       <header className="party__top">
         <div>
-          {edit ? (
-            <TextField
-              label="Party name"
-              value={party.name}
-              editable
-              {...nameField}
-              onChange={(name) => onChange({ ...party, name })}
-              className="sheet__name-input"
-            />
-          ) : (
-            // Dragging the name drags the whole party, like its file in the sidebar (Party View.md#Into an initiative).
-            <h2
-              className="sheet__name sheet__name--drag"
-              draggable
-              title="Drag into an initiative or another party"
-              onDragStart={(e) => {
-                e.dataTransfer.setData(DRAG_TYPE, path);
-                e.dataTransfer.effectAllowed = 'copy';
-              }}
-            >
-              {title}
-            </h2>
-          )}
+          {/* Click to rename; dragging the name drags the whole party, like its file in the sidebar (Party View.md#Into an initiative). */}
+          <TitleField
+            label="Party name"
+            value={party.name}
+            fallback={displayName(path)}
+            editable={live}
+            {...nameField}
+            onChange={(name) => onChange({ ...party, name })}
+            className="sheet__name sheet__name--drag"
+            draggable
+            title={
+              live
+                ? 'Click to rename, drag into an initiative or another party'
+                : 'Drag into an initiative or another party'
+            }
+            onDragStart={(e) => {
+              e.dataTransfer.setData(DRAG_TYPE, path);
+              e.dataTransfer.effectAllowed = 'copy';
+            }}
+          />
           <p className="sheet__subtitle text-muted">
             {party.members.length === 1 ? '1 member' : `${party.members.length} members`}
           </p>

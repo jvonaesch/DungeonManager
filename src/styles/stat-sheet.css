@@ -63,11 +63,6 @@
   overflow-wrap: anywhere;
 }
 
-.sheet__name-input {
-  font-family: var(--font-heading);
-  font-size: 1.3rem;
-}
-
 .sheet__identity-edit,
 .sheet__classes {
   display: flex;
@@ -1203,7 +1198,7 @@ button.spell__conc:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* Names that drag their file (stat sheet and party view, view mode): Stat Sheet View.md#Dragging the name */
+/* Names that drag their file (stat sheet and party view): Stat Sheet View.md#Dragging the name */
 .sheet__name--drag {
   cursor: grab;
 }

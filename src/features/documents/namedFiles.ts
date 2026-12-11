@@ -76,7 +76,9 @@ export function useNameField(path: string | undefined) {
     [path],
   );
   const onCommit = useCallback((name: string) => path && void renameAfter(path, name), [path]);
-  return { inputRef, onCommit };
+  /** The title opens as an input right away while its name waits to be typed (see `TitleField`). */
+  const startEditing = !!path && focusing.has(path);
+  return { inputRef, onCommit, startEditing };
 }
 
 /** For tests. */

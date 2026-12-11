@@ -14,10 +14,10 @@ import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useNameField } from '../documents/namedFiles';
+import { TitleField } from '../documents/TitleField';
 import { CardEditToggle } from '../initiative/CombatantParts';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { useDropHighlight } from '../party/useDropHighlight';
-import { TextField } from '../stat-sheet/fields';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openTableLibrary } from '../library/libraryPicker';
@@ -207,18 +207,15 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     >
       <header className="tables__top">
         <div>
-          {tabEdit ? (
-            <TextField
-              label="Tables name"
-              value={file.name}
-              editable
-              {...nameField}
-              onChange={(name) => onChange({ ...file, name })}
-              className="sheet__name-input"
-            />
-          ) : (
-            <h2 className="sheet__name">{title}</h2>
-          )}
+          <TitleField
+            label="Tables name"
+            value={file.name}
+            fallback={displayName(path)}
+            editable={live}
+            {...nameField}
+            onChange={(name) => onChange({ ...file, name })}
+            className="sheet__name"
+          />
           <p className="sheet__subtitle text-muted">
             {file.tables.length === 1 ? '1 table' : `${file.tables.length} tables`}
             <span className="tables__badge" title="This document type is experimental and may still change">

@@ -39,7 +39,7 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | | Edit mode | View mode |
 | --- | --- | --- |
 | Ability scores, AC, speed, proficiency, initiative bonus, max HP | Up/down arrows or typed number | Locked |
-| Text (name, race, classes, features, attacks, spells, notes, proficiencies) | Editable, add/remove rows | Locked |
+| Text (race, classes, features, attacks, spells, notes, proficiencies) | Editable, add/remove rows | Locked |
 | Saving throw and skill proficiency | Click the marker to cycle, manual skill values | Locked |
 | Current and temporary HP, XP | Editable | **Editable** |
 | Status effects, concentration | Editable | **Editable** |
@@ -48,7 +48,7 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | Used spell slots and resources | Click the pips | **Click the pips** |
 | Slot levels, resource names, maximums and recharge | Editable | Locked |
 
-The **bookmark** button next to the name saves the whole sheet to the campaign or global [[Library]] as a template (view and edit mode, see [[Library#Stat sheets]]). In edit mode, features and spells can be saved to and added from the [[Library]] (bookmark button on each feature or spell, *Add from library* below the features, *Add spell from library* below the spells). The library dialog can also search the SRD ([[SRD Import]]).
+The **name** is edited by clicking it, in view and edit mode alike ([[Documents#Document titles]]). The **bookmark** button next to the name saves the whole sheet to the campaign or global [[Library]] as a template (view and edit mode, see [[Library#Stat sheets]]). In edit mode, features and spells can be saved to and added from the [[Library]] (bookmark button on each feature or spell, *Add from library* below the features, *Add spell from library* below the spells). The library dialog can also search the SRD ([[SRD Import]]).
 
 Spell slots, resources, death saves, inspiration, coins and item quantities are live play values like HP, so they stay usable in view mode. In a read-only campaign ([[Campaign Vault#Browsers without folder access]]) nothing is editable and the toggle is hidden.
 
@@ -128,7 +128,7 @@ Advantage and disadvantage are chosen in the popup ([[Dice Roller#Common rolls]]
 
 ## Dragging the name
 
-In view mode the sheet's **name** at the top can be dragged: it carries the sheet file like a drag from the sidebar, so it drops onto an [[Initiative View]] or [[Party View]], their tabs or their files in the sidebar ([[Window Layout#Sidebar]]), and adds the sheet there. The [[Party View#Into an initiative|party name]] works the same way.
+The sheet's **name** at the top can be dragged (view and edit mode; a click without dragging edits it): it carries the sheet file like a drag from the sidebar, so it drops onto an [[Initiative View]] or [[Party View]], their tabs or their files in the sidebar ([[Window Layout#Sidebar]]), and adds the sheet there. The [[Party View#Into an initiative|party name]] works the same way.
 
 ## Portrait
 
