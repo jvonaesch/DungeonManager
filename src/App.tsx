@@ -20,6 +20,7 @@ import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
 import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import { ApkUpdateNotice } from './app/pwa/ApkUpdateNotice';
+import { PreviewBadge } from './app/preview/PreviewBadge';
 import './features/documents/references';
 
 /**
@@ -54,6 +55,7 @@ export default function App() {
       <SrdCreatureDialog />
       <PwaNotice />
       <ApkUpdateNotice />
+      <PreviewBadge />
     </div>
   );
 }
