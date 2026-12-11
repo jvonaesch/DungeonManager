@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { serializeDataFile } from '../../types/dataFile';
 import { memberSheets, type Party, type PartyMember } from '../../types/party';
@@ -8,7 +8,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
-import { displayName } from '../campaign/fs/paths';
+import { dirname, displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
 import { CombatantBar } from '../initiative/CombatantBar';
@@ -27,6 +27,7 @@ import { ResourcePanel } from '../initiative/ResourcePanel';
 import { sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary } from '../library/sheetLibrary';
+import { openSrdCreatures } from '../srd/creaturePicker';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
@@ -37,6 +38,7 @@ import { useDropHighlight } from './useDropHighlight';
 import {
   MEMBER_DRAG_TYPE,
   addMembers,
+  membersFromTemplate,
   adHocMember,
   memberAsParticipant,
   memberFromSheet,
@@ -45,6 +47,7 @@ import {
   readMemberDrag,
   restMembers,
 } from './partyMembers';
+import { ConcentrationLine } from '../stat-sheet/ConcentrationLine';
 import '../../styles/stat-sheet.css';
 import '../../styles/initiative.css';
 import '../../styles/party.css';
@@ -85,6 +88,11 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
   const sheets = useLinkedSheets(memberSheets(party));
   const [note, setNote] = useTimedNote();
   const [dropping, setDropping] = useDropHighlight();
+  // SRD creatures arrive after the dialog (and a saved sheet file): add them to the latest party.
+  const latest = useRef(party);
+  useEffect(() => {
+    latest.current = party;
+  });
 
   const rest = (kind: 'short' | 'long') => {
     const loaded = Object.fromEntries(
@@ -233,6 +241,8 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
           {({ open, close }) => (
             <AddMember
               party={party}
+              path={path}
+              latest={() => latest.current}
               enabled={open}
               onChange={(next) => {
                 onChange(next);
@@ -469,22 +479,12 @@ function MemberCard({
             }
           />
           {values.concentration && (
-            <p className="party__concentration">
-              <span className="spell__conc-dot party__concentration-dot" aria-hidden="true" />
-              <span>
-                Concentrating on <strong>{values.concentration}</strong>
-              </span>
-              {live && (
-                <button
-                  type="button"
-                  className="text-button"
-                  aria-label={`End ${name}'s concentration on ${values.concentration}`}
-                  onClick={() => onLive({ concentration: null })}
-                >
-                  End
-                </button>
-              )}
-            </p>
+            <ConcentrationLine
+              name={name}
+              concentration={values.concentration}
+              live={live}
+              onEnd={() => onLive({ concentration: null })}
+            />
           )}
         </>
       )}
@@ -493,7 +493,20 @@ function MemberCard({
 }
 
 /** The card behind the *Add members* plus button: a stat sheet of the campaign, or an ad-hoc member by name. */
-function AddMember({ party, enabled, onChange }: { party: Party; enabled: boolean; onChange: (next: Party) => void }) {
+function AddMember({
+  party,
+  path,
+  latest,
+  enabled,
+  onChange,
+}: {
+  party: Party;
+  path: string;
+  /** The current party, for members added after an await (SRD creatures saved as a sheet first). */
+  latest: () => Party;
+  enabled: boolean;
+  onChange: (next: Party) => void;
+}) {
   const files = useStatSheetFiles(enabled);
   const [selected, setSelected] = useState('');
   const [adHoc, setAdHoc] = useState('');
@@ -504,6 +517,21 @@ function AddMember({ party, enabled, onChange }: { party: Party; enabled: boolea
     onChange(addMembers(party, [adHocMember(adHoc)]));
     setAdHoc('');
   };
+  const addFromSrd = () =>
+    openSrdCreatures({
+      target: 'party',
+      canSaveSheet: true,
+      onAdd: async (sheet, n, withSheet) => {
+        if (!withSheet) return onChange(addMembers(latest(), membersFromTemplate(sheet, n)));
+        // The sheet goes next to the party file; the members are copies that use it for portrait, AC and resources.
+        const sheetPath = await useCampaign.getState().createFileWith(dirname(path), sheet.name, sheet);
+        if (!sheetPath) return;
+        const copies = Array.from({ length: sheet.kind === 'character' ? 1 : n }, () =>
+          memberFromSheet(sheetPath, sheet),
+        );
+        onChange(addMembers(latest(), copies));
+      },
+    });
   return (
     <section className="card party__add" aria-label="Add members">
       <h3 className="card__title">Add members</h3>
@@ -554,6 +582,15 @@ function AddMember({ party, enabled, onChange }: { party: Party; enabled: boolea
         <button type="button" className="secondary-button" disabled={!adHoc.trim()} onClick={addAdHoc}>
           <Icon name="plus" size={14} />
           Add ad hoc
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          title="Import a creature from the D&D 5e SRD"
+          onClick={addFromSrd}
+        >
+          <Icon name="book" size={14} />
+          From SRD…
         </button>
       </span>
     </section>

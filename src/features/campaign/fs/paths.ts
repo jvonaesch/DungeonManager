@@ -41,6 +41,11 @@ export function isImagePath(path: string): boolean {
   return !!ext && basename(path).includes('.') && IMAGE_EXTENSIONS.includes(ext);
 }
 
+/** True for markdown text files (`.md`, `.markdown`), which open in the Text view instead of as JSON data. */
+export function isMarkdownPath(path: string): boolean {
+  return /\.(md|markdown)$/i.test(path);
+}
+
 /** Characters Windows, macOS and Linux all reject in file names. */
 const INVALID = /[<>:"/\\|?*]/;
 

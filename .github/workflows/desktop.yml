@@ -6,6 +6,8 @@
 # test) run here on pull requests and on runs by hand.
 # The checks (lint, format, unit tests, build: test.yml) run once per run, not once per package: on runs by hand in
 # the test job below; on pull requests the CI workflow already runs them, so this workflow does not repeat them.
+# The Release workflow also passes dist-artifact: its check job's build (dist/), which the package jobs use instead
+# of building the web app again.
 name: Desktop
 
 on:
@@ -18,6 +20,10 @@ on:
         default: false
       version:
         description: 'Version for the packages and their file names, e.g. v0.2.0 (default: package.json)'
+        type: string
+        default: ''
+      dist-artifact:
+        description: 'Name of an artifact of this run holding the built web app (dist/) to package instead of building it'
         type: string
         default: ''
   pull_request:
@@ -65,7 +71,15 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
-      - run: npm run build
+      # The Release workflow built and checked the web app once (test.yml, web-dist); otherwise build it here.
+      - name: Use the shared build
+        if: ${{ inputs.dist-artifact }}
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.dist-artifact }}
+          path: dist
+      - if: ${{ !inputs.dist-artifact }}
+        run: npm run build
       # The Windows setup wizard needs the Inno Setup compiler; install it unless the runner image has it.
       - name: Install Inno Setup (Windows)
         if: matrix.platform == 'win32'

@@ -1,6 +1,6 @@
 import { fileSave } from 'browser-fs-access';
 import type { CampaignFs, TreeNode } from './fs/types';
-import { isImagePath } from './fs/paths';
+import { isImagePath, isMarkdownPath } from './fs/paths';
 import { HandleFs } from './fs/handleFs';
 import { createZip, type ZipEntry } from './zip';
 import { blobToBase64 } from './fs/base64';
@@ -25,7 +25,7 @@ export type FolderFiles = Record<string, string | Blob>;
 
 /**
  * Turns the files of `<input webkitdirectory>` (browser-fs-access `directoryOpen`) into campaign files.
- * Only JSON files and images are kept. Returns the folder name and the files.
+ * Only JSON files, markdown texts and images are kept. Returns the folder name and the files.
  */
 export async function readPickedFolder(files: File[]): Promise<{ name: string; files: FolderFiles }> {
   const contents: FolderFiles = {};
@@ -35,7 +35,7 @@ export async function readPickedFolder(files: File[]): Promise<{ name: string; f
     const [top, ...rest] = rel.split('/');
     name = top;
     if (!rest.length) continue;
-    if (rel.toLowerCase().endsWith('.json')) contents[rest.join('/')] = await file.text();
+    if (rel.toLowerCase().endsWith('.json') || isMarkdownPath(rel)) contents[rest.join('/')] = await file.text();
     else if (isImagePath(rel)) contents[rest.join('/')] = file;
   }
   return { name, files: contents };

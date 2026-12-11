@@ -7,7 +7,7 @@ import { useRoller } from '../dice/rollerStore';
 import { parseNotation } from '../dice/notation';
 import { openMenu } from '../../app/menu/menuStore';
 import { confirm } from '../../app/dialogs/confirmStore';
-import { dirname, displayName } from '../campaign/fs/paths';
+import { dirname, displayName, isMarkdownPath } from '../campaign/fs/paths';
 import { useCampaign } from '../campaign/campaignStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
@@ -30,6 +30,7 @@ import {
   addFileRows,
   addRow,
   addTable,
+  addTableRow,
   copyTable,
   dropTable,
   insertRows,
@@ -143,7 +144,11 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
       return rest;
     });
 
-  const roll = (table: RollTable) => {
+  /**
+   * Rolls on a table. When the roll lands on an entry that stands for another table, that table is rolled on next
+   * (`chain` holds the tables rolled so far, so a loop can't go on forever).
+   */
+  const roll = (table: RollTable, chain: string[] = [table.id]) => {
     const rollDice = tableDice(table);
     if (!rollDice) return;
     const name = table.name.trim() || 'Table';
@@ -162,6 +167,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
             return;
           }
           setRolled((all) => ({ ...all, [table.id]: { total, index } }));
+          const next = latest.current.tables.find((t) => t.id === table.rows[index]?.table);
+          if (next && !chain.includes(next.id)) setTimeout(() => roll(next, [...chain, next.id]), 0);
         },
         { target: `Row highlighted in ${name}` },
       ),
@@ -226,6 +233,17 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     if (!takeRowMovedOut(path, rowId)) return;
     clearRoll(tableId);
     onChange(removeRow(latest.current, tableId, rowId));
+  };
+  /**
+   * A card dropped on the rows of another card of this file becomes an entry of it that is rolled on with it. From
+   * another file the table is copied in instead, as a card.
+   */
+  const dropAsEntry = (table: RollTable, data: DataTransfer, index: number) => {
+    const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
+    if (!dragged) return;
+    if (dragged.file !== path) return drop(data, { id: table.id, zone: 'bottom' });
+    clearRoll(table.id);
+    onChange(addTableRow(file, table.id, dragged.table.id, index));
   };
   /** A card dropped on a card: swap (middle) or before / after it (edges); from another file it is copied in. */
   const drop = (data: DataTransfer, onto?: { id: string; zone: DropZone }) => {
@@ -320,6 +338,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
                 onChange(removeRow(file, table.id, rowId));
               }}
               onDropTable={(data, zone) => drop(data, { id: table.id, zone })}
+              onDropTableAsEntry={(data, index) => dropAsEntry(table, data, index)}
               acceptsDrag={acceptsDrag}
               acceptsFiles={acceptsFiles}
               onDropFiles={(data, index) => dropFiles(table, data, index)}
@@ -350,8 +369,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
 function RowFileIcon({ path }: { path: string }) {
   const type = useFileType(path);
   return (
-    <span className="tables__row-file-icon" title={fileTypeLabel(type)}>
-      <Icon name={fileTypeIcon(type)} size={14} />
+    <span className="tables__row-file-icon" title={isMarkdownPath(path) ? 'Text' : fileTypeLabel(type)}>
+      <Icon name={isMarkdownPath(path) ? 'text' : fileTypeIcon(type)} size={14} />
     </span>
   );
 }
@@ -383,6 +402,7 @@ function TableCard({
   onMoveRow,
   onRemoveRow,
   onDropTable,
+  onDropTableAsEntry,
   acceptsDrag,
   acceptsFiles,
   onDropFiles,
@@ -410,6 +430,7 @@ function TableCard({
   onMoveRow: (rowId: string, by: -1 | 1) => void;
   onRemoveRow: (rowId: string) => void;
   onDropTable: (data: DataTransfer, zone: DropZone) => void;
+  onDropTableAsEntry: (data: DataTransfer, index: number) => void;
   acceptsDrag: (e: DragEvent) => boolean;
   acceptsFiles: (e: DragEvent) => boolean;
   onDropFiles: (data: DataTransfer, index?: number) => void;
@@ -427,6 +448,8 @@ function TableCard({
   /** A file entry whose label is being edited in view mode (opened by clicking next to the link). */
   const [linkEdit, setLinkEdit] = useState<string | null>(null);
   const rowList = useRef<HTMLOListElement>(null);
+  /** This card is the one being dragged: it can't become an entry of itself. */
+  const draggingSelf = useRef(false);
   const name = table.name.trim() || 'Untitled table';
   const sides = table.rows.length;
   const canRoll = !!tableDice(table);
@@ -435,6 +458,9 @@ function TableCard({
   const mismatch = edit ? diceMismatch(table) : null;
 
   const carriesRow = (e: DragEvent) => live && e.dataTransfer.types.includes(ROW_DRAG_TYPE);
+  /** The pointer is over the rows of this card (not its head or border) while a card of another table is dragged. */
+  const overRows = (e: DragEvent) =>
+    e.target instanceof Element && !!e.target.closest('.tables__rows, .tables__empty-rows') && !draggingSelf.current;
   const rowRects = () => Array.from(rowList.current?.children ?? [], (el) => el.getBoundingClientRect());
   const gapAt = (y: number) => rowDropIndex(rowRects(), y);
   const placeAt = (e: DragEvent): RowPlace =>
@@ -503,6 +529,16 @@ function TableCard({
           return;
         }
         if (!acceptsDrag(e)) return;
+        // A table over the rows of another table would become an entry of it; elsewhere it is moved or swapped.
+        if (overRows(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = 'copy';
+          setTarget(false);
+          setGap({ gap: gapAt(e.clientY) });
+          return;
+        }
+        setGap(false);
         setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
       onDragLeave={(e) => {
@@ -531,6 +567,7 @@ function TableCard({
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         e.stopPropagation();
+        if (overRows(e)) return onDropTableAsEntry(e.dataTransfer, gapAt(e.clientY));
         onDropTable(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
     >
@@ -550,9 +587,11 @@ function TableCard({
           );
         }}
         onDragStart={(e) => {
+          draggingSelf.current = true;
           e.dataTransfer.setData(TABLE_DRAG_TYPE, JSON.stringify({ file: filePath, table }));
           e.dataTransfer.effectAllowed = 'copyMove';
         }}
+        onDragEnd={() => (draggingSelf.current = false)}
       >
         {live ? (
           // Click the name to rename it where it is written, like a document title.
@@ -694,6 +733,11 @@ function TableCard({
                 <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
               )}
               {row.file && <RowFileIcon path={row.file} />}
+              {row.table && !row.file && (
+                <span className="tables__row-file-icon" title="Rolled on too when this entry is rolled">
+                  <Icon name="table" size={14} />
+                </span>
+              )}
               {edit && (
                 <button
                   type="button"
