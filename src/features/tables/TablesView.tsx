@@ -663,6 +663,16 @@ function TableCard({
               ) : (
                 <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
               )}
+              {edit && (
+                <button
+                  type="button"
+                  className="icon-button icon-button--small tables__row-remove"
+                  title="Remove row"
+                  onClick={() => onRemoveRow(row.id)}
+                >
+                  <Icon name="close" size={12} label={`Remove row ${first + i}`} />
+                </button>
+              )}
               {edit && i === sides - 1 && (
                 <RowGap bottom label={`Add a row to ${name}`} onAdd={() => onInsertRow(sides)} />
               )}

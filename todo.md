@@ -62,7 +62,7 @@ and every step has a time limit with a visible error
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
 - [x] Random Tables are no longer experimental: badge and *(experimental)* labels removed
 - [x] Swap two rows by dropping one on the middle of the other (the edges insert), like the party view
-- [x] Edit mode looks like view mode: only the die input and the hover plus differ; removing goes through right-click menus
+- [x] Edit mode looks like view mode: only the die input, the hover plus and the row × differ
 
 ## Canvas
 

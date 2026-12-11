@@ -54,11 +54,11 @@ Stored as `dice` and `outOfRange` on the table ([[Random Tables Format#Table]]).
 
 ## Editing a table
 
-**View and edit mode look the same.** The only visual differences are that the roll button becomes the die input ([[#Dice]]) and that the plus shows when hovering an edge ([[#Adding rows]]). Everything else works in both modes:
+**View and edit mode look almost the same.** The visual differences are that the roll button becomes the die input ([[#Dice]]), that the plus shows when hovering an edge ([[#Adding rows]]) and that rows get a remove ×. Everything else works in both modes:
 
 - **Click to edit**: in a writable campaign, clicking a **table name** or the **text of a row** turns it into an input in its place, with the caret where it was clicked (`TitleField` with `as`, the same as renaming a document, [[Documents#Document titles]]). Tab opens it too. Enter or leaving the field ends editing, Escape restores the text it had before; every change goes into the file at once (autosave, undo). The name or row isn't draggable while it is edited, so text can be selected with the mouse. In edit mode **Enter** in a row also adds a new row right below it and starts typing there, so a whole table can be typed in one go; Enter in the name of an empty table adds its first row.
 - **Entries that stand for a file** look like links: a click opens the file in view mode and edits the label in edit mode.
-- **Removing** goes through right-click menus: *Remove row* on a row ([[#Adding rows]]), *Remove table* on a table's head (asks first when the table has rows). There are no × or trash buttons, and no move arrows: rows and tables are reordered by dragging.
+- **Removing**: in edit mode each row has a small **×** at its right end. *Remove row* in a row's right-click menu ([[#Adding rows]]) and *Remove table* in a table head's right-click menu (asks first when the table has rows) work in both modes. There are no move arrows: rows and tables are reordered by dragging.
 - Each card has a small **pencil** in its head that puts just that table into edit mode (a tick ends it), like the cards of the [[Initiative View]] and [[Party View]]. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once.
 
 ## Adding rows

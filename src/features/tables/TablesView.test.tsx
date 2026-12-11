@@ -329,6 +329,29 @@ describe('TablesView', () => {
     expect(rowsOf('Skies')[1]).toHaveAttribute('draggable', 'true');
   });
 
+  it('has remove-row buttons in edit mode only', () => {
+    render(<Harness initial={weather} />);
+    expect(screen.queryByRole('button', { name: 'Remove row 2' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
+    expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Fog']);
+  });
+
+  it('opens a file entry on click in view mode and edits its label in edit mode', () => {
+    const linked: Tables = {
+      ...weather,
+      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'Aria', file: 'characters/aria.json' }] }],
+    };
+    const { unmount } = render(<Harness initial={linked} />);
+    expect(screen.getByRole('button', { name: 'Aria' })).toBeInTheDocument();
+    unmount();
+    render(<Harness initial={linked} mode="edit" />);
+    expect(screen.queryByRole('button', { name: 'Aria' })).toBeNull();
+    fireEvent.click(screen.getByText('Aria'));
+    fireEvent.change(screen.getByLabelText('Row 1'), { target: { value: 'Aria Windrunner' } });
+    expect(latest!.tables[0].rows[0]).toMatchObject({ text: 'Aria Windrunner', file: 'characters/aria.json' });
+  });
+
   it('keeps file entries as links in view mode', () => {
     const linked: Tables = {
       ...weather,
