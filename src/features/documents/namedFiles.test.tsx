@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
-import { createNamed, resetNaming } from './namedFiles';
+import { createNamed, fileBaseFor, renameWithName, resetNaming } from './namedFiles';
+import { useSettings } from '../settings/settingsStore';
+import { useDocuments } from './documentStore';
+import './references';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { newStatSheet } from '../../types/statSheet';
 
 let fs: MemoryFs;
 beforeEach(async () => {
   resetNaming();
+  useSettings.getState().reset();
+  useDocuments.setState({ docs: {} });
   fs = new MemoryFs('Test', { 'Goblin.json': '{}' });
   await useCampaign.getState().openFs(fs, 'folder');
 });
@@ -29,7 +34,8 @@ describe('files created from the toolbar', () => {
     expect(await fs.exists(path)).toBe(false);
   });
 
-  it('leave other files alone', async () => {
+  it('leave other files alone when renaming files with their documents is off', async () => {
+    useSettings.getState().update({ renameFileWithName: false });
     render(
       <StatSheetView path="Goblin.json" sheet={newStatSheet('Goblin')} mode="edit" writable onChange={() => {}} />,
     );
@@ -39,5 +45,61 @@ describe('files created from the toolbar', () => {
     fireEvent.blur(name, { target: { value: 'Orc' } });
     await new Promise((r) => setTimeout(r, 20));
     expect(await fs.exists('Goblin.json')).toBe(true);
+  });
+});
+
+describe('renaming files with their documents', () => {
+  it('renames the file after the name edited at the top of the document', async () => {
+    render(
+      <StatSheetView path="Goblin.json" sheet={newStatSheet('Goblin')} mode="view" writable onChange={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Goblin' }));
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Goblin boss' } });
+    await waitFor(async () => expect(await fs.exists('Goblin boss.json')).toBe(true));
+    expect(await fs.exists('Goblin.json')).toBe(false);
+  });
+
+  it('updates the links to the renamed file', async () => {
+    fs = new MemoryFs('Test', {
+      'creatures/Goblin.json': '{}',
+      'Ambush.json': JSON.stringify({ participants: [{ statSheet: 'creatures/Goblin.json' }] }),
+      'Party.json': JSON.stringify({ members: [{ statSheet: 'creatures/Goblin.json' }] }),
+    });
+    await useCampaign.getState().openFs(fs, 'folder');
+    await renameWithName('creatures/Goblin.json', 'Goblin boss', 'Goblin');
+    await waitFor(async () =>
+      expect(JSON.parse((await fs.readText('Ambush.json')).text).participants[0].statSheet).toBe(
+        'creatures/Goblin boss.json',
+      ),
+    );
+    expect(JSON.parse((await fs.readText('Party.json')).text).members[0].statSheet).toBe('creatures/Goblin boss.json');
+  });
+
+  it('picks a free name on a clash, in any letter case', async () => {
+    fs = new MemoryFs('Test', { 'Goblin.json': '{}', 'orc.json': '{}' });
+    await useCampaign.getState().openFs(fs, 'folder');
+    await renameWithName('Goblin.json', 'Orc', 'Goblin');
+    expect(await fs.exists('Orc 2.json')).toBe(true);
+    expect(await fs.exists('orc.json')).toBe(true);
+  });
+
+  it('leaves the file alone when the name did not change, only its case changed, or the setting is off', async () => {
+    await renameWithName('Goblin.json', 'Orc', 'Orc');
+    await renameWithName('Goblin.json', 'goblin', 'Goblin');
+    useSettings.getState().update({ renameFileWithName: false });
+    await renameWithName('Goblin.json', 'Orc', 'Goblin');
+    expect(await fs.exists('Goblin.json')).toBe(true);
+  });
+});
+
+describe('fileBaseFor', () => {
+  it('makes a valid file name from a document name', () => {
+    expect(fileBaseFor('  Goblin boss  ')).toBe('Goblin boss');
+    expect(fileBaseFor('Orc: chief/leader?')).toBe('Orc- chief-leader-');
+    expect(fileBaseFor('...hidden.')).toBe('hidden');
+    expect(fileBaseFor('Notes.json')).toBe('Notes');
+    expect(fileBaseFor('con')).toBe('con-');
+    expect(fileBaseFor('a'.repeat(300))).toHaveLength(100);
+    expect(fileBaseFor('  ')).toBe('');
   });
 });

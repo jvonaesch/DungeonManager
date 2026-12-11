@@ -217,6 +217,12 @@ export function SettingsDialog() {
               if (autosave) void flushAll();
             }}
           />
+          <Toggle
+            label="Rename files with their documents"
+            hint="Changing the name at the top of a stat sheet, initiative, party or tables file renames its file too. Links to the file are updated."
+            checked={settings.renameFileWithName}
+            onChange={(renameFileWithName) => settings.update({ renameFileWithName })}
+          />
           <Segmented<string>
             label="Undo history"
             hint="How many files remember their edits for Ctrl+Z (undo) and Ctrl+Y (redo). The file edited longest ago is forgotten first."

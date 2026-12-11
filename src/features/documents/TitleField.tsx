@@ -25,8 +25,11 @@ export function TitleField({
   fallback: string;
   editable: boolean;
   onChange: (value: string) => void;
-  /** Called with the text when editing ends (e.g. to rename a file just created from the toolbar). */
-  onCommit?: (value: string) => void;
+  /**
+   * Called when editing ends, with the text and the name it had when editing started (e.g. to rename the file after
+   * the name, see `useNameField`).
+   */
+  onCommit?: (value: string, before: string) => void;
   inputRef?: (input: HTMLInputElement | null) => void;
   /** Open as an input right away (a file just created from the toolbar, whose name is selected). */
   startEditing?: boolean;
@@ -56,7 +59,7 @@ export function TitleField({
     if (done.current) return;
     done.current = true;
     setEditing(false);
-    onCommit?.(text);
+    onCommit?.(text, before.current);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

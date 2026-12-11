@@ -32,7 +32,7 @@ describe('TitleField', () => {
     expect(input.closest('h2')).not.toBeNull();
     fireEvent.change(input, { target: { value: 'Orc raid' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onCommit).toHaveBeenCalledWith('Orc raid');
+    expect(onCommit).toHaveBeenCalledWith('Orc raid', 'Goblin ambush');
     expect(heading('Orc raid')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
