@@ -1,13 +1,9 @@
 ---
 tags: [data]
-status: experimental
 ---
 # Random Tables Format
 
 Back to [[index]] · Part of [[Data Files]] · Code: `src/types/tables.ts` · Shown in [[Random Tables View]]
-
-> [!warning] Experimental
-> This file type is new and may still change. Files written now will keep opening, but fields may be added.
 
 A Random Tables file holds several **roll tables**. Each table is rolled on with one die that has as many sides as the table has rows (1d*n*), so a roll of 1 is the first row, or with dice of its own (`dice`), where the first row is the lowest possible roll. `type` is `"tables"`, `version` is `1`.
 

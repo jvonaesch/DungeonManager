@@ -42,7 +42,7 @@ DungeonManager/
 │   │   ├── srd/            D&D 5e SRD API (dnd5eapi.co) and Open5e clients, the SRD search panel with its sources, equipment and creature dialogs
 │   │   ├── initiative/     Initiative view and helpers
 │   │   ├── party/          Party view: member resources, group rests
-│   │   ├── tables/         Tables view (experimental): roll tables rolled with 1dn
+│   │   ├── tables/         Random tables view: roll tables rolled with 1dn
 │   │   ├── dice/           Dice rolling and popup
 │   │   └── settings/       Settings dialog, settings store, theme/motion/contrast preferences
 │   ├── icons/              Own SVG icon set and <Icon> component

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { TablesView } from './TablesView';
 import { newTables, type Tables } from '../../types/tables';
@@ -51,6 +51,13 @@ const menuEntries = (): MenuEntry[] =>
 const findItem = (label: string) => menuEntries().find((i) => i !== 'separator' && i.label === label) as MenuItem;
 const menuItem = (label: string) => act(() => findItem(label).onSelect());
 
+/** jsdom has no DragEvent, so the pointer position is put on the event by hand. */
+function dragAt(type: 'dragOver' | 'drop', el: Element, dataTransfer: unknown, clientY: number) {
+  const event = createEvent[type](el, { dataTransfer });
+  Object.defineProperty(event, 'clientY', { value: clientY });
+  fireEvent(el, event);
+}
+
 beforeEach(() => {
   latest = undefined;
   useMenuStore.setState({ open: null });
@@ -64,7 +71,7 @@ describe('TablesView', () => {
     });
     useRoller.setState({ openRoller });
     render(<Harness initial={weather} />);
-    expect(screen.getByText('Experimental')).toBeInTheDocument();
+    expect(screen.queryByText('Experimental')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '1d3' }));
     expect(rolled.dice?.groups).toEqual([expect.objectContaining({ count: 1, sides: 3 })]);
     expect(rolled.label).toBe('Random Tables · Weather');
@@ -77,11 +84,14 @@ describe('TablesView', () => {
 
   it('switches only one table to edit mode with its pencil', () => {
     render(<Harness initial={weather} />);
-    expect(screen.queryByLabelText('Table name')).toBeNull();
+    expect(screen.queryByLabelText('Die of Weather')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
     const card = screen.getByRole('listitem', { name: 'Weather' });
-    expect(within(card).getByLabelText('Table name')).toHaveValue('Weather');
-    expect(within(screen.getByRole('listitem', { name: 'Loot' })).queryByLabelText('Table name')).toBeNull();
+    // Edit mode swaps the roll button for the die input and nothing else; text is still edited by clicking it.
+    expect(within(card).getByLabelText('Die of Weather')).toHaveValue('');
+    expect(within(card).queryByRole('button', { name: '1d3' })).toBeNull();
+    expect(screen.queryByLabelText('Die of Loot')).toBeNull();
+    fireEvent.click(within(card).getByText('Rain'));
     fireEvent.change(within(card).getByLabelText('Row 2'), { target: { value: 'Storm' } });
     expect(latest!.tables[0].rows[1].text).toBe('Storm');
   });
@@ -172,7 +182,7 @@ describe('TablesView', () => {
 
   it('shows every table editable in edit mode, without the per-table pencils', () => {
     render(<Harness initial={weather} mode="edit" />);
-    expect(screen.getAllByLabelText('Table name')).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Die of /)).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Edit Weather' })).toBeNull();
     fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Random Tables' }));
     expect(screen.getByLabelText('Random tables name')).toHaveValue('Random Tables');
@@ -193,14 +203,21 @@ describe('TablesView', () => {
     });
     render(<Harness initial={weather} />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
-    expect(screen.queryByRole('img', { name: /Warning/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Warning/ })).toBeNull();
     fireEvent.change(screen.getByLabelText('Die of Weather'), { target: { value: '2d6' } });
     expect(latest!.tables[0].dice).toBe('2d6');
     // 2d6 rolls 2–12 but there are only three rows: a warning, in edit mode only.
-    expect(screen.getByRole('img', { name: /Warning: 2d6 rolls 2–12/ })).toBeInTheDocument();
-    expect(screen.getByLabelText('Row 2')).toHaveValue('Sun');
+    const warning = screen.getByRole('button', { name: /Warning: 2d6 rolls 2–12/ });
+    expect(screen.getByText('2', { selector: '.tables__row-number' })).toBeInTheDocument();
+    // The warning's menu chooses what a roll without a row does.
+    fireEvent.click(warning);
+    menuItem('Take the nearest row');
+    expect(latest!.tables[0].outOfRange).toBe('nearest');
+    fireEvent.click(warning);
+    menuItem('Roll again');
+    expect(latest!.tables[0].outOfRange).toBeUndefined();
     fireEvent.click(screen.getByRole('button', { name: 'Done editing Weather' }));
-    expect(screen.queryByRole('img', { name: /Warning/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Warning/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '2d6' }));
     expect(rolledDice?.groups).toEqual([{ count: 2, sides: 6 }]);
@@ -223,7 +240,7 @@ describe('TablesView', () => {
     expect(screen.getByLabelText('Row 2')).toHaveFocus();
   });
 
-  it('reorders rows by dragging and moves them into other tables', () => {
+  it('moves rows into gaps and swaps them when dropped on the middle of another row', () => {
     render(<Harness initial={weather} />);
     const store = new Map<string, string>();
     const data = {
@@ -236,20 +253,51 @@ describe('TablesView', () => {
       },
       getData: (type: string) => store.get(type) ?? '',
     };
+    const texts = () => latest!.tables.map((t) => t.rows.map((r) => r.text));
+    // jsdom has no layout: give every row of Loot a box, so the pointer height decides where the drop lands.
+    const loot = screen.getByRole('listitem', { name: 'Loot' });
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
     fireEvent.dragStart(rowsOf('Weather')[2], { dataTransfer: data });
     expect(data.effectAllowed).toBe('move');
-    // jsdom has no layout, so the drop lands in the last gap: the end of the table.
-    fireEvent.drop(screen.getByRole('listitem', { name: 'Loot' }), { dataTransfer: data });
-    expect(latest!.tables.map((t) => t.rows.map((r) => r.text))).toEqual([
+    // The bottom third of a row is the gap below it: the row moves there (not copied).
+    dragAt('drop', loot, data, 28);
+    expect(texts()).toEqual([
       ['Sun', 'Rain'],
       ['Copper', 'Fog'],
     ]);
+  });
 
-    // A row from another tables file is added here, and that file is told to remove it.
+  it('swaps two rows when one is dropped on the middle of the other', () => {
+    render(<Harness initial={weather} />);
+    const store = new Map<string, string>();
+    const data = {
+      types: [] as string[],
+      effectAllowed: 'all',
+      dropEffect: 'none',
+      setData: (type: string, value: string) => {
+        store.set(type, value);
+        data.types.push(type);
+      },
+      getData: (type: string) => store.get(type) ?? '',
+    };
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    fireEvent.dragStart(rowsOf('Weather')[0], { dataTransfer: data });
+    dragAt('dragOver', screen.getByRole('listitem', { name: 'Loot' }), data, 15);
+    expect(rowsOf('Loot')[0]).toHaveClass('tables__row--swap');
+    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), data, 15);
+    expect(latest!.tables.map((t) => t.rows.map((r) => r.text))).toEqual([['Copper', 'Rain', 'Fog'], ['Sun']]);
+  });
+
+  it('adds a row from another tables file and has that file remove it', () => {
+    render(<Harness initial={weather} />);
     const other = JSON.stringify({ file: 'tables/other.json', table: 'x', row: { id: 'x1', text: 'Gold' } });
     const types = ['application/x-dungeon-manager-table-row'];
-    fireEvent.drop(screen.getByRole('listitem', { name: 'Loot' }), { dataTransfer: { types, getData: () => other } });
-    expect(latest!.tables[1].rows.map((r) => r.text)).toEqual(['Copper', 'Fog', 'Gold']);
+    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), { types, getData: () => other }, 99);
+    expect(latest!.tables[1].rows.map((r) => r.text)).toEqual(['Copper', 'Gold']);
     expect(takeRowMovedOut('tables/other.json', 'x1')).toBe(true);
   });
 
@@ -279,6 +327,29 @@ describe('TablesView', () => {
     fireEvent.keyDown(row, { key: 'Escape' });
     expect(latest!.tables[0].rows[1].text).toBe('Rain');
     expect(rowsOf('Skies')[1]).toHaveAttribute('draggable', 'true');
+  });
+
+  it('has remove-row buttons in edit mode only', () => {
+    render(<Harness initial={weather} />);
+    expect(screen.queryByRole('button', { name: 'Remove row 2' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
+    expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Fog']);
+  });
+
+  it('opens a file entry on click in view mode and edits its label in edit mode', () => {
+    const linked: Tables = {
+      ...weather,
+      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'Aria', file: 'characters/aria.json' }] }],
+    };
+    const { unmount } = render(<Harness initial={linked} />);
+    expect(screen.getByRole('button', { name: 'Aria' })).toBeInTheDocument();
+    unmount();
+    render(<Harness initial={linked} mode="edit" />);
+    expect(screen.queryByRole('button', { name: 'Aria' })).toBeNull();
+    fireEvent.click(screen.getByText('Aria'));
+    fireEvent.change(screen.getByLabelText('Row 1'), { target: { value: 'Aria Windrunner' } });
+    expect(latest!.tables[0].rows[0]).toMatchObject({ text: 'Aria Windrunner', file: 'characters/aria.json' });
   });
 
   it('keeps file entries as links in view mode', () => {

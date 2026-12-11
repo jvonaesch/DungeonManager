@@ -19,7 +19,7 @@ There is one data file type per kind of content:
 | **Stat Sheet** | Information about a player character or creature. Follows the basic layout of a D&D character sheet. |
 | **Initiative** | All participants of a turn-based scenario, tracking their current HP, status effects, concentration and initiative values. |
 | **Party** | A group of stat sheets (usually the player characters) with their resources and group rests; dropped whole into an initiative. |
-| **Tables** *(experimental)* | Several roll tables, each rolled on with one die that has as many sides as the table has rows. |
+| **Random Tables** | Several roll tables, each rolled on with one die that has as many sides as the table has rows. |
 
 ## 2. Window Structure
 
@@ -64,9 +64,9 @@ Lists all participants in turn order and lets the user track current HP, status 
 
 Lists the members of a party as cards like in the initiative: portrait, AC, editable HP with a health bar, status effects, the spell slots (only for members with spells), and a small concentration line while concentrating, plus custom resources as pips. A button bar shared with the initiative holds the status effect flask, the spell and feature lists (unfolding inside the card), remove and an arrow that unfolds the resources and action economy. Members are synced with a stat sheet, copies from a sheet or ad hoc. *Short rest* and *Long rest* rest every member at once. Stat sheets and whole parties dragged from the sidebar join the party, and a plus button (as in the initiative) adds members from a stat sheet or ad hoc in view and edit mode; single member cards can be dragged into other parties or initiatives and reordered, removed, linked and unlinked. A party dragged onto an initiative adds all its members.
 
-### 2.4 Random Tables View (experimental)
+### 2.4 Random Tables View
 
-Shows the roll tables of a tables file as cards like the sheet cards in the initiative and party views, with an *Experimental* badge; a toolbar button creates a new tables file. A table is rolled with **1d*n***, *n* being its number of rows: the die button opens the dice popup, and the card shows the roll and highlights the resulting row. Each table has a small pencil that switches only that table to edit mode. Rows are added at the bottom with a plus button that appears when hovering below the last row, or between rows by right-clicking a row and choosing *Add row before* or *Add row after*. New tables are added at the bottom with a plus button, and tables are reordered by dragging. Tables can be saved to the per-campaign or global **library** (bookmark button on a table) and added from it to other tables files, also in other campaigns; the library editor edits them one row per line. Importing tables from APIs is not part of it yet.
+Shows the roll tables of a tables file as cards like the sheet cards in the initiative and party views; a toolbar button creates a new tables file. A table is rolled with **1d*n***, *n* being its number of rows: the die button opens the dice popup, and the card shows the roll and highlights the resulting row. Each table has a small pencil that switches only that table to edit mode. Rows are added at the bottom with a plus button that appears when hovering below the last row, or between rows by right-clicking a row and choosing *Add row before* or *Add row after*. New tables are added at the bottom with a plus button, and tables are reordered by dragging. Tables can be saved to the per-campaign or global **library** (bookmark button on a table) and added from it to other tables files, also in other campaigns; the library editor edits them one row per line. Importing tables from APIs is not part of it yet.
 
 ## 3. Visual Style
 
