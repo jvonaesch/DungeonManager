@@ -47,6 +47,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `sort` | *Sort* turn order in the [[Initiative View]] |
 | `quill` | Ad-hoc participants and party members, without a stat sheet (icon after the name, [[Initiative View#Link icon]]) |
 | `link` | Participants and party members synced with a stat sheet (icon after the name, [[Initiative View#Link icon]]) |
+| `concentration` | Starting concentration on an initiative card ([[Initiative View#Concentration control]]) |
 | `bolt` | *Actions and resources* in the button bar of initiative and party cards ([[Initiative View#Resource panel]]) |
 | `shield` | Armor Class in the [[Initiative View]] |
 | `sword`, `heal` | Damage and heal buttons next to the AC in the [[Initiative View#Damage and heal buttons]] (sword, healing cross) |
@@ -56,7 +57,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `check` | *Ready to work offline* notice |
 | `d20` | App mark on the welcome tile, toolbar **Roll dice** button, the [[Dice Roller]]'s roll button |
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]), the item menu on the stat sheet Equipment card |
-| `text` | Toolbar **New text** button, the *New Text* menu entry and the tab header of markdown notes ([[Text View]]) |
+| `text` | Toolbar **New text** button, the *New Text* menu entry, the tab header and the sidebar icon of markdown notes ([[Text View]]) |
 | `table` | Toolbar **New random tables** button and the tab header of random tables files ([[Random Tables View]]) |
 | `row-add-before`, `row-add-after` | *Add row before* / *Add row after* in a row's menu in the [[Random Tables View]] (rows with a plus above or below) |
 | `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets; deleting a browser copy |

@@ -45,6 +45,7 @@ import {
   readMemberDrag,
   restMembers,
 } from './partyMembers';
+import { ConcentrationLine } from '../stat-sheet/ConcentrationLine';
 import '../../styles/stat-sheet.css';
 import '../../styles/initiative.css';
 import '../../styles/party.css';
@@ -469,22 +470,12 @@ function MemberCard({
             }
           />
           {values.concentration && (
-            <p className="party__concentration">
-              <span className="spell__conc-dot party__concentration-dot" aria-hidden="true" />
-              <span>
-                Concentrating on <strong>{values.concentration}</strong>
-              </span>
-              {live && (
-                <button
-                  type="button"
-                  className="text-button"
-                  aria-label={`End ${name}'s concentration on ${values.concentration}`}
-                  onClick={() => onLive({ concentration: null })}
-                >
-                  End
-                </button>
-              )}
-            </p>
+            <ConcentrationLine
+              name={name}
+              concentration={values.concentration}
+              live={live}
+              onEnd={() => onLive({ concentration: null })}
+            />
           )}
         </>
       )}

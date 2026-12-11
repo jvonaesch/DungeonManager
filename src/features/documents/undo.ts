@@ -9,7 +9,6 @@ import { memberSheets, type Party } from '../../types/party';
 import { documentHistory, useDocuments } from './documentStore';
 import { needsEditMode } from './editModeChanges';
 import { redoDelete, undoDelete } from '../campaign/deleteHistory';
-import { isMarkdownPath } from '../campaign/fs/paths';
 
 /**
  * Undo and redo for the focused tab: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z (Cmd on macOS). With the focus in the
@@ -91,8 +90,7 @@ export function undoInPanel(panel: IDockviewPanel | undefined, kind: 'undo' | 'r
   for (const step of steps) {
     const doc = docs[step.path];
     const type = doc.parsed.status === 'unknown' ? null : doc.parsed.type;
-    // Texts can only be changed in edit mode (the editor), so undoing one shows the editor.
-    if (step.path === path && (isMarkdownPath(path) || needsEditMode(type, parse(doc.text), parse(step.text)))) {
+    if (step.path === path && needsEditMode(type, parse(doc.text), parse(step.text))) {
       const ui = useSheetUi.getState();
       if (!ui.source[panel.id] && (ui.modes[panel.id] ?? useSettings.getState().defaultSheetMode) !== 'edit')
         ui.setMode(panel.id, 'edit');

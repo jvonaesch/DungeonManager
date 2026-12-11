@@ -66,11 +66,13 @@ and every step has a time limit with a visible error
 - [x] Random Tables are no longer experimental: badge and *(experimental)* labels removed
 - [x] Swap two rows by dropping one on the middle of the other (the edges insert), like the party view
 - [x] Edit mode looks like view mode: only the die input, the hover plus and the row × differ
+- [x] Drop a table card on the rows of another table to make it an entry; rolling that entry rolls the referenced table too
 
 ## Text notes
 
-- [x] Markdown text file type (`.md`): rendered view, markdown editor in edit mode, New text button and menu entry, the file name is the title
+- [x] Markdown text file type (`.md`, experimental): rendered text edited in place by clicking it (like titles, no modes), New text button and menu entry, the file name is the title
 - [x] Obsidian-like links: `[[Name]]`, `[[Name|alias]]`, `[[Name#Heading]]` found by file name anywhere in the campaign, `![[picture.png]]`; `[text](path)` links relative to the campaign folder
+- [ ] Text: decide whether the text view leaves its experimental state
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
 

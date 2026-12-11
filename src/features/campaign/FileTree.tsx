@@ -14,7 +14,7 @@ import {
   selectionMenu,
 } from './actions';
 import { rangeBetween, topLevel, visiblePaths } from './selection';
-import { displayName, isInside } from './fs/paths';
+import { displayName, isInside, isMarkdownPath } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { newFileLabels } from '../../types/dataFile';
@@ -64,7 +64,9 @@ export function FileTree() {
 /** The icon of a file's type in the tree; only JSON files are read to find it, everything else is a plain file. */
 function FileTypeIcon({ path }: { path: string }) {
   const type = useFileType(path.toLowerCase().endsWith('.json') ? path : undefined);
-  return <Icon name={fileTypeIcon(type)} size={14} className="icon file-tree__file-icon" />;
+  return (
+    <Icon name={isMarkdownPath(path) ? 'text' : fileTypeIcon(type)} size={14} className="icon file-tree__file-icon" />
+  );
 }
 
 /** `tree`: the tree as shown (images may be hidden), for Shift+click ranges. */

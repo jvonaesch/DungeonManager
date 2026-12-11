@@ -27,9 +27,9 @@ beforeEach(async () => {
   await useCampaign.getState().openFs(fs, 'folder');
 });
 
-function Harness({ text, mode = 'view', path = 'Index.md' }: { text: string; mode?: 'view' | 'edit'; path?: string }) {
+function Harness({ text, path = 'Index.md', writable = true }: { text: string; path?: string; writable?: boolean }) {
   const [value, setValue] = useState(text);
-  return <TextView path={path} text={value} mode={mode} writable onChange={setValue} />;
+  return <TextView path={path} text={value} writable={writable} onChange={setValue} />;
 }
 
 describe('TextView', () => {
@@ -83,11 +83,36 @@ describe('TextView', () => {
     expect(web).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('edits the markdown in edit mode', () => {
-    render(<Harness text="old" mode="edit" />);
+  it('is marked experimental', () => {
+    render(<Harness text="" />);
+    expect(screen.getByText('Experimental')).toBeInTheDocument();
+  });
+
+  it('edits the markdown in place like a title: a click opens it, leaving renders it again', () => {
+    render(<Harness text="old **text**" />);
+    fireEvent.click(screen.getByText('text'));
     const editor = screen.getByRole('textbox', { name: 'Text of Index.md' });
-    fireEvent.change(editor, { target: { value: 'new' } });
-    expect(editor).toHaveValue('new');
+    expect(editor).toHaveValue('old **text**');
+    expect(editor).toHaveFocus();
+    fireEvent.change(editor, { target: { value: 'new *words*' } });
+    fireEvent.blur(editor);
+    expect(screen.queryByRole('textbox', { name: 'Text of Index.md' })).toBeNull();
+    expect(screen.getByText('words').tagName).toBe('EM');
+  });
+
+  it('does not start editing when a link is clicked, and ends editing with Escape', () => {
+    render(<Harness text="[[goblin]] and more" />);
+    fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
+    expect(screen.queryByRole('textbox', { name: 'Text of Index.md' })).toBeNull();
+    fireEvent.click(screen.getByText(/and more/));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Text of Index.md' }), { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'Text of Index.md' })).toBeNull();
+  });
+
+  it('is read-only in read-only campaigns', () => {
+    render(<Harness text="plain" writable={false} />);
+    fireEvent.click(screen.getByText('plain'));
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('renames the file when its title is changed', async () => {

@@ -3,11 +3,17 @@
 # the Voluntary tests workflow (voluntary-tests.yml), see docs/setup/Tooling.md#Test suites.
 # Not triggered on its own: CI calls it on every push to main and every pull request, and the Deploy, Desktop,
 # Android and Release workflows call it (or rely on CI) so each check runs once per push, pull request or tag.
-# See docs/setup/Tooling.md#CI
+# With upload-dist the build (dist/) is kept as the artifact web-dist, which the Release workflow's package jobs
+# use instead of building again. See docs/setup/Tooling.md#CI
 name: Test
 
 on:
   workflow_call:
+    inputs:
+      upload-dist:
+        description: 'Upload the built web app (dist/) as the artifact web-dist, for later jobs of the same run'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,3 +36,12 @@ jobs:
       - run: npm run format:check
       - run: npm run test:mandatory
       - run: npm run build
+      # The Release workflow packages this build instead of building the web app again in every package job.
+      - name: Share the build (web-dist)
+        if: ${{ inputs.upload-dist }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
