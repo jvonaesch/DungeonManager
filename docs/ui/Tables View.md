@@ -65,7 +65,7 @@ Stored as `dice` and `outOfRange` on the table ([[Tables Format#Table]]).
 ## Adding rows
 
 - **On an edge**: in a table's edit mode, hovering the edge **between two rows** shows a mana line with a round **plus** on it; clicking adds an empty row there. The same plus shows on the bottom edge of the **last row** and adds a row at the end (it is the only one that is a tab stop, and it stays visible on touch screens, `hover: none`). An empty table shows a plain plus instead. View mode has no such buttons.
-- **Before / after a row**: right-clicking a row opens a menu with **Add row before** and **Add row after**, plus *Move row up*, *Move row down* and *Remove row*.
+- **Before / after a row**: right-clicking a row opens a menu with **Add row before** and **Add row after**, plus *Move row up*, *Move row down* and *Remove row* (and, for entries without a file, [[#Creating a file for an entry]]).
 
 A new row switches its table to edit mode and focuses the new row, in view mode too (via the context menu).
 
@@ -85,6 +85,15 @@ Stat sheets, parties, initiatives and any other file dragged from the **sidebar*
 
 An entry with a file is a **link**: clicking it opens the file as a tab. In view mode the entry can be dragged out like a sidebar row, onto an [[Initiative View]] or [[Party View]] (view, tab header or sidebar row, [[Window Layout#Sidebar]]), or into another table, where it is moved ([[#Moving rows]]). In edit mode its text is the label.
 
+### Creating a file for an entry
+
+Right-clicking an entry **without** a file adds a section to its menu that creates a new file and links the entry to it:
+
+- **New Stat Sheet for entry**, **New Initiative for entry**, **New Party for entry**: a blank file named after the entry (*New Stat Sheet* etc. when the entry is empty; "Goblin 2.json" when the name is taken).
+- **New Stat Sheet from SRD for entry…**: opens **New stat sheet from the SRD** ([[SRD Import#Creatures]]); *Create stat sheet* saves the creature under its own name.
+
+The file goes into the folder of the tables file and opens as a tab (stat sheets in edit mode, like new sheets from the sidebar). The entry keeps its text; an empty entry gets the file's name. Entries that already have a file don't show the section.
+
 A **tab** can be used as such a handle too: dragging a tab also carries its file (`Tab.tsx`), so it can be dropped on an initiative or party row in the sidebar or on their tab headers. Dropping it onto a view inside the tile layout still moves the tab, as dockview handles those drops itself. Dragging a tab doesn't open it; only a click does ([[Canvas and Tiles#Tabs]]).
 
 ## Adding and reordering tables
@@ -97,7 +106,7 @@ A **tab** can be used as such a handle too: dragging a tab also carries its file
 
 ## Code
 
-`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `moveRow`, `placeRow`, `insertRows`, `removeRow` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
+`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `moveRow`, `placeRow`, `insertRows`, `removeRow` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
 
 ## Related
 - [[Tables Format]]

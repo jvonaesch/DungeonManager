@@ -37,6 +37,7 @@ export function SrdCreatureDialog() {
           onClick={async () => {
             closeSrdCreatures();
             const path = await useCampaign.getState().createFileWith(request.parent, sheet.name, sheet);
+            if (path) request.onCreated?.(path);
             // New stat sheets start in edit mode, like sheets created by hand.
             if (path) useWorkspace.getState().openFile(path, { mode: 'edit' });
           }}

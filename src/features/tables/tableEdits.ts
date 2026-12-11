@@ -125,6 +125,21 @@ export function updateRow(file: Tables, tableId: string, rowId: string, text: st
   };
 }
 
+/** Links an entry to a file; an empty entry gets the file's name as its text. */
+export function linkRow(file: Tables, tableId: string, rowId: string, path: string, name: string): Tables {
+  return {
+    ...file,
+    tables: file.tables.map((t) =>
+      t.id === tableId
+        ? {
+            ...t,
+            rows: t.rows.map((r) => (r.id === rowId ? { ...r, text: r.text.trim() ? r.text : name, file: path } : r)),
+          }
+        : t,
+    ),
+  };
+}
+
 export function removeRow(file: Tables, tableId: string, rowId: string): Tables {
   return {
     ...file,

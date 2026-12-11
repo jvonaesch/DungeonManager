@@ -6,6 +6,7 @@ import {
   addTable,
   copyTable,
   dropTable,
+  linkRow,
   moveRow,
   moveTable,
   newTable,
@@ -152,6 +153,17 @@ describe('dragging rows', () => {
     expect(takeRowMovedOut('b.json', 'r')).toBe(false);
     expect(takeRowMovedOut('a.json', 'r')).toBe(true);
     expect(takeRowMovedOut('a.json', 'r')).toBe(false);
+  });
+});
+
+describe('linkRow', () => {
+  it('links an entry to a file and names it only when it is empty', () => {
+    const file = fileOf(table('a', ['Goblin boss', '']));
+    const linked = linkRow(linkRow(file, 'a', 'a-0', 'goblin.json', 'goblin'), 'a', 'a-1', 'crew.json', 'crew');
+    expect(linked.tables[0].rows.map((r) => [r.text, r.file])).toEqual([
+      ['Goblin boss', 'goblin.json'],
+      ['crew', 'crew.json'],
+    ]);
   });
 });
 

@@ -305,6 +305,68 @@ select {
   border-bottom: var(--stroke) solid var(--color-border);
 }
 
+.settings__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 14px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.settings__tab {
+  padding: 10px 8px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+.settings__tab:hover {
+  color: var(--color-text-strong);
+}
+
+.settings__tab[aria-selected='true'] {
+  color: var(--color-text-strong);
+  border-bottom-color: var(--color-mana-1);
+}
+
+.settings__tab:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Header, tabs and footer stay put; only the panels scroll when the dialog is taller than the window. */
+.settings--tabbed[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings--tabbed .settings__panels {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Panels stack in one cell: the hidden ones keep their size, so switching tabs doesn't resize the dialog. */
+.settings__panels {
+  display: grid;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.settings__panels > .settings__section {
+  grid-area: 1 / 1;
+  border-bottom: 0;
+}
+
+.settings__panels > .settings__section[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
 .settings__footer {
   display: flex;
   justify-content: flex-end;
