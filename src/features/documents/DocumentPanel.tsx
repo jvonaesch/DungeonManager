@@ -12,7 +12,8 @@ import type { Party } from '../../types/party';
 import { TablesView } from '../tables/TablesView';
 import type { Tables } from '../../types/tables';
 import type { DocumentParams } from '../workspace/workspaceStore';
-import { isImagePath } from '../campaign/fs/paths';
+import { isImagePath, isMarkdownPath } from '../campaign/fs/paths';
+import { TextView } from '../text/TextView';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { useSheetMode, useShowSource } from '../stat-sheet/sheetUi';
 import { usePortraitUrl } from '../stat-sheet/portrait';
@@ -53,6 +54,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
 
   const parsed = doc.parsed;
   const type = parsed.status === 'unknown' ? null : parsed.type;
+  const isText = isMarkdownPath(path);
   const status = doc.error
     ? doc.error
     : doc.saving
@@ -81,11 +83,13 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
                     ? 'users'
                     : type === 'tables'
                       ? 'table'
-                      : 'file'
+                      : isText
+                        ? 'text'
+                        : 'file'
             }
             size={16}
           />
-          {type ? dataFileLabels[type] : 'Unknown file'}
+          {type ? dataFileLabels[type] : isText ? 'Text' : 'Unknown file'}
         </span>
         <span className={`doc__status${doc.error ? ' doc__status--error' : ''}`} role="status">
           {status}
@@ -105,7 +109,18 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
         </div>
       )}
 
-      {parsed.status === 'valid' && parsed.type === 'statSheet' && !showSource ? (
+      {isText ? (
+        <div className="doc__scroll">
+          <TextView
+            path={path}
+            text={doc.text}
+            mode={mode}
+            writable={writable}
+            onChange={(next) => setText(path, next)}
+            onBlur={() => autosave && void save(path)}
+          />
+        </div>
+      ) : parsed.status === 'valid' && parsed.type === 'statSheet' && !showSource ? (
         <div className="doc__scroll">
           <StatSheetView
             path={path}

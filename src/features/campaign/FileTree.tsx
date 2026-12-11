@@ -17,7 +17,7 @@ import { rangeBetween, topLevel, visiblePaths } from './selection';
 import { displayName, isInside } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
-import { dataFileLabels } from '../../types/dataFile';
+import { newFileLabels } from '../../types/dataFile';
 import { useSettings } from '../settings/settingsStore';
 import { hideImages } from './treeFilter';
 import { carriesSheets, dropIntoFile, readDropPayload, sidebarFileType, takesDrops } from '../workspace/dropIntoFile';
@@ -206,7 +206,7 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
 function CreateRow({ depth = 0 }: { depth?: number }) {
   const edit = useTreeUi((s) => s.edit);
   if (edit?.mode !== 'create') return null;
-  const placeholder = edit.kind === 'folder' ? 'Folder name' : `${dataFileLabels[edit.kind]} name`;
+  const placeholder = edit.kind === 'folder' ? 'Folder name' : `${newFileLabels[edit.kind]} name`;
   return (
     <li className="file-tree__item">
       <NameInput
@@ -223,7 +223,9 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
                 ? 'users'
                 : edit.kind === 'tables'
                   ? 'table'
-                  : 'hourglass'
+                  : edit.kind === 'text'
+                    ? 'text'
+                    : 'hourglass'
         }
         onSubmit={async (name) => {
           const c = useCampaign.getState();
@@ -254,7 +256,7 @@ function NameInput({
   /** Submit the initial value as it is (a name proposed for a new file); otherwise unchanged means cancel. */
   submitUnchanged?: boolean;
   placeholder?: string;
-  icon?: 'folder-plus' | 'user' | 'users' | 'hourglass' | 'table';
+  icon?: 'folder-plus' | 'user' | 'users' | 'hourglass' | 'table' | 'text';
   onSubmit: (name: string) => Promise<boolean>;
 }) {
   const ref = useRef<HTMLInputElement>(null);

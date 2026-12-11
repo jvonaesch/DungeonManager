@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useCampaign, findNode } from '../campaign/campaignStore';
 import { onPathEvent } from '../campaign/events';
-import { isInside, rebasePath } from '../campaign/fs/paths';
+import { isInside, isMarkdownPath, rebasePath } from '../campaign/fs/paths';
 import { parseDataFile, type ParsedFile } from '../../types/dataFile';
 import { useSettings } from '../settings/settingsStore';
 import { UndoHistory } from './history';
@@ -39,6 +39,11 @@ interface DocumentState {
   unload: (path: string) => Promise<void>;
   /** Reloads open files that changed on disk. Called after the tree was re-read. */
   syncWithDisk: () => Promise<void>;
+}
+
+/** Markdown texts are free text, not JSON: they have no data file type and are never rejected for their content. */
+function parseDocument(path: string, text: string): ParsedFile {
+  return isMarkdownPath(path) ? { status: 'unknown', errors: [] } : parseDataFile(text);
 }
 
 export const SAVE_DELAY_MS = 600;
@@ -83,7 +88,7 @@ export const useDocuments = create<DocumentState>()((set, get) => {
             ...s.docs,
             [path]: {
               text,
-              parsed: parseDataFile(text),
+              parsed: parseDocument(path, text),
               lastModified,
               dirty: false,
               saving: false,
@@ -117,7 +122,7 @@ export const useDocuments = create<DocumentState>()((set, get) => {
         documentHistory.maxFiles = useSettings.getState().undoFiles;
         documentHistory.record(path, before, text, typingTarget);
       }
-      patch(path, { text, parsed: parseDataFile(text), dirty: true });
+      patch(path, { text, parsed: parseDocument(path, text), dirty: true });
       clearTimeout(timers.get(path));
       if (!useSettings.getState().autosave) return;
       timers.set(
