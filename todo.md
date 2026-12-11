@@ -10,6 +10,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Initiative
 
+- [x] Spell list, feature list and resources float over the app on desktop, always kept on screen or scrollable
+- [x] Initiative cards wrap into columns on wide tiles, like the party view
+
 
 
 ## Rests & Parties
