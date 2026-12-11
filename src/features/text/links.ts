@@ -121,3 +121,32 @@ export function newNotePath(target: string, from: string): string | null {
   const path = clean.includes('/') ? clean : joinPath(dirname(from), clean);
   return basename(path) ? `${path}.md` : null;
 }
+
+/** A file for the `[[` autocomplete: what is inserted, what is shown and where it lives. */
+export interface WikiSuggestion {
+  path: string;
+  /** Text typed between `[[` and `]]`, the shortest form that `resolveWikiTarget()` resolves back to this file. */
+  insert: string;
+  /** File name without extension. */
+  label: string;
+  /** Folder of the file, empty in the campaign root. */
+  folder: string;
+}
+
+/**
+ * The files `[[` can link to, notes first, then data files, then the rest, each by alphabetical name. `insert` is the
+ * plain name when it finds the file again, otherwise the path without extension, otherwise the whole path, so a
+ * completed link always opens the file it was picked for.
+ */
+export function wikiSuggestions(files: string[], from: string): WikiSuggestion[] {
+  return files
+    .map((path) => {
+      const base = basename(path);
+      const candidates = [stripExt(base), stripExt(path), base, path];
+      const insert = candidates.find((c) => resolveWikiTarget(c, files, from) === path) ?? path;
+      return { path, insert, label: stripExt(base), folder: dirname(path) };
+    })
+    .sort(
+      (a, b) => typeRank(a.path) - typeRank(b.path) || a.label.localeCompare(b.label) || a.path.localeCompare(b.path),
+    );
+}

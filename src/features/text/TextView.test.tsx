@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { EditorView } from '@codemirror/view';
 import { useState } from 'react';
 import { TextView } from './TextView';
 import { useCampaign } from '../campaign/campaignStore';
@@ -27,14 +28,20 @@ beforeEach(async () => {
   await useCampaign.getState().openFs(fs, 'folder');
 });
 
+/** Opens the editor of a writable text and returns its CodeMirror view. */
+async function editor(container: HTMLElement): Promise<EditorView> {
+  await screen.findByRole('textbox', { name: 'Text of Index.md' });
+  return EditorView.findFromDOM(container.querySelector<HTMLElement>('.cm-editor')!)!;
+}
+
 function Harness({ text, path = 'Index.md', writable = true }: { text: string; path?: string; writable?: boolean }) {
   const [value, setValue] = useState(text);
   return <TextView path={path} text={value} writable={writable} onChange={setValue} />;
 }
 
-describe('TextView', () => {
+describe('TextView (read-only)', () => {
   it('shows the file name as title and renders markdown', () => {
-    render(<Harness text={'# Heading\n\nSome **bold** and *italic* text\n\n- one\n- two'} />);
+    render(<Harness writable={false} text={'# Heading\n\nSome **bold** and *italic* text\n\n- one\n- two'} />);
     expect(screen.getByRole('heading', { name: 'Index' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Heading' })).toBeInTheDocument();
     expect(screen.getByText('bold').tagName).toBe('STRONG');
@@ -42,7 +49,7 @@ describe('TextView', () => {
   });
 
   it('opens [[Name]] links by file name, from any folder', () => {
-    render(<Harness text="See [[goblin]] and [[Wolf|the wolf]] and [text](creatures/Wolf.json)." />);
+    render(<Harness writable={false} text="See [[goblin]] and [[Wolf|the wolf]] and [text](creatures/Wolf.json)." />);
     fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
     expect(openFile).toHaveBeenCalledWith('notes/Goblin.md');
     fireEvent.click(screen.getByRole('link', { name: 'the wolf' }));
@@ -52,23 +59,15 @@ describe('TextView', () => {
   });
 
   it('asks the opened note to scroll to a [[Note#Heading]]', () => {
-    render(<Harness text="[[Goblin#Tactics]]" />);
+    render(<Harness writable={false} text="[[Goblin#Tactics]]" />);
     fireEvent.click(screen.getByRole('link', { name: 'Goblin > Tactics' }));
     expect(useTextUi.getState().anchor).toEqual({ path: 'notes/Goblin.md', heading: 'Tactics' });
-  });
-
-  it('creates a note for a link to a name that does not exist yet', async () => {
-    render(<Harness text="[[Dragon]]" path="notes/Goblin.md" />);
-    const link = screen.getByRole('link', { name: 'Dragon' });
-    expect(link).toHaveClass('text__link--missing');
-    fireEvent.click(link);
-    await waitFor(async () => expect(await fs.exists('notes/Dragon.md')).toBe(true));
-    await waitFor(() => expect(openFile).toHaveBeenCalledWith('notes/Dragon.md', { mode: 'edit' }));
   });
 
   it('never runs file content: HTML is text, unsafe links are not links, web links open safely', () => {
     const { container } = render(
       <Harness
+        writable={false}
         text={
           '<script>alert(1)</script>\n\n[bad](javascript:alert(1)) [web](https://example.com)\n\n![x](https://tracker.example/p.png)'
         }
@@ -83,36 +82,96 @@ describe('TextView', () => {
     expect(web).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('is marked experimental', () => {
-    render(<Harness text="" />);
-    expect(screen.getByText('Experimental')).toBeInTheDocument();
-  });
-
-  it('edits the markdown in place like a title: a click opens it, leaving renders it again', () => {
-    render(<Harness text="old **text**" />);
-    fireEvent.click(screen.getByText('text'));
-    const editor = screen.getByRole('textbox', { name: 'Text of Index.md' });
-    expect(editor).toHaveValue('old **text**');
-    expect(editor).toHaveFocus();
-    fireEvent.change(editor, { target: { value: 'new *words*' } });
-    fireEvent.blur(editor);
-    expect(screen.queryByRole('textbox', { name: 'Text of Index.md' })).toBeNull();
-    expect(screen.getByText('words').tagName).toBe('EM');
-  });
-
-  it('does not start editing when a link is clicked, and ends editing with Escape', () => {
-    render(<Harness text="[[goblin]] and more" />);
-    fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
-    expect(screen.queryByRole('textbox', { name: 'Text of Index.md' })).toBeNull();
-    fireEvent.click(screen.getByText(/and more/));
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Text of Index.md' }), { key: 'Escape' });
-    expect(screen.queryByRole('textbox', { name: 'Text of Index.md' })).toBeNull();
+  it('draws a callout as a box with its title', () => {
+    const { container } = render(<Harness writable={false} text={'> [!warning] Careful\n> The **floor** is lava'} />);
+    const box = container.querySelector('.text__callout--warning');
+    expect(box).toHaveTextContent('Careful');
+    expect(box).toHaveTextContent('The floor is lava');
+    expect(box).not.toHaveTextContent('[!warning]');
   });
 
   it('is read-only in read-only campaigns', () => {
     render(<Harness text="plain" writable={false} />);
     fireEvent.click(screen.getByText('plain'));
-    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /Text of/ })).toBeNull();
+  });
+});
+
+describe('TextView (editor)', () => {
+  it('is marked experimental and has the file name as title', async () => {
+    const { container } = render(<Harness text="" />);
+    await editor(container);
+    expect(screen.getByText('Experimental')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Index' })).toBeInTheDocument();
+  });
+
+  it('is always editable and keeps the file as plain markdown', async () => {
+    const text = '---\ntags: [npc]\n---\n# Title\n\n==highlight== and [[Goblin|the goblin]] and **bold**';
+    const { container } = render(<Harness text={text} />);
+    const view = await editor(container);
+    expect(view.state.doc.toString()).toBe(text);
+    view.dispatch({ changes: { from: view.state.doc.length, insert: ' more' } });
+    expect(view.state.doc.toString()).toBe(text + ' more');
+  });
+
+  it('reports every edit and follows changes of the text from outside (undo)', async () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(<TextView path="Index.md" text="one" writable onChange={onChange} />);
+    const view = await editor(container);
+    view.dispatch({ changes: { from: 3, insert: ' two' } });
+    expect(onChange).toHaveBeenLastCalledWith('one two');
+    rerender(<TextView path="Index.md" text="one two" writable onChange={onChange} />);
+    onChange.mockClear();
+    rerender(<TextView path="Index.md" text="one" writable onChange={onChange} />);
+    expect(view.state.doc.toString()).toBe('one');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('autosaves when the editor loses focus', async () => {
+    const onBlur = vi.fn();
+    const { container } = render(<TextView path="Index.md" text="x" writable onChange={() => {}} onBlur={onBlur} />);
+    await editor(container);
+    fireEvent.blur(container.querySelector('.cm-content')!);
+    expect(onBlur).toHaveBeenCalled();
+  });
+
+  it('styles markdown while editing: headings, bold and links; symbols are hidden away from the cursor', async () => {
+    const { container } = render(<Harness text={'# Big\n\nsome **bold** and [[Goblin]] and [[Dragon]]'} />);
+    await editor(container);
+    expect(container.querySelector('.cm-md-h1')).not.toBeNull();
+    expect(container.querySelector('.cm-md-strong')?.textContent).toContain('bold');
+    const links = [...container.querySelectorAll('.cm-md-wikilink')];
+    expect(links.map((l) => l.textContent)).toEqual(['Goblin', 'Dragon']);
+    expect(links[0]).not.toHaveClass('cm-md-link--missing');
+    expect(links[1]).toHaveClass('cm-md-link--missing');
+    // Unfocused: the symbols are not in the DOM at all.
+    expect(container.querySelector('.cm-content')!.textContent).not.toContain('**');
+    expect(container.querySelector('.cm-content')!.textContent).not.toContain('[[');
+  });
+
+  it('survives typing an empty [[]] link', async () => {
+    const { container } = render(<Harness text="a" />);
+    const view = await editor(container);
+    view.dispatch({ changes: { from: 1, insert: ' [[]]' } });
+    view.dispatch({ changes: { from: 4, insert: 'Gob' } });
+    expect(container.querySelector('.cm-md-wikilink')?.textContent).toBe('Gob');
+  });
+
+  it('draws callouts as boxes', async () => {
+    const { container } = render(<Harness text={'> [!tip] Nice\n> body\n\n> [!note]\n> more'} />);
+    await editor(container);
+    expect(container.querySelectorAll('.cm-md-callout--tip')).toHaveLength(2);
+    expect(container.querySelectorAll('.cm-md-callout--note')).toHaveLength(2);
+    expect(container.querySelector('.cm-md-callout-label')?.textContent).toBe('Note');
+  });
+
+  it('opens a link of a line away from the cursor with a click and creates missing notes', async () => {
+    const { container } = render(<Harness text={'[[Goblin]]\n\n[[Dragon]]\n\nend'} path="notes/Goblin.md" />);
+    await screen.findByRole('textbox', { name: 'Text of notes/Goblin.md' });
+    fireEvent.mouseDown(container.querySelectorAll('.cm-md-wikilink')[0]);
+    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md');
+    fireEvent.mouseDown(container.querySelectorAll('.cm-md-wikilink')[1]);
+    await waitFor(async () => expect(await fs.exists('notes/Dragon.md')).toBe(true));
   });
 
   it('renames the file when its title is changed', async () => {

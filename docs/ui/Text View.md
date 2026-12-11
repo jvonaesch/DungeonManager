@@ -3,7 +3,7 @@ tags: [ui]
 ---
 # Text View
 
-Back to [[index]] · Shows a **markdown file** (`.md`, `.markdown`) of the [[Campaign Vault]] · Code: `src/features/text/` (`TextView.tsx`, `markdown.ts`, `links.ts`, `textUi.ts`) · Styles: `src/styles/text.css`
+Back to [[index]] · Shows a **markdown file** (`.md`, `.markdown`) of the [[Campaign Vault]] · Code: `src/features/text/` (`TextView.tsx`, `LiveEditor.tsx`, `livePreview.ts`, `listKeys.ts`, `markdown.ts`, `links.ts`, `linkActions.ts`, `textUi.ts`) · Styles: `src/styles/text.css`
 
 Besides the JSON [[Data Files]], a campaign can hold plain **notes** written in markdown, like an [Obsidian](https://obsidian.md) vault. They are *not* data files: no `type` or `version`, no schema, and they are never rejected for their content (`parseDocument()` in `documentStore.ts` skips JSON parsing for markdown paths). They open in this view in the tab, with *Text* and the `text` [[Icons|icon]] in the header.
 
@@ -16,13 +16,29 @@ The big name at the top **is the file name**. Clicking it edits it in place ([[D
 ## Editing
 
 > [!warning] Experimental
-> The text file type is new; its look and behaviour may still change. The header shows an *Experimental* badge and the toolbar button and *New Text* menu entry say *(experimental)*.
+> The text file type is new; its look and behaviour may still change. The header shows an *Experimental* badge and the toolbar button and *New Text* menu entry say *(experimental)*. The live editor described below is an experiment on top of that (branch `dev/experimental-codemirror-editor`).
 
-Text is edited **like a title** ([[Documents#Document titles]]): editing is always available in a writable campaign, with no Edit/View toggle and no separate mode. Clicking the text (anywhere but on a link) swaps in an **unframed text area in the same font and line height** that holds the markdown, growing with its text, so the page looks almost the same while you type; the caret starts at the end. Tab to the text and press Enter to open it too. Leaving the field or pressing **Escape** renders the text again. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave or Ctrl+S); Ctrl+Z / Ctrl+Y undo it ([[Documents#Undo and redo]]). Read-only campaigns only show the rendered text. A new, empty text invites a click to write; there is no *Show JSON source* entry for texts.
+Text is edited **like a title** ([[Documents#Document titles]]): in a writable campaign the text is *always* an editor, with no Edit/View toggle and no separate mode. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). A new, empty text shows a placeholder; there is no *Show JSON source* entry for texts.
+
+### Live editing
+
+The editor is [CodeMirror 6](https://codemirror.net/) (`LiveEditor.tsx`, lazy-loaded when the first writable text opens, so the app itself does not grow). The file stays **plain markdown**: the editor only *draws* it, it never reformats, so `[[wikilinks]]`, `==highlight==`, front matter and everything else are saved exactly as typed. Drawing is done by `livePreview.ts`, a CodeMirror extension that reads the markdown syntax tree and decorates it, in the style of Obsidian's *Live Preview*:
+
+- **Headings** are large (the same sizes and heading font as the rendered text), **bold**, *italic*, ~~strikethrough~~, ==highlight==, `inline code`, links, lists, quotes and code blocks look like their rendered form; the CSS is in `text.css` next to the rendered text's, with the same colours and sizes.
+- **Markdown symbols** (`#`, `**`, `[[`, `](url)` …) are hidden on every line the cursor is *not* on; on the lines the cursor or selection touches they are shown dimmed so they can be edited. While the editor is not focused all symbols are hidden.
+- **Lists** show real bullets; **task** markers `[ ]` / `[x]` are drawn as checkboxes that toggle the marker when clicked. Enter in a list continues it (next bullet, next number, new unchecked task), Enter on an empty item ends it (`listKeys.ts`).
+- **Callouts**: a quote whose first line is `[!type] Title` (`> [!warning] Careful`) is drawn as a coloured box with the title in bold; without a title the type is the title. `note`/`info` (and unknown types) are blue, `tip`/`success`/`important` green, `warning`/`caution`/`question` yellow, `danger`/`error`/`bug` red, `quote` grey (`calloutFamily()` in `markdown.ts`). The rendered text draws them the same way. Folding (`[!note]-`) is not supported; the marker is ignored.
+- **Front matter** (`---` … `---` at the very top) is shown in a dimmed monospace font and never styled as markdown.
+- **Links**: `[[Name]]` and `[text](path)` are drawn as links, dimmed with a dashed underline when the file does not exist (the same resolving as in [[#Links]]). Aliases show only the alias on lines without the cursor. A click on a link in a line **without the cursor** follows it (also by touch); on the line with the cursor, **Ctrl or Cmd + click** follows it, a plain click edits.
+- **Autocomplete**: typing `[[` lists the campaign's files (notes first, then data files, then the rest) filtered as you type; picking one writes a name that resolves back to exactly that file (`wikiSuggestions()` in `links.ts`: the plain name when unique, otherwise the path without extension, otherwise the whole path) and closes the brackets. `[` closes itself with `]`, so typing `[[` is enough.
+- **Undo**: Ctrl+Z / Ctrl+Y while typing in the editor use the editor's own history, like any text field ([[Documents#Undo and redo]]); when the file changes from outside (undo of the tab, the file reloaded from disk) the editor follows with the smallest possible change (`minimalChange()`), keeping the cursor.
+- **Mobile**: the editor is a normal editable area, so the on-screen keyboard, selection handles and spell check work as in any text field.
+
+Not drawn yet: images (only their alt text, styled), tables (kept as text lines), embeds `![[Note]]`. The bundle is built without `@codemirror/lang-markdown` (it would add the HTML, CSS and JavaScript languages); `LiveEditor.tsx` builds the markdown language from `@lezer/markdown` with the GFM extensions and `listKeys.ts` replaces its Enter handling.
 
 ## What is rendered
 
-Headings, paragraphs (a line break stays a line break, as in Obsidian), **bold**, *italic*, ~~strikethrough~~, ==highlight==, `inline code`, fenced code blocks, quotes, bullet, numbered and task lists (nested; checkboxes are shown, not toggled), tables with column alignment, horizontal rules, links, images and `[[wikilinks]]`. A `---` front matter block at the very top is skipped. The parser is our own small one in `markdown.ts` (no new dependency, see [[Tech Stack]]).
+The read-only view, and the model for the editor's look. Headings, paragraphs (a line break stays a line break, as in Obsidian), **bold**, *italic*, ~~strikethrough~~, ==highlight==, `inline code`, fenced code blocks, quotes, **callouts** (`> [!note] Title`, drawn as a box), bullet, numbered and task lists (nested; checkboxes are shown, not toggled), tables with column alignment, horizontal rules, links, images and `[[wikilinks]]`. A `---` front matter block at the very top is skipped. The parser is our own small one in `markdown.ts`; the editor uses CodeMirror's own markdown parser to find what to draw (see [[Tech Stack]]).
 
 ### Safety
 

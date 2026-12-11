@@ -32,30 +32,259 @@
   overflow-wrap: anywhere;
 }
 
-/* The editor looks like the text it replaces: no frame, no background, same font and line height. */
+/* The live editor (CodeMirror) draws the markdown like the rendered text below: same font, sizes and colours. */
 .text__editor {
-  display: block;
-  width: 100%;
-  min-height: 6em;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  line-height: 1.6;
-  resize: none;
-  overflow: hidden;
-  outline: none;
-}
-
-.text__body--editable {
   min-height: 6em;
   cursor: text;
 }
 
-.text__body--editable:focus-visible {
-  outline-offset: 4px;
+.text__editor .cm-editor {
+  min-height: 6em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.text__editor .cm-scroller {
+  font: inherit;
+  line-height: 1.6;
+  overflow: visible;
+}
+
+.text__editor .cm-content {
+  padding: 0;
+  caret-color: var(--color-text-strong);
+}
+
+.text__editor .cm-line {
+  padding: 0;
+}
+
+.text__editor .cm-cursor {
+  border-left-color: var(--color-text-strong);
+}
+
+.text__editor .cm-selectionBackground,
+.text__editor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: var(--color-mana-soft);
+}
+
+.text__editor .cm-placeholder {
+  color: var(--color-text-muted);
+}
+
+/* Markdown symbols on the line being edited. */
+.cm-md-syntax {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-style: normal;
+}
+
+.cm-md-h {
+  font-family: var(--font-heading);
+  margin-top: 0.5em;
+  color: var(--color-text-strong);
+  line-height: 1.25;
+}
+
+.cm-md-h1 {
+  font-size: 1.5rem;
+}
+
+.cm-md-h2 {
+  font-size: 1.3rem;
+}
+
+.cm-md-h3 {
+  font-size: 1.15rem;
+}
+
+.cm-md-strong {
+  font-weight: 700;
+}
+
+.cm-md-em {
+  font-style: italic;
+}
+
+.cm-md-strike {
+  text-decoration: line-through;
+}
+
+.cm-md-code {
+  border-radius: 4px;
+  background: var(--color-bg);
+  font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 0.88em;
+}
+
+.cm-md-mark {
+  border-radius: 3px;
+  background: var(--color-mana-soft);
+}
+
+.cm-md-link {
+  color: var(--color-mana-1);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+  transition: text-decoration-color var(--duration) var(--ease);
+  cursor: pointer;
+}
+
+.cm-md-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.cm-md-link--missing {
+  color: var(--color-text-muted);
+  text-decoration-style: dashed;
+}
+
+.cm-md-image {
+  font-style: italic;
+}
+
+.cm-md-bullet {
+  display: inline-block;
+  width: 1em;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.cm-md-list-mark {
+  color: var(--color-text-muted);
+}
+
+.cm-md-checkbox {
+  margin: 0 0.4em 0 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.cm-md-quote {
+  padding-left: 14px !important;
+  border-left: 3px solid var(--color-mana-1);
+  color: var(--color-text-muted);
+}
+
+/* Callouts: a quote that starts with [!type] is drawn as a box. */
+.cm-md-callout {
+  --callout: var(--color-mana-1);
+  padding: 0 12px !important;
+  border-left: 3px solid var(--callout);
+  background: color-mix(in srgb, var(--callout) 12%, transparent);
+}
+
+.cm-md-callout--tip {
+  --callout: #4fa86a;
+}
+
+.cm-md-callout--warning {
+  --callout: var(--color-crit);
+}
+
+.cm-md-callout--danger {
+  --callout: var(--color-danger);
+}
+
+.cm-md-callout--quote {
+  --callout: var(--color-text-muted);
+}
+
+.cm-md-callout-first {
+  padding-top: 6px !important;
+  border-top-right-radius: var(--radius);
+}
+
+.cm-md-callout-last {
+  padding-bottom: 6px !important;
+  border-bottom-right-radius: var(--radius);
+}
+
+.cm-md-callout-first,
+.cm-md-callout-label,
+.cm-md-callout-title {
+  font-weight: 700;
+  color: var(--callout);
+}
+
+.cm-md-callout-last:not(.cm-md-callout-first),
+.cm-md-callout:not(.cm-md-callout-first) {
+  font-weight: 400;
+  color: inherit;
+}
+
+.cm-md-codeblock {
+  padding: 0 12px !important;
+  border-inline: var(--stroke) solid var(--color-border);
+  background: var(--color-bg);
+  font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 0.88em;
+}
+
+.cm-md-codeblock-first {
+  padding-top: 6px !important;
+  border-top: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.cm-md-codeblock-last {
+  padding-bottom: 6px !important;
+  border-bottom: var(--stroke) solid var(--color-border);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.cm-md-hr {
+  border-bottom: var(--stroke) solid var(--color-border-strong);
+  color: transparent;
+  line-height: 1;
+  margin: 0.6em 0;
+}
+
+.cm-md-hr--active {
+  color: var(--color-text-muted);
+}
+
+.cm-md-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-md-frontmatter {
+  color: var(--color-text-muted);
+  font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 0.85em;
+}
+
+/* [[ autocomplete */
+.text__editor .cm-editor .cm-tooltip {
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+}
+
+.text__editor .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+  max-height: 14em;
+  font-family: inherit;
+}
+
+.text__editor .cm-editor .cm-tooltip-autocomplete > ul > li {
+  padding: 4px 10px;
+}
+
+.text__editor .cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected='true'] {
+  background: var(--color-mana-soft);
+  color: var(--color-text-strong);
+}
+
+.text__editor .cm-completionDetail {
+  margin-left: 0.8em;
+  color: var(--color-text-muted);
+  font-style: normal;
 }
 
 .text__body {
@@ -205,4 +434,39 @@
   color: inherit;
   text-decoration: none;
   cursor: default;
+}
+
+/* Callouts in the rendered text, like the editor draws them. */
+.text__callout {
+  --callout: var(--color-mana-1);
+  margin: 0 0 0.8em;
+  padding: 6px 12px;
+  border-left: 3px solid var(--callout);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: color-mix(in srgb, var(--callout) 12%, transparent);
+}
+
+.text__callout--tip {
+  --callout: #4fa86a;
+}
+
+.text__callout--warning {
+  --callout: var(--color-crit);
+}
+
+.text__callout--danger {
+  --callout: var(--color-danger);
+}
+
+.text__callout--quote {
+  --callout: var(--color-text-muted);
+}
+
+.text__callout-title {
+  font-weight: 700;
+  color: var(--callout);
+}
+
+.text__callout > :not(.text__callout-title):last-child {
+  margin-bottom: 0;
 }

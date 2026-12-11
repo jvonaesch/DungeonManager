@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { headingsOf, inlineText, parseInline, parseMarkdown, slugify } from './markdown';
+import {
+  calloutFamily,
+  calloutOf,
+  headingsOf,
+  inlineText,
+  parseInline,
+  parseMarkdown,
+  slugify,
+  type Block,
+} from './markdown';
 
 describe('parseMarkdown', () => {
   it('reads headings with unique anchors, paragraphs with line breaks and rules', () => {
@@ -87,5 +96,24 @@ describe('parseInline', () => {
 describe('slugify', () => {
   it('lowercases and joins words', () => {
     expect(slugify('Goblin Tactics, Part 2!')).toBe('goblin-tactics-part-2');
+  });
+});
+
+describe('calloutOf', () => {
+  const quote = (text: string) => parseMarkdown(text)[0] as Extract<Block, { type: 'quote' }>;
+
+  it('reads type, title and body of a callout', () => {
+    const c = calloutOf(quote('> [!warning] Careful now\n> second **line**\n>\n> next'))!;
+    expect(c.type).toBe('warning');
+    expect(c.family).toBe('warning');
+    expect(inlineText(c.title)).toBe('Careful now');
+    expect(c.body).toHaveLength(2);
+  });
+
+  it('has an empty title when the line has none, and knows no ordinary quotes', () => {
+    expect(calloutOf(quote('> [!NOTE]\n> text'))?.title).toEqual([]);
+    expect(calloutOf(quote('> [!NOTE]\n> text'))?.label).toBe('Note');
+    expect(calloutOf(quote('> just a quote'))).toBeNull();
+    expect(calloutFamily('unknown')).toBe('note');
   });
 });

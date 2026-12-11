@@ -1,22 +1,24 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useCampaign } from '../campaign/campaignStore';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { displayName } from '../campaign/fs/paths';
 import { isImagePath } from '../campaign/fs/paths';
-import { useWorkspace } from '../workspace/workspaceStore';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { usePortraitUrl } from '../stat-sheet/portrait';
-import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
-import { headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
+import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { useLinkActions, type LinkActions } from './linkActions';
+import { calloutOf, headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
 import '../../styles/text.css';
 
+// CodeMirror is loaded when the first writable text opens, not with the app.
+const LiveEditor = lazy(() => import('./LiveEditor'));
+
 /**
- * The tab view of a markdown file: the rendered text, edited like a document title. In a writable campaign a click
- * on the text (not on a link) swaps in an unframed text area in the same font that holds the markdown; leaving it
- * (or Escape) renders the text again. The file name is the title. Links are resolved against the campaign folder,
- * `[[Name]]` links by file name anywhere in it. Everything is rendered as React elements, never as HTML, so file
- * content cannot run script. See docs/ui/Text View.md
+ * The tab view of a markdown file. In a writable campaign the text is always editable, like a document title: a
+ * live editor (CodeMirror, see `LiveEditor.tsx`) draws the markdown styled while you type, with the symbols hidden
+ * on the lines the cursor is not on. Read-only campaigns show the rendered text. The file name is the title. Links
+ * are resolved against the campaign folder, `[[Name]]` links by file name anywhere in it. The rendered text is made
+ * of React elements, never HTML, so file content cannot run script. See docs/ui/Text View.md
  */
 export function TextView({
   path,
@@ -37,7 +39,7 @@ export function TextView({
   const [typed, setTyped] = useState({ name, title: name });
   const title = typed.name === name ? typed.title : name;
   const setTitle = (value: string) => setTyped({ name, title: value });
-  const [editing, setEditing] = useState(false);
+  const actions = useLinkActions(path, writable);
 
   return (
     <div className="text">
@@ -59,90 +61,20 @@ export function TextView({
           Experimental
         </span>
       </div>
-      {writable && editing ? (
-        <Editor
-          path={path}
-          text={text}
-          onChange={onChange}
-          onDone={() => {
-            setEditing(false);
-            onBlur?.();
-          }}
-        />
+      {writable ? (
+        <Suspense fallback={<div className="text__editor text__editor--loading" aria-busy="true" />}>
+          <LiveEditor path={path} text={text} actions={actions} onChange={onChange} onBlur={onBlur} />
+        </Suspense>
       ) : (
-        <Rendered path={path} text={text} writable={writable} onEdit={() => setEditing(true)} />
+        <Rendered path={path} text={text} actions={actions} />
       )}
     </div>
   );
 }
 
-/** The markdown in an unframed text area that grows with its text, in the font of the rendered text. */
-function Editor({
-  path,
-  text,
-  onChange,
-  onDone,
-}: {
-  path: string;
-  text: string;
-  onChange: (text: string) => void;
-  onDone: () => void;
-}) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const grow = useCallback((el: HTMLTextAreaElement | null) => {
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, []);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  }, []);
-  useEffect(() => grow(ref.current), [text, grow]);
-  return (
-    <textarea
-      ref={ref}
-      className="text__editor"
-      spellCheck
-      value={text}
-      aria-label={`Text of ${path}`}
-      placeholder="Write markdown here. Link notes with [[Name]]."
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={onDone}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          onDone();
-        }
-      }}
-    />
-  );
-}
+type Ctx = LinkActions;
 
-interface Ctx {
-  path: string;
-  files: string[];
-  writable: boolean;
-  open: (target: string, heading: string) => void;
-  create: (target: string) => void;
-}
-
-function Rendered({
-  path,
-  text,
-  writable,
-  onEdit,
-}: {
-  path: string;
-  text: string;
-  writable: boolean;
-  onEdit: () => void;
-}) {
-  const tree = useCampaign((s) => s.tree);
-  const files = useMemo(() => listFiles(tree), [tree]);
+function Rendered({ path, text, actions: ctx }: { path: string; text: string; actions: LinkActions }) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   const root = useRef<HTMLDivElement>(null);
   const anchor = useTextUi((s) => s.anchor);
@@ -158,40 +90,9 @@ function Rendered({
     useTextUi.getState().clear();
   }, [anchor, path, blocks]);
 
-  const ctx: Ctx = {
-    path,
-    files,
-    writable,
-    open: (target, heading) => {
-      if (!target) return useTextUi.getState().scrollTo(path, heading);
-      useWorkspace.getState().openFile(target);
-      if (/\.(md|markdown)$/i.test(target)) useTextUi.getState().scrollTo(target, heading);
-    },
-    create: (target) => {
-      const note = newNotePath(target, path);
-      if (!note) return;
-      const slash = note.lastIndexOf('/');
-      void useCampaign
-        .getState()
-        .createFile(slash < 0 ? '' : note.slice(0, slash), note.slice(slash + 1), 'text')
-        .then((created) => created && useWorkspace.getState().openFile(created, { mode: 'edit' }));
-    },
-  };
-
   return (
-    <div
-      className={`text__body${writable ? ' text__body--editable' : ''}`}
-      ref={root}
-      // Like a title: a click on the text (not on a link) edits it in place, so does Enter after Tab.
-      tabIndex={writable ? 0 : undefined}
-      onClick={(e) => writable && !(e.target as Element).closest('a, input') && onEdit()}
-      onKeyDown={(e) => writable && e.target === e.currentTarget && e.key === 'Enter' && onEdit()}
-    >
-      {blocks.length ? (
-        <BlockList blocks={blocks} ctx={ctx} />
-      ) : (
-        <p className="text-muted">{writable ? 'This note is empty. Click here to write.' : 'Empty note.'}</p>
-      )}
+    <div className="text__body" ref={root}>
+      {blocks.length ? <BlockList blocks={blocks} ctx={ctx} /> : <p className="text-muted">Empty note.</p>}
     </div>
   );
 }
@@ -228,12 +129,23 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
           <code>{block.text}</code>
         </pre>
       );
-    case 'quote':
+    case 'quote': {
+      const callout = calloutOf(block);
+      if (callout)
+        return (
+          <aside className={`text__callout text__callout--${callout.family}`}>
+            <div className="text__callout-title">
+              {callout.title.length ? <Inlines nodes={callout.title} ctx={ctx} /> : callout.label}
+            </div>
+            {callout.body.length > 0 && <BlockList blocks={callout.body} ctx={ctx} />}
+          </aside>
+        );
       return (
         <blockquote>
           <BlockList blocks={block.children} ctx={ctx} />
         </blockquote>
       );
+    }
     case 'rule':
       return <hr />;
     case 'list': {

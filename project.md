@@ -19,7 +19,7 @@ There is one data file type per kind of content:
 | **Stat Sheet** | Information about a player character or creature. Follows the basic layout of a D&D character sheet. |
 | **Initiative** | All participants of a turn-based scenario, tracking their current HP, status effects, concentration and initiative values. |
 | **Party** | A group of stat sheets (usually the player characters) with their resources and group rests; dropped whole into an initiative. |
-| **Text** | A markdown note (`.md`) shown rendered, with `[[links]]` found by file name and links from the campaign folder. Not a JSON data file. |
+| **Text** | A markdown note (`.md`) edited in a live preview (styled while typing, `[[` autocomplete) and shown rendered when read-only, with `[[links]]` found by file name and links from the campaign folder. Not a JSON data file. |
 | **Random Tables** | Several roll tables, each rolled on with one die that has as many sides as the table has rows. |
 
 ## 2. Window Structure

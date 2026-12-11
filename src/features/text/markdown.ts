@@ -331,3 +331,44 @@ export function headingsOf(blocks: Block[]): { text: string; id: string }[] {
   walk(blocks);
   return out;
 }
+
+/** Colour family of a callout type (`> [!warning]`); unknown types look like a note. */
+export function calloutFamily(type: string): 'note' | 'tip' | 'warning' | 'danger' | 'quote' {
+  const t = type.toLowerCase();
+  if (['tip', 'success', 'check', 'done', 'hint', 'important'].includes(t)) return 'tip';
+  if (['warning', 'caution', 'attention', 'question', 'help', 'faq'].includes(t)) return 'warning';
+  if (['danger', 'error', 'failure', 'fail', 'missing', 'bug'].includes(t)) return 'danger';
+  if (['quote', 'cite'].includes(t)) return 'quote';
+  return 'note';
+}
+
+/**
+ * Obsidian's callout: a quote whose first line is `[!type] Title`. Returns its type, the title (empty when the line
+ * has none, then the type is the title) and the rest of the quote; null for an ordinary quote.
+ */
+export function calloutOf(quote: Extract<Block, { type: 'quote' }>): {
+  type: string;
+  family: ReturnType<typeof calloutFamily>;
+  label: string;
+  title: Inline[];
+  body: Block[];
+} | null {
+  const [first, ...rest] = quote.children;
+  if (first?.type !== 'paragraph') return null;
+  const [head, ...tail] = first.children;
+  if (head?.type !== 'text') return null;
+  const m = /^\[!([A-Za-z0-9_-]+)\][+-]?[ \t]*(.*)$/.exec(head.text);
+  if (!m) return null;
+  const title: Inline[] = m[2] ? [{ type: 'text', text: m[2] }] : [];
+  // The title is the rest of the first line: up to the first line break of the paragraph.
+  const breakAt = tail.findIndex((n) => n.type === 'break');
+  const titleNodes = breakAt < 0 ? tail : tail.slice(0, breakAt);
+  const more = breakAt < 0 ? [] : tail.slice(breakAt + 1);
+  return {
+    type: m[1].toLowerCase(),
+    family: calloutFamily(m[1]),
+    label: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(),
+    title: [...title, ...titleNodes],
+    body: [...(more.length ? [{ type: 'paragraph' as const, children: more }] : []), ...rest],
+  };
+}

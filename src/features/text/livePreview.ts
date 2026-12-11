@@ -1,0 +1,366 @@
+import { syntaxTree } from '@codemirror/language';
+import { StateEffect, type Range, type Text } from '@codemirror/state';
+import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import type { SyntaxNode } from '@lezer/common';
+import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { calloutFamily } from './markdown';
+
+/**
+ * "Live preview" for the markdown editor, in the style of Obsidian: the text stays plain markdown, but it is drawn
+ * styled while you type. Headings are large, bold, italic, links, lists and quotes look like their rendered form,
+ * and the markdown symbols (`**`, `#`, `[[`, …) are hidden on every line the cursor is not on (and shown dimmed on
+ * the lines it is on). `> [!note]` quotes are drawn as callout boxes. Nothing here changes the text.
+ * The look is in `src/styles/text.css`. See docs/ui/Text View.md#Live editing
+ */
+
+/** What the decorations need to know about the campaign: which files exist (for missing `[[links]]`). */
+export interface LiveContext {
+  files: string[];
+  path: string;
+}
+
+/** Sent to redraw after the context changed (files added or removed). */
+export const refreshLive = StateEffect.define<null>();
+
+const hide = Decoration.replace({});
+const syntaxMark = Decoration.mark({ class: 'cm-md-syntax' });
+
+class TextWidget extends WidgetType {
+  constructor(
+    readonly text: string,
+    readonly className: string,
+  ) {
+    super();
+  }
+  eq(other: TextWidget) {
+    return other.text === this.text && other.className === this.className;
+  }
+  toDOM() {
+    const span = document.createElement('span');
+    span.className = this.className;
+    span.textContent = this.text;
+    return span;
+  }
+}
+
+/** `[ ]` / `[x]` of a task, drawn as a checkbox that toggles the marker in the text. */
+class CheckboxWidget extends WidgetType {
+  constructor(
+    readonly checked: boolean,
+    readonly from: number,
+  ) {
+    super();
+  }
+  eq(other: CheckboxWidget) {
+    return other.checked === this.checked && other.from === this.from;
+  }
+  toDOM(view: EditorView) {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.className = 'cm-md-checkbox';
+    box.checked = this.checked;
+    box.setAttribute('aria-label', 'Task');
+    box.addEventListener('mousedown', (e) => e.preventDefault());
+    box.addEventListener('click', (e) => {
+      e.preventDefault();
+      view.dispatch({
+        changes: { from: this.from + 1, to: this.from + 2, insert: this.checked ? ' ' : 'x' },
+      });
+    });
+    return box;
+  }
+  ignoreEvent() {
+    return true;
+  }
+}
+
+/** End position of a `---` front matter block at the very top (0 without one). */
+export function frontMatterEnd(doc: Text): number {
+  if (doc.lines < 2 || doc.line(1).text.trim() !== '---') return 0;
+  for (let n = 2; n <= doc.lines; n++) if (/^(---|\.\.\.)\s*$/.test(doc.line(n).text)) return doc.line(n).to;
+  return 0;
+}
+
+const CALLOUT = /^((?:\s*>)+\s*)\[!([A-Za-z0-9_-]+)\]([+-]?)\s*(.*)$/;
+
+/** `> [!note] Title` → its type, where the `[!note]` marker sits in the line and whether a title follows. */
+export function calloutOfLine(text: string): { type: string; start: number; end: number; hasTitle: boolean } | null {
+  const m = CALLOUT.exec(text);
+  if (!m) return null;
+  const start = m[1].length;
+  return { type: m[2].toLowerCase(), start, end: text.length - m[4].length, hasTitle: m[4].trim() !== '' };
+}
+
+const WIKILINK = /(!?)\[\[([^\]\n]*)\]\]/g;
+const HIGHLIGHT = /==(?=\S)(.+?)(?<=\S)==/g;
+
+function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
+  const { state } = view;
+  const doc = state.doc;
+  const { files, path } = ctx();
+  const out: Range<Decoration>[] = [];
+
+  // Lines the cursor or selection touches show their markdown symbols (only while the editor has the focus).
+  const active = new Set<number>();
+  if (view.hasFocus)
+    for (const r of state.selection.ranges)
+      for (let n = doc.lineAt(r.from).number; n <= doc.lineAt(r.to).number; n++) active.add(n);
+  const isActive = (pos: number) => active.has(doc.lineAt(pos).number);
+
+  const fmEnd = frontMatterEnd(doc);
+  const lineDeco = (pos: number, cls: string) => out.push(Decoration.line({ class: cls }).range(doc.lineAt(pos).from));
+  const syntax = (from: number, to: number, extra = 0) => {
+    if (from >= to) return;
+    if (isActive(from)) out.push(syntaxMark.range(from, to));
+    else out.push(hide.range(from, Math.min(to + extra, doc.lineAt(from).to)));
+  };
+
+  if (fmEnd) for (let n = 1; n <= doc.lineAt(fmEnd).number; n++) lineDeco(doc.line(n).from, 'cm-md-frontmatter');
+
+  const codeLines = new Set<number>();
+  const inlineCode: [number, number][] = [];
+  const wikiRanges: [number, number][] = [];
+  const insideWiki = (from: number, to: number) => wikiRanges.some(([a, b]) => from >= a && to <= b);
+  const tree = syntaxTree(state);
+
+  // Wiki links and highlights are not markdown syntax the parser knows, they are found per line.
+  const wikiAndHighlights = (from: number, to: number) => {
+    for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n++) {
+      const line = doc.line(n);
+      if (line.to <= fmEnd || codeLines.has(n)) continue;
+      const text = line.text;
+      const inCode = (a: number, b: number) => inlineCode.some(([x, y]) => a >= x && b <= y);
+      for (const m of text.matchAll(WIKILINK)) {
+        const a = line.from + m.index;
+        const b = a + m[0].length;
+        if (inCode(a, b)) continue;
+        const embed = m[1].length;
+        const raw = m[2];
+        const pipe = raw.indexOf('|');
+        const [target, ...headingParts] = (pipe < 0 ? raw : raw.slice(0, pipe)).split('#');
+        const name = target.trim();
+        const heading = headingParts.join('#').trim();
+        const found = name ? resolveWikiTarget(name, files, path) : 'self';
+        const open = a + embed + 2;
+        const cls = `cm-md-link cm-md-wikilink${found ? '' : ' cm-md-link--missing'}`;
+        const attributes = { 'data-link-kind': 'wiki', 'data-link-target': name, 'data-link-heading': heading };
+        const showAlias = pipe >= 0 && !isActive(a);
+        const shownFrom = showAlias ? open + pipe + 1 : open;
+        syntax(a, open);
+        if (showAlias) out.push(hide.range(open, shownFrom));
+        if (shownFrom < b - 2) out.push(Decoration.mark({ class: cls, attributes }).range(shownFrom, b - 2));
+        syntax(b - 2, b);
+      }
+      for (const m of text.matchAll(HIGHLIGHT)) {
+        const a = line.from + m.index;
+        const b = a + m[0].length;
+        if (inCode(a, b) || insideWiki(a, b)) continue;
+        syntax(a, a + 2);
+        out.push(Decoration.mark({ class: 'cm-md-mark' }).range(a + 2, b - 2));
+        syntax(b - 2, b);
+      }
+    }
+  };
+
+  for (const { from, to } of view.visibleRanges) {
+    // Pass 1: where code is, so nothing inside it is styled as markdown.
+    tree.iterate({
+      from,
+      to,
+      enter: (node) => {
+        if (node.name === 'FencedCode' || node.name === 'CodeBlock')
+          for (let n = doc.lineAt(node.from).number; n <= doc.lineAt(node.to).number; n++) codeLines.add(n);
+        else if (node.name === 'InlineCode') inlineCode.push([node.from, node.to]);
+      },
+    });
+    for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n++) {
+      const line = doc.line(n);
+      if (line.to <= fmEnd || codeLines.has(n)) continue;
+      for (const m of line.text.matchAll(WIKILINK))
+        wikiRanges.push([line.from + m.index, line.from + m.index + m[0].length]);
+    }
+
+    tree.iterate({
+      from,
+      to,
+      enter: (ref) => {
+        const { name } = ref;
+        if (name === 'Document') return;
+        if (ref.from < fmEnd) return false;
+        // The `_` in `[[snake_case]]` is not an emphasis mark.
+        if (insideWiki(ref.from, ref.to) && name !== 'Link') return false;
+        const node = ref.node;
+        const heading = /^(?:ATX|Setext)Heading([1-6])$/.exec(name);
+        if (heading) {
+          const first = doc.lineAt(ref.from).number;
+          const last = name.startsWith('Setext') ? doc.lineAt(ref.to).number - 1 : first;
+          for (let n = first; n <= Math.max(first, last); n++)
+            lineDeco(doc.line(n).from, `cm-md-h cm-md-h${heading[1]}`);
+          return;
+        }
+        switch (name) {
+          case 'HeaderMark':
+            if (node.parent?.name.startsWith('Setext')) out.push(syntaxMark.range(ref.from, ref.to));
+            else syntax(ref.from, ref.to, 1);
+            return;
+          case 'StrongEmphasis':
+            out.push(Decoration.mark({ class: 'cm-md-strong' }).range(ref.from, ref.to));
+            return;
+          case 'Emphasis':
+            out.push(Decoration.mark({ class: 'cm-md-em' }).range(ref.from, ref.to));
+            return;
+          case 'Strikethrough':
+            out.push(Decoration.mark({ class: 'cm-md-strike' }).range(ref.from, ref.to));
+            return;
+          case 'InlineCode':
+            out.push(Decoration.mark({ class: 'cm-md-code' }).range(ref.from, ref.to));
+            return;
+          case 'EmphasisMark':
+          case 'StrikethroughMark':
+            syntax(ref.from, ref.to);
+            return;
+          case 'CodeMark':
+            if (node.parent?.name === 'InlineCode') syntax(ref.from, ref.to);
+            return;
+          case 'Link':
+          case 'Image':
+            link(node, name === 'Image');
+            return;
+          case 'URL':
+            if (!['Link', 'Image'].includes(node.parent?.name ?? ''))
+              out.push(
+                Decoration.mark({
+                  class: 'cm-md-link',
+                  attributes: {
+                    'data-link-kind': 'markdown',
+                    'data-link-target': doc.sliceString(ref.from, ref.to),
+                    'data-link-heading': '',
+                  },
+                }).range(ref.from, ref.to),
+              );
+            return;
+          case 'Blockquote':
+            quote(node);
+            return;
+          case 'QuoteMark':
+            syntax(ref.from, ref.to, 1);
+            return;
+          case 'ListMark':
+            if (node.parent?.getChild('Task') && !isActive(ref.from)) syntax(ref.from, ref.to, 1);
+            else if (node.parent?.parent?.name === 'BulletList' && !isActive(ref.from))
+              out.push(Decoration.replace({ widget: new TextWidget('•', 'cm-md-bullet') }).range(ref.from, ref.to));
+            else out.push(Decoration.mark({ class: 'cm-md-list-mark' }).range(ref.from, ref.to));
+            return;
+          case 'TaskMarker': {
+            const checked = /x/i.test(doc.sliceString(ref.from, ref.to));
+            if (isActive(ref.from)) out.push(syntaxMark.range(ref.from, ref.to));
+            else
+              out.push(Decoration.replace({ widget: new CheckboxWidget(checked, ref.from) }).range(ref.from, ref.to));
+            return;
+          }
+          case 'FencedCode': {
+            const first = doc.lineAt(ref.from).number;
+            const last = doc.lineAt(ref.to).number;
+            for (let n = first; n <= last; n++)
+              lineDeco(
+                doc.line(n).from,
+                `cm-md-codeblock${n === first ? ' cm-md-codeblock-first' : ''}${n === last ? ' cm-md-codeblock-last' : ''}`,
+              );
+            return;
+          }
+          case 'HorizontalRule':
+            lineDeco(ref.from, `cm-md-hr${isActive(ref.from) ? ' cm-md-hr--active' : ''}`);
+            return;
+          case 'Table': {
+            for (let n = doc.lineAt(ref.from).number; n <= doc.lineAt(ref.to).number; n++)
+              lineDeco(doc.line(n).from, 'cm-md-table');
+            return;
+          }
+        }
+      },
+    });
+    wikiAndHighlights(from, to);
+  }
+
+  /** `[text](url)`: the text is the link, `[` and `](url)` are the symbols. Links without a URL are left alone. */
+  function link(node: SyntaxNode, image: boolean) {
+    const marks = node.getChildren('LinkMark');
+    const url = node.getChild('URL');
+    if (!url || marks.length < 3) return;
+    const open = marks[0];
+    const close = marks.find((m) => m.from >= open.to && doc.sliceString(m.from, m.to) === ']') ?? marks[1];
+    const href = doc.sliceString(url.from, url.to).replace(/^<|>$/g, '');
+    syntax(open.from, open.to);
+    if (open.to >= close.from) return;
+    if (!image) {
+      const attributes = { 'data-link-kind': 'markdown', 'data-link-target': href, 'data-link-heading': '' };
+      const kind = classifyHref(href);
+      const known = kind.kind === 'file' ? !!resolvePathTarget(kind.path, files, path) : kind.kind !== 'unsafe';
+      out.push(
+        Decoration.mark({ class: `cm-md-link${known ? '' : ' cm-md-link--missing'}`, attributes }).range(
+          open.to,
+          close.from,
+        ),
+      );
+    } else out.push(Decoration.mark({ class: 'cm-md-image' }).range(open.to, close.from));
+    // `](url "title")` as one piece.
+    const tail = node.to;
+    if (isActive(close.from)) {
+      out.push(syntaxMark.range(close.from, tail));
+    } else if (doc.lineAt(close.from).number === doc.lineAt(tail).number) {
+      out.push(hide.range(close.from, tail));
+    }
+  }
+
+  /** Quotes: a bar at the left, or a box when the first line is `[!type]` (a callout). */
+  function quote(node: SyntaxNode) {
+    const first = doc.lineAt(node.from).number;
+    const last = doc.lineAt(node.to).number;
+    const callout = calloutOfLine(doc.line(first).text);
+    if (!callout) {
+      for (let n = first; n <= last; n++) lineDeco(doc.line(n).from, 'cm-md-quote');
+      return;
+    }
+    const family = calloutFamily(callout.type);
+    for (let n = first; n <= last; n++)
+      lineDeco(
+        doc.line(n).from,
+        `cm-md-callout cm-md-callout--${family}${n === first ? ' cm-md-callout-first' : ''}${n === last ? ' cm-md-callout-last' : ''}`,
+      );
+    const line = doc.line(first);
+    const a = line.from + callout.start;
+    const b = line.from + callout.end;
+    if (isActive(a)) out.push(syntaxMark.range(a, b));
+    else if (callout.hasTitle) out.push(hide.range(a, b));
+    else {
+      const label = callout.type.charAt(0).toUpperCase() + callout.type.slice(1);
+      out.push(Decoration.replace({ widget: new TextWidget(label, 'cm-md-callout-label') }).range(a, b));
+    }
+    if (callout.hasTitle) out.push(Decoration.mark({ class: 'cm-md-callout-title' }).range(b, line.to));
+  }
+
+  return Decoration.set(out, true);
+}
+
+/** The live preview extension. `ctx` is read on every redraw, send `refreshLive` when it changes. */
+export function livePreview(ctx: () => LiveContext) {
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = build(view, ctx);
+      }
+      update(update: ViewUpdate) {
+        if (
+          update.docChanged ||
+          update.selectionSet ||
+          update.viewportChanged ||
+          update.focusChanged ||
+          update.transactions.some((tr) => tr.effects.some((e) => e.is(refreshLive)))
+        )
+          this.decorations = build(update.view, ctx);
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  );
+}
