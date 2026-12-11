@@ -41,6 +41,8 @@ export interface Settings {
   undoFiles: number;
   /** Renaming a document (the name at its top) renames its file too. */
   renameFileWithName: boolean;
+  /** Ctrl+Shift + click on a file in the sidebar opens it in a new tab instead of replacing the active one. */
+  ctrlShiftNewTab: boolean;
   /** Offer the JSON data actions in menus (e.g. *Show JSON source* in the tile menu). */
   showJsonOptions: boolean;
 }
@@ -63,6 +65,7 @@ export const defaultSettings: Settings = {
   undoFiles: 20,
   renameFileWithName: true,
   showJsonOptions: false,
+  ctrlShiftNewTab: false,
 };
 
 interface SettingsState extends Settings {

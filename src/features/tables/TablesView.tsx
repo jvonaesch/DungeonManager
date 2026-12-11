@@ -125,7 +125,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
     const created = await useCampaign.getState().createFileWith(folder, name, newDataFile(kind, name));
     if (!created) return;
     link(table.id, rowId, created);
-    useWorkspace.getState().openFile(created, kind === 'statSheet' ? { mode: 'edit' } : undefined);
+    useWorkspace.getState().openFile(created, kind === 'statSheet' ? { mode: 'edit', newTab: true } : { newTab: true });
   };
 
   const setEditingOf = (id: string, on: boolean) =>
@@ -701,7 +701,7 @@ function TableCard({
                     title={`Open ${row.file}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      useWorkspace.getState().openFile(row.file!);
+                      useWorkspace.getState().openFile(row.file!, { newTab: true });
                     }}
                   >
                     {row.text || displayName(row.file)}

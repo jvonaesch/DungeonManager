@@ -16,7 +16,7 @@ import {
 import { rangeBetween, topLevel, visiblePaths } from './selection';
 import { displayName, isInside, isMarkdownPath } from './fs/paths';
 import type { TreeNode } from './fs/types';
-import { useWorkspace } from '../workspace/workspaceStore';
+import { useWorkspace, wantsNewTab } from '../workspace/workspaceStore';
 import { newFileLabels } from '../../types/dataFile';
 import { useSettings } from '../settings/settingsStore';
 import { hideImages } from './treeFilter';
@@ -88,6 +88,10 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
 
   const onClick = (e: MouseEvent) => {
     const c = useCampaign.getState();
+    if (!isDir && wantsNewTab(e)) {
+      select(node.path);
+      return useWorkspace.getState().openFile(node.path, { newTab: true });
+    }
     if (e.ctrlKey || e.metaKey) return c.toggleSelect(node.path);
     if (e.shiftKey)
       return c.selectRange(rangeBetween(visiblePaths(tree, c.expanded), c.anchor ?? c.selected, node.path), node.path);
@@ -170,7 +174,7 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
             e.dataTransfer.effectAllowed = 'copyMove';
           }}
           onClick={onClick}
-          onDoubleClick={() => !isDir && useWorkspace.getState().openFile(node.path)}
+          onDoubleClick={(e) => !isDir && useWorkspace.getState().openFile(node.path, { newTab: wantsNewTab(e) })}
           onKeyDown={onKeyDown}
           onContextMenu={(e) => {
             e.preventDefault();

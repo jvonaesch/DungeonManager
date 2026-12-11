@@ -3,6 +3,7 @@ import { DockviewReact, type DockviewTheme } from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { DocumentPanel } from '../../features/documents/DocumentPanel';
 import { Tab } from '../../features/workspace/Tab';
+import { BlankPanel } from '../../features/workspace/BlankPanel';
 import { TileMenu } from '../../features/workspace/TileMenu';
 import { PhoneTileMenu } from '../../features/workspace/PhoneTileMenu';
 import { useWorkspace } from '../../features/workspace/workspaceStore';
@@ -22,7 +23,7 @@ const theme: DockviewTheme = {
   dndTabIndicator: 'line',
 };
 
-const components = { document: DocumentPanel };
+const components = { document: DocumentPanel, blank: BlankPanel };
 
 export function Canvas() {
   const setApi = useWorkspace((s) => s.setApi);

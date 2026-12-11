@@ -74,7 +74,7 @@ export interface PartyViewProps {
 function openSheet(path: string, groupId?: string) {
   const { api, openFile } = useWorkspace.getState();
   const other = api?.groups.filter((g) => g.id !== groupId).at(-1);
-  openFile(path, { referenceGroup: other?.id ?? groupId });
+  openFile(path, { referenceGroup: other?.id ?? groupId, newTab: true });
 }
 
 const writeSheet = (path: string, sheet: StatSheet) => useDocuments.getState().setText(path, serializeDataFile(sheet));

@@ -48,7 +48,7 @@ export function selectionMenu(paths: string[]): MenuEntry[] {
       {
         label: files.length === 1 ? 'Open' : `Open ${files.length} files`,
         icon: 'file',
-        onSelect: () => files.forEach((p) => useWorkspace.getState().openFile(p)),
+        onSelect: () => files.forEach((p, i) => useWorkspace.getState().openFile(p, { newTab: i > 0 })),
       },
       'separator',
     );
@@ -87,6 +87,11 @@ export function contextMenu(node: TreeNode): MenuEntry[] {
         label: 'Open to the right',
         icon: 'split-right',
         onSelect: () => useWorkspace.getState().openFile(node.path, { direction: 'right' }),
+      },
+      {
+        label: 'Open in new tab',
+        icon: 'plus',
+        onSelect: () => useWorkspace.getState().openFile(node.path, { newTab: true }),
       },
       'separator',
     );
