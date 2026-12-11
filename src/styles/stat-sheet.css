@@ -896,6 +896,20 @@ button.spell__conc:hover {
   background: var(--color-mana-1);
 }
 
+/* "Concentrating on <spell>" under party and initiative cards (ConcentrationLine). */
+.concentration-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.concentration-line__dot {
+  background: var(--color-mana-1);
+}
+
 .spell__details-edit {
   display: flex;
   flex-wrap: wrap;

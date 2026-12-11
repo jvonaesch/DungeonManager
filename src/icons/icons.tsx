@@ -141,6 +141,12 @@ export const icons = {
       <path d="M12 6.5v13" />
     </>
   ),
+  concentration: (
+    <>
+      <circle cx="12" cy="12" r="8.25" />
+      <circle cx="12" cy="12" r="2.75" />
+    </>
+  ),
   flask: (
     <>
       <path d="M9 3.5h6M10.25 3.5v5.75L4.9 18.6a1.4 1.4 0 0 0 1.2 2.15h11.8a1.4 1.4 0 0 0 1.2-2.15L13.75 9.25V3.5" />

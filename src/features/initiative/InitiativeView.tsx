@@ -92,6 +92,7 @@ function readParticipantDrag(data: DataTransfer): { initiative: string; id: stri
     return null;
   }
 }
+import { ConcentrationLine } from '../stat-sheet/ConcentrationLine';
 import '../../styles/stat-sheet.css';
 import '../../styles/initiative.css';
 
@@ -873,27 +874,16 @@ function ParticipantRow({
             )}
           </span>
         )}
-        <span className="concentration">
-          <span className="text-muted">Concentration</span>
-          {live ? (
-            <>
-              <input
-                className="text-input"
-                aria-label={`${p.name} concentrating on`}
-                placeholder="None"
-                value={values.concentration ?? ''}
-                onChange={(e) => onLive({ concentration: e.target.value || null })}
-              />
-              {values.concentration && (
-                <button type="button" className="text-button" onClick={() => onLive({ concentration: null })}>
-                  End
-                </button>
-              )}
-            </>
-          ) : (
-            <span className={values.concentration ? '' : 'text-muted'}>{values.concentration ?? 'None'}</span>
-          )}
-        </span>
+        {values.concentration ? (
+          <ConcentrationLine
+            name={p.name}
+            concentration={values.concentration}
+            live={live}
+            onEnd={() => onLive({ concentration: null })}
+          />
+        ) : (
+          live && <ConcentrationStart name={p.name} onStart={(concentration) => onLive({ concentration })} />
+        )}
         {check && values.concentration && (
           <ConcentrationHint
             name={p.name}
@@ -1327,5 +1317,49 @@ function DamageFailHint({
         <Icon name="close" size={12} label={`Dismiss ${name} death save failures`} />
       </button>
     </span>
+  );
+}
+
+/**
+ * While nobody concentrates, a small icon button that expands into a field for the spell. Enter or leaving the field
+ * starts concentration (an empty field just folds back), Escape folds back without starting it. Once concentrating,
+ * the card shows the ConcentrationLine instead (the same as in the party view).
+ * See docs/ui/Initiative View.md#Concentration
+ */
+function ConcentrationStart({ name, onStart }: { name: string; onStart: (spell: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const close = (commit: boolean) => {
+    const spell = text.trim();
+    setOpen(false);
+    setText('');
+    if (commit && spell) onStart(spell);
+  };
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="icon-button icon-button--small concentration__expand"
+        title="Concentrate on a spell"
+        aria-expanded={false}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="concentration" size={16} label={`${name} concentrating on`} />
+      </button>
+    );
+  return (
+    <input
+      className="text-input concentration__input"
+      aria-label={`${name} concentrating on`}
+      placeholder="Concentrate on…"
+      value={text}
+      autoFocus
+      onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') close(true);
+        else if (e.key === 'Escape') close(false);
+      }}
+      onBlur={() => close(true)}
+    />
   );
 }
