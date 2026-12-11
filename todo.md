@@ -51,6 +51,7 @@ and every step has a time limit with a visible error
 - [x] A small pencil per table switches only that table to edit mode
 - [x] Add rows at the bottom (plus button on hover below the last row) or before / after a row from its right-click menu
 - [x] Right-click a table entry without a file to create a stat sheet (blank or from the SRD), initiative or party for it and link it
+- [x] Deleting a file or folder (in the sidebar or outside the app) removes the links to it: table entries, stat sheets of initiatives and parties, portraits
 - [x] Random tables in the campaign and global library: bookmark on a table card, *Add from library* below the tables, editor in the library dialog
 - [ ] Import tables from APIs (e.g. Wild Magic Surge); not started, see the suggestions in the PR
 - [ ] Decide whether the tables view leaves its experimental state

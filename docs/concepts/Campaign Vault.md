@@ -92,7 +92,7 @@ Renames, moves and deletions are announced through `events.ts`, so open tabs are
 
 ## Outside changes
 
-`useCampaignWatcher.ts` re-reads the folder every 4 seconds while the window is visible and immediately when it regains focus. New, removed or renamed files show up in the sidebar; open files that changed on disk are reloaded (or flagged, if they have unsaved edits; see [[Documents#Outside changes]]). Pending edits are saved when the page is hidden or closed (with *Save automatically* on, see [[Documents#Saving]]).
+`useCampaignWatcher.ts` re-reads the folder every 4 seconds while the window is visible and immediately when it regains focus. New, removed or renamed files show up in the sidebar, and files that disappeared lose their links in other files ([[Documents#Renames and deletions]]; `refreshOutside()` leaves out the app's own moves and deletions); open files that changed on disk are reloaded (or flagged, if they have unsaved edits; see [[Documents#Outside changes]]). Pending edits are saved when the page is hidden or closed (with *Save automatically* on, see [[Documents#Saving]]).
 
 ## Related
 - [[Data Files]]

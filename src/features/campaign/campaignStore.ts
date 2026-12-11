@@ -101,6 +101,12 @@ interface CampaignState {
   resumeLast: () => Promise<void>;
   close: () => void;
   refresh: () => Promise<boolean>;
+  /**
+   * Refreshes the tree for the campaign watcher and returns the files that disappeared since the last read: deleted
+   * (or renamed) outside the app. Empty when a file operation of the app ran meanwhile, so the app's own moves and
+   * deletions are never mistaken for outside ones.
+   */
+  refreshOutside: () => Promise<string[]>;
   /** Selects just this row (or nothing). */
   select: (path: string | null) => void;
   /** Ctrl/Cmd+click: adds the row to the selection or takes it out. */
@@ -133,7 +139,15 @@ function findNode(nodes: TreeNode[], path: string): TreeNode | undefined {
   }
 }
 
+function filePaths(nodes: TreeNode[]): string[] {
+  return nodes.flatMap((n) => (n.kind === 'directory' ? filePaths(n.children) : [n.path]));
+}
+
 export const useCampaign = create<CampaignState>()((set, get) => {
+  /** File operations of the app started so far, and how many still run (see `refreshOutside`). */
+  let opsStarted = 0;
+  let opsRunning = 0;
+
   /** Runs a file operation, reports errors in the sidebar and refreshes the tree. */
   async function run<T>(op: (fs: CampaignFs) => Promise<T>): Promise<T | null> {
     const fs = get().fs;
@@ -142,6 +156,8 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       set({ error: `This campaign is read-only. ${folderLimitReason() ?? ''} ${fallbackHint()}`.trim() });
       return null;
     }
+    opsStarted++;
+    opsRunning++;
     try {
       const result = await op(fs);
       await get().refresh();
@@ -149,6 +165,8 @@ export const useCampaign = create<CampaignState>()((set, get) => {
     } catch (e) {
       set({ error: (e as Error).message });
       return null;
+    } finally {
+      opsRunning--;
     }
   }
 
@@ -418,6 +436,16 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         set({ error: `Could not read the campaign folder: ${(e as Error).message}` });
         return false;
       }
+    },
+
+    refreshOutside: async () => {
+      const { fs, tree } = get();
+      const started = opsStarted;
+      if (!fs || opsRunning || !(await get().refresh())) return [];
+      // Another campaign was opened, or the app moved or deleted files meanwhile.
+      if (get().fs !== fs || opsRunning || opsStarted !== started) return [];
+      const now = new Set(filePaths(get().tree));
+      return filePaths(tree).filter((p) => !now.has(p));
     },
 
     select: (selected) => set(only(selected)),
