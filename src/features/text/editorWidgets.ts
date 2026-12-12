@@ -39,7 +39,7 @@ export class EmbedWidget extends WidgetType {
   private unmount: (() => void) | null = null;
   constructor(
     readonly target: EmbedTarget,
-    readonly open: (target: EmbedTarget) => void,
+    readonly open: (target: EmbedTarget, newTab: boolean) => void,
   ) {
     super();
   }

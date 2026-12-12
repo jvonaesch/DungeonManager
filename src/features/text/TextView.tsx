@@ -291,7 +291,7 @@ function Embed({ raw, ctx }: { raw: string; ctx: Ctx }) {
   if (!target) return <VaultImage src={raw.split('#')[0]} alt={raw} ctx={ctx} wiki />;
   return (
     <span className="text__embed embed">
-      <EmbedPreview target={target} open={(t) => ctx.open(t.file, t.heading)} />
+      <EmbedPreview target={target} open={(t, newTab) => ctx.open(t.file, t.heading, newTab)} />
     </span>
   );
 }

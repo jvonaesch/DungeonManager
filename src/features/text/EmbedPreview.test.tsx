@@ -1,3 +1,4 @@
+import { useSettings } from '../settings/settingsStore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
@@ -46,9 +47,20 @@ describe('embedded previews', () => {
     expect(await screen.findByText('well')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tactics' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Goblin' }));
-    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md');
+    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md', { newTab: false });
     fireEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
     expect(screen.getByRole('button', { hidden: true, name: 'Close Goblin' })).toBeInTheDocument();
+  });
+
+  it('open the file in a new tab on Ctrl+Shift-click or with the setting on', async () => {
+    render(<TextView path="Index.md" text="![[Goblin]]" writable={false} onChange={() => undefined} />);
+    const title = await screen.findByRole('button', { name: 'Goblin' });
+    fireEvent.click(title, { ctrlKey: true, shiftKey: true });
+    expect(openFile).toHaveBeenLastCalledWith('notes/Goblin.md', { newTab: true });
+    useSettings.setState({ alwaysNewTab: true });
+    fireEvent.click(title);
+    expect(openFile).toHaveBeenLastCalledWith('notes/Goblin.md', { newTab: true });
+    useSettings.setState({ alwaysNewTab: false });
   });
 
   it('show only the section under a heading', async () => {
