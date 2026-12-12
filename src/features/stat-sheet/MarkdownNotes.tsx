@@ -11,7 +11,7 @@ const LiveEditor = lazy(() => import('../text/LiveEditor'));
 /**
  * The notes of a sheet: markdown, stored as a string in the JSON. Shows the live-preview editor of the Text view
  * (`[[` links, callouts, lists) whenever the sheet is writable, in view and edit mode alike; a read-only campaign
- * shows the rendered text. An enlarge button opens the same notes in a popup. Plain text is valid markdown, so notes written
+ * shows the rendered text. The card's title row has an enlarge button that opens the same notes in a popup. Plain text is valid markdown, so notes written
  * before stay as they are. See docs/ui/Stat Sheet View.md#Notes
  */
 export function MarkdownNotes({
@@ -27,20 +27,23 @@ export function MarkdownNotes({
 }) {
   const [enlarged, setEnlarged] = useState(false);
   return (
-    <div className="notes">
-      <button
-        type="button"
-        className="icon-button notes__enlarge"
-        title="Enlarge notes"
-        onClick={() => setEnlarged(true)}
-      >
-        <Icon name="expand" size={14} label="Enlarge notes" />
-      </button>
+    <section className="card" aria-label="Notes">
+      <header className="card__head">
+        <h3 className="card__title">Notes</h3>
+        <button
+          type="button"
+          className="icon-button icon-button--small"
+          title="Enlarge notes"
+          onClick={() => setEnlarged(true)}
+        >
+          <Icon name="expand" size={14} label="Enlarge notes" />
+        </button>
+      </header>
       <NotesBody path={path} value={value} editable={editable} onChange={onChange} />
       <Popup open={enlarged} title="Notes" onClose={() => setEnlarged(false)}>
         <NotesBody path={path} value={value} editable={editable} onChange={onChange} />
       </Popup>
-    </div>
+    </section>
   );
 }
 
