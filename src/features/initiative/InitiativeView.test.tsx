@@ -371,9 +371,10 @@ describe('InitiativeView', () => {
     );
     expect(latest.participants.at(-1)).toMatchObject({ name: 'Wolf 2', initiative: null });
 
+    const sheetCount = Object.keys(exampleFiles).filter((p) => /^(characters|creatures)\//.test(p)).length;
     open();
     const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
-    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(4));
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(sheetCount + 2));
     fireEvent.change(select, { target: { value: 'creatures/goblin.json' } });
     fireEvent.change(screen.getByLabelText('Number of creatures'), { target: { value: '2' } });
     fireEvent.click(

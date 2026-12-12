@@ -1,0 +1,114 @@
+{
+  "type": "initiative",
+  "version": 1,
+  "name": "Warren 4: Boss Hall",
+  "round": 1,
+  "currentTurn": 0,
+  "participants": [
+    {
+      "id": "aria-windrunner",
+      "name": "Aria Windrunner",
+      "statSheet": "characters/aria-windrunner.json",
+      "sync": true,
+      "initiative": null,
+      "dexModifier": 3,
+      "hp": {
+        "current": 28,
+        "max": 28,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "snik-bramblefoot",
+      "name": "Snik Bramblefoot",
+      "statSheet": "characters/snik-bramblefoot.json",
+      "sync": true,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 18,
+        "max": 18,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "dunnock-ironhide",
+      "name": "Dunnock Ironhide",
+      "statSheet": "characters/dunnock-ironhide.json",
+      "sync": true,
+      "initiative": null,
+      "dexModifier": 0,
+      "hp": {
+        "current": 31,
+        "max": 31,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "goblin-boss-1",
+      "name": "Goblin Boss 1",
+      "statSheet": "creatures/goblin-boss.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 21,
+        "max": 21,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "goblin-1",
+      "name": "Goblin 1",
+      "statSheet": "creatures/goblin.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 7,
+        "max": 7,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "goblin-2",
+      "name": "Goblin 2",
+      "statSheet": "creatures/goblin.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 7,
+        "max": 7,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "goblin-3",
+      "name": "Goblin 3",
+      "statSheet": "creatures/goblin.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 7,
+        "max": 7,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    }
+  ]
+}

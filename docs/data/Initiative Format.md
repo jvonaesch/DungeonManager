@@ -69,7 +69,7 @@ Links are rewritten when a sheet or a folder with sheets is renamed or moved in 
 
 ## Example
 
-See `examples/example-campaign/encounters/goblin-ambush.json`: Aria (synced character), two goblin copies of one creature sheet and an ad-hoc wolf.
+See `examples/example-campaign/encounters/goblin-ambush.json`: Aria (synced character), two goblin copies of one creature sheet and an ad-hoc wolf. The `warren-*.json` encounters of the example campaign hold the whole party (synced) against copies of one creature sheet each.
 
 ## Related
 - [[Initiative View]]

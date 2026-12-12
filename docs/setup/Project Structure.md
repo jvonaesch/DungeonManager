@@ -50,7 +50,7 @@ DungeonManager/
 │   ├── test/               Test setup (jest-dom matchers)
 │   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css, stat-sheet.css, initiative.css, phone.css
 ├── examples/
-│   └── example-campaign/   Sample campaign folder with JSON data files
+│   └── example-campaign/   Sample campaign (goblin dungeon crawl): JSON data files and markdown lore
 └── docs/                   This Obsidian vault
 ```
 

@@ -2,7 +2,7 @@
  * The bundled example campaign (examples/example-campaign), copied into the browser's private storage (OPFS)
  * so it can be explored and edited without picking a folder. See docs/concepts/Campaign Vault.md#Example campaign
  */
-const files = import.meta.glob('/examples/example-campaign/**/*.json', {
+const files = import.meta.glob('/examples/example-campaign/**/*.{json,md}', {
   query: '?raw',
   import: 'default',
   eager: true,

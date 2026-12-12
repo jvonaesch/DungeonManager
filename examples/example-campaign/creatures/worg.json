@@ -1,0 +1,46 @@
+{
+  "type": "statSheet",
+  "version": 1,
+  "savingThrowProficiencies": [],
+  "proficiencies": [],
+  "statusEffects": [],
+  "concentration": null,
+  "kind": "creature",
+  "xp": 100,
+  "name": "Worg",
+  "challengeRating": "1/2",
+  "armorClass": 13,
+  "speed": 50,
+  "hitPoints": {
+    "current": 26,
+    "max": 26,
+    "temp": 0
+  },
+  "hitDice": "4d10",
+  "abilities": {
+    "str": 16,
+    "dex": 13,
+    "con": 13,
+    "int": 7,
+    "wis": 11,
+    "cha": 8
+  },
+  "skills": {
+    "perception": 1
+  },
+  "features": [
+    {
+      "name": "Keen Hearing and Smell",
+      "description": "Advantage on Perception checks that rely on hearing or smell."
+    }
+  ],
+  "attacks": [
+    {
+      "name": "Bite",
+      "toHit": 5,
+      "damage": "2d6+3",
+      "damageType": "piercing",
+      "notes": "DC 13 Strength save or knocked prone"
+    }
+  ]
+}

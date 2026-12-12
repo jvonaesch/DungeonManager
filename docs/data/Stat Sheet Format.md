@@ -82,7 +82,7 @@ These are calculated, never stored (`abilities.ts`):
 
 ## Example
 
-See `examples/example-campaign/characters/aria-windrunner.json` (with spellcasting) and `examples/example-campaign/creatures/goblin.json`.
+See `examples/example-campaign/characters/aria-windrunner.json` (with spellcasting) and `examples/example-campaign/creatures/goblin.json`. `characters/snik-bramblefoot.json` is a goblin wizard whose spell *Goblin Gamble* embeds a random table in its description (`![[random-tables#Goblin Gamble sparks]]`, see [[Markdown Fields]] and [[Text View#Embeds]]).
 
 ## Open questions
 

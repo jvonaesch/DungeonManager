@@ -1,0 +1,130 @@
+{
+  "type": "statSheet",
+  "version": 1,
+  "savingThrowProficiencies": [
+    "str",
+    "con"
+  ],
+  "proficiencies": [
+    "All armor",
+    "Shields",
+    "Simple weapons",
+    "Martial weapons"
+  ],
+  "statusEffects": [],
+  "concentration": null,
+  "kind": "character",
+  "name": "Dunnock Ironhide",
+  "race": "Dwarf",
+  "classes": [
+    {
+      "name": "Fighter",
+      "level": 3
+    }
+  ],
+  "xp": 900,
+  "armorClass": 18,
+  "speed": 25,
+  "hitPoints": {
+    "current": 31,
+    "max": 31,
+    "temp": 0
+  },
+  "hitDice": "3d10",
+  "proficiencyBonus": 2,
+  "abilities": {
+    "str": 16,
+    "dex": 10,
+    "con": 16,
+    "int": 10,
+    "wis": 12,
+    "cha": 8
+  },
+  "skills": {
+    "athletics": 1,
+    "perception": 1,
+    "intimidation": 1
+  },
+  "features": [
+    {
+      "name": "Second Wind",
+      "description": "Bonus action: regain 1d10 + 3 hit points. Once per short or long rest.",
+      "source": "Fighter 1"
+    },
+    {
+      "name": "Action Surge",
+      "description": "Take one additional action on your turn. Once per short or long rest.",
+      "source": "Fighter 2"
+    },
+    {
+      "name": "Improved Critical",
+      "description": "Weapon attacks score a critical hit on a roll of 19 or 20.",
+      "source": "Champion 3"
+    },
+    {
+      "name": "Dwarven Resilience",
+      "description": "Advantage on saves against poison, resistance to poison damage.",
+      "source": "Dwarf"
+    }
+  ],
+  "attacks": [
+    {
+      "name": "Warhammer",
+      "toHit": 5,
+      "damage": "1d8+3",
+      "damageType": "bludgeoning",
+      "notes": "Versatile (1d10)"
+    },
+    {
+      "name": "Handaxe",
+      "toHit": 5,
+      "damage": "1d6+3",
+      "damageType": "slashing",
+      "notes": "Thrown (20/60 ft)"
+    }
+  ],
+  "resources": [
+    {
+      "name": "Second Wind",
+      "max": 1,
+      "used": 0,
+      "recharge": "short"
+    },
+    {
+      "name": "Action Surge",
+      "max": 1,
+      "used": 0,
+      "recharge": "short"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "Chain mail",
+      "quantity": 1
+    },
+    {
+      "name": "Shield",
+      "quantity": 1
+    },
+    {
+      "name": "Dungeoneer’s pack",
+      "quantity": 1
+    },
+    {
+      "name": "Torch",
+      "quantity": 5
+    }
+  ],
+  "currency": {
+    "cp": 0,
+    "sp": 0,
+    "ep": 0,
+    "gp": 15,
+    "pp": 0
+  },
+  "inspiration": false,
+  "deathSaves": {
+    "successes": 0,
+    "failures": 0
+  }
+}

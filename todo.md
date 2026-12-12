@@ -3,6 +3,7 @@
 Work items that build up to the standard described in [project.md](project.md). Phases are roughly ordered; tick items off and keep the docs in sync (see [Documentation Guidelines](docs/conventions/Documentation%20Guidelines.md)).
 
 - [x] Update the readme
+- [x] Example campaign reworked into a basic level 3 goblin dungeon crawl: lore texts, goblin mage Snik with the *Goblin Gamble* spell (random table in its description), four creatures, five encounters
 
 ## Stat Sheet
 
@@ -196,3 +197,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Text: live-update embedded panels while the embedded file changes, and roll chained table entries in an embedded table
 - [ ] Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted
 - Markdown: attack and item notes (one-line fields) could take inline markdown; library list previews and SRD search previews still show raw text
+- Example campaign: a second small adventure (e.g. a haunted watchtower) to show a map picture and a handout

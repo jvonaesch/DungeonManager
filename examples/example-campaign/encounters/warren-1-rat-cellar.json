@@ -1,0 +1,114 @@
+{
+  "type": "initiative",
+  "version": 1,
+  "name": "Warren 1: Rat Cellar",
+  "round": 1,
+  "currentTurn": 0,
+  "participants": [
+    {
+      "id": "aria-windrunner",
+      "name": "Aria Windrunner",
+      "statSheet": "characters/aria-windrunner.json",
+      "sync": true,
+      "initiative": null,
+      "dexModifier": 3,
+      "hp": {
+        "current": 28,
+        "max": 28,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "snik-bramblefoot",
+      "name": "Snik Bramblefoot",
+      "statSheet": "characters/snik-bramblefoot.json",
+      "sync": true,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 18,
+        "max": 18,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "dunnock-ironhide",
+      "name": "Dunnock Ironhide",
+      "statSheet": "characters/dunnock-ironhide.json",
+      "sync": true,
+      "initiative": null,
+      "dexModifier": 0,
+      "hp": {
+        "current": 31,
+        "max": 31,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "giant-rat-1",
+      "name": "Giant Rat 1",
+      "statSheet": "creatures/giant-rat.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 7,
+        "max": 7,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "giant-rat-2",
+      "name": "Giant Rat 2",
+      "statSheet": "creatures/giant-rat.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 7,
+        "max": 7,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "giant-rat-3",
+      "name": "Giant Rat 3",
+      "statSheet": "creatures/giant-rat.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 7,
+        "max": 7,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "giant-rat-4",
+      "name": "Giant Rat 4",
+      "statSheet": "creatures/giant-rat.json",
+      "sync": false,
+      "initiative": null,
+      "dexModifier": 2,
+      "hp": {
+        "current": 7,
+        "max": 7,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    }
+  ]
+}
