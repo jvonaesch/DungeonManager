@@ -148,3 +148,18 @@ export function insertTableChange(
   const tableFrom = from + before.length;
   return { from, to: from, insert, tableFrom, cursor: from + insert.length };
 }
+
+/**
+ * Where in a cell's markdown a click on its drawn text belongs: `shown` is the text as drawn, `k` how many of its
+ * characters lie before the click. The drawn text is the markdown without its syntax, so its characters are found
+ * in order in the markdown (`**Aria**`, 2 → after "Ar"). Falls back to the end.
+ */
+export function rawOffset(raw: string, shown: string, k: number): number {
+  let at = 0;
+  for (let m = 0; m < k && m < shown.length; m++) {
+    const found = raw.indexOf(shown[m], at);
+    if (found < 0) return raw.length;
+    at = found + 1;
+  }
+  return at;
+}
