@@ -663,16 +663,16 @@
   padding: 2px 0;
 }
 
-/* Only a single table in a text: no frame and little padding, so it sits in the text like part of the document. */
+/* Only a single table in a text: a subtle frame (thin, low-contrast border, no fill) and little padding, so it sits in the text like part of the document. */
 .embed__panel--card {
-  border: 0;
-  border-radius: 0;
+  border: var(--stroke) solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  border-radius: var(--radius);
   background: none;
   font-size: inherit;
 }
 
 .embed__panel--card .embed__body {
-  padding: 2px 0;
+  padding: 4px 8px;
 }
 
 .embed__panel--card .embed__body :is(.tables__top) {
