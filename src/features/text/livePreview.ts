@@ -1,7 +1,7 @@
 import { parseRollCode } from '../dice/rollCode';
 import { formatNotation } from '../dice/notation';
 import { syntaxTree } from '@codemirror/language';
-import { StateEffect, type Range, type Text } from '@codemirror/state';
+import { StateEffect, type EditorState, type Range, type Text } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
@@ -120,12 +120,16 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
     for (const r of state.selection.ranges)
       for (let n = doc.lineAt(r.from).number; n <= doc.lineAt(r.to).number; n++) active.add(n);
   const isActive = (pos: number) => active.has(doc.lineAt(pos).number);
+  // Inline elements (bold, links, code, …) show their symbols only while the cursor or selection touches the element
+  // itself, not for the whole line. Touching includes the cursor right at either edge.
+  const touched = (from: number, to: number) =>
+    view.hasFocus && state.selection.ranges.some((r) => r.from <= to && r.to >= from);
 
   const fmEnd = frontMatterEnd(doc);
   const lineDeco = (pos: number, cls: string) => out.push(Decoration.line({ class: cls }).range(doc.lineAt(pos).from));
-  const syntax = (from: number, to: number, extra = 0) => {
+  const syntax = (from: number, to: number, extra = 0, element?: { from: number; to: number }) => {
     if (from >= to) return;
-    if (isActive(from)) out.push(syntaxMark.range(from, to));
+    if (element ? touched(element.from, element.to) : isActive(from)) out.push(syntaxMark.range(from, to));
     else out.push(hide.range(from, Math.min(to + extra, doc.lineAt(from).to)));
   };
 
@@ -157,7 +161,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         const [target, ...headingParts] = (pipe < 0 ? raw : raw.slice(0, pipe)).split('#');
         const name = target.trim();
         const heading = headingParts.join('#').trim();
-        if (embed && !isActive(a)) {
+        if (embed && !touched(a, b)) {
           const picture = pictureOf(name, true, { files, path });
           if (picture) {
             out.push(Decoration.replace({ widget: new PictureWidget(picture, name) }).range(a, b));
@@ -175,20 +179,20 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         const open = a + embed + 2;
         const cls = `cm-md-link cm-md-wikilink${found ? '' : ' cm-md-link--missing'}`;
         const attributes = { 'data-link-kind': 'wiki', 'data-link-target': name, 'data-link-heading': heading };
-        const showAlias = pipe >= 0 && !isActive(a);
+        const showAlias = pipe >= 0 && !touched(a, b);
         const shownFrom = showAlias ? open + pipe + 1 : open;
-        syntax(a, open);
+        syntax(a, open, 0, { from: a, to: b });
         if (showAlias) out.push(hide.range(open, shownFrom));
         if (shownFrom < b - 2) out.push(Decoration.mark({ class: cls, attributes }).range(shownFrom, b - 2));
-        syntax(b - 2, b);
+        syntax(b - 2, b, 0, { from: a, to: b });
       }
       for (const m of text.matchAll(HIGHLIGHT)) {
         const a = line.from + m.index;
         const b = a + m[0].length;
         if (inCode(a, b) || insideWiki(a, b)) continue;
-        syntax(a, a + 2);
+        syntax(a, a + 2, 0, { from: a, to: b });
         out.push(Decoration.mark({ class: 'cm-md-mark' }).range(a + 2, b - 2));
-        syntax(b - 2, b);
+        syntax(b - 2, b, 0, { from: a, to: b });
       }
     }
   };
@@ -247,7 +251,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
           case 'InlineCode': {
             const roll = parseRollCode(doc.sliceString(ref.from, ref.to).replace(/^`+|`+$/g, ''));
             // Away from the cursor the code is drawn as the roll button; on the cursor's line it stays editable.
-            if (roll && !isActive(ref.from)) {
+            if (roll && !touched(ref.from, ref.to)) {
               out.push(
                 Decoration.replace({ widget: new RollWidget(roll.dice, roll.notation, roll.label ?? '') }).range(
                   ref.from,
@@ -274,10 +278,10 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
           }
           case 'EmphasisMark':
           case 'StrikethroughMark':
-            syntax(ref.from, ref.to);
+            syntax(ref.from, ref.to, 0, node.parent ?? undefined);
             return;
           case 'CodeMark':
-            if (node.parent?.name === 'InlineCode') syntax(ref.from, ref.to);
+            if (node.parent?.name === 'InlineCode') syntax(ref.from, ref.to, 0, node.parent);
             return;
           case 'Link':
           case 'Image':
@@ -404,7 +408,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
     const open = marks[0];
     const close = marks.find((m) => m.from >= open.to && doc.sliceString(m.from, m.to) === ']') ?? marks[1];
     const href = doc.sliceString(url.from, url.to).replace(/^<|>$/g, '');
-    if (image && !isActive(node.from)) {
+    if (image && !touched(node.from, node.to)) {
       const picture = pictureOf(href, false, { files, path });
       if (picture) {
         const alt = doc.sliceString(open.to, Math.max(open.to, close.from));
@@ -412,7 +416,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         return;
       }
     }
-    syntax(open.from, open.to);
+    syntax(open.from, open.to, 0, node);
     if (open.to >= close.from) return;
     if (!image) {
       const attributes = { 'data-link-kind': 'markdown', 'data-link-target': href, 'data-link-heading': '' };
@@ -427,7 +431,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
     } else out.push(Decoration.mark({ class: 'cm-md-image' }).range(open.to, close.from));
     // `](url "title")` as one piece.
     const tail = node.to;
-    if (isActive(close.from)) {
+    if (touched(node.from, node.to)) {
       out.push(syntaxMark.range(close.from, tail));
     } else if (doc.lineAt(close.from).number === doc.lineAt(tail).number) {
       out.push(hide.range(close.from, tail));
@@ -493,5 +497,31 @@ export function livePreview(ctx: () => LiveContext) {
       // Arrow keys, Backspace and Delete step over hidden symbols and drawn widgets as one unit.
       provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
     },
+  );
+}
+
+/**
+ * The inline element (`[[wiki link]]`, `[text](url)`, image or inline code) around `pos`, or null. The live editor
+ * uses it to know whether the cursor is in the element a click landed on.
+ */
+export function inlineElementAt(state: EditorState, pos: number): { from: number; to: number } | null {
+  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1); node; node = node.parent)
+    if (['Link', 'Image', 'InlineCode'].includes(node.name)) return { from: node.from, to: node.to };
+  const line = state.doc.lineAt(pos);
+  for (const m of line.text.matchAll(WIKILINK)) {
+    const from = line.from + m.index;
+    const to = from + m[0].length;
+    if (pos >= from && pos <= to) return { from, to };
+  }
+  return null;
+}
+
+/** Whether the cursor or selection touches the inline element at `pos` (its raw markdown is shown). */
+export function cursorInElement(view: EditorView, pos: number): boolean {
+  if (!view.hasFocus) return false;
+  const el = inlineElementAt(view.state, pos);
+  const line = view.state.doc.lineAt(pos).number;
+  return view.state.selection.ranges.some((r) =>
+    el ? r.from <= el.to && r.to >= el.from : view.state.doc.lineAt(r.head).number === line,
   );
 }
