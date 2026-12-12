@@ -750,12 +750,12 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               </div>
             )}
           </Card>
-          {(edit || sheet.notes) && (
+          {(live || sheet.notes) && (
             <Card title="Notes">
               <MarkdownNotes
                 path={path}
                 value={sheet.notes ?? ''}
-                editable={edit}
+                editable={live}
                 onChange={(notes) => set({ notes: notes || undefined })}
               />
             </Card>

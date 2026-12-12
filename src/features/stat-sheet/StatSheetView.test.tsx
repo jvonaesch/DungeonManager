@@ -492,8 +492,25 @@ describe('adding rows, features and spells', () => {
 });
 
 describe('StatSheetView notes', () => {
-  it('renders markdown notes in view mode', () => {
-    renderSheet('view', { ...aria, notes: '# Backstory\n\nHas a **sword**.' });
+  it('keeps notes editable in view mode', async () => {
+    renderSheet('view', { ...aria, notes: 'plain old note' });
+    expect(await screen.findByRole('textbox', { name: 'Notes' })).toHaveTextContent('plain old note');
+  });
+
+  it('shows the notes card in view mode even when empty, and enlarges it into a popup', async () => {
+    renderSheet('view', { ...aria, notes: undefined });
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge notes' }));
+    expect(await screen.findAllByRole('textbox', { name: 'Notes', hidden: true })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Close Notes', hidden: true })).toBeInTheDocument();
+  });
+
+  it('shows notes rendered in a read-only campaign', () => {
+    renderSheet('view', { ...aria, notes: '# Backstory' }, false);
+    expect(screen.getByRole('heading', { name: 'Backstory' })).toBeInTheDocument();
+  });
+
+  it('renders markdown notes in a read-only campaign', () => {
+    renderSheet('view', { ...aria, notes: '# Backstory\n\nHas a **sword**.' }, false);
     expect(screen.getByRole('heading', { name: 'Backstory' })).toBeInTheDocument();
     expect(screen.getByText('sword').tagName).toBe('STRONG');
   });
