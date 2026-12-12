@@ -2,9 +2,13 @@ import { onPathEvent } from '../campaign/events';
 import { useCampaign } from '../campaign/campaignStore';
 import { basename, displayName, isInside, isMarkdownPath, rebasePath } from '../campaign/fs/paths';
 import type { CampaignFs, TreeNode } from '../campaign/fs/types';
-import { useDocuments } from './documentStore';
+import { onDocumentSaved, useDocuments } from './documentStore';
 import { tablesSchema, type Tables } from '../../types/tables';
 import { retargetTableLinks, type TableMove } from '../tables/tableEdits';
+import { loadRemoteTable } from '../tables/remoteTable';
+import { sameHeading } from '../text/markdown';
+import { isLinkable, renameAnchorLinks, renamedAnchors } from '../text/anchors';
+import { listFiles, resolveWikiTarget, wikiInsertFor } from '../text/links';
 
 /**
  * Keeps references between campaign files pointing at their files when a file or folder is renamed or moved in the
@@ -158,11 +162,46 @@ export function removeReferences(fs: CampaignFs, removed: string[]): Promise<num
  * stood for it at its new place, so links between tables survive the move. `skip` (the file the table left, which
  * the view changes itself) is left alone. Returns how many files changed.
  */
-export function updateTableLinks(fs: CampaignFs, move: TableMove, skip?: string): Promise<number> {
-  return rewriteAll(fs, (data, path) => {
-    if (path === skip || !tablesSchema.safeParse(data).success) return null;
-    return retargetTableLinks(data as Tables, path, move);
-  });
+export async function updateTableLinks(fs: CampaignFs, move: TableMove, skip?: string): Promise<number> {
+  const moved = await loadRemoteTable(move.to.file, move.to.id);
+  const files = listFiles(await fs.readTree());
+  const name = moved?.table.name.trim() ?? '';
+  return rewriteAll(
+    fs,
+    (data, path) => {
+      if (path === skip || !tablesSchema.safeParse(data).success) return null;
+      return retargetTableLinks(data as Tables, path, move);
+    },
+    // Texts that link to the table by name (`[[Old doc#Table]]`) follow it into the other file.
+    name && isLinkable(name)
+      ? (text, notePath) => {
+          const to = wikiInsertFor(move.to.file, files, notePath);
+          return retargetTableWikiLinks(text, { notePath, files, from: move.from.file, to, name });
+        }
+      : undefined,
+  );
+}
+
+/**
+ * `text` with the `[[Doc#name]]` links to the table `name` of the tables file `from` pointed at the file written as
+ * `to` (a `[[...]]` name that resolves to the new file), or null when none changes.
+ */
+export function retargetTableWikiLinks(
+  text: string,
+  change: { notePath: string; files: string[]; from: string; to: string; name: string },
+): string | null {
+  const { notePath, files, from, to, name } = change;
+  let changed = false;
+  const next = text.replace(
+    /(!?\[\[)([^\]|#\n]*)#([^\]|\n]*)([^\]\n]*\]\])/g,
+    (all, open: string, target: string, anchor: string, rest: string) => {
+      if (!target.trim() || resolveWikiTarget(target, files, notePath) !== from || !sameHeading(anchor, name))
+        return all;
+      changed = true;
+      return `${open}${to}#${anchor}${rest}`;
+    },
+  );
+  return changed ? next : null;
 }
 
 /** `data` as JSON with the indentation of `text` (the file's old content). */
@@ -224,8 +263,8 @@ export async function restoreLinks(fs: CampaignFs, snapshots: LinkSnapshot[], re
 
 async function rewriteAll(
   fs: CampaignFs,
-  change: (data: unknown, path: string) => unknown,
-  changeText?: (text: string) => string | null,
+  change: ((data: unknown, path: string) => unknown) | null,
+  changeText?: (text: string, path: string) => string | null,
 ): Promise<number> {
   if (!fs.writable) return 0;
   let updated = 0;
@@ -234,7 +273,7 @@ async function rewriteAll(
   for (const path of changeText ? notePaths(tree) : []) {
     try {
       const text = await currentText(fs, path);
-      const next = changeText?.(text);
+      const next = changeText?.(text, path);
       if (next == null) continue;
       if (useDocuments.getState().docs[path]) useDocuments.getState().setText(path, next);
       else await fs.writeText(path, next);
@@ -243,11 +282,12 @@ async function rewriteAll(
       // A text that cannot be read or written keeps its old links.
     }
   }
-  for (const path of jsonPaths(tree)) {
+  for (const path of change ? jsonPaths(tree) : []) {
     try {
       const doc = useDocuments.getState().docs[path];
       const text = await currentText(fs, path);
-      const next = change(JSON.parse(text), path);
+      const next = change?.(JSON.parse(text), path);
+      if (next === undefined) continue;
       if (next === null) continue;
       const serialized = serializeLike(text, next);
       if (doc) useDocuments.getState().setText(path, serialized);
@@ -267,4 +307,30 @@ onPathEvent((event) => {
   void Promise.resolve().then(() =>
     event.type === 'moved' ? updateReferences(fs, event.from, event.to) : removeReferences(fs, [event.path]),
   );
+});
+
+/**
+ * Renames the links to a heading or table when it was renamed: after a text or tables file is saved, the links
+ * `[[Note#Old]]` (also `[[#Old]]` in the note itself and `[text](note.md#old)`) in every text of the campaign are
+ * rewritten to the new name. The files themselves are followed when they are renamed or moved (`updateReferences`).
+ */
+export async function updateAnchorLinks(fs: CampaignFs, target: string, renames: [string, string][]): Promise<number> {
+  if (!renames.length) return 0;
+  const files = listFiles(await fs.readTree());
+  return rewriteAll(
+    fs,
+    () => null,
+    (text, notePath) => {
+      let current = text;
+      for (const [from, to] of renames)
+        current = renameAnchorLinks(current, { notePath, files, target, from, to }) ?? current;
+      return current === text ? null : current;
+    },
+  );
+}
+
+onDocumentSaved((path, before, after) => {
+  const fs = useCampaign.getState().fs;
+  const renames = renamedAnchors(path, before, after);
+  if (fs && renames.length) void updateAnchorLinks(fs, path, renames);
 });

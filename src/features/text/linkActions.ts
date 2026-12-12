@@ -3,6 +3,9 @@ import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { useTextUi } from './textUi';
+import { useTableFocus } from '../tables/tableFocus';
+import { loadTablesFile } from '../tables/remoteTable';
+import { findTable } from './anchors';
 
 /**
  * What following a link does, shared by the rendered text and the live editor: opening a file (and scrolling to a
@@ -28,6 +31,12 @@ export function useLinkActions(path: string, writable: boolean): LinkActions {
         if (!target) return useTextUi.getState().scrollTo(path, heading);
         useWorkspace.getState().openFile(target);
         if (/\.(md|markdown)$/i.test(target)) useTextUi.getState().scrollTo(target, heading);
+        // `[[Tables#Table name]]`: the table's card is shown and flashes, like a click on a linked entry.
+        else if (heading && /\.json$/i.test(target))
+          void loadTablesFile(target).then((file) => {
+            const table = file && findTable(file, heading);
+            if (table) useTableFocus.getState().request(target, table.id);
+          });
       },
       create: (target) => {
         const note = newNotePath(target, path);

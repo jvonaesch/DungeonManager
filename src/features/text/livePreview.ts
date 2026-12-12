@@ -4,7 +4,8 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import type { SyntaxNode } from '@lezer/common';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
-import { PictureWidget, pictureOf } from './editorWidgets';
+import { EmbedWidget, PictureWidget, pictureOf } from './editorWidgets';
+import { embedOf } from './embeds';
 import { calloutFamily } from './markdown';
 
 /**
@@ -19,6 +20,8 @@ import { calloutFamily } from './markdown';
 export interface LiveContext {
   files: string[];
   path: string;
+  /** Follows a link (the title of an embedded panel opens its file). */
+  open?: (target: string, heading: string) => void;
 }
 
 /** Sent to redraw after the context changed (files added or removed). */
@@ -99,7 +102,7 @@ const HIGHLIGHT = /==(?=\S)(.+?)(?<=\S)==/g;
 function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
   const { state } = view;
   const doc = state.doc;
-  const { files, path } = ctx();
+  const { files, path, open: openLink } = ctx();
   const out: Range<Decoration>[] = [];
 
   // Lines the cursor or selection touches show their markdown symbols (only while the editor has the focus).
@@ -149,6 +152,12 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
           const picture = pictureOf(name, true, { files, path });
           if (picture) {
             out.push(Decoration.replace({ widget: new PictureWidget(picture, name) }).range(a, b));
+            continue;
+          }
+          const target = raw.trim() && embedOf(raw, files, path);
+          if (target) {
+            const follow = (t: { file: string; heading: string }) => openLink?.(t.file, t.heading);
+            out.push(Decoration.replace({ widget: new EmbedWidget(target, follow) }).range(a, b));
             continue;
           }
         }

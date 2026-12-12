@@ -133,6 +133,12 @@ export interface WikiSuggestion {
   folder: string;
 }
 
+/** The shortest `[[...]]` text that resolves to `path` (see `wikiSuggestions`). */
+export function wikiInsertFor(path: string, files: string[], from: string): string {
+  const candidates = [stripExt(basename(path)), stripExt(path), basename(path), path];
+  return candidates.find((c) => resolveWikiTarget(c, files, from) === path) ?? path;
+}
+
 /**
  * The files `[[` can link to, notes first, then data files, then the rest, each by alphabetical name. `insert` is the
  * plain name when it finds the file again, otherwise the path without extension, otherwise the whole path, so a
@@ -140,12 +146,12 @@ export interface WikiSuggestion {
  */
 export function wikiSuggestions(files: string[], from: string): WikiSuggestion[] {
   return files
-    .map((path) => {
-      const base = basename(path);
-      const candidates = [stripExt(base), stripExt(path), base, path];
-      const insert = candidates.find((c) => resolveWikiTarget(c, files, from) === path) ?? path;
-      return { path, insert, label: stripExt(base), folder: dirname(path) };
-    })
+    .map((path) => ({
+      path,
+      insert: wikiInsertFor(path, files, from),
+      label: stripExt(basename(path)),
+      folder: dirname(path),
+    }))
     .sort(
       (a, b) => typeRank(a.path) - typeRank(b.path) || a.label.localeCompare(b.label) || a.path.localeCompare(b.path),
     );

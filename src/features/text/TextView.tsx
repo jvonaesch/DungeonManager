@@ -5,6 +5,7 @@ import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { embedOf, renderEmbed } from './embeds';
 import { useLinkActions, type LinkActions } from './linkActions';
 import { calloutOf, headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
@@ -263,8 +264,22 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
     case 'image':
       return <VaultImage src={node.src} alt={node.alt} ctx={ctx} />;
     case 'embed':
-      return <VaultImage src={node.target} alt={node.target} ctx={ctx} wiki />;
+      return <Embed raw={node.target} ctx={ctx} />;
   }
+}
+
+/** `![[Doc#Heading]]`: a panel with the file (or table); pictures and files that are not found are drawn as before. */
+function Embed({ raw, ctx }: { raw: string; ctx: Ctx }) {
+  const target = embedOf(raw, ctx.files, ctx.path);
+  const host = useRef<HTMLSpanElement>(null);
+  const file = target?.file;
+  const heading = target?.heading;
+  useEffect(() => {
+    if (host.current && file !== undefined)
+      renderEmbed(host.current, { file, heading: heading ?? '' }, (t) => ctx.open(t.file, t.heading));
+  }, [file, heading, ctx]);
+  if (!target) return <VaultImage src={raw.split('#')[0]} alt={raw} ctx={ctx} wiki />;
+  return <span className="text__embed" ref={host} />;
 }
 
 function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ctx: Ctx }) {
