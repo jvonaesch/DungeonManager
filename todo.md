@@ -67,6 +67,7 @@ and every step has a time limit with a visible error
 - [x] Add rows with a plus on the edge between two rows (or below the last one) while hovering it, in edit mode
 - [x] Random tables: drop a file onto an unlinked entry to link it, *Unlink file* / *Unlink table* in the entry menu, file icons hidden in edit mode
 - [x] File type icons in the sidebar file tree, with a setting to turn them off
+- [x] Random tables icon: list lines pulled apart from the die so they no longer overlap
 - [x] Dragging a linked entry out works like dropping its file (initiative, party, tab header, other tables file: adds a link, entry stays)
 - [x] Random tables: anything dropped on the middle of an unlinked entry links it (files, several files, table cards, party member sheets)
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer

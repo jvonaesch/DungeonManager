@@ -223,9 +223,9 @@ export const icons = {
   ),
   table: (
     <>
-      <path d="M3 6h18M3 11.5h18M3 17h6" />
-      <rect x="12.5" y="13" width="8.5" height="8.5" rx="2" />
-      <path d="M15.25 15.75h.01M18.25 18.75h.01" />
+      <path d="M3 5h18M3 12h6M3 19h6" />
+      <rect x="12.5" y="10.5" width="8.5" height="8.5" rx="2" />
+      <path d="M15.25 13.25h.01M18.25 16.25h.01" />
     </>
   ),
   'row-add-before': (
