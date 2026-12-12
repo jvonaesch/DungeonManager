@@ -3,7 +3,7 @@ tags: [ui]
 ---
 # Text View
 
-Back to [[index]] · Shows a **markdown file** (`.md`, `.markdown`) of the [[Campaign Vault]] · Code: `src/features/text/` (`TextView.tsx`, `LiveEditor.tsx`, `livePreview.ts`, `listKeys.ts`, `markdown.ts`, `links.ts`, `linkActions.ts`, `textUi.ts`) · Styles: `src/styles/text.css`
+Back to [[index]] · Shows a **markdown file** (`.md`, `.markdown`) of the [[Campaign Vault]] · Code: `src/features/text/` (`TextView.tsx`, `LiveEditor.tsx`, `livePreview.ts`, `listKeys.ts`, `tabKey.ts`, `markdown.ts`, `links.ts`, `linkActions.ts`, `textUi.ts`) · Styles: `src/styles/text.css`
 
 Besides the JSON [[Data Files]], a campaign can hold plain **notes** written in markdown, like an [Obsidian](https://obsidian.md) vault. They are *not* data files: no `type` or `version`, no schema, and they are never rejected for their content (`parseDocument()` in `documentStore.ts` skips JSON parsing for markdown paths). They open in this view in the tab, with *Text* and the `text` [[Icons|icon]] in the header.
 
@@ -24,6 +24,7 @@ The editor is [CodeMirror 6](https://codemirror.net/) (`LiveEditor.tsx`, lazy-lo
 - **Headings** are large (the same sizes and heading font as the rendered text), **bold**, *italic*, ~~strikethrough~~, ==highlight==, `inline code`, links, lists, quotes and code blocks look like their rendered form; the CSS is in `text.css` next to the rendered text's, with the same colours and sizes.
 - **Markdown symbols** (`#`, `**`, `[[`, `](url)` …) are hidden on every line the cursor is *not* on; on the lines the cursor or selection touches they are shown dimmed so they can be edited. While the editor is not focused all symbols are hidden.
 - **Lists** show real bullets; **task** markers `[ ]` / `[x]` are drawn as checkboxes that toggle the marker when clicked. Enter in a list continues it (next bullet, next number, new unchecked task), Enter on an empty item ends it (`listKeys.ts`).
+- **Tab** inserts a tab character (replacing a selection) instead of moving the focus; with the `[[` suggestion list open it picks the suggestion. For keyboard users the escape is **Esc, then Tab**: that Tab moves the focus as usual (`tabKey.ts`).
 - **Callouts**: a quote whose first line is `[!type] Title` (`> [!warning] Careful`) is drawn as a coloured box with the title in bold; without a title the type is the title. `note`/`info` (and unknown types) are blue, `tip`/`success`/`important` green, `warning`/`caution`/`question` yellow, `danger`/`error`/`bug` red, `quote` grey (`calloutFamily()` in `markdown.ts`). The rendered text draws them the same way. **Folding** like Obsidian: `[!note]-` starts folded, `[!note]+` starts open, both fold by a click on the chevron at the end of the title line (the rendered text uses `<details>`). The folded text stays in the file; the fold state is not saved (`calloutFold.ts`).
 - **Front matter** (`---` … `---` at the very top) is shown in a dimmed monospace font and never styled as markdown.
 - **Links**: `[[Name]]` and `[text](path)` are drawn as links, dimmed with a dashed underline when the file does not exist (the same resolving as in [[#Links]]). Aliases show only the alias on lines without the cursor. A click on a link in a line **without the cursor** follows it (also by touch); on the line with the cursor, **Ctrl or Cmd + click** follows it, a plain click edits.
