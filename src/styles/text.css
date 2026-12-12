@@ -147,9 +147,25 @@
 
 .cm-md-bullet {
   display: inline-block;
-  width: 1em;
+  width: 1.5em;
+  text-indent: 0;
   color: var(--color-text-muted);
   text-align: center;
+}
+
+.cm-md-list-indent {
+  display: inline-block;
+  white-space: pre;
+  overflow: hidden;
+  vertical-align: top;
+  text-indent: 0;
+}
+
+.cm-md-list-box {
+  display: inline-block;
+  min-width: 1.5em;
+  white-space: pre;
+  text-indent: 0;
 }
 
 .cm-md-list-mark {

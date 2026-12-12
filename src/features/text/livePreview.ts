@@ -29,6 +29,9 @@ export interface LiveContext {
 /** Sent to redraw after the context changed (files added or removed). */
 export const refreshLive = StateEffect.define<null>();
 
+/** Width in em of one leading space of a list line (nesting step per column). */
+const LIST_COLUMN = 0.75;
+
 const hide = Decoration.replace({});
 const syntaxMark = Decoration.mark({ class: 'cm-md-syntax' });
 
@@ -295,12 +298,48 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
           case 'QuoteMark':
             syntax(ref.from, ref.to, 1);
             return;
-          case 'ListMark':
-            if (node.parent?.getChild('Task') && !isActive(ref.from)) syntax(ref.from, ref.to, 1);
-            else if (node.parent?.parent?.name === 'BulletList' && !isActive(ref.from))
-              out.push(Decoration.replace({ widget: new TextWidget('•', 'cm-md-bullet') }).range(ref.from, ref.to));
-            else out.push(Decoration.mark({ class: 'cm-md-list-mark' }).range(ref.from, ref.to));
+          case 'ListMark': {
+            const task = !!node.parent?.getChild('Task');
+            const bullet = node.parent?.parent?.name === 'BulletList';
+            const active = isActive(ref.from);
+            const line = doc.lineAt(ref.from);
+            // Hanging indent: wrapped lines start under the item's text, not under the marker. The leading
+            // whitespace is a fixed-width box so the inset does not depend on the font's space width.
+            const lead = line.text.slice(0, ref.from - line.from);
+            const cols = [...lead].reduce((n, c) => n + (c === '\t' ? 4 : 1), 0);
+            let inset = `${cols * LIST_COLUMN}em`;
+            if (cols > 0 && /^\s+$/.test(lead))
+              out.push(
+                Decoration.mark({
+                  class: 'cm-md-list-indent',
+                  attributes: { style: `width:${cols * LIST_COLUMN}em` },
+                }).range(line.from, ref.from),
+              );
+            if (task && !active) {
+              syntax(ref.from, ref.to, 1);
+              inset += ' + 1.4em';
+            } else if (bullet && !active) {
+              const next = doc.sliceString(ref.to, ref.to + 1);
+              out.push(
+                Decoration.replace({ widget: new TextWidget('•', 'cm-md-bullet') }).range(
+                  ref.from,
+                  next === ' ' ? ref.to + 1 : ref.to,
+                ),
+              );
+              inset += ' + 1.5em';
+            } else {
+              // Marker and the space after it share one fixed-width box, so the text starts at a known inset.
+              const end = doc.sliceString(ref.to, ref.to + 1) === ' ' ? ref.to + 1 : ref.to;
+              out.push(Decoration.mark({ class: 'cm-md-list-mark cm-md-list-box' }).range(ref.from, end));
+              inset += ' + 1.5em';
+            }
+            out.push(
+              Decoration.line({
+                attributes: { style: `padding-left:calc(${inset});text-indent:calc(-1 * (${inset}))` },
+              }).range(line.from),
+            );
             return;
+          }
           case 'TaskMarker': {
             const checked = /x/i.test(doc.sliceString(ref.from, ref.to));
             if (isActive(ref.from)) out.push(syntaxMark.range(ref.from, ref.to));
