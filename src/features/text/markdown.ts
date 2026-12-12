@@ -348,6 +348,8 @@ export function calloutFamily(type: string): 'note' | 'tip' | 'warning' | 'dange
  */
 export function calloutOf(quote: Extract<Block, { type: 'quote' }>): {
   type: string;
+  /** `-` for a callout that starts folded, `+` for a foldable one that starts open, `''` for a fixed one. */
+  fold: '' | '+' | '-';
   family: ReturnType<typeof calloutFamily>;
   label: string;
   title: Inline[];
@@ -357,15 +359,16 @@ export function calloutOf(quote: Extract<Block, { type: 'quote' }>): {
   if (first?.type !== 'paragraph') return null;
   const [head, ...tail] = first.children;
   if (head?.type !== 'text') return null;
-  const m = /^\[!([A-Za-z0-9_-]+)\][+-]?[ \t]*(.*)$/.exec(head.text);
+  const m = /^\[!([A-Za-z0-9_-]+)\]([+-]?)[ \t]*(.*)$/.exec(head.text);
   if (!m) return null;
-  const title: Inline[] = m[2] ? [{ type: 'text', text: m[2] }] : [];
+  const title: Inline[] = m[3] ? [{ type: 'text', text: m[3] }] : [];
   // The title is the rest of the first line: up to the first line break of the paragraph.
   const breakAt = tail.findIndex((n) => n.type === 'break');
   const titleNodes = breakAt < 0 ? tail : tail.slice(0, breakAt);
   const more = breakAt < 0 ? [] : tail.slice(breakAt + 1);
   return {
     type: m[1].toLowerCase(),
+    fold: m[2] as '' | '+' | '-',
     family: calloutFamily(m[1]),
     label: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(),
     title: [...title, ...titleNodes],

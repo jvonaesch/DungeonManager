@@ -68,6 +68,16 @@ if (typeof window !== 'undefined')
   );
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
+/** Text of each open file as it is on disk (read or written last), to tell what a save changed. */
+const savedTexts = new Map<string, string>();
+type SavedListener = (path: string, before: string, after: string) => void;
+const savedListeners = new Set<SavedListener>();
+/** Runs after an open file was saved with a different text than before (not for the first save of a loaded file's own text). */
+export function onDocumentSaved(listener: SavedListener): () => void {
+  savedListeners.add(listener);
+  return () => savedListeners.delete(listener);
+}
+
 export const useDocuments = create<DocumentState>()((set, get) => {
   const patch = (path: string, p: Partial<Doc>) =>
     set((s) => (s.docs[path] ? { docs: { ...s.docs, [path]: { ...s.docs[path], ...p } } } : s));
@@ -83,6 +93,7 @@ export const useDocuments = create<DocumentState>()((set, get) => {
         // A different version from disk (changed outside the app): the old undo steps no longer apply.
         const previous = get().docs[path];
         if (previous && previous.text !== text) documentHistory.forget(path);
+        savedTexts.set(path, text);
         set((s) => ({
           docs: {
             ...s.docs,
@@ -147,6 +158,9 @@ export const useDocuments = create<DocumentState>()((set, get) => {
         const current = get().docs[path];
         // Only clear "dirty" if nothing was typed while saving.
         patch(path, { saving: false, lastModified, error: null, conflict: false, dirty: current?.text !== text });
+        const before = savedTexts.get(path);
+        savedTexts.set(path, text);
+        if (before !== undefined && before !== text) savedListeners.forEach((l) => l(path, before, text));
       } catch (e) {
         patch(path, { saving: false, error: `Saving failed: ${(e as Error).message}` });
       }
@@ -186,10 +200,16 @@ onPathEvent((event) => {
     for (const [path, doc] of Object.entries(s.docs)) {
       if (event.type === 'removed') {
         if (!isInside(path, event.path)) docs[path] = doc;
-        else clearTimeout(timers.get(path));
+        else {
+          clearTimeout(timers.get(path));
+          savedTexts.delete(path);
+        }
       } else if (isInside(path, event.from)) {
         const to = rebasePath(path, event.from, event.to);
         docs[to] = doc;
+        const saved = savedTexts.get(path);
+        savedTexts.delete(path);
+        if (saved !== undefined) savedTexts.set(to, saved);
         // Re-target a pending autosave to the new location.
         if (timers.has(path)) {
           clearTimeout(timers.get(path));

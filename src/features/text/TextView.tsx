@@ -5,6 +5,7 @@ import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { embedOf, renderEmbed } from './embeds';
 import { useLinkActions, type LinkActions } from './linkActions';
 import { calloutOf, headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
@@ -131,15 +132,29 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
       );
     case 'quote': {
       const callout = calloutOf(block);
-      if (callout)
-        return (
-          <aside className={`text__callout text__callout--${callout.family}`}>
-            <div className="text__callout-title">
+      if (callout) {
+        const head = (
+          <div className="text__callout-title">
+            {callout.title.length ? <Inlines nodes={callout.title} ctx={ctx} /> : callout.label}
+          </div>
+        );
+        const body = callout.body.length > 0 && <BlockList blocks={callout.body} ctx={ctx} />;
+        const cls = `text__callout text__callout--${callout.family}`;
+        // `[!note]-` and `[!note]+` fold, like in Obsidian.
+        return callout.fold ? (
+          <details className={`${cls} text__callout--foldable`} open={callout.fold === '+'}>
+            <summary className="text__callout-title">
               {callout.title.length ? <Inlines nodes={callout.title} ctx={ctx} /> : callout.label}
-            </div>
-            {callout.body.length > 0 && <BlockList blocks={callout.body} ctx={ctx} />}
+            </summary>
+            {body}
+          </details>
+        ) : (
+          <aside className={cls}>
+            {head}
+            {body}
           </aside>
         );
+      }
       return (
         <blockquote>
           <BlockList blocks={block.children} ctx={ctx} />
@@ -249,8 +264,22 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
     case 'image':
       return <VaultImage src={node.src} alt={node.alt} ctx={ctx} />;
     case 'embed':
-      return <VaultImage src={node.target} alt={node.target} ctx={ctx} wiki />;
+      return <Embed raw={node.target} ctx={ctx} />;
   }
+}
+
+/** `![[Doc#Heading]]`: a panel with the file (or table); pictures and files that are not found are drawn as before. */
+function Embed({ raw, ctx }: { raw: string; ctx: Ctx }) {
+  const target = embedOf(raw, ctx.files, ctx.path);
+  const host = useRef<HTMLSpanElement>(null);
+  const file = target?.file;
+  const heading = target?.heading;
+  useEffect(() => {
+    if (host.current && file !== undefined)
+      renderEmbed(host.current, { file, heading: heading ?? '' }, (t) => ctx.open(t.file, t.heading));
+  }, [file, heading, ctx]);
+  if (!target) return <VaultImage src={raw.split('#')[0]} alt={raw} ctx={ctx} wiki />;
+  return <span className="text__embed" ref={host} />;
 }
 
 function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ctx: Ctx }) {
