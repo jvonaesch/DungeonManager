@@ -1,0 +1,75 @@
+import { defineLanguageFacet, Language } from '@codemirror/language';
+import { EditorState } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+import { GFM, parser } from '@lezer/markdown';
+import { afterEach, describe, expect, it } from 'vitest';
+import { useMenuStore } from '../../app/menu/menuStore';
+import { tableField } from './tableField';
+
+const language = new Language(defineLanguageFacet(), parser.configure(GFM), [], 'markdown');
+let view: EditorView | null = null;
+
+function open(doc: string) {
+  view = new EditorView({
+    parent: document.body,
+    state: EditorState.create({ doc, selection: { anchor: 0 }, extensions: [language, tableField] }),
+  });
+  return view;
+}
+
+afterEach(() => {
+  view?.destroy();
+  view = null;
+  useMenuStore.setState({ open: null });
+});
+
+const TEXT = 'Intro\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n';
+
+describe('table widget', () => {
+  it('draws the table with a cell per column and row', () => {
+    const v = open(TEXT);
+    expect(v.dom.querySelectorAll('.cm-md-table-widget th')).toHaveLength(2);
+    expect(v.dom.querySelectorAll('.cm-md-table-widget td')).toHaveLength(2);
+  });
+
+  it('edits a cell in place and writes the markdown back', () => {
+    const v = open(TEXT);
+    const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="1"]')!;
+    cell.focus();
+    const input = cell.querySelector('input')!;
+    expect(input.value).toBe('2');
+    input.value = 'x | y';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(v.state.doc.toString()).toBe('Intro\n\n| A | B |\n| --- | --- |\n| 1 | x \\| y |\n|  |  |\n');
+  });
+
+  it('leaves the document alone when a cell is not changed', () => {
+    const v = open(TEXT);
+    const cell = v.dom.querySelector<HTMLElement>('th[data-col="0"]')!;
+    cell.focus();
+    cell.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(v.state.doc.toString()).toBe(TEXT);
+    expect(cell.querySelector('input')).toBeNull();
+    expect(cell.textContent).toBe('A');
+  });
+
+  it('opens the row and column menu on a right click', () => {
+    const v = open(TEXT);
+    v.dom
+      .querySelector('td')!
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+    const labels = useMenuStore.getState().open?.items.map((i) => (i === 'separator' ? '-' : i.label));
+    expect(labels).toEqual([
+      'Insert row above',
+      'Insert row below',
+      'Delete row',
+      '-',
+      'Insert column left',
+      'Insert column right',
+      'Delete column',
+      'Align column',
+      '-',
+      'Delete table',
+    ]);
+  });
+});

@@ -28,7 +28,7 @@ The editor is [CodeMirror 6](https://codemirror.net/) (`LiveEditor.tsx`, lazy-lo
 - **Front matter** (`---` … `---` at the very top) is shown in a dimmed monospace font and never styled as markdown.
 - **Links**: `[[Name]]` and `[text](path)` are drawn as links, dimmed with a dashed underline when the file does not exist (the same resolving as in [[#Links]]). Aliases show only the alias on lines without the cursor. A click on a link in a line **without the cursor** follows it (also by touch); on the line with the cursor, **Ctrl or Cmd + click** follows it, a plain click edits.
 - **Pictures**: `![alt](path)` and `![[picture.png]]` pointing at a picture of the campaign are drawn as the picture on lines without the cursor (`PictureWidget` in `editorWidgets.ts`, loaded from the campaign folder; pictures from web addresses are never loaded, the alt text is shown). On the cursor's line the markdown shows.
-- **Tables**: a markdown table is drawn as a real table (column alignment, bold, links, code …) while the cursor is outside it; a click on it, or moving the cursor into it, shows the markdown lines to edit (`tableField.ts`, a block widget). Only tables that start at the beginning of a line (not inside a quote or list) are drawn.
+- **Tables**: a markdown table is drawn as a real table (column alignment, bold, links, code …) while the cursor is outside it; cells are **edited in place** ([[#Tables]]), and moving the cursor into it (or a click beside the cells) shows the markdown lines to edit (`tableField.ts`, a block widget). Only tables that start at the beginning of a line (not inside a quote or list) are drawn.
 - **Heading completion**: typing `#` after a note name, `[[Goblin#`, lists that note's headings (read from the open document or the file); `[[#` lists the headings of the text itself. After the name of a Random Tables file, `[[Loot#`, it lists the file's tables. Picking one writes it and closes the brackets.
 - **Embeds**: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` are drawn as a small panel on lines without the cursor, see [[#Embeds]].
 - **Autocomplete**: **Tab** (like Enter) picks the highlighted entry; the cursor then sits at the end of the link text, still inside the closing `]]`. Typing `[[` lists the campaign's files (notes first, then data files, then the rest) filtered as you type; picking one writes a name that resolves back to exactly that file (`wikiSuggestions()` in `links.ts`: the plain name when unique, otherwise the path without extension, otherwise the whole path) and closes the brackets. `[` closes itself with `]`, so typing `[[` is enough.
@@ -38,6 +38,15 @@ The editor is [CodeMirror 6](https://codemirror.net/) (`LiveEditor.tsx`, lazy-lo
 The same editor is used for the **notes** of a [[Stat Sheet View#Notes|stat sheet]] (`MarkdownNotes.tsx`).
 
 Not drawn yet: tables inside quotes or lists (kept as text). The bundle is built without `@codemirror/lang-markdown` (it would add the HTML, CSS and JavaScript languages); `LiveEditor.tsx` builds the markdown language from `@lezer/markdown` with the GFM extensions and `listKeys.ts` replaces its Enter handling.
+
+### Tables
+
+Markdown (pipe) tables are editable without touching the pipes (not the app's [[Random Tables View|random tables]]). The logic is plain data code in `tableEdit.ts` (parse the lines into raw cell texts, change rows, columns and alignment, write the lines back; `|` typed in a cell is escaped as `\|`); `TableWidget` in `editorWidgets.ts` is the interface:
+
+- **Insert**: right-click in the text → *Insert table*. It adds a 3 × 2 table (header *Column 1…3*, two empty rows) below the line of the click, or on the line when it is empty, and puts the cursor in its first header cell. The same menu has *Cut*, *Copy* and *Paste* (it replaces the browser's menu; hold **Shift** while right-clicking for that).
+- **Edit a cell**: a click on a cell of the drawn table turns it into a text field with the cell's markdown (`**bold**`, `[[links]]` …). **Tab** / **Shift+Tab** move to the next / previous cell (Tab in the last cell adds a row), **Enter** moves down (and adds a row below the last one), **Escape** drops the change. Leaving the field writes the cell back into the file (one undo step per cell); unchanged cells never touch the document. Cells are one line; a pasted line break becomes a space.
+- **Rows and columns**: right-click a cell → *Insert row above / below*, *Delete row*, *Insert column left / right*, *Delete column*, *Align column* (default, left, center, right) and *Delete table*. The header row cannot be deleted and the last column stays. Every change rewrites the table's lines as `| a | b |` with a `---` / `:---:` delimiter row (other tables of the text stay as typed).
+- A click beside the cells (or moving the cursor into the table) shows the markdown lines for free editing, as before.
 
 ## What is rendered
 

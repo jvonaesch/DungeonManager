@@ -104,6 +104,7 @@ and every step has a time limit with a visible error
 - [x] Markdown in description texts: feature and spell descriptions (sheet edit/view, initiative panels), library dialog descriptions and SRD detail text use `MarkdownField` (live editor / rendered markdown)
 - [x] Markdown editors: an empty text file shows no placeholder, other markdown fields a short label ("Notes (markdown)"); the whole text area focuses the editor
 - [x] Text: dice roll buttons in markdown: `` `dice: 1d20+5 | Stealth` `` (any notation) opens the dice roller, in rendered text and the live editor
+- [x] Text: markdown tables in the live editor are edited in place (click a cell, Tab / Enter / Escape), with a right-click menu to add and remove rows and columns, set alignment and delete the table; the editor's right-click menu has *Insert table* (see docs/ui/Text View.md#Tables)
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
 
@@ -194,7 +195,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Files: rename a file when only the letter case of its document's name changes (needs a two-step move on case-insensitive folders)
 - [ ] Text: complete `[[Note|` aliases
 - [ ] Text: a formatting toolbar for touch screens, and remember which callouts are folded
-- [ ] Text: edit table cells in place in the live editor, and draw tables inside quotes and lists
+- [ ] Text: draw tables inside quotes and lists
+- [ ] Text: table menu also while the cursor is in the raw markdown lines, and drag handles to reorder rows and columns
 - [ ] Text: live-update embedded panels while the embedded file changes, and roll chained table entries in an embedded table
 - [ ] Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted
 - Markdown: attack and item notes (one-line fields) could take inline markdown; library list previews and SRD search previews still show raw text

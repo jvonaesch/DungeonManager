@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import {
+  escapeCell,
+  insertColumn,
+  insertRow,
+  insertTableChange,
+  newTable,
+  parseTableSource,
+  removeColumn,
+  removeRow,
+  serializeTable,
+  setAlign,
+  setCell,
+  splitRow,
+} from './tableEdit';
+
+const SRC = '| Name | Level |\n| :--- | ---: |\n| Aria | 3 |\n| Bob | 5 |';
+
+describe('table parsing', () => {
+  it('splits cells and keeps escaped pipes', () => {
+    expect(splitRow('| a | b \\| c |  |')).toEqual(['a', 'b \\| c', '']);
+    expect(splitRow('a | b')).toEqual(['a', 'b']);
+  });
+
+  it('parses head, alignment and rows', () => {
+    const t = parseTableSource(SRC)!;
+    expect(t.head).toEqual(['Name', 'Level']);
+    expect(t.align).toEqual(['left', 'right']);
+    expect(t.rows).toEqual([
+      ['Aria', '3'],
+      ['Bob', '5'],
+    ]);
+    expect(serializeTable(t)).toBe(SRC.replace(':---', ':---').replace('---:', '---:'));
+  });
+
+  it('pads short rows and rejects non-tables', () => {
+    expect(parseTableSource('| a | b |\n|---|---|\n| x |')!.rows).toEqual([['x', '']]);
+    expect(parseTableSource('just text')).toBeNull();
+  });
+
+  it('escapes typed pipes and line breaks', () => {
+    expect(escapeCell(' a | b\nc ')).toBe('a \\| b c');
+    expect(escapeCell('already \\| escaped')).toBe('already \\| escaped');
+  });
+});
+
+describe('table operations', () => {
+  const t = parseTableSource(SRC)!;
+
+  it('edits cells and the header', () => {
+    expect(setCell(t, 0, 1, '4').rows[0]).toEqual(['Aria', '4']);
+    expect(setCell(t, -1, 0, 'Who').head[0]).toBe('Who');
+  });
+
+  it('adds and removes rows', () => {
+    expect(insertRow(t, 1).rows.map((r) => r[0])).toEqual(['Aria', '', 'Bob']);
+    expect(insertRow(t, 99).rows).toHaveLength(3);
+    expect(removeRow(t, 0).rows.map((r) => r[0])).toEqual(['Bob']);
+    expect(removeRow(t, -1)).toBe(t);
+  });
+
+  it('adds and removes columns, keeping alignment', () => {
+    const wide = insertColumn(t, 1);
+    expect(wide.head).toEqual(['Name', 'Column 3', 'Level']);
+    expect(wide.align).toEqual(['left', null, 'right']);
+    expect(wide.rows[0]).toEqual(['Aria', '', '3']);
+    expect(removeColumn(t, 0).head).toEqual(['Level']);
+    const one = removeColumn(t, 0);
+    expect(removeColumn(one, 0)).toBe(one);
+  });
+
+  it('sets alignment', () => {
+    expect(serializeTable(setAlign(t, 0, 'center')).split('\n')[1]).toBe('| :---: | ---: |');
+  });
+});
+
+describe('insertTableChange', () => {
+  const apply = (doc: string, pos: number) => {
+    const c = insertTableChange(doc, pos, newTable(2, 1));
+    return { out: doc.slice(0, c.from) + c.insert + doc.slice(c.to), ...c };
+  };
+  const TABLE = '| Column 1 | Column 2 |\n| --- | --- |\n|  |  |';
+
+  it('fills an empty document', () => {
+    const r = apply('', 0);
+    expect(r.out).toBe(TABLE + '\n');
+    expect(r.tableFrom).toBe(0);
+    expect(r.cursor).toBe(r.out.length);
+  });
+
+  it('starts a new paragraph below a text line', () => {
+    const r = apply('Intro\nNext', 3);
+    expect(r.out).toBe('Intro\n\n' + TABLE + '\n\nNext');
+    expect(r.out.slice(r.tableFrom).startsWith('| Column 1')).toBe(true);
+  });
+
+  it('uses an empty line as it is', () => {
+    const r = apply('Intro\n\nOutro', 6);
+    expect(r.out).toBe('Intro\n\n' + TABLE + '\n\nOutro');
+  });
+});
