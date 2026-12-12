@@ -76,6 +76,12 @@ export function openInOtherTile(path: string, groupId: string | undefined, newTa
   openFile(path, { referenceGroup: other?.id ?? groupId, newTab });
 }
 
+/** Where a new tab goes in a tile: directly right of its active tab (at the end when none is active). */
+export function indexAfterActive(group: { panels: readonly unknown[]; activePanel?: unknown }): number {
+  const i = group.activePanel ? group.panels.indexOf(group.activePanel) : -1;
+  return i >= 0 ? i + 1 : group.panels.length;
+}
+
 function panelPath(panel: IDockviewPanel): string {
   return (panel.params as unknown as DocumentParams).path;
 }
@@ -144,7 +150,12 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
           ? api.activePanel
           : group?.activePanel
         : undefined;
-    const index = active ? group?.panels?.indexOf(active) : undefined;
+    // A replaced tab keeps its place; a new tab goes directly to the right of the tile's active tab.
+    const index = active
+      ? group?.panels?.indexOf(active)
+      : !options.direction && group && !isPhone()
+        ? indexAfterActive(group)
+        : undefined;
     const id = `doc-${Date.now().toString(36)}-${nextId++}`;
     // A mode for the new tab, e.g. edit mode for a stat sheet that was just created.
     if (options.mode) useSheetUi.getState().setMode(id, options.mode);
@@ -175,7 +186,9 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       id: `blank-${Date.now().toString(36)}-${nextId++}`,
       component: BLANK_COMPONENT,
       title: 'New tab',
-      ...(group ? { position: { referenceGroup: group.id, direction: 'within' as const } } : {}),
+      ...(group
+        ? { position: { referenceGroup: group.id, direction: 'within' as const, index: indexAfterActive(group) } }
+        : {}),
     });
   },
 

@@ -38,7 +38,15 @@ function fakeApi() {
     onDidAddPanel: () => ({ dispose() {} }),
     onDidRemoveGroup: () => ({ dispose() {} }),
     getGroup: () => group,
-    addPanel: ({ id, params = { path: '' } }: { id: string; params?: DocumentParams }) => {
+    addPanel: ({
+      id,
+      params = { path: '' },
+      position,
+    }: {
+      id: string;
+      params?: DocumentParams;
+      position?: { index?: number };
+    }) => {
       const panel: FakePanel = {
         id,
         params,
@@ -52,7 +60,7 @@ function fakeApi() {
           },
         },
       };
-      state.panels.push(panel);
+      state.panels.splice(position?.index ?? state.panels.length, 0, panel);
       state.activePanel = panel;
     },
     clear: () => {
@@ -88,6 +96,18 @@ describe('workspace in the phone layout', () => {
     useWorkspace.getState().openFile('a.json');
     useWorkspace.getState().openFile('b.json', { newTab: true });
     expect(paths()).toEqual(['a.json', 'b.json']);
+  });
+
+  it('inserts a new tab directly right of the active tab', () => {
+    const { openFile } = useWorkspace.getState();
+    openFile('a.json');
+    openFile('b.json', { newTab: true });
+    openFile('c.json', { newTab: true });
+    api.panels[0]!.api.setActive();
+    openFile('d.json', { newTab: true });
+    expect(paths()).toEqual(['a.json', 'd.json', 'b.json', 'c.json']);
+    useWorkspace.getState().addBlankTab('g1');
+    expect(paths()).toEqual(['a.json', 'd.json', '', 'b.json', 'c.json']);
   });
 
   it('replaces the active tab with the next file by default', () => {
