@@ -6,9 +6,14 @@
  * and `![[embeds]]`. See docs/ui/Text View.md
  */
 
+import type { DiceRoll } from '../dice/dice';
+import { parseRollCode } from '../dice/rollCode';
+
 export type Inline =
   | { type: 'text'; text: string }
   | { type: 'code'; text: string }
+  /** `` `dice: 2d6+3 | Label` ``: a button that rolls the dice. */
+  | { type: 'roll'; dice: DiceRoll; notation: string; label: string }
   | { type: 'bold' | 'italic' | 'strike' | 'mark'; children: Inline[] }
   | { type: 'link'; href: string; children: Inline[] }
   /** `[[Note]]`, `[[Note|alias]]`, `[[Note#Heading]]`; `target` is empty for `[[#Heading]]` (same note). */
@@ -55,6 +60,8 @@ export function inlineText(nodes: Inline[]): string {
         case 'text':
         case 'code':
           return n.text;
+        case 'roll':
+          return n.label || n.notation;
         case 'wikilink':
           return n.alias || n.heading || n.target;
         case 'image':
@@ -75,7 +82,15 @@ const ESCAPABLE = /\\([\\`*_{}[\]()#+\-.!|~=<>])/;
 
 /** Candidate constructs, tried in this order at the same position. */
 const INLINE_RULES: { re: RegExp; make: (m: RegExpExecArray) => Inline | null }[] = [
-  { re: /`([^`\n]+)`/, make: (m) => ({ type: 'code', text: m[1] }) },
+  {
+    re: /`([^`\n]+)`/,
+    make: (m) => {
+      const roll = parseRollCode(m[1]);
+      return roll
+        ? { type: 'roll', dice: roll.dice, notation: roll.notation, label: roll.label ?? '' }
+        : { type: 'code', text: m[1] };
+    },
+  },
   { re: ESCAPABLE, make: (m) => ({ type: 'text', text: m[1] }) },
   { re: /!\[\[([^\]\n]+)\]\]/, make: (m) => ({ type: 'embed', target: m[1].split('|')[0].trim() }) },
   {

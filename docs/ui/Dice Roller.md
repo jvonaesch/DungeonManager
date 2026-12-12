@@ -169,3 +169,4 @@ Only the history (and the roll counter) is saved; the last dice are kept until r
 - [[Initiative View]]
 - [[Visual Style]]
 - [[Icons]]
+- [[Text View#Dice rolls]] (roll buttons written in markdown)

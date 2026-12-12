@@ -123,3 +123,15 @@ describe('calloutOf', () => {
     expect(calloutFamily('unknown')).toBe('note');
   });
 });
+
+describe('dice rolls', () => {
+  it('turns `dice: …` code into a roll and leaves other code alone', () => {
+    const nodes = parseInline('Attack `dice: 1d20+5 | Longbow` or `1d20`');
+    expect(nodes[1]).toMatchObject({ type: 'roll', notation: '1d20+5', label: 'Longbow' });
+    expect(nodes[3]).toEqual({ type: 'code', text: '1d20' });
+  });
+
+  it('keeps code with unreadable notation as code', () => {
+    expect(parseInline('`dice: nope`')).toEqual([{ type: 'code', text: 'dice: nope' }]);
+  });
+});

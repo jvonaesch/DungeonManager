@@ -777,3 +777,37 @@
 .feature details .markdown-field {
   padding: 2px 0 4px 16px;
 }
+
+/* A dice roll written as `dice: 1d20+5 | Label`: a small button in the text; in the live editor the code itself is the button. */
+.text__roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg);
+  color: var(--color-mana-1);
+  font: inherit;
+  font-size: 0.92em;
+  cursor: pointer;
+  transition:
+    background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+.text__roll:hover {
+  border-color: var(--color-mana-1);
+  background: var(--color-mana-soft);
+}
+
+.text__roll-dice {
+  color: var(--color-text-muted);
+  font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 0.9em;
+}
+
+.cm-md-roll {
+  color: var(--color-mana-1);
+  cursor: pointer;
+}

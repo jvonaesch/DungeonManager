@@ -9,6 +9,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { useDocuments } from '../documents/documentStore';
 import { resetNaming } from '../documents/namedFiles';
 import { useTextUi } from './textUi';
+import { useRoller } from '../dice/rollerStore';
 import '../documents/references';
 
 let fs: MemoryFs;
@@ -67,6 +68,13 @@ describe('TextView (read-only)', () => {
     expect(openFile).toHaveBeenCalledWith('creatures/Wolf.json');
     fireEvent.click(screen.getByRole('link', { name: 'text' }));
     expect(openFile).toHaveBeenLastCalledWith('creatures/Wolf.json');
+  });
+
+  it('turns `dice: …` code into a button that opens the dice roller', () => {
+    render(<Harness writable={false} text="Shoot `dice: 1d20+5 | Longbow` now." />);
+    fireEvent.click(screen.getByRole('button', { name: /Longbow/ }));
+    expect(useRoller.getState().open).toBe(true);
+    expect(useRoller.getState().label).toBe('Longbow');
   });
 
   it('asks the opened note to scroll to a [[Note#Heading]]', () => {

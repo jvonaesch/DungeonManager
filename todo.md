@@ -103,6 +103,7 @@ and every step has a time limit with a visible error
 - [x] Text: the text view and its live editor are no longer experimental (badge and *(experimental)* labels removed)
 - [x] Markdown in description texts: feature and spell descriptions (sheet edit/view, initiative panels), library dialog descriptions and SRD detail text use `MarkdownField` (live editor / rendered markdown)
 - [x] Markdown editors: an empty text file shows no placeholder, other markdown fields a short label ("Notes (markdown)"); the whole text area focuses the editor
+- [x] Text: dice roll buttons in markdown: `` `dice: 1d20+5 | Stealth` `` (any notation) opens the dice roller, in rendered text and the live editor
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
 
@@ -198,3 +199,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted
 - Markdown: attack and item notes (one-line fields) could take inline markdown; library list previews and SRD search previews still show raw text
 - Example campaign: a second small adventure (e.g. a haunted watchtower) to show a map picture and a handout
+- [ ] Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
