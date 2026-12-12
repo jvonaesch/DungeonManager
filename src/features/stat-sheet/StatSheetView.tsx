@@ -80,7 +80,8 @@ import { openMenu } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
 import { sourceEdition } from '../srd/srdSources';
-import { isPack, unpackItem } from './equipment';
+import { isPack, plainName, unpackItem } from './equipment';
+import { InlineMarkdown } from '../text/TextView';
 import { EffectRoundsField } from './EffectRoundsField';
 import { effectRoundsAfter, isExpired, roundsLeft, withRoundsLeft } from './effectRounds';
 import '../../styles/stat-sheet.css';
@@ -670,7 +671,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             />
           </Card>
           {(edit || character || sheet.equipment?.length || sheet.currency) && (
-            <EquipmentCard sheet={sheet} edit={edit} live={live} set={set} />
+            <EquipmentCard path={path} sheet={sheet} edit={edit} live={live} set={set} />
           )}
           <Card title="Features & Traits">
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
@@ -999,11 +1000,13 @@ const COIN_NAMES: Record<keyof Currency, string> = {
  * See docs/ui/Stat Sheet View.md#Equipment
  */
 function EquipmentCard({
+  path,
   sheet,
   edit,
   live,
   set,
 }: {
+  path: string;
   sheet: StatSheet;
   edit: boolean;
   live: boolean;
@@ -1020,7 +1023,7 @@ function EquipmentCard({
   const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
   // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
   const itemActions = (item: EquipmentItem, i: number) => {
-    const name = item.name || 'item';
+    const name = plainName(item.name) || 'item';
     return (
       <button
         type="button"
@@ -1066,18 +1069,18 @@ function EquipmentCard({
       set({ equipment: unpackItem(items, i) });
       return;
     }
-    setUnpacking(pack.name);
+    setUnpacking(plainName(pack.name));
     try {
-      const found = await findPack(pack.name, sourceEdition(useSrdPrefs.getState().source) ?? 'all');
+      const found = await findPack(plainName(pack.name), sourceEdition(useSrdPrefs.getState().source) ?? 'all');
       if (!found) {
-        setUnpackError(`The SRD has no pack called “${pack.name}”. List its items by hand.`);
+        setUnpackError(`The SRD has no pack called “${plainName(pack.name)}”. List its items by hand.`);
         return;
       }
       const now = latest.current;
       const index = now.items[i] === pack ? i : now.items.findIndex((item) => item.name === pack.name);
       if (index >= 0) now.set({ equipment: unpackItem(now.items, index, found.contents) });
     } catch (e) {
-      setUnpackError(`Could not reach the SRD API (${(e as Error).message}) to look up “${pack.name}”.`);
+      setUnpackError(`Could not reach the SRD API (${(e as Error).message}) to look up “${plainName(pack.name)}”.`);
     } finally {
       setUnpacking(null);
     }
@@ -1118,7 +1121,7 @@ function EquipmentCard({
                 <span className="attack__field">
                   <span className="text-muted">Qty</span>
                   <NumberField
-                    label={`${item.name} quantity`}
+                    label={`${plainName(item.name)} quantity`}
                     value={item.quantity ?? 1}
                     min={0}
                     max={99999}
@@ -1127,7 +1130,7 @@ function EquipmentCard({
                   />
                 </span>
                 <TextField
-                  label={`${item.name} notes`}
+                  label={`${plainName(item.name)} notes`}
                   placeholder="Notes"
                   value={item.notes ?? ''}
                   editable
@@ -1138,12 +1141,14 @@ function EquipmentCard({
               </li>
             ) : (
               <li key={i} className={live ? 'item item--live' : 'item'}>
-                <span className="item__name">{item.name}</span>
+                <span className="item__name">
+                  <InlineMarkdown path={path} text={item.name} />
+                </span>
                 {item.quantity !== undefined && (
                   <span className="item__qty">
                     <span className="text-muted">×</span>
                     <NumberField
-                      label={`${item.name} quantity`}
+                      label={`${plainName(item.name)} quantity`}
                       value={item.quantity}
                       min={0}
                       max={99999}

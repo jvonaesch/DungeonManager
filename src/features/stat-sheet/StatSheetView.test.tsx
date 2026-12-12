@@ -548,6 +548,21 @@ describe('adding rows, features and spells', () => {
   });
 });
 
+describe('StatSheetView item names', () => {
+  const sheet = { ...aria, equipment: [{ name: '**Rope** of [Climbing](Rope.md)', quantity: 1 }] };
+
+  it('renders markdown in item names in view mode', () => {
+    renderSheet('view', sheet);
+    expect(screen.getByText('Rope').tagName).toBe('STRONG');
+    expect(screen.getByRole('link', { name: 'Climbing' })).toBeInTheDocument();
+  });
+
+  it('keeps the markdown text in edit mode', () => {
+    renderSheet('edit', sheet);
+    expect(screen.getByLabelText('Item name')).toHaveValue('**Rope** of [Climbing](Rope.md)');
+  });
+});
+
 describe('StatSheetView notes setting', () => {
   it.each(['view', 'edit'] as const)('hides the notes panel in %s mode when notes are switched off', (mode) => {
     useSettings.setState({ showNotes: false });

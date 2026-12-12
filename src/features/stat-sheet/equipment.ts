@@ -1,10 +1,14 @@
 import type { EquipmentItem, PackContent } from '../../types/statSheet';
+import { inlineText, parseInline } from '../text/markdown';
 
-const key = (name: string) => name.trim().toLocaleLowerCase();
+/** An item name without its markdown (`**Rope**`, `[Rope](Rope.md)`, `[[Rope]]`), for lookups and comparing. */
+export const plainName = (name: string): string => inlineText(parseInline(name)).trim();
+
+const key = (name: string) => plainName(name).toLocaleLowerCase();
 
 /** Whether an item can be unpacked: it lists its contents, or its name ends in "Pack" (looked up in the SRD). */
 export function isPack(item: EquipmentItem): boolean {
-  return !!item.contents?.length || /\bpack$/i.test(item.name.trim());
+  return !!item.contents?.length || /\bpack$/i.test(plainName(item.name));
 }
 
 /**

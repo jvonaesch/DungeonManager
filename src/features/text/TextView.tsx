@@ -8,7 +8,7 @@ import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
 import { asksTab, useLinkActions, type LinkActions } from './linkActions';
-import { calloutOf, headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
+import { calloutOf, headingsOf, parseInline, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
 import { RollButton } from './RollButton';
 import type { SheetMode } from '../settings/settingsStore';
@@ -224,6 +224,16 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
         </div>
       );
   }
+}
+
+/**
+ * One line of markdown (bold, italic, links, `[[wiki links]]`) rendered inline, for short names such as equipment
+ * items. Links work like in the rest of the app. See docs/ui/Markdown Fields.md#Inline names
+ */
+export function InlineMarkdown({ path, text }: { path: string; text: string }) {
+  const actions = useLinkActions(path, false);
+  const nodes = useMemo(() => parseInline(text), [text]);
+  return <Inlines nodes={nodes} ctx={actions} />;
 }
 
 function Inlines({ nodes, ctx }: { nodes: Inline[]; ctx: Ctx }): ReactNode {
