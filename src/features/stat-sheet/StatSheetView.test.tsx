@@ -549,6 +549,17 @@ describe('adding rows, features and spells', () => {
 });
 
 describe('StatSheetView notes', () => {
+  it.each(['view', 'edit'] as const)('puts the notes below the columns, not inside one, in %s mode', async (mode) => {
+    renderSheet(mode, { ...aria, notes: 'x' });
+    await screen.findByRole('textbox', { name: 'Notes' });
+    const body = document.querySelector('.sheet__body');
+    const notes = document.querySelector('.sheet__notes');
+    expect(notes).not.toBeNull();
+    expect(body?.contains(notes)).toBe(false);
+    expect(body?.compareDocumentPosition(notes as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(notes?.nextElementSibling).toBeNull();
+  });
+
   it('keeps notes editable in view mode', async () => {
     renderSheet('view', { ...aria, notes: 'plain old note' });
     expect(await screen.findByRole('textbox', { name: 'Notes' })).toHaveTextContent('plain old note');
