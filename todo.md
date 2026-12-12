@@ -109,6 +109,7 @@ and every step has a time limit with a visible error
 - [x] Text: markdown tables in the live editor are edited in place (click a cell, Tab / Enter / Escape), with a right-click menu to add and remove rows and columns, set alignment and delete the table; the editor's right-click menu has *Insert table* (see docs/ui/Text View.md#Tables)
 - [x] Text: markdown tables: one outline for the edited cell with a wrapping text field, plus buttons below and right of the table add a row or column
 - [x] Text: markdown tables: the plus buttons show only on hover, and a click puts the cursor at the clicked spot of the cell's text
+- [x] Text: markdown tables: narrow columns keep their longest word whole, the table scrolls sideways
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
 

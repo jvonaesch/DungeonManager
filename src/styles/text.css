@@ -544,6 +544,10 @@
 
 .cm-md-table-widget table {
   border-collapse: collapse;
+  /* The editor breaks words anywhere (line wrapping), which would let columns shrink to one letter: a column is at
+     least as wide as its longest word and the table scrolls sideways instead. */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .cm-md-table-widget th,
