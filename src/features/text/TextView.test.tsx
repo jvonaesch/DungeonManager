@@ -223,6 +223,25 @@ describe('TextView (editor)', () => {
     expect(content()).not.toContain('**');
   });
 
+  it('does not treat link text or inline symbols as atomic, so arrow keys step one letter at a time', async () => {
+    const { container } = render(<Harness text={'xx [[Goblin Tongue]] and **b** yy'} />);
+    const view = await editor(container);
+    view.focus();
+    view.dispatch({ selection: { anchor: 0 } });
+    const doc = view.state.doc.toString();
+    const atomic = view.state.facet(EditorView.atomicRanges).map((f) => f(view));
+    const covers = (pos: number) =>
+      atomic.some((set) => {
+        let hit = false;
+        set.between(pos, pos, (from, to) => {
+          if (from < pos && pos < to) hit = true;
+        });
+        return hit;
+      });
+    for (let pos = doc.indexOf('[[') + 1; pos < doc.indexOf(']]') + 2; pos++) expect(covers(pos)).toBe(false);
+    for (let pos = doc.indexOf('**') + 1; pos < doc.lastIndexOf('**') + 2; pos++) expect(covers(pos)).toBe(false);
+  });
+
   it('survives typing an empty [[]] link', async () => {
     const { container } = render(<Harness text="a" />);
     const view = await editor(container);

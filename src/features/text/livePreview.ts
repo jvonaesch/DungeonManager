@@ -496,13 +496,13 @@ export function livePreview(ctx: () => LiveContext) {
     },
     {
       decorations: (plugin) => plugin.decorations,
-      // Arrow keys, Backspace and Delete step over line symbols and drawn widgets as one unit; the symbols of an inline
+      // Arrow keys, Backspace and Delete step over line symbols and drawn widgets (replaced ranges only, never styled text) as one unit; the symbols of an inline
       // element (`[[`, `**`, `](url)`) are not atomic: the cursor entering them shows them, and they are walked letter by letter.
       provide: (plugin) =>
         EditorView.atomicRanges.of((view) => {
           const builder = new RangeSetBuilder<Decoration>();
           for (const it = (view.plugin(plugin)?.decorations ?? Decoration.none).iter(); it.value; it.next())
-            if (!it.value.spec.inlineSyntax) builder.add(it.from, it.to, it.value);
+            if (it.value.point && !it.value.spec.inlineSyntax) builder.add(it.from, it.to, it.value);
           return builder.finish();
         }),
     },
