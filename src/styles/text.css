@@ -411,6 +411,9 @@
 
 .text__table table {
   border-collapse: collapse;
+  /* A column is at least as wide as its longest word (the text breaks words anywhere otherwise); a wide table scrolls sideways. */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .text__table th,

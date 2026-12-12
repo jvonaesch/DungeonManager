@@ -114,6 +114,7 @@ and every step has a time limit with a visible error
 - [x] Text: markdown tables: narrow columns keep their longest word whole, the table scrolls sideways
 - [x] Text: markdown tables: formatting and links stay styled while a cell is edited, a table at the very start of a text is drawn as a table when the file opens, and embeds have less margin around them
 - [x] Text: markdown table cells are edited in a small live editor with the text's own extensions (live preview, `[[` link and heading completion); the space above and below embeds is cut to the tile itself
+- [x] Text: markdown table menu: icons on every entry, inserts and deletes grouped into submenus, confirmation before deleting a whole table; the minimum column width (longest word) also applies in the rendered text
 - [x] Text: markdown tables: clicking inside the cell being edited moves the caret (also on the cell's padding)
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
