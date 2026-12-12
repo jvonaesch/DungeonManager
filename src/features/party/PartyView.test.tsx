@@ -281,3 +281,19 @@ describe('PartyView', () => {
     expect(screen.getByRole('button', { name: 'Add members' })).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+describe('PartyView notes', () => {
+  it('shows a notes panel at the bottom that edits the party notes, unless switched off', async () => {
+    render(<Harness initial={{ ...partyOf(ARIA), notes: 'Meet at the inn' }} />);
+    const panel = await screen.findByRole('textbox', { name: 'Notes' });
+    expect(panel).toHaveTextContent('Meet at the inn');
+    expect(document.querySelector('.party > .sheet__notes')).not.toBeNull();
+    expect(document.querySelector('.party')?.lastElementChild).toBe(document.querySelector('.sheet__notes'));
+  });
+
+  it('hides the notes panel with the setting', () => {
+    useSettings.setState({ showNotes: false });
+    render(<Harness initial={{ ...partyOf(ARIA), notes: 'Meet at the inn' }} />);
+    expect(screen.queryByRole('button', { name: 'Enlarge notes' })).toBeNull();
+  });
+});

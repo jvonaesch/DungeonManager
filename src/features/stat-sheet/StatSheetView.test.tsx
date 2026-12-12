@@ -548,17 +548,9 @@ describe('adding rows, features and spells', () => {
   });
 });
 
-describe('StatSheetView notes placement setting', () => {
-  it('puts the notes into the last column', async () => {
-    useSettings.setState({ sheetNotes: 'column' });
-    renderSheet('view', { ...aria, notes: 'x' });
-    await screen.findByRole('textbox', { name: 'Notes' });
-    expect(document.querySelector('.sheet__body')?.contains(document.querySelector('[aria-label="Notes"]'))).toBe(true);
-    expect(document.querySelector('.sheet__notes')).toBeNull();
-  });
-
-  it.each(['view', 'edit'] as const)('hides the notes card in %s mode', (mode) => {
-    useSettings.setState({ sheetNotes: 'hidden' });
+describe('StatSheetView notes setting', () => {
+  it.each(['view', 'edit'] as const)('hides the notes panel in %s mode when notes are switched off', (mode) => {
+    useSettings.setState({ showNotes: false });
     renderSheet(mode, { ...aria, notes: 'secret' });
     expect(screen.queryByRole('button', { name: 'Enlarge notes' })).toBeNull();
     expect(screen.queryByText('secret')).toBeNull();

@@ -23,7 +23,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Embeds (`![[...]]`): scrollable tiles that render the file in view mode, enlarge button (popup), title opens the file (replacing the active tab, or in a new tab with Ctrl+Shift or the setting); the table embed no longer repeats the rolled line, and a single table is shown in full without an enlarge button
 - [x] Stat sheet: Notes always shown and editable, with an enlarge popup
 - [x] Stat sheet: Notes moved to the very bottom, full width below the columns, after a thin separator
-- [x] Setting for where stat sheets show notes: bottom, in column or hidden
+- [x] Notes panel on encounters and parties like on stat sheets; one show/hide setting for all three (replaces the bottom / in column / hidden choice)
 - [x] Switching phone/desktop stores the desktop layout and restores it on the way back
 
 ## Rests & Parties

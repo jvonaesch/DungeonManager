@@ -82,6 +82,8 @@ export const initiativeSchema = z.preprocess(
     /** Index into `participants` of whose turn it is. Participants are stored in turn order. */
     currentTurn: z.number().int().min(0),
     participants: z.array(participantSchema),
+    /** Markdown notes of the encounter, optional (files from before have none). */
+    notes: z.string().optional(),
   }),
 );
 export type Initiative = z.infer<typeof initiativeSchema>;

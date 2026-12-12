@@ -779,3 +779,18 @@ describe('InitiativeView', () => {
     });
   });
 });
+
+describe('InitiativeView notes', () => {
+  it('shows a notes panel last, in view and edit mode, unless switched off', async () => {
+    useSettings.setState({ showNotes: true });
+    await renderView('view');
+    expect(screen.getByRole('button', { name: 'Enlarge notes' })).toBeInTheDocument();
+    expect(document.querySelector('.initiative')?.lastElementChild).toBe(document.querySelector('.sheet__notes'));
+  });
+
+  it('hides the notes panel with the setting', async () => {
+    useSettings.setState({ showNotes: false });
+    await renderView('edit');
+    expect(screen.queryByRole('button', { name: 'Enlarge notes' })).toBeNull();
+  });
+});

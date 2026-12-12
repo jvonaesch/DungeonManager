@@ -13,6 +13,7 @@ A Party file groups **stat sheets**, usually the player characters, so their res
 | --- | --- | --- |
 | `name` | string | E.g. "The Party". |
 | `members` | Member[] | In display order. |
+| `notes` | string? | Markdown notes of the party, shown in the [[Party View#Notes|notes panel]]. Optional; files from before stay valid. |
 
 ### Member
 

@@ -68,6 +68,10 @@ Dragging a party file onto an [[Initiative View]] adds every member: synced char
 | `src/features/initiative/CombatantParts.tsx` | Portrait and hit points block shared with the initiative |
 | `src/types/party.ts` | Schema (old path lists included), `newParty()`, `memberSheets()` |
 
+## Notes
+
+The very last element of the view is the same **Notes** panel as on the [[Stat Sheet View#Notes|stat sheet]]: full width below a thin rule, always the live markdown editor in a writable campaign (rendered text in a read-only one, and not shown at all while empty there), with the enlarge button that opens it in a [[Popup]]. It edits the `notes` field of the party file ([[Party Format]]). The *Show notes on sheets, encounters and parties* setting ([[Settings]]) hides it everywhere; the text stays in the file.
+
 ## Related
 - [[Party Format]]
 - [[Stat Sheet View]]

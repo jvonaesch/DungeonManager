@@ -9,6 +9,7 @@ import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { dirname, displayName } from '../campaign/fs/paths';
+import { NotesPanel } from '../stat-sheet/MarkdownNotes';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
 import { CombatantBar } from '../initiative/CombatantBar';
@@ -242,6 +243,13 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
           )}
         </AddFold>
       )}
+
+      <NotesPanel
+        path={path}
+        value={party.notes}
+        writable={writable}
+        onChange={(notes) => onChange({ ...party, notes })}
+      />
     </div>
   );
 }
