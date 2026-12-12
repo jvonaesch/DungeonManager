@@ -20,8 +20,9 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 │ Saving Throws     │ Attacks           │ Proficiencies        │  body
 │ Skills            │ Spellcasting      │ Equipment            │
 │                   │                   │ Features & Traits    │
-│                   │                   │ Notes                │
-└───────────────────┴───────────────────┴──────────────────────┘
+├───────────────────┴───────────────────┴──────────────────────┤
+│ Notes (full width, below a thin rule)                        │
+└──────────────────────────────────────────────────────────────┘
 ```
 
 ## Layout
@@ -29,7 +30,7 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 - **Top bar**: portrait (or the name's initial letter), name and a subtitle (race · classes, or CR for creatures), then the six ability scores: modifier large, score small.
 - **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception. The Proficiency tile is shown for characters; creatures only show it in edit mode (see [[#Proficiency bonus]]). Hit Dice and XP are shown for characters only, in both modes: a creature's challenge rating stands for both. Values already in a creature's file are kept, just not shown.
 - **Conditions**: concentration (text with an *End* button), status effects (chips, each with its rounds left, see [[Status Effect Durations]]), and for characters death saves and inspiration (see [[#Death saves and inspiration]]).
-- **Body**: three columns that wrap on narrow tiles (CSS grid, `auto-fit`): saving throws and skills; attacks and spellcasting; proficiencies, equipment, features and notes. Equipment is shown for characters, and for creatures once they have items or coins. On tiles narrower than 640 px the abilities wrap into two rows (container query).
+- **Body**: three columns that wrap on narrow tiles (CSS grid, `auto-fit`): saving throws and skills; attacks and spellcasting; proficiencies, equipment and features. The **Notes** card sits below the columns ([[#Notes]]). Equipment is shown for characters, and for creatures once they have items or coins. On tiles narrower than 640 px the abilities wrap into two rows (container query).
 - In edit mode each attack is a row that always stays on one line: chevron, name, to hit, damage and the remove button (the name field shrinks first). The chevron (*Show details of …*) folds out the damage type and notes; new attacks start folded out. Folding is per tab and not saved (`useFoldedRows()`, like features and spells).
 - Proficiency markers: an empty ring (none), a filled dot (proficient), a dot with an outer ring (expertise), with a dashed outline when the skill has a manual value (see [[#Manual proficiency values]]).
 
@@ -178,4 +179,4 @@ In the [[Phone Layout]] (narrower than 700 px, i.e. a phone held upright) a shee
 
 ## Notes
 
-The **Notes** card holds markdown. It is always the live-preview editor of the [[Text View]], in view and edit mode alike (symbols hidden away from the cursor, lists, callouts, `[[Name]]` links with autocomplete of the campaign's files; `MarkdownNotes.tsx`, loaded on demand), and the card is always shown. Only in a read-only campaign it shows the rendered text. The small **enlarge** button in the card's title row, right-aligned with the title opens the same notes in a [[Popup]] to edit or read them large; both views stay in sync. The `notes` field of the JSON stays a string, now markdown ([[Stat Sheet Format]]). Notes written as plain text stay valid, since plain text is markdown. Attack and item notes remain one-line fields. Feature and spell descriptions use the same markdown, see [[Markdown Fields]].
+The **Notes** card is the very last element of the sheet, in view and edit mode and at every width: below the columns, stretched across their full width and set apart by a thin rule (`.sheet__notes` in `stat-sheet.css`), not inside the last column. It holds markdown. It is always the live-preview editor of the [[Text View]], in view and edit mode alike (symbols hidden away from the cursor, lists, callouts, `[[Name]]` links with autocomplete of the campaign's files; `MarkdownNotes.tsx`, loaded on demand), and the card is always shown. Only in a read-only campaign it shows the rendered text. The small **enlarge** button in the card's title row, right-aligned with the title opens the same notes in a [[Popup]] to edit or read them large; both views stay in sync. The `notes` field of the JSON stays a string, now markdown ([[Stat Sheet Format]]). Notes written as plain text stay valid, since plain text is markdown. Attack and item notes remain one-line fields. Feature and spell descriptions use the same markdown, see [[Markdown Fields]].

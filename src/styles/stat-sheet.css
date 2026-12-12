@@ -489,6 +489,13 @@
   min-width: 0;
 }
 
+/* Notes: below all columns, full width, set apart by a thin rule. */
+.sheet__notes {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: var(--stroke) solid var(--color-border);
+}
+
 .card {
   display: flex;
   flex-direction: column;
