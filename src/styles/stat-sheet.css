@@ -490,7 +490,6 @@
 }
 
 .card {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1218,9 +1217,23 @@ button.spell__conc:hover {
   cursor: grab;
 }
 
-/* ---- Notes card: the enlarge button sits in the card's top right corner ---- */
-.notes__enlarge {
-  position: absolute;
-  top: 6px;
-  right: 8px;
+/* ---- Card header with an action: the title and a small button share one row ---- */
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.card__head .card__title {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.icon-button.icon-button--small {
+  width: 24px;
+  height: 24px;
 }
