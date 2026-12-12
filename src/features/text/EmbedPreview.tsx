@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
 import { dataFileLabels } from '../../types/dataFile';
@@ -135,50 +135,19 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
 
 /**
  * One table of a Random Tables file, drawn as the card of the tables view (view mode, nothing editable) without a
- * tile head: the table's own name stays, a click on it opens the file. The enlarge button shows only when the card
- * is taller than the tile.
+ * tile head: the table's own name stays, a click on it opens the file. It is shown in full (no scrolling tile, no
+ * enlarge button).
  */
 function CardPreview({ file, tables, onOpen }: { file: string; tables: Tables; onOpen: () => void }) {
-  const [popup, setPopup] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = body.current;
-    if (!el) return;
-    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    if (el.firstElementChild) observer.observe(el.firstElementChild);
-    return () => observer.disconnect();
-  }, []);
   const card = <TablesView path={file} tables={tables} mode="view" writable={false} onChange={noop} bare />;
-  const title = tables.tables[0]?.name.trim() || tables.name.trim() || file;
   return (
     <div className="embed__panel embed__panel--card">
       <div
-        ref={body}
         className="embed__body embed__body--card"
         onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen()}
       >
         {card}
       </div>
-      {overflows && (
-        <button
-          type="button"
-          className="icon-button icon-button--small embed__enlarge embed__enlarge--corner"
-          title="Enlarge"
-          onClick={() => setPopup(true)}
-        >
-          <Icon name="expand" size={14} label="Enlarge" />
-        </button>
-      )}
-      {popup && (
-        <Popup open title={title} onClose={() => setPopup(false)}>
-          <div className="embed__large">{card}</div>
-        </Popup>
-      )}
     </div>
   );
 }

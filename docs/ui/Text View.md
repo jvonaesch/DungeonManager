@@ -89,7 +89,7 @@ A link with a leading `!` shows the file instead of linking to it (the Obsidian 
 | `![[Goblin]]` | The text, rendered like the Text view in view mode. |
 | `![[Goblin#Loot]]` | The section under that heading (up to the next heading of the same or a higher level), rendered. |
 | `![[Tables doc]]` | The whole Random Tables file in view mode; a file with only **one table** is shown like the next row. |
-| `![[Tables doc#Treasure hoard]]` | One table as the **card of the tables view** in view mode (name, save-to-library, **Roll** button, rows, the rolled row highlighted), with no tile head and nothing editable; clicking the table name opens the file. The **enlarge button** only shows when the card is taller than the tile; it sits in the corner with a solid background (the tile's), so a row or icon underneath never shows through its icon. |
+| `![[Tables doc#Treasure hoard]]` | One table as the **card of the tables view** in view mode (name, save-to-library, **Roll** button, rows, the rolled row highlighted), with no tile head and nothing editable; clicking the table name opens the file. It has **no enlarge button** and is not a scrolling tile: the table is shown in full. |
 | `![[Hero]]`, `![[Encounter]]`, `![[Party]]` | The stat sheet, initiative or party in **view mode**, read-only (nothing in it can be changed from the embed). |
 
 A preview is a small **scrollable tile** (at most 20 rem high) that really renders the file, not a summary (`EmbedPreview.tsx`; the live editor mounts it into its widget with `mountEmbed.tsx`). It has a head with the **title**, the type and an **enlarge button** at the top right:

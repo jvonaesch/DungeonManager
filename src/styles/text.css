@@ -642,6 +642,7 @@
 /* A single table: the card of the tables view is the tile (no head), the enlarge button floats in its corner. The inset comes from the shared `.embed__body` padding, like the other tiles. */
 .embed__panel--card {
   position: relative;
+  max-height: none; /* a single table is shown in full */
 }
 
 .embed__body--card .tables__list {
@@ -694,19 +695,6 @@
 
 .embed__panel--card .tables__card {
   background: transparent;
-}
-
-.embed__enlarge--corner.icon-button {
-  position: absolute;
-  z-index: 3; /* above the sticky head and the rows, so an icon underneath never shows through */
-  top: 6px;
-  right: 8px;
-  background-color: var(--color-bg); /* solid, like the tile (`.embed__panel--card`) */
-}
-
-.embed__enlarge--corner.icon-button:hover:not(:disabled) {
-  background:
-    linear-gradient(var(--color-hover), var(--color-hover)), var(--color-bg); /* the hover tint on the solid colour */
 }
 
 /* The text's list indent (`.text__body ul`) must not reach the lists of an embedded table: its title and row lines align. */
