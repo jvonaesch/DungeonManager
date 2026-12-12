@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { defineLanguageFacet, Language } from '@codemirror/language';
@@ -47,7 +47,7 @@ export default function LiveEditor({
   onChange,
   onBlur,
   label,
-  placeholder: hint = 'Write markdown here. Link notes with [[Name]].',
+  placeholder: hint = '',
 }: {
   /** Accessible name of the editor; defaults to the text of the file. */
   label?: string;
@@ -90,7 +90,7 @@ export default function LiveEditor({
             ...historyKeymap,
           ]),
           EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['['] } }]),
-          placeholder(hint),
+          ...(hint ? [placeholder(hint)] : []),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({
             'aria-label': label ?? `Text of ${path}`,
@@ -174,5 +174,16 @@ export default function LiveEditor({
     useTextUi.getState().clear();
   }, [anchor, path]);
 
-  return <div className="text__editor" ref={host} />;
+  // The whole area focuses the editor: a click on the padding or below the last line puts the cursor at the end.
+  const focusEnd = (e: MouseEvent<HTMLDivElement>) => {
+    const v = view.current;
+    if (!v || e.button !== 0) return;
+    const t = e.target;
+    if (t instanceof Element && t.closest('.cm-content')) return;
+    e.preventDefault();
+    v.focus();
+    v.dispatch({ selection: { anchor: v.state.doc.length }, scrollIntoView: true });
+  };
+
+  return <div className="text__editor" ref={host} onMouseDown={focusEnd} />;
 }

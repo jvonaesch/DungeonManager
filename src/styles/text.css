@@ -26,6 +26,17 @@
   cursor: text;
 }
 
+/* In the Text view the editor fills the tile, so a click anywhere in the area focuses it (see LiveEditor.tsx). */
+.text > .text__editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.text > .text__editor .cm-editor {
+  flex: 1 1 auto;
+}
+
 .text__editor .cm-editor {
   min-height: 6em;
   background: transparent;
