@@ -13,8 +13,9 @@ import {
   nameForEdit,
   selectionMenu,
 } from './actions';
+import { copyItems, cutItems, pasteItems } from './copyPaste';
 import { rangeBetween, topLevel, visiblePaths } from './selection';
-import { displayName, isInside, isMarkdownPath } from './fs/paths';
+import { dirname, displayName, isInside, isMarkdownPath } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace, wantsNewTab } from '../workspace/workspaceStore';
 import { newFileLabels } from '../../types/dataFile';
@@ -107,6 +108,10 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'F2') useTreeUi.getState().setEdit({ mode: 'rename', path: node.path });
     else if (e.key === 'Delete') void deleteItems(group());
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'x') cutItems(group());
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') copyItems(group());
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v')
+      void pasteItems(isDir ? node.path : dirname(node.path));
     else if (e.key === 'Escape' && useCampaign.getState().selection.length > 1) select(node.path);
     else if (isDir && e.key === 'ArrowRight') toggleExpanded(node.path, true);
     else if (isDir && e.key === 'ArrowLeft') toggleExpanded(node.path, false);

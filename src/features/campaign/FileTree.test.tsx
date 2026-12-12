@@ -27,6 +27,13 @@ describe('FileTree', () => {
     expect(await screen.findByText('creatures')).toBeInTheDocument();
   });
 
+  it('copies with Ctrl+C and pastes with Ctrl+V into the selected folder', async () => {
+    render(<FileTree />);
+    fireEvent.keyDown(screen.getByText('notes'), { key: 'c', ctrlKey: true });
+    fireEvent.keyDown(screen.getByText('creatures'), { key: 'v', ctrlKey: true });
+    await vi.waitFor(async () => expect(await useCampaign.getState().fs!.exists('creatures/notes.json')).toBe(true));
+  });
+
   it('shows files without extension and expands folders on click', () => {
     render(<FileTree />);
     expect(screen.getByText('notes')).toBeInTheDocument();

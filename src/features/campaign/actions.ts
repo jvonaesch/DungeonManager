@@ -2,8 +2,9 @@ import type { MenuEntry } from '../../app/menu/menuStore';
 import { findNode, useCampaign } from './campaignStore';
 import { topLevel } from './selection';
 import { useTreeUi } from './treeUi';
-import { basename, displayName } from './fs/paths';
+import { basename, dirname, displayName } from './fs/paths';
 import { deletePaths } from './deleteHistory';
+import { copyItems, cutItems, hasCopied, pasteItems } from './copyPaste';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { openSheetLibrary } from '../library/libraryPicker';
@@ -52,12 +53,17 @@ export function selectionMenu(paths: string[]): MenuEntry[] {
       },
       'separator',
     );
-  items.push({
-    label: `Delete ${topLevel(paths).length} items`,
-    icon: 'trash',
-    danger: true,
-    onSelect: () => void deleteItems(paths),
-  });
+  items.push(
+    { label: 'Cut', icon: 'scissors', onSelect: () => cutItems(paths) },
+    { label: 'Copy', icon: 'copy', onSelect: () => copyItems(paths) },
+    'separator',
+    {
+      label: `Delete ${topLevel(paths).length} items`,
+      icon: 'trash',
+      danger: true,
+      onSelect: () => void deleteItems(paths),
+    },
+  );
   return items;
 }
 
@@ -108,6 +114,15 @@ export function contextMenu(node: TreeNode): MenuEntry[] {
     );
   }
   items.push(
+    { label: 'Cut', icon: 'scissors', onSelect: () => cutItems([node.path]) },
+    { label: 'Copy', icon: 'copy', onSelect: () => copyItems([node.path]) },
+    {
+      label: 'Paste',
+      icon: 'paste',
+      disabled: !hasCopied(),
+      onSelect: () => void pasteItems(node.kind === 'directory' ? node.path : dirname(node.path)),
+    },
+    'separator',
     { label: 'Rename', icon: 'pencil', onSelect: () => setEdit({ mode: 'rename', path: node.path }) },
     { label: 'Delete', icon: 'trash', danger: true, onSelect: () => void deleteItems([node.path]) },
   );
