@@ -290,8 +290,8 @@ export const icons = {
   ),
   expand: (
     <>
-      <path d="M14 4h6v6M10 20H4v-6" />
-      <path d="M20 4l-7 7M4 20l7-7" />
+      <path d="M15 4.5h4.5V9M9 19.5H4.5V15" />
+      <path d="M19.5 4.5l-6 6M4.5 19.5l6-6" />
     </>
   ),
   braces: (
