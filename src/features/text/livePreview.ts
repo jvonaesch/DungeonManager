@@ -1,7 +1,7 @@
 import { parseRollCode } from '../dice/rollCode';
 import { formatNotation } from '../dice/notation';
 import { syntaxTree } from '@codemirror/language';
-import { StateEffect, type EditorState, type Range, type Text } from '@codemirror/state';
+import { RangeSetBuilder, StateEffect, type EditorState, type Range, type Text } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
@@ -33,6 +33,8 @@ export const refreshLive = StateEffect.define<null>();
 const LIST_COLUMN = 0.75;
 
 const hide = Decoration.replace({});
+/** Hidden symbols of an inline element: not atomic, so arrow keys step through them one letter at a time. */
+const hideInline = Decoration.replace({ inlineSyntax: true });
 const syntaxMark = Decoration.mark({ class: 'cm-md-syntax' });
 
 class TextWidget extends WidgetType {
@@ -130,7 +132,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
   const syntax = (from: number, to: number, extra = 0, element?: { from: number; to: number }) => {
     if (from >= to) return;
     if (element ? touched(element.from, element.to) : isActive(from)) out.push(syntaxMark.range(from, to));
-    else out.push(hide.range(from, Math.min(to + extra, doc.lineAt(from).to)));
+    else out.push((element ? hideInline : hide).range(from, Math.min(to + extra, doc.lineAt(from).to)));
   };
 
   if (fmEnd) for (let n = 1; n <= doc.lineAt(fmEnd).number; n++) lineDeco(doc.line(n).from, 'cm-md-frontmatter');
@@ -182,7 +184,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         const showAlias = pipe >= 0 && !touched(a, b);
         const shownFrom = showAlias ? open + pipe + 1 : open;
         syntax(a, open, 0, { from: a, to: b });
-        if (showAlias) out.push(hide.range(open, shownFrom));
+        if (showAlias) out.push(hideInline.range(open, shownFrom));
         if (shownFrom < b - 2) out.push(Decoration.mark({ class: cls, attributes }).range(shownFrom, b - 2));
         syntax(b - 2, b, 0, { from: a, to: b });
       }
@@ -434,7 +436,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
     if (touched(node.from, node.to)) {
       out.push(syntaxMark.range(close.from, tail));
     } else if (doc.lineAt(close.from).number === doc.lineAt(tail).number) {
-      out.push(hide.range(close.from, tail));
+      out.push(hideInline.range(close.from, tail));
     }
   }
 
@@ -494,8 +496,15 @@ export function livePreview(ctx: () => LiveContext) {
     },
     {
       decorations: (plugin) => plugin.decorations,
-      // Arrow keys, Backspace and Delete step over hidden symbols and drawn widgets as one unit.
-      provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
+      // Arrow keys, Backspace and Delete step over line symbols and drawn widgets as one unit; the symbols of an inline
+      // element (`[[`, `**`, `](url)`) are not atomic: the cursor entering them shows them, and they are walked letter by letter.
+      provide: (plugin) =>
+        EditorView.atomicRanges.of((view) => {
+          const builder = new RangeSetBuilder<Decoration>();
+          for (const it = (view.plugin(plugin)?.decorations ?? Decoration.none).iter(); it.value; it.next())
+            if (!it.value.spec.inlineSyntax) builder.add(it.from, it.to, it.value);
+          return builder.finish();
+        }),
     },
   );
 }
