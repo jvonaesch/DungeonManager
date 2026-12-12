@@ -2,6 +2,7 @@ import { WidgetType, type EditorView } from '@codemirror/view';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Inline } from './markdown';
 
+import { renderEmbed, type EmbedTarget } from './embeds';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 
 /**
@@ -28,6 +29,29 @@ export function pictureOf(src: string, wiki: boolean, ctx: WidgetContext): strin
     if (kind.kind === 'file') found = resolvePathTarget(kind.path, ctx.files, ctx.path);
   }
   return found && isPicture(found) ? found : null;
+}
+
+/** `![[Doc]]`, `![[Doc#Heading]]`, `![[Tables#Table]]`: a small panel with the other file (see `embeds.ts`). */
+export class EmbedWidget extends WidgetType {
+  constructor(
+    readonly target: EmbedTarget,
+    readonly open: (target: EmbedTarget) => void,
+  ) {
+    super();
+  }
+  eq(other: EmbedWidget) {
+    return other.target.file === this.target.file && other.target.heading === this.target.heading;
+  }
+  toDOM(view: EditorView) {
+    const host = document.createElement('div');
+    renderEmbed(host, this.target, this.open);
+    // The panel changes the height of the line once it is loaded.
+    new MutationObserver(() => view.requestMeasure()).observe(host, { childList: true });
+    return host;
+  }
+  ignoreEvent() {
+    return true;
+  }
 }
 
 /** A picture of the campaign folder, loaded when the widget is shown. */

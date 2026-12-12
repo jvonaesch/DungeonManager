@@ -4,23 +4,18 @@ import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
 import type { LinkActions } from './linkActions';
 import { resolveWikiTarget, wikiSuggestions } from './links';
-import { headingsOf, parseMarkdown } from './markdown';
+import { anchorsOf, headingTexts, isLinkable } from './anchors';
 
 /**
- * Autocomplete of `[[` links: `[[` lists the campaign's files, `[[Note#` the headings of that note (`[[#` those of
+ * Autocomplete of `[[` links: `[[` lists the campaign's files, `[[Note#` the headings of that note (the tables of a Random Tables file) (`[[#` those of
  * the text itself). Picking an entry writes something that resolves to what was picked and closes the brackets.
  * See docs/ui/Text View.md#Live editing
  */
 
 /** The headings of a markdown text, in order, without duplicates. */
-export function headingSuggestions(text: string): string[] {
-  const seen = new Set<string>();
-  return headingsOf(parseMarkdown(text))
-    .map((h) => h.text.trim())
-    .filter((h) => h && !seen.has(h) && !!seen.add(h));
-}
+export const headingSuggestions = headingTexts;
 
-/** Text of a note: the open document when there is one, otherwise the file. Empty when unreadable. */
+/** Text of a note or data file: the open document when there is one, otherwise the file. Empty when unreadable. */
 async function noteText(path: string): Promise<string> {
   const open = useDocuments.getState().docs[path]?.text;
   if (open !== undefined) return open;
@@ -51,16 +46,20 @@ export function wikiCompletion(getActions: () => LinkActions) {
       const hash = inner.indexOf('#');
       const name = inner.slice(0, hash).trim();
       const target = name ? resolveWikiTarget(name, files, path) : path;
-      if (!target || !/\.(md|markdown)$/i.test(target)) return null;
+      if (!target || !/\.(md|markdown|json)$/i.test(target)) return null;
       const text = target === path ? context.state.doc.toString() : await noteText(target);
+      const names = anchorsOf(target, text).filter(isLinkable);
+      if (!names.length && !/\.(md|markdown)$/i.test(target)) return null;
       return {
         from: heading.from + 2 + hash + 1,
         filter: true,
-        options: headingSuggestions(text).map((h) => ({
-          label: h,
-          type: 'text',
-          apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, h),
-        })),
+        options: anchorsOf(target, text)
+          .filter(isLinkable)
+          .map((h) => ({
+            label: h,
+            type: 'text',
+            apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, h),
+          })),
       };
     }
 

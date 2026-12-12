@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { waitFor } from '@testing-library/react';
-import { isReferenceInto, rebaseReferences, removeReferences, unlinkReferences } from './references';
+import {
+  isReferenceInto,
+  rebaseReferences,
+  removeReferences,
+  retargetTableWikiLinks,
+  unlinkReferences,
+} from './references';
 import { exampleFiles } from '../campaign/example';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useCampaign } from '../campaign/campaignStore';
@@ -162,5 +168,41 @@ describe('table links into other files', () => {
       tables: [{ rows: [{ text: 'x', table: 't1', tableFile: 'worlds/a.json' }] }],
     });
     expect(unlinkReferences(data, ['tables/a.json'])).toEqual({ tables: [{ rows: [{ text: 'x' }] }] });
+  });
+});
+
+describe('links to tables and headings', () => {
+  const tables = (name: string) =>
+    JSON.stringify({ type: 'tables', version: 1, name: 'Loot', tables: [{ id: 'a', name, rows: [] }] });
+
+  it('follows a renamed table and heading in the texts of the campaign once the file is saved', async () => {
+    fs = new MemoryFs('Test', {
+      'Loot.json': tables('Hoard'),
+      'Index.md': 'See [[Loot#Hoard]] and [[Notes#Part]].',
+      'Notes.md': '# Part',
+    });
+    await useCampaign.getState().openFs(fs, 'folder');
+    await useDocuments.getState().load('Loot.json');
+    await useDocuments.getState().load('Notes.md');
+    useDocuments.getState().setText('Loot.json', tables('Treasure'));
+    await useDocuments.getState().save('Loot.json');
+    useDocuments.getState().setText('Notes.md', '# Chapter');
+    await useDocuments.getState().save('Notes.md');
+    await waitFor(async () =>
+      expect((await fs.readText('Index.md')).text).toBe('See [[Loot#Treasure]] and [[Notes#Chapter]].'),
+    );
+  });
+
+  it('points the links of a moved table at its new file', () => {
+    const text = 'x [[Loot#Hoard]] y ![[Loot#hoard|z]] [[Other#Hoard]]';
+    expect(
+      retargetTableWikiLinks(text, {
+        notePath: 'Index.md',
+        files: ['Index.md', 'Loot.json', 'Other.json'],
+        from: 'Loot.json',
+        to: 'Other',
+        name: 'Hoard',
+      }),
+    ).toBe('x [[Other#Hoard]] y ![[Other#hoard|z]] [[Other#Hoard]]');
   });
 });

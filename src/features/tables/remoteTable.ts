@@ -1,4 +1,4 @@
-import { tablesSchema, type RollTable } from '../../types/tables';
+import { tablesSchema, type RollTable, type Tables } from '../../types/tables';
 import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
 
@@ -16,6 +16,17 @@ export async function loadRemoteTable(file: string, id: string): Promise<{ title
     if (!parsed.success) return null;
     const table = parsed.data.tables.find((t) => t.id === id);
     return table ? { title: parsed.data.name.trim() || file, table } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The Random Tables file at `path` (open document or file), or null when it is not one. */
+export async function loadTablesFile(path: string): Promise<Tables | null> {
+  try {
+    const text = useDocuments.getState().docs[path]?.text ?? (await useCampaign.getState().fs?.readText(path))?.text;
+    const parsed = tablesSchema.safeParse(JSON.parse(text ?? ''));
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }

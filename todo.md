@@ -87,6 +87,9 @@ and every step has a time limit with a visible error
 - [x] Markdown text file type (`.md`, experimental): rendered text edited in place by clicking it (like titles, no modes), New text button and menu entry, the file name is the title
 - [x] Obsidian-like links: `[[Name]]`, `[[Name|alias]]`, `[[Name#Heading]]` found by file name anywhere in the campaign, `![[picture.png]]`; `[text](path)` links relative to the campaign folder
 - [x] Text (experimental branch `dev/experimental-codemirror-editor`): live-preview editor (CodeMirror 6) with styled markdown, hidden symbols away from the cursor, callout boxes (foldable), inline pictures and tables, and `[[` / `[[Note#` autocomplete
+- [x] Text: tables of a Random Tables file are linkable with `#` (`[[Loot#Treasure hoard]]`), with `[[Loot#` completion and focus on the table when followed
+- [x] Text: links to headings and tables follow renames of the heading or table (after saving) and tables moved into another tables file; files renamed or moved were followed already
+- [x] Text: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` show a small preview panel of any text, stat sheet, initiative, party or tables file, or a table with a roll button
 - [ ] Text: decide whether the text view and its live editor leave their experimental state
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
@@ -165,7 +168,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
 - [ ] Text: backlinks panel (which notes link to this one) and a search over note text
-- [ ] Text: embed other notes with `![[Note]]`
 - [ ] Text: toggle task checkboxes in the read-only view
 - [ ] Initiative: deal one damage/heal amount to several selected participants at once (area spells)
 - [ ] Desktop: *Check for updates* button in Settings (today the check only runs on start)
@@ -180,3 +182,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Text: complete `[[Note|` aliases
 - [ ] Text: a formatting toolbar for touch screens, and remember which callouts are folded
 - [ ] Text: edit table cells in place in the live editor, and draw tables inside quotes and lists
+- [ ] Text: live-update embedded panels while the embedded file changes, and roll chained table entries in an embedded table
+- [ ] Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted

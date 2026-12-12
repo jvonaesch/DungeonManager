@@ -7,7 +7,7 @@ import { useDocuments } from '../documents/documentStore';
 import type { LinkActions } from './linkActions';
 import { headingSuggestions, wikiCompletion } from './wikiCompletion';
 
-const files = ['Index.md', 'notes/Goblin.md', 'creatures/Wolf.json'];
+const files = ['Index.md', 'notes/Goblin.md', 'creatures/Wolf.json', 'tables/Loot.json'];
 const actions = { path: 'Index.md', files, writable: true } as LinkActions;
 
 /** Runs the completion with the cursor at `|`; returns the labels. */
@@ -25,6 +25,16 @@ beforeEach(async () => {
       'Index.md': '',
       'notes/Goblin.md': '# Goblin\n\n## Tactics\n\n## **Loot**\n\n## Tactics',
       'creatures/Wolf.json': '{}',
+      'tables/Loot.json': JSON.stringify({
+        type: 'tables',
+        version: 1,
+        name: 'Loot',
+        tables: [
+          { id: 'a', name: 'Treasure hoard', rows: [] },
+          { id: 'b', name: 'Pocket [junk]', rows: [] },
+          { id: 'c', name: 'Trinkets', rows: [] },
+        ],
+      }),
     }),
     'folder',
   );
@@ -37,8 +47,12 @@ describe('headingSuggestions', () => {
 });
 
 describe('wikiCompletion', () => {
+  it('completes the table names of a Random Tables file after #', async () => {
+    expect(await complete('[[Loot#|')).toEqual(['Treasure hoard', 'Trinkets']);
+  });
+
   it('completes file names after [[', async () => {
-    expect(await complete('see [[|')).toEqual(['Goblin', 'Index', 'Wolf']);
+    expect(await complete('see [[|')).toEqual(['Goblin', 'Index', 'Loot', 'Wolf']);
     expect(await complete('plain |')).toBeNull();
   });
 
