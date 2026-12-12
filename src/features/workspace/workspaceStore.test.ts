@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DockviewApi } from 'dockview-react';
 import { useSettings } from '../settings/settingsStore';
-import { useWorkspace, wantsNewTab, LAYOUT_FILE, type DocumentParams } from './workspaceStore';
+import { openInOtherTile, useWorkspace, wantsNewTab, LAYOUT_FILE, type DocumentParams } from './workspaceStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useUi } from '../../app/uiStore';
@@ -175,5 +175,25 @@ describe('workspace in the phone layout', () => {
     useUi.setState({ phone: false });
     await useWorkspace.getState().saveLayout();
     expect((await fs.readText(LAYOUT_FILE)).text).toContain('a.json');
+  });
+});
+
+describe('opening a file from a view in another tile', () => {
+  const setup = (groups: string[]) => {
+    const openFile = vi.fn();
+    useWorkspace.setState({ api: { groups: groups.map((id) => ({ id })) } as unknown as DockviewApi, openFile });
+    return openFile;
+  };
+
+  it('uses the most recently added other tile, never a new one', () => {
+    const openFile = setup(['g1', 'g2', 'g3']);
+    openInOtherTile('a.json', 'g1', false);
+    expect(openFile).toHaveBeenCalledWith('a.json', { referenceGroup: 'g3', newTab: false });
+  });
+
+  it('falls back to its own tile when it is the only one', () => {
+    const openFile = setup(['g1']);
+    openInOtherTile('a.json', 'g1', true);
+    expect(openFile).toHaveBeenCalledWith('a.json', { referenceGroup: 'g1', newTab: true });
   });
 });

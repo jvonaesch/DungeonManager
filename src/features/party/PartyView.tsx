@@ -31,7 +31,7 @@ import { openSrdCreatures } from '../srd/creaturePicker';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
-import { useWorkspace } from '../workspace/workspaceStore';
+import { openInOtherTile } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
 import { dropZone, isAfter, type DropZone } from './dropZone';
 import { useDropHighlight } from './useDropHighlight';
@@ -65,16 +65,6 @@ export interface PartyViewProps {
   onChange: (next: Party) => void;
   /** Tile of this tab; member sheets open next to it. */
   groupId?: string;
-}
-
-/**
- * Opens a member's sheet as a tab without creating a tile: in another tile when there is one (the most recently
- * added), otherwise next to the party's tab. An already open sheet is just focused.
- */
-function openSheet(path: string, groupId?: string) {
-  const { api, openFile } = useWorkspace.getState();
-  const other = api?.groups.filter((g) => g.id !== groupId).at(-1);
-  openFile(path, { referenceGroup: other?.id ?? groupId, newTab: true });
 }
 
 const writeSheet = (path: string, sheet: StatSheet) => useDocuments.getState().setText(path, serializeDataFile(sheet));
@@ -348,7 +338,7 @@ function MemberCard({
                 type="button"
                 className="combatant__name combatant__name--link"
                 title={`Open ${displayName(member.statSheet)}`}
-                onClick={() => openSheet(member.statSheet!, groupId)}
+                onClick={() => openInOtherTile(member.statSheet!, groupId, true)}
               >
                 {name}
               </button>

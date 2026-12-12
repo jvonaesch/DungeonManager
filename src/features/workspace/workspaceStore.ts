@@ -63,6 +63,18 @@ export function documentPanels(api: DockviewApi | null): IDockviewPanel[] {
   return api?.panels.filter((p) => typeof (p.params as Partial<DocumentParams>)?.path === 'string') ?? [];
 }
 
+/**
+ * Opens a file from a view (initiative, party) without creating a tile: in another tile when there is one (the
+ * most recently added), otherwise in the view's own tile (`groupId`). Whether it replaces the tile's active tab
+ * or adds a tab is up to `newTab`, like for files from the sidebar.
+ * See docs/ui/Canvas and Tiles.md#Opening files
+ */
+export function openInOtherTile(path: string, groupId: string | undefined, newTab: boolean): void {
+  const { api, openFile } = useWorkspace.getState();
+  const other = api?.groups.filter((g) => g.id !== groupId).at(-1);
+  openFile(path, { referenceGroup: other?.id ?? groupId, newTab });
+}
+
 function panelPath(panel: IDockviewPanel): string {
   return (panel.params as unknown as DocumentParams).path;
 }
