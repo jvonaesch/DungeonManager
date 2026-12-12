@@ -2,6 +2,19 @@ import { WidgetType, type EditorView } from '@codemirror/view';
 import { useRoller } from '../dice/rollerStore';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Inline } from './markdown';
+import { openMenu, type MenuItem } from '../../app/menu/menuStore';
+import {
+  escapeCell,
+  insertColumn,
+  insertRow,
+  parseTableSource,
+  removeColumn,
+  removeRow,
+  serializeTable,
+  setAlign,
+  setCell,
+  type TableData,
+} from './tableEdit';
 
 import type { EmbedTarget } from './embeds';
 import { mountEmbed, mountRoll } from './mountEmbed';
@@ -217,7 +230,21 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
   }
 }
 
-/** A table of the markdown, drawn as a real table; a click puts the cursor into its text to edit it. */
+/** The cell of a table widget (header is row -1) as `data-row` and `data-col` mark it. */
+function cellAt(root: ParentNode, row: number, col: number): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`);
+}
+
+/** Focuses a cell of the table that starts at `from` (the widget is redrawn at once after a change). */
+export function focusTableCell(view: EditorView, from: number, row: number, col: number): void {
+  cellAt(view.dom.querySelector(`.cm-md-table-widget[data-from="${from}"]`) ?? view.dom, row, col)?.focus();
+}
+
+/**
+ * A table of the markdown, drawn as a real table. A click on a cell edits its markdown text in place (Tab, Enter and
+ * Escape move and leave it); the context menu adds and removes rows and columns. A click beside the cells puts the
+ * cursor into the table's markdown lines instead. See docs/ui/Text View.md#Tables
+ */
 export class TableWidget extends WidgetType {
   constructor(
     readonly source: string,
@@ -237,37 +264,197 @@ export class TableWidget extends WidgetType {
       other.ctx.files === this.ctx.files
     );
   }
+
+  /** Replaces the table's lines with the changed table (or removes them); one undo step. */
+  private apply(view: EditorView, change: (t: TableData) => TableData | null, focus?: { row: number; col: number }) {
+    const data = parseTableSource(this.source);
+    const to = this.from + this.source.length;
+    if (!data || view.state.doc.sliceString(this.from, to) !== this.source) return;
+    const next = change(data);
+    if (next) {
+      view.dispatch({ changes: { from: this.from, to, insert: serializeTable(next) } });
+      if (focus) focusTableCell(view, this.from, focus.row, focus.col);
+    } else {
+      const end = view.state.doc.sliceString(to, to + 1) === '\n' ? to + 1 : to;
+      view.dispatch({ changes: { from: this.from, to: end } });
+    }
+  }
+
+  private menu(view: EditorView, row: number, col: number, x: number, y: number) {
+    const cols = this.head.length;
+    const align = (a: TableData['align'][number], label: string): MenuItem => ({
+      label,
+      onSelect: () => this.apply(view, (t) => setAlign(t, col, a), { row, col }),
+    });
+    const focus = (r: number, c: number) => ({ row: r, col: c });
+    openMenu(
+      { x, y },
+      [
+        {
+          label: 'Insert row above',
+          disabled: row < 0,
+          onSelect: () => this.apply(view, (t) => insertRow(t, row), focus(row, col)),
+        },
+        {
+          label: 'Insert row below',
+          onSelect: () => this.apply(view, (t) => insertRow(t, row + 1), focus(row + 1, col)),
+        },
+        {
+          label: 'Delete row',
+          danger: true,
+          disabled: row < 0,
+          onSelect: () => this.apply(view, (t) => removeRow(t, row), focus(Math.max(0, row - 1), col)),
+        },
+        'separator',
+        {
+          label: 'Insert column left',
+          onSelect: () => this.apply(view, (t) => insertColumn(t, col), focus(row, col)),
+        },
+        {
+          label: 'Insert column right',
+          onSelect: () => this.apply(view, (t) => insertColumn(t, col + 1), focus(row, col + 1)),
+        },
+        {
+          label: 'Delete column',
+          danger: true,
+          disabled: cols <= 1,
+          onSelect: () => this.apply(view, (t) => removeColumn(t, col), focus(row, Math.min(col, cols - 2))),
+        },
+        {
+          label: 'Align column',
+          submenu: [align(null, 'Default'), align('left', 'Left'), align('center', 'Center'), align('right', 'Right')],
+        },
+        'separator',
+        { label: 'Delete table', danger: true, onSelect: () => this.apply(view, () => null) },
+      ],
+      'Table actions',
+    );
+  }
+
   toDOM(view: EditorView) {
     const wrap = document.createElement('div');
     wrap.className = 'cm-md-table-widget';
+    wrap.dataset.from = String(this.from);
+    const raw = parseTableSource(this.source);
     const table = document.createElement('table');
-    const row = (cells: Inline[][], tag: 'th' | 'td', parent: HTMLElement) => {
+    const row = (cells: Inline[][], tag: 'th' | 'td', parent: HTMLElement, y: number) => {
       const tr = document.createElement('tr');
       this.head.forEach((_, i) => {
         const cell = document.createElement(tag);
         const align = this.align[i];
         if (align) cell.style.textAlign = align;
+        cell.dataset.row = String(y);
+        cell.dataset.col = String(i);
+        cell.tabIndex = 0;
         inline(cell, cells[i] ?? [], this.ctx);
         tr.append(cell);
       });
       parent.append(tr);
     };
     const thead = document.createElement('thead');
-    row(this.head, 'th', thead);
+    row(this.head, 'th', thead, -1);
     const tbody = document.createElement('tbody');
-    for (const r of this.rows) row(r, 'td', tbody);
+    this.rows.forEach((r, y) => row(r, 'td', tbody, y));
     table.append(thead, tbody);
     wrap.append(table);
+
+    const cellOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('th, td') : null);
+    const posOf = (cell: HTMLElement) => ({ row: Number(cell.dataset.row), col: Number(cell.dataset.col) });
+    const rawOf = (row: number, col: number) => (row < 0 ? raw?.head[col] : raw?.rows[row]?.[col]) ?? '';
+
+    /** Swaps the cell's drawing for a text field with its markdown. */
+    const edit = (cell: HTMLElement, selectAll = false) => {
+      if (!raw || cell.querySelector('input')) return;
+      const { row: y, col: x } = posOf(cell);
+      const before = rawOf(y, x);
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'cm-md-table-input';
+      input.value = before;
+      input.setAttribute('aria-label', y < 0 ? `Header ${x + 1}` : `Row ${y + 1}, column ${x + 1}`);
+      cell.replaceChildren(input);
+      let done = false;
+      /** Writes the text back (when changed) and optionally moves on to another cell or adds a row. */
+      const finish = (move?: { row: number; col: number }, addRow = false) => {
+        if (done) return;
+        done = true;
+        const text = escapeCell(input.value);
+        if (text === before && !addRow) {
+          // Nothing changed: draw the cell again and go on without touching the document.
+          cell.replaceChildren();
+          inline(cell, (y < 0 ? this.head[x] : this.rows[y]?.[x]) ?? [], this.ctx);
+          if (move) cellAt(wrap, move.row, move.col)?.focus();
+          return;
+        }
+        this.apply(
+          view,
+          (t) => {
+            const set = setCell(t, y, x, text);
+            return addRow ? insertRow(set, set.rows.length) : set;
+          },
+          move,
+        );
+      };
+      input.addEventListener('keydown', (e) => {
+        const cols = this.head.length;
+        const lastRow = this.rows.length - 1;
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          let nx = x + (e.shiftKey ? -1 : 1);
+          let ny = y;
+          if (nx < 0) [nx, ny] = [cols - 1, y - 1];
+          else if (nx >= cols) [nx, ny] = [0, y + 1];
+          if (ny < -1) return finish();
+          if (ny > lastRow) return finish({ row: lastRow + 1, col: 0 }, true);
+          finish({ row: ny, col: nx });
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (y >= lastRow) finish({ row: y + 1, col: x }, true);
+          else finish({ row: y + 1, col: x });
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          input.value = before;
+          finish();
+          view.focus();
+        }
+        e.stopPropagation();
+      });
+      input.addEventListener('blur', () => finish());
+      input.focus();
+      if (selectAll) input.select();
+      else input.setSelectionRange(input.value.length, input.value.length);
+    };
+
+    wrap.addEventListener('focusin', (e) => {
+      const cell = cellOf(e.target);
+      if (cell && e.target === cell) edit(cell, true);
+    });
     wrap.addEventListener('mousedown', (e) => {
-      // Links follow (handled by the editor); anything else edits the table's text.
+      // Links and roll buttons work as everywhere (handled by the editor).
       if ((e.target as Element).closest('[data-link-kind], .text__roll')) return;
+      if (e.button !== 0) return;
+      const cell = cellOf(e.target);
+      if (cell?.querySelector('input') && e.target instanceof HTMLInputElement) return;
       e.preventDefault();
-      view.dispatch({ selection: { anchor: this.from }, scrollIntoView: true });
-      view.focus();
+      if (cell) edit(cell);
+      else {
+        // Beside the cells: show the markdown lines.
+        view.dispatch({ selection: { anchor: this.from }, scrollIntoView: true });
+        view.focus();
+      }
+    });
+    wrap.addEventListener('contextmenu', (e) => {
+      const cell = cellOf(e.target);
+      if (!cell || !raw) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { row: y, col: x } = posOf(cell);
+      this.menu(view, y, x, e.clientX, e.clientY);
     });
     return wrap;
   }
   ignoreEvent(event: Event) {
+    // Links and roll buttons are handled by the editor; everything else in the table is the table's own.
     return !(
       event.type === 'mousedown' && (event.target as Element | null)?.closest?.('[data-link-kind], .text__roll')
     );

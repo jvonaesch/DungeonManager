@@ -545,6 +545,33 @@
   background: var(--color-surface-raised);
 }
 
+.cm-md-table-widget th,
+.cm-md-table-widget td {
+  min-width: 4ch;
+  height: 2em;
+  cursor: text;
+}
+
+.cm-md-table-widget th:focus-visible,
+.cm-md-table-widget td:focus-visible,
+.cm-md-table-widget td:has(input),
+.cm-md-table-widget th:has(input) {
+  outline: var(--stroke) solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.cm-md-table-input {
+  width: 100%;
+  min-width: 6ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  outline: none;
+}
+
 .cm-md-table-widget mark {
   padding: 0 3px;
   border-radius: 3px;
