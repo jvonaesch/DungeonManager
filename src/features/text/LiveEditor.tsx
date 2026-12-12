@@ -5,7 +5,7 @@ import { defineLanguageFacet, Language } from '@codemirror/language';
 import { GFM, parser as markdownParser } from '@lezer/markdown';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
-import { followLink, type EditorLink, type LinkActions } from './linkActions';
+import { asksNewTab, followLink, type EditorLink, type LinkActions } from './linkActions';
 import { livePreview, refreshLive } from './livePreview';
 import { tableField, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
@@ -131,7 +131,7 @@ export default function LiveEditor({
                 v.hasFocus && v.state.selection.ranges.some((r) => v.state.doc.lineAt(r.head).number === lineNo);
               if (onCursorLine && !(e.ctrlKey || e.metaKey)) return false;
               e.preventDefault();
-              followLink(hit.link, latest.current.actions);
+              followLink(hit.link, latest.current.actions, asksNewTab(e));
               return true;
             },
           }),

@@ -8,6 +8,7 @@ import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useDocuments } from '../documents/documentStore';
 import { resetNaming } from '../documents/namedFiles';
+import { useSettings } from '../settings/settingsStore';
 import { useTextUi } from './textUi';
 import { useRoller } from '../dice/rollerStore';
 import '../documents/references';
@@ -74,11 +75,17 @@ describe('TextView (read-only)', () => {
   it('opens [[Name]] links by file name, from any folder', () => {
     render(<Harness writable={false} text="See [[goblin]] and [[Wolf|the wolf]] and [text](creatures/Wolf.json)." />);
     fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
-    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md');
+    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md', { newTab: false });
     fireEvent.click(screen.getByRole('link', { name: 'the wolf' }));
-    expect(openFile).toHaveBeenCalledWith('creatures/Wolf.json');
+    expect(openFile).toHaveBeenCalledWith('creatures/Wolf.json', { newTab: false });
     fireEvent.click(screen.getByRole('link', { name: 'text' }));
-    expect(openFile).toHaveBeenLastCalledWith('creatures/Wolf.json');
+    expect(openFile).toHaveBeenLastCalledWith('creatures/Wolf.json', { newTab: false });
+    fireEvent.click(screen.getByRole('link', { name: 'goblin' }), { ctrlKey: true, shiftKey: true });
+    expect(openFile).toHaveBeenLastCalledWith('notes/Goblin.md', { newTab: true });
+    useSettings.setState({ alwaysNewTab: true });
+    fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
+    expect(openFile).toHaveBeenLastCalledWith('notes/Goblin.md', { newTab: true });
+    useSettings.setState({ alwaysNewTab: false });
   });
 
   it('turns `dice: …` code into a button that opens the dice roller', () => {
@@ -221,7 +228,7 @@ describe('TextView (editor)', () => {
     const { container } = render(<Harness text={'[[Goblin]]\n\n[[Dragon]]\n\nend'} path="notes/Goblin.md" />);
     await screen.findByRole('textbox', { name: 'Text of notes/Goblin.md' });
     fireEvent.mouseDown(container.querySelectorAll('.cm-md-wikilink')[0]);
-    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md');
+    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md', { newTab: false });
     fireEvent.mouseDown(container.querySelectorAll('.cm-md-wikilink')[1]);
     await waitFor(async () => expect(await fs.exists('notes/Dragon.md')).toBe(true));
   });

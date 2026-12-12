@@ -7,7 +7,7 @@ import { usePortraitUrl } from '../stat-sheet/portrait';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
-import { useLinkActions, type LinkActions } from './linkActions';
+import { asksNewTab, useLinkActions, type LinkActions } from './linkActions';
 import { calloutOf, headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
 import { RollButton } from './RollButton';
@@ -364,7 +364,7 @@ function FileLink({
         title={found}
         onClick={(e) => {
           e.preventDefault();
-          ctx.open(found, heading);
+          ctx.open(found, heading, asksNewTab(e));
         }}
       >
         {label || displayName(found)}

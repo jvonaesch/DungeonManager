@@ -13,9 +13,7 @@ import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { TablesView } from '../tables/TablesView';
 import { findTable, parseTables } from './anchors';
 import { sectionOf, type EmbedTarget } from './embeds';
-import { useLinkActions } from './linkActions';
-import { useSettings } from '../settings/settingsStore';
-import { wantsNewTab } from '../workspace/workspaceStore';
+import { asksNewTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
 
 /**
@@ -32,9 +30,8 @@ const MAX_DEPTH = 2;
 
 const noop = () => undefined;
 
-/** Pressing on an embed opens its file like a click in the sidebar: Ctrl/Cmd+Shift or the setting asks for a new tab. */
+/** What a press on an embed tells: the modifier keys. */
 type Press = { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean };
-const asksNewTab = (e: Press) => wantsNewTab(e) || useSettings.getState().alwaysNewTab;
 
 export function EmbedPreview({
   target,
