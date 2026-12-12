@@ -45,10 +45,10 @@ import {
   Rollable,
   RollableNotation,
   TagList,
-  TextArea,
   TextField,
 } from './fields';
 import { MarkdownNotes } from './MarkdownNotes';
+import { MarkdownField } from '../text/MarkdownField';
 import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
@@ -629,7 +629,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             )}
           </Card>
 
-          <SpellcastingCard sheet={sheet} edit={edit} live={live} set={set} who={who} />
+          <SpellcastingCard path={path} sheet={sheet} edit={edit} live={live} set={set} who={who} />
           {(edit || !!sheet.resources?.length) && <ResourcesCard sheet={sheet} edit={edit} live={live} set={set} />}
         </div>
 
@@ -694,11 +694,13 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                         />
                       </div>
                       {featureFolds.isExpanded(i) && (
-                        <TextArea
+                        <MarkdownField
+                          path={path}
                           label={`${feature.name} description`}
-                          placeholder="Description"
+                          placeholder="Description (markdown)"
                           value={feature.description}
                           editable
+                          compact
                           onChange={(description) => setFeature(i, { description })}
                         />
                       )}
@@ -718,11 +720,14 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           {feature.source && <span className="text-muted"> · {feature.source}</span>}
                         </span>
                       </summary>
-                      {feature.description ? (
-                        <p className="sheet__prose">{feature.description}</p>
-                      ) : (
-                        <p className="text-muted">No description</p>
-                      )}
+                      <MarkdownField
+                        path={path}
+                        label={`${feature.name} description`}
+                        value={feature.description}
+                        editable={false}
+                        empty="No description"
+                        compact
+                      />
                     </details>
                   )}
                 </li>
@@ -1322,12 +1327,14 @@ function ResourcesCard({
 }
 
 function SpellcastingCard({
+  path,
   sheet,
   edit,
   live,
   set,
   who,
 }: {
+  path: string;
   sheet: StatSheet;
   edit: boolean;
   live: boolean;
@@ -1549,11 +1556,13 @@ function SpellcastingCard({
                         Concentration
                       </label>
                     </div>
-                    <TextArea
+                    <MarkdownField
+                      path={path}
                       label={`${spell.name} description`}
-                      placeholder="Description"
+                      placeholder="Description (markdown)"
                       value={spell.description ?? ''}
                       editable
+                      compact
                       onChange={(description) => setSpell(i, { description: description || undefined })}
                     />
                   </>
@@ -1592,11 +1601,14 @@ function SpellcastingCard({
                             ))}
                           </dl>
                         )}
-                        {spell.description ? (
-                          <p className="sheet__prose">{spell.description}</p>
-                        ) : (
-                          <p className="text-muted">No description</p>
-                        )}
+                        <MarkdownField
+                          path={path}
+                          label={`${spell.name} description`}
+                          value={spell.description ?? ''}
+                          editable={false}
+                          empty="No description"
+                          compact
+                        />
                       </details>
                       {/* The roll comes first, left of the Concentrate button. */}
                       {spell.damage && (

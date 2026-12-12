@@ -64,9 +64,6 @@ export function TextView({
           }}
           className="text__title"
         />
-        <span className="badge-experimental" title="This document type is experimental and may still change">
-          Experimental
-        </span>
       </div>
       {editing ? (
         <Suspense fallback={<div className="text__editor text__editor--loading" aria-busy="true" />}>

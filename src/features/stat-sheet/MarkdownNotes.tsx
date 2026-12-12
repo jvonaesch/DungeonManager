@@ -1,12 +1,7 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { Popup } from '../../app/dialogs/Popup';
 import { Icon } from '../../icons/Icon';
-import { useLinkActions } from '../text/linkActions';
-import { Rendered } from '../text/TextView';
-import '../../styles/text.css';
-
-// CodeMirror is loaded when the first sheet is edited, not with the app (like the Text view).
-const LiveEditor = lazy(() => import('../text/LiveEditor'));
+import { MarkdownField } from '../text/MarkdownField';
 
 /**
  * The notes of a sheet: markdown, stored as a string in the JSON. Shows the live-preview editor of the Text view
@@ -58,18 +53,14 @@ function NotesBody({
   editable: boolean;
   onChange: (value: string) => void;
 }) {
-  const actions = useLinkActions(path, editable);
-  if (!editable) return value ? <Rendered path={path} text={value} actions={actions} /> : null;
   return (
-    <Suspense fallback={<div className="text__editor text__editor--loading" aria-busy="true" />}>
-      <LiveEditor
-        path={path}
-        text={value}
-        actions={actions}
-        onChange={onChange}
-        label="Notes"
-        placeholder="Notes (markdown). Link files with [[Name]]."
-      />
-    </Suspense>
+    <MarkdownField
+      path={path}
+      value={value}
+      editable={editable}
+      onChange={onChange}
+      label="Notes"
+      placeholder="Notes (markdown). Link files with [[Name]]."
+    />
   );
 }

@@ -28,7 +28,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `skills` | `{ [skill]: 1 \| 2 }` | 1 = proficient, 2 = expertise. Keys see [[#Skills]]; skills without an entry are not proficient. |
 | `skillOverrides` | `{ [skill]: number }`? | Manual value a skill adds to its ability modifier, instead of proficiency bonus × level. Set per skill in edit mode, see [[Stat Sheet View#Manual proficiency values]]. |
 | `proficiencies` | string[] | Armor, weapons, tools, languages. |
-| `features` | `{ name, description, source? }[]` | Features and traits. |
+| `features` | `{ name, description, source? }[]` | Features and traits. `description` is markdown ([[Markdown Fields]]); plain text stays valid. |
 | `attacks` | `{ name, toHit, damage, damageType?, notes? }[]` | `toHit` is the attack bonus; `damage` uses dice notation, see [[Dice Roller#Notation]]. |
 | `spellcasting` | object? | See [[#Spellcasting]]. Absent for non-casters. |
 | `resources` | `{ name, max, used, recharge? }[]`? | Custom resources such as ki points, see [[#Resources]]. |
@@ -50,7 +50,7 @@ All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathS
 | --- | --- | --- |
 | `ability` | ability key | Spellcasting ability, e.g. `"wis"`. |
 | `slots` | `{ level, max, used, recharge? }[]` | At most one entry per spell level 1–9; any levels may be present (e.g. only level 4). `used` is editable in view mode. `recharge` is `"short"` for slots that come back on a short rest (e.g. pact magic); absent or `"long"`: on a long rest. |
-| `spells` | `{ name, level, description?, damage?, prepared?, school?, castingTime?, range?, components?, duration?, concentration? }[]` | `level` 0 = cantrip. `damage` is dice notation (damage or healing), clickable. The casting details are free text (e.g. `"1 action"`, `"150 feet"`, `"V, S, M (bat guano)"`, `"Up to 1 minute"`); `duration` leaves out the concentration part, which is the boolean `concentration`. |
+| `spells` | `{ name, level, description?, damage?, prepared?, school?, castingTime?, range?, components?, duration?, concentration? }[]` | `level` 0 = cantrip. `description` is markdown ([[Markdown Fields]]). `damage` is dice notation (damage or healing), clickable. The casting details are free text (e.g. `"1 action"`, `"150 feet"`, `"V, S, M (bat guano)"`, `"Up to 1 minute"`); `duration` leaves out the concentration part, which is the boolean `concentration`. |
 
 ### Resources
 

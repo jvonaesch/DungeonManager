@@ -451,12 +451,14 @@ describe('adding rows, features and spells', () => {
     ]);
   });
 
-  it('folds features in edit mode, new ones start unfolded', () => {
+  it('folds features in edit mode, new ones start unfolded', async () => {
     const sheet: StatSheet = { ...aria, features: [{ name: 'Darkvision', description: 'See in the dark.' }] };
     const onChange = renderSheet('edit', sheet);
     expect(screen.queryByLabelText('Darkvision description')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show details of Darkvision' }));
-    expect(screen.getByLabelText('Darkvision description')).toHaveValue('See in the dark.');
+    expect(await screen.findByRole('textbox', { name: 'Darkvision description' })).toHaveTextContent(
+      'See in the dark.',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Hide details of Darkvision' }));
     expect(screen.queryByLabelText('Darkvision description')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add feature' }));

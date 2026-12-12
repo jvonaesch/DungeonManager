@@ -99,7 +99,8 @@ and every step has a time limit with a visible error
 - [x] Text: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` show a small preview panel of any text, stat sheet, initiative, party or tables file, or a table with a roll button
 - [x] Sheet notes use the live editor (`MarkdownNotes`): stored as a markdown string, plain text still works, view mode renders it
 - [x] Sheet notes are always shown and editable (also in view mode) and can be enlarged into a popup (`Popup`)
-- [ ] Text: decide whether the text view and its live editor leave their experimental state
+- [x] Text: the text view and its live editor are no longer experimental (badge and *(experimental)* labels removed)
+- [x] Markdown in description texts: feature and spell descriptions (sheet edit/view, initiative panels), library dialog descriptions and SRD detail text use `MarkdownField` (live editor / rendered markdown)
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
 
@@ -193,3 +194,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Text: edit table cells in place in the live editor, and draw tables inside quotes and lists
 - [ ] Text: live-update embedded panels while the embedded file changes, and roll chained table entries in an embedded table
 - [ ] Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted
+- Markdown: attack and item notes (one-line fields) could take inline markdown; library list previews and SRD search previews still show raw text

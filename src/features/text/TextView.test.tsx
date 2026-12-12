@@ -109,10 +109,10 @@ describe('TextView (read-only)', () => {
 });
 
 describe('TextView (editor)', () => {
-  it('is marked experimental and has the file name as title', async () => {
+  it('has the file name as title and no experimental badge', async () => {
     const { container } = render(<Harness text="" />);
     await editor(container);
-    expect(screen.getByText('Experimental')).toBeInTheDocument();
+    expect(screen.queryByText('Experimental')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Index' })).toBeInTheDocument();
   });
 

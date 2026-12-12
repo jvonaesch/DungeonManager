@@ -14,18 +14,6 @@
   gap: 4px 10px;
 }
 
-/* Experimental document type: the same badge as the tables used to have. */
-.badge-experimental {
-  padding: 1px 8px;
-  border: var(--stroke) solid var(--color-mana-1);
-  border-radius: 999px;
-  color: var(--color-mana-1);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
 .text__title {
   margin: 0;
   font-size: 1.6rem;
@@ -710,4 +698,23 @@
 
 .notes__large .text__editor {
   min-height: 50vh;
+}
+
+/* A markdown description inside a sheet, a folded row or a dialog (MarkdownField). */
+.markdown-field {
+  min-width: 0;
+}
+
+.markdown-field--compact .text__body,
+.markdown-field--compact .text__editor {
+  font-size: 0.92rem;
+}
+
+.markdown-field--compact .text__body > :last-child {
+  margin-bottom: 0;
+}
+
+.spell details .markdown-field,
+.feature details .markdown-field {
+  padding: 2px 0 4px 16px;
 }
