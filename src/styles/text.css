@@ -689,6 +689,12 @@
   right: 8px;
 }
 
+/* The text's list indent (`.text__body ul`) must not reach the lists of an embedded table: its title and row lines align. */
+.text__body .embed :is(.tables__list, .tables__rows) {
+  margin: 0;
+  padding: 0;
+}
+
 /* One inner padding for every kind of tile (text, stat sheet, initiative, party, tables). The popup has its own. */
 .embed__body {
   padding: 12px 16px;
