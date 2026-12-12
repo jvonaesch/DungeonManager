@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { classifyHref, newNotePath, normalizeSegments, resolvePathTarget, resolveWikiTarget } from './links';
+import {
+  classifyHref,
+  newNotePath,
+  normalizeSegments,
+  resolvePathTarget,
+  resolveWikiTarget,
+  wikiSuggestions,
+} from './links';
 
 const files = [
   'notes/Goblin.md',
@@ -76,5 +83,40 @@ describe('paths', () => {
     expect(newNotePath('Dragon', 'notes/Goblin.md')).toBe('notes/Dragon.md');
     expect(newNotePath('lore/Dragon', 'notes/Goblin.md')).toBe('lore/Dragon.md');
     expect(newNotePath('Dragon', 'Index.md')).toBe('Dragon.md');
+  });
+});
+
+describe('wikiSuggestions', () => {
+  const all = [
+    'Index.md',
+    'notes/Goblin.md',
+    'creatures/Goblin.json',
+    'creatures/Wolf.json',
+    'maps/town.png',
+    'a/Same.md',
+    'b/Same.md',
+  ];
+
+  it('lists notes first, then data files, then the rest', () => {
+    expect(wikiSuggestions(all, 'Index.md').map((s) => s.path)).toEqual([
+      'notes/Goblin.md',
+      'Index.md',
+      'a/Same.md',
+      'b/Same.md',
+      'creatures/Goblin.json',
+      'creatures/Wolf.json',
+      'maps/town.png',
+    ]);
+  });
+
+  it('inserts a name that resolves back to the file it was picked for', () => {
+    const suggestions = wikiSuggestions(all, 'Index.md');
+    for (const s of suggestions) expect(resolveWikiTarget(s.insert, all, 'Index.md')).toBe(s.path);
+    const by = Object.fromEntries(suggestions.map((s) => [s.path, s.insert]));
+    expect(by['creatures/Wolf.json']).toBe('Wolf');
+    expect(by['notes/Goblin.md']).toBe('Goblin');
+    expect(by['creatures/Goblin.json']).toBe('creatures/Goblin');
+    expect(by['maps/town.png']).toBe('town');
+    expect(by['b/Same.md']).toBe('b/Same');
   });
 });

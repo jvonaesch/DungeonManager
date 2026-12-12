@@ -1,0 +1,73 @@
+import { useMemo } from 'react';
+import { useCampaign } from '../campaign/campaignStore';
+import { useWorkspace } from '../workspace/workspaceStore';
+import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
+import { useTextUi } from './textUi';
+
+/**
+ * What following a link does, shared by the rendered text and the live editor: opening a file (and scrolling to a
+ * heading), scrolling within the text, creating a missing note, opening a web address. See docs/ui/Text View.md#Links
+ */
+export interface LinkActions {
+  path: string;
+  files: string[];
+  writable: boolean;
+  open: (target: string, heading: string) => void;
+  create: (target: string) => void;
+}
+
+export function useLinkActions(path: string, writable: boolean): LinkActions {
+  const tree = useCampaign((s) => s.tree);
+  const files = useMemo(() => listFiles(tree), [tree]);
+  return useMemo(
+    () => ({
+      path,
+      files,
+      writable,
+      open: (target, heading) => {
+        if (!target) return useTextUi.getState().scrollTo(path, heading);
+        useWorkspace.getState().openFile(target);
+        if (/\.(md|markdown)$/i.test(target)) useTextUi.getState().scrollTo(target, heading);
+      },
+      create: (target) => {
+        const note = newNotePath(target, path);
+        if (!note) return;
+        const slash = note.lastIndexOf('/');
+        void useCampaign
+          .getState()
+          .createFile(slash < 0 ? '' : note.slice(0, slash), note.slice(slash + 1), 'text')
+          .then((created) => created && useWorkspace.getState().openFile(created, { mode: 'edit' }));
+      },
+    }),
+    [path, files, writable],
+  );
+}
+
+/** A link in the live editor, as its element carries it (`data-link-*`). */
+export interface EditorLink {
+  kind: 'wiki' | 'markdown';
+  /** `[[target]]` name, or the `href` of a `[text](href)` link. */
+  target: string;
+  heading: string;
+}
+
+/** Follows a link of the editor exactly like the rendered text does. */
+export function followLink(link: EditorLink, actions: LinkActions): void {
+  if (link.kind === 'wiki') {
+    if (!link.target) return actions.open('', link.heading);
+    const found = resolveWikiTarget(link.target, actions.files, actions.path);
+    if (found) actions.open(found, link.heading);
+    else if (actions.writable) actions.create(link.target);
+    return;
+  }
+  const kind = classifyHref(link.target);
+  if (kind.kind === 'anchor') return actions.open('', kind.heading);
+  if (kind.kind === 'external') {
+    window.open(kind.url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  if (kind.kind !== 'file') return;
+  const found = resolvePathTarget(kind.path, actions.files, actions.path);
+  if (found) actions.open(found, kind.heading);
+  else if (actions.writable) actions.create(kind.path);
+}
