@@ -15,7 +15,7 @@ The big name at the top **is the file name**. Clicking it edits it in place ([[D
 
 ## Editing
 
-A text **opens in edit mode** (always, whatever the default mode of *Settings* says): in a writable campaign it is an editor. The tile's **Edit/View toggle** switches a tab to *View* (not on the phone, where a text is always edited): the rendered text, which **cannot be edited**, title included. The mode is per tab and not saved. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). A new, empty text shows a placeholder; there is no *Show JSON source* entry for texts.
+A text **opens in edit mode** (always, whatever the default mode of *Settings* says): in a writable campaign it is an editor. The tile's **Edit/View toggle** switches a tab to *View* (not on the phone, where a text is always edited): the rendered text, which **cannot be edited**, title included. The mode is per tab and not saved. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). An empty text shows no placeholder; the whole area of the tile is clickable and puts the cursor at the end of the text; there is no *Show JSON source* entry for texts.
 
 ### Live editing
 

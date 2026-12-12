@@ -60,7 +60,7 @@ function NotesBody({
       editable={editable}
       onChange={onChange}
       label="Notes"
-      placeholder="Notes (markdown). Link files with [[Name]]."
+      placeholder="Notes (markdown)"
     />
   );
 }

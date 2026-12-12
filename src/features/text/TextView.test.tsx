@@ -40,6 +40,16 @@ function Harness({ text, path = 'Index.md', writable = true }: { text: string; p
   return <TextView path={path} text={value} writable={writable} onChange={setValue} />;
 }
 
+describe('TextView (editing)', () => {
+  it('shows no placeholder when empty and focuses the editor with a click beside the text', async () => {
+    const { container } = render(<Harness text="" />);
+    const view = await editor(container);
+    expect(container.querySelector('.cm-placeholder')).toBeNull();
+    fireEvent.mouseDown(container.querySelector('.text__editor')!);
+    expect(view.hasFocus).toBe(true);
+  });
+});
+
 describe('TextView (read-only)', () => {
   it('shows the file name as title and renders markdown', () => {
     render(<Harness writable={false} text={'# Heading\n\nSome **bold** and *italic* text\n\n- one\n- two'} />);
