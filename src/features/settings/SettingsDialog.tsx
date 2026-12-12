@@ -159,6 +159,17 @@ export function SettingsDialog() {
             checked={settings.showUnsetForCreatures}
             onChange={(showUnsetForCreatures) => settings.update({ showUnsetForCreatures })}
           />
+          <Segmented<Settings['sheetNotes']>
+            label="Notes on stat sheets"
+            hint="Bottom spans all columns. Hidden only hides the notes card; the text stays in the file."
+            value={settings.sheetNotes}
+            onChange={(sheetNotes) => settings.update({ sheetNotes })}
+            choices={[
+              { value: 'bottom', label: 'Bottom' },
+              { value: 'column', label: 'In column' },
+              { value: 'hidden', label: 'Hidden' },
+            ]}
+          />
           <Toggle
             label="Animate dice rolls"
             checked={settings.diceAnimation}
