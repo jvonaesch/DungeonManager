@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { Popup } from '../../app/dialogs/Popup';
+import { Icon } from '../../icons/Icon';
 import { useLinkActions } from '../text/linkActions';
 import { Rendered } from '../text/TextView';
 import '../../styles/text.css';
@@ -7,11 +9,42 @@ import '../../styles/text.css';
 const LiveEditor = lazy(() => import('../text/LiveEditor'));
 
 /**
- * The notes of a sheet: markdown, stored as a string in the JSON. Edit mode shows the live-preview editor of the
- * Text view (`[[` links, callouts, lists), view mode the rendered text. Plain text is valid markdown, so notes written
+ * The notes of a sheet: markdown, stored as a string in the JSON. Shows the live-preview editor of the Text view
+ * (`[[` links, callouts, lists) whenever the sheet is writable, in view and edit mode alike; a read-only campaign
+ * shows the rendered text. An enlarge button opens the same notes in a popup. Plain text is valid markdown, so notes written
  * before stay as they are. See docs/ui/Stat Sheet View.md#Notes
  */
 export function MarkdownNotes({
+  path,
+  value,
+  editable,
+  onChange,
+}: {
+  path: string;
+  value: string;
+  editable: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [enlarged, setEnlarged] = useState(false);
+  return (
+    <div className="notes">
+      <button
+        type="button"
+        className="icon-button notes__enlarge"
+        title="Enlarge notes"
+        onClick={() => setEnlarged(true)}
+      >
+        <Icon name="expand" size={14} label="Enlarge notes" />
+      </button>
+      <NotesBody path={path} value={value} editable={editable} onChange={onChange} />
+      <Popup open={enlarged} title="Notes" onClose={() => setEnlarged(false)}>
+        <NotesBody path={path} value={value} editable={editable} onChange={onChange} />
+      </Popup>
+    </div>
+  );
+}
+
+function NotesBody({
   path,
   value,
   editable,

@@ -39,9 +39,10 @@ The **Edit/View toggle** sits in the tile's top-right corner next to the tile me
 | | Edit mode | View mode |
 | --- | --- | --- |
 | Ability scores, AC, speed, proficiency, initiative bonus, max HP | Up/down arrows or typed number | Locked |
-| Text (race, classes, features, attacks, spells, notes, proficiencies) | Editable, add/remove rows | Locked |
+| Text (race, classes, features, attacks, spells, proficiencies) | Editable, add/remove rows | Locked |
 | Saving throw and skill proficiency | Click the marker to cycle, manual skill values | Locked |
 | Current and temporary HP, XP | Editable | **Editable** |
+| Notes | Editable | **Editable** |
 | Status effects, concentration | Editable | **Editable** |
 | Death saves, inspiration, coins, item quantities | Editable | **Editable** |
 | Item names and notes, add/remove items | Editable | Locked |
@@ -172,4 +173,4 @@ In the [[Phone Layout]] (narrower than 700 px, i.e. a phone held upright) a shee
 
 ## Notes
 
-The **Notes** card holds markdown. In edit mode it is the live-preview editor of the [[Text View]] (symbols hidden away from the cursor, lists, callouts, `[[Name]]` links with autocomplete of the campaign's files; `MarkdownNotes.tsx`, loaded on demand); in view mode the rendered text, with links that open the files. The `notes` field of the JSON stays a string, now markdown ([[Stat Sheet Format]]). Notes written as plain text stay valid, since plain text is markdown. Attack and item notes remain one-line fields.
+The **Notes** card holds markdown. It is always the live-preview editor of the [[Text View]], in view and edit mode alike (symbols hidden away from the cursor, lists, callouts, `[[Name]]` links with autocomplete of the campaign's files; `MarkdownNotes.tsx`, loaded on demand), and the card is always shown. Only in a read-only campaign it shows the rendered text. The **enlarge** button in the card's top right corner opens the same notes in a [[Popup]] to edit or read them large; both views stay in sync. The `notes` field of the JSON stays a string, now markdown ([[Stat Sheet Format]]). Notes written as plain text stay valid, since plain text is markdown. Attack and item notes remain one-line fields.
