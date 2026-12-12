@@ -4,6 +4,7 @@ import 'dockview-react/dist/styles/dockview.css';
 import { DocumentPanel } from '../../features/documents/DocumentPanel';
 import { Tab } from '../../features/workspace/Tab';
 import { BlankPanel } from '../../features/workspace/BlankPanel';
+import { TabHistoryButtons } from '../../features/workspace/TabHistoryButtons';
 import { NewTabButton } from '../../features/workspace/NewTabButton';
 import { TileMenu } from '../../features/workspace/TileMenu';
 import { PhoneTileMenu } from '../../features/workspace/PhoneTileMenu';
@@ -53,6 +54,7 @@ export function Canvas() {
         theme={theme}
         components={components}
         defaultTabComponent={Tab}
+        prefixHeaderActionsComponent={TabHistoryButtons}
         leftHeaderActionsComponent={NewTabButton}
         rightHeaderActionsComponent={TileMenu}
         watermarkComponent={Watermark}

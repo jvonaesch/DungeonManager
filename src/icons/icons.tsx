@@ -59,6 +59,8 @@ export const icons = {
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   plus: <path d="M12 5.5v13M5.5 12h13" />,
   minus: <path d="M5.5 12h13" />,
+  'arrow-left': <path d="M19 12H5.5m6-6.5L5.5 12l6 6.5" />,
+  'arrow-right': <path d="M5 12h13.5m-6-6.5 6 6.5-6 6.5" />,
   'chevron-left': <path d="M14.5 6.5 9 12l5.5 5.5" />,
   link: (
     <>

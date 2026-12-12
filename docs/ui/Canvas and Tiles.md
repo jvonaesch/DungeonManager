@@ -29,6 +29,18 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 - Drag tabs to reorder them, into another tile, or onto a tile edge to create a new split (dockview).
 - A tab **opens on click**, not when a drag starts on it: dockview activates tabs on pointer down, so `Tab.tsx` marks that event as handled for dockview (its `defaultPrevented` reads true; the browser still starts the drag) and activates the tab on click. Dragging an inactive tab onto a table card or a sidebar row therefore leaves the current tab open. Shift + drag still pulls a tab out as a floating tile.
 
+## Tab history
+
+`TabHistoryButtons.tsx` puts **back and forward arrows** at the top left of every tile's tab bar (dockview's prefix actions slot; hidden on the [[Phone Layout|phone]], which has one tab). They undo and redo tab actions in that tile, like the history of a browser tab. Logic in `tabHistory.ts`:
+
+- Every tile has its own history of steps; a step is the tile's list of tabs (files, empty tabs) and which one is active.
+- **Steps are recorded** when a tab is opened (also from the + button), when a file **replaces** the active tab (opening + closing in one go count as a single step) and when a tab is closed. Tabs moved in from or out to another tile count as a change in both tiles.
+- **Closed tabs** are brought back by *Back* (and closed again by *Forward*) as fresh tabs: the file, not its per-tab view state such as edit mode. Unsaved changes of a closed tab follow the usual close behaviour.
+- **Reordering tabs and switching the active tab are not steps of their own**: they update the current step and are folded into the next one, so an arrow never just reshuffles.
+- A new action after going back drops the forward steps, like in a browser. Files that were deleted or moved in the meantime are skipped.
+- A history starts empty when a layout is loaded (campaign opened, back from the phone layout) and is not saved. A new tile starts with its first tab.
+- The arrows are disabled when there is nothing to go back or forward to. They are separate from the document undo (Ctrl+Z, [[Documents]]), which only touches a file's content.
+
 ## Tile menu
 
 `TileMenu.tsx`, the ⋯ button in each tile's top-right corner:
