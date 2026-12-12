@@ -32,34 +32,40 @@ describe('table widget', () => {
     expect(v.dom.querySelectorAll('.cm-md-table-widget td')).toHaveLength(2);
   });
 
+  /** The small editor of the cell being edited. */
+  const cellEditor = (cell: HTMLElement) => EditorView.findFromDOM(cell.querySelector<HTMLElement>('.cm-editor')!)!;
+  const press = (sub: EditorView, key: string) =>
+    sub.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
   it('edits a cell in place and writes the markdown back', () => {
     const v = open(TEXT);
     const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="1"]')!;
     cell.focus();
-    const input = cell.querySelector('textarea')!;
-    expect(input.value).toBe('2');
-    input.value = 'x | y';
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(v.state.doc.toString()).toBe('Intro\n\n| A | B |\n| --- | --- |\n| 1 | x \\| y |\n|  |  |\n');
+    const sub = cellEditor(cell);
+    expect(sub.state.doc.toString()).toBe('2');
+    sub.dispatch({ changes: { from: 0, to: 1, insert: 'x | **y**' } });
+    press(sub, 'Enter');
+    expect(v.state.doc.toString()).toBe('Intro\n\n| A | B |\n| --- | --- |\n| 1 | x \\| **y** |\n|  |  |\n');
   });
 
-  it('lets a click in the field being edited place the caret', () => {
+  it('is a live editor: the cell keeps one line and styles its markdown', () => {
     const v = open(TEXT);
     const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="0"]')!;
     cell.focus();
-    const field = cell.querySelector('textarea')!;
-    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
-    field.dispatchEvent(down);
-    expect(down.defaultPrevented).toBe(false);
+    const sub = cellEditor(cell);
+    sub.dispatch({ changes: { from: 0, to: 1, insert: '**bold**' } });
+    expect(sub.dom.querySelector('.cm-md-strong, strong, [class*="bold"]')).not.toBeNull();
+    sub.dispatch({ changes: { from: 0, insert: 'a\nb' } });
+    expect(sub.state.doc.lines).toBe(1);
   });
 
   it('leaves the document alone when a cell is not changed', () => {
     const v = open(TEXT);
     const cell = v.dom.querySelector<HTMLElement>('th[data-col="0"]')!;
     cell.focus();
-    cell.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    press(cellEditor(cell), 'Escape');
     expect(v.state.doc.toString()).toBe(TEXT);
-    expect(cell.querySelector('textarea')).toBeNull();
+    expect(cell.querySelector('.cm-editor')).toBeNull();
     expect(cell.textContent).toBe('A');
   });
 

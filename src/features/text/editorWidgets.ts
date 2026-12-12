@@ -1,11 +1,12 @@
-import { WidgetType, type EditorView } from '@codemirror/view';
+import { EditorView, WidgetType } from '@codemirror/view';
 import { useRoller } from '../dice/rollerStore';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Inline } from './markdown';
 import { openMenu, type MenuItem } from '../../app/menu/menuStore';
+import { createCellEditor } from './cellEditor';
+import type { LinkActions } from './linkActions';
 import {
   escapeCell,
-  highlightCell,
   insertColumn,
   insertRow,
   parseTableSource,
@@ -263,7 +264,7 @@ export class TableWidget extends WidgetType {
   constructor(
     readonly source: string,
     readonly from: number,
-    readonly ctx: WidgetContext,
+    readonly ctx: LinkActions,
     readonly head: Inline[][],
     readonly align: ('left' | 'center' | 'right' | null)[],
     readonly rows: Inline[][][],
@@ -275,7 +276,7 @@ export class TableWidget extends WidgetType {
   eq(other: TableWidget) {
     if (other.source !== this.source || other.from !== this.from) return false;
     // A cell being edited stays (a changed list of files would otherwise redraw the table under the cursor).
-    if (this.dom?.querySelector('textarea') || other.dom?.querySelector('textarea')) return true;
+    if (this.dom?.querySelector('.cm-editor') || other.dom?.querySelector('.cm-editor')) return true;
     return other.ctx.path === this.ctx.path && other.ctx.files === this.ctx.files;
   }
 
@@ -413,47 +414,18 @@ export class TableWidget extends WidgetType {
     const posOf = (cell: HTMLElement) => ({ row: Number(cell.dataset.row), col: Number(cell.dataset.col) });
     const rawOf = (row: number, col: number) => (row < 0 ? raw?.head[col] : raw?.rows[row]?.[col]) ?? '';
 
-    /** Swaps the cell's drawing for a text field with its markdown. */
+    /** Swaps the cell's drawing for a small live editor of its markdown (the same extensions as the text). */
     const edit = (cell: HTMLElement, selectAll = false, caret: number | null = null) => {
-      if (!raw || cell.querySelector('textarea')) return;
+      if (!raw || cell.querySelector('.cm-editor')) return;
       const { row: y, col: x } = posOf(cell);
       const before = rawOf(y, x);
-      const input = document.createElement('textarea');
-      input.rows = 1;
-      input.className = 'cm-md-table-input';
-      input.value = before;
-      input.setAttribute('aria-label', y < 0 ? `Header ${x + 1}` : `Row ${y + 1}, column ${x + 1}`);
-      // The markdown is drawn in a layer under the (transparent) text, so bold, links, code … stay visible
-      // while editing. Styles never change a letter's width, so the caret stays where the text is.
-      const field = document.createElement('div');
-      field.className = 'cm-md-table-field';
-      const mirror = document.createElement('div');
-      mirror.className = 'cm-md-table-mirror';
-      mirror.setAttribute('aria-hidden', 'true');
-      const paint = () => {
-        mirror.replaceChildren(
-          ...highlightCell(input.value).map((seg) => {
-            const el = document.createElement('span');
-            el.className = `cm-md-edit-${seg.kind}`;
-            el.textContent = seg.text;
-            return el;
-          }),
-        );
-      };
-      field.append(mirror, input);
-      cell.replaceChildren(field);
-      paint();
-      // Long text wraps onto several lines like the drawn cell; a pasted line break becomes a space.
-      input.addEventListener('input', () => {
-        if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/\s*[\r\n]+\s*/g, ' ');
-        paint();
-      });
       let done = false;
       /** Writes the text back (when changed) and optionally moves on to another cell or adds a row. */
       const finish = (move?: { row: number; col: number }, addRow = false) => {
         if (done) return;
         done = true;
-        const text = escapeCell(input.value);
+        const text = escapeCell(sub.state.doc.toString());
+        sub.destroy();
         if (text === before && !addRow) {
           // Nothing changed: draw the cell again and go on without touching the document.
           cell.replaceChildren();
@@ -470,37 +442,52 @@ export class TableWidget extends WidgetType {
           move,
         );
       };
-      input.addEventListener('keydown', (e) => {
-        const cols = this.head.length;
-        const lastRow = this.rows.length - 1;
-        if (e.key === 'Tab') {
-          e.preventDefault();
-          let nx = x + (e.shiftKey ? -1 : 1);
-          let ny = y;
-          if (nx < 0) [nx, ny] = [cols - 1, y - 1];
-          else if (nx >= cols) [nx, ny] = [0, y + 1];
-          if (ny < -1) return finish();
-          if (ny > lastRow) return finish({ row: lastRow + 1, col: 0 }, true);
-          finish({ row: ny, col: nx });
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          if (y >= lastRow) finish({ row: y + 1, col: x }, true);
-          else finish({ row: y + 1, col: x });
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          input.value = before;
-          finish();
-          view.focus();
-        }
-        e.stopPropagation();
+      const cols = this.head.length;
+      const lastRow = this.rows.length - 1;
+      const go = (dx: number): boolean => {
+        let nx = x + dx;
+        let ny = y;
+        if (nx < 0) [nx, ny] = [cols - 1, y - 1];
+        else if (nx >= cols) [nx, ny] = [0, y + 1];
+        if (ny < -1) finish();
+        else if (ny > lastRow) finish({ row: lastRow + 1, col: 0 }, true);
+        else finish({ row: ny, col: nx });
+        return true;
+      };
+      const sub = createCellEditor({
+        parent: cell,
+        doc: before,
+        actions: () => this.ctx,
+        mainText: () => view.state.doc.toString(),
+        keys: [
+          { key: 'Tab', run: () => go(1), shift: () => go(-1) },
+          {
+            key: 'Enter',
+            run: () => {
+              if (y >= lastRow) finish({ row: y + 1, col: x }, true);
+              else finish({ row: y + 1, col: x });
+              return true;
+            },
+          },
+          {
+            key: 'Escape',
+            run: () => {
+              sub.dispatch({ changes: { from: 0, to: sub.state.doc.length, insert: before } });
+              finish();
+              view.focus();
+              return true;
+            },
+          },
+        ],
+        // Not at once: a blur caused by an editor update (the cell is redrawn) must not start another update.
+        onBlur: () => queueMicrotask(() => finish()),
       });
-      // Not at once: a blur caused by an editor update (the cell is redrawn) must not start another update.
-      input.addEventListener('blur', () => queueMicrotask(() => finish()));
-      input.focus();
-      if (selectAll) input.select();
+      cell.replaceChildren(sub.dom);
+      sub.focus();
+      if (selectAll) sub.dispatch({ selection: { anchor: 0, head: sub.state.doc.length } });
       else {
-        const at = Math.min(caret ?? input.value.length, input.value.length);
-        input.setSelectionRange(at, at);
+        const at = Math.min(caret ?? sub.state.doc.length, sub.state.doc.length);
+        sub.dispatch({ selection: { anchor: at } });
       }
     };
 
@@ -518,15 +505,17 @@ export class TableWidget extends WidgetType {
         return;
       if (e.button !== 0) return;
       const cell = cellOf(e.target);
-      const field = cell?.querySelector('textarea');
-      // A click in the text field being edited is the field's own (caret, selection).
-      if (field && e.target === field) return;
+      const editor = cell?.querySelector<HTMLElement>('.cm-editor');
+      // A click in the cell's editor is the editor's own (caret, selection, links).
+      if (editor && editor.contains(target)) return;
       e.preventDefault();
-      if (field) {
+      const sub = editor ? EditorView.findFromDOM(editor) : null;
+      if (sub) {
         // A click on the cell's padding: the caret goes to the nearest end of the text.
-        field.focus();
-        const at = e.clientX < field.getBoundingClientRect().left ? 0 : field.value.length;
-        field.setSelectionRange(at, at);
+        sub.focus();
+        sub.dispatch({
+          selection: { anchor: e.clientX < editor!.getBoundingClientRect().left ? 0 : sub.state.doc.length },
+        });
         return;
       }
       if (cell) {

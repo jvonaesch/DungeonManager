@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   escapeCell,
-  highlightCell,
   insertColumn,
   insertRow,
   insertTableChange,
@@ -109,25 +108,5 @@ describe('rawOffset', () => {
     expect(rawOffset('**Aria**', 'Aria', 0)).toBe(0);
     expect(rawOffset('a \\| b', 'a | b', 3)).toBe(4);
     expect(rawOffset('abc', 'xyz', 2)).toBe(3);
-  });
-});
-
-describe('highlightCell', () => {
-  const kinds = (t: string) => highlightCell(t).map((s) => `${s.kind}:${s.text}`);
-
-  it('marks the styled text and dims the markers', () => {
-    expect(kinds('a **b** c')).toEqual(['plain:a ', 'syntax:**', 'bold:b', 'syntax:**', 'plain: c']);
-    expect(kinds('[[Note|x]]')).toEqual(['syntax:[[', 'link:Note|x', 'syntax:]]']);
-    expect(kinds('[t](http://a.b)')).toEqual(['syntax:[', 'link:t', 'syntax:](http://a.b)']);
-    expect(kinds('`c`')).toEqual(['syntax:`', 'code:c', 'syntax:`']);
-  });
-
-  it('always gives the text back unchanged', () => {
-    for (const t of ['', 'plain', '**open', 'a \\| b', '*i* and _j_ ==m== ~~s~~', '[[x]] [y](z)'])
-      expect(
-        highlightCell(t)
-          .map((s) => s.text)
-          .join(''),
-      ).toBe(t);
   });
 });
