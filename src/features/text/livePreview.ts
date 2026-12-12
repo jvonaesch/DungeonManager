@@ -343,6 +343,23 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
                 attributes: { style: `padding-left:calc(${inset});text-indent:calc(-1 * (${inset}))` },
               }).range(line.from),
             );
+            // Lines that continue the item's paragraph (typed or pasted with a line break) share the inset.
+            const para = node.parent?.getChild('Paragraph');
+            if (para) {
+              const last = doc.lineAt(para.to).number;
+              for (let n = line.number + 1; n <= last; n++) {
+                const more = doc.line(n);
+                const ws = /^\s*/.exec(more.text)![0].length;
+                if (ws > 0)
+                  out.push(
+                    Decoration.mark({ class: 'cm-md-list-indent', attributes: { style: 'width:0' } }).range(
+                      more.from,
+                      more.from + ws,
+                    ),
+                  );
+                out.push(Decoration.line({ attributes: { style: `padding-left:calc(${inset})` } }).range(more.from));
+              }
+            }
             return;
           }
           case 'TaskMarker': {
