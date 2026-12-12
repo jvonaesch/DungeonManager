@@ -81,6 +81,8 @@ export interface TablesViewProps {
   mode: SheetMode;
   writable: boolean;
   onChange: (next: Tables) => void;
+  /** Only the cards, without the file's heading and the add buttons (a preview of one table in a text). */
+  bare?: boolean;
 }
 
 /** What a new file linked from an entry's context menu is: a blank file or a stat sheet from the SRD. */
@@ -100,7 +102,7 @@ interface Rolled {
   index: number;
 }
 
-export function TablesView({ path, tables: file, mode, writable, onChange }: TablesViewProps) {
+export function TablesView({ path, tables: file, mode, writable, onChange, bare = false }: TablesViewProps) {
   const tabEdit = writable && mode === 'edit';
   const live = writable;
   /** Tables switched to edit mode with their own pencil (or because a row or the table was just added). */
@@ -364,22 +366,24 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
         drop(e.dataTransfer);
       }}
     >
-      <header className="tables__top">
-        <div>
-          <TitleField
-            label="Random tables name"
-            value={file.name}
-            fallback={displayName(path)}
-            editable={live}
-            {...nameField}
-            onChange={(name) => onChange({ ...file, name })}
-            className="sheet__name"
-          />
-          <p className="sheet__subtitle text-muted">
-            {file.tables.length === 1 ? '1 table' : `${file.tables.length} tables`}
-          </p>
-        </div>
-      </header>
+      {!bare && (
+        <header className="tables__top">
+          <div>
+            <TitleField
+              label="Random tables name"
+              value={file.name}
+              fallback={displayName(path)}
+              editable={live}
+              {...nameField}
+              onChange={(name) => onChange({ ...file, name })}
+              className="sheet__name"
+            />
+            <p className="sheet__subtitle text-muted">
+              {file.tables.length === 1 ? '1 table' : `${file.tables.length} tables`}
+            </p>
+          </div>
+        </header>
+      )}
 
       {file.tables.length === 0 ? (
         <p className="text-muted tables__empty">No tables yet.{live ? ' Add one with the plus button below.' : ''}</p>
@@ -447,7 +451,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange }: Tab
         </ul>
       )}
 
-      {live && (
+      {live && !bare && (
         <div className="tables__adds">
           <button type="button" className="secondary-button" onClick={addNewTable}>
             <Icon name="plus" size={16} />
