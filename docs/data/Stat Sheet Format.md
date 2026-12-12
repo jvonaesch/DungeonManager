@@ -40,7 +40,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `equipment` | `{ name, quantity?, notes?, contents? }[]`? | Items. `quantity` is editable in view mode. `contents` (`{ name, quantity }[]`) lists what an equipment pack holds, so it can be unpacked ([[Stat Sheet View#Equipment]]). |
 | `currency` | `{ cp, sp, ep, gp, pp }`? | Coins. Editable in view mode. |
 | `showUnsetProficiencies` | boolean? | Show saving throws and skills without proficiency in view mode. Absent: the default from [[Settings]] for the sheet's kind (characters show, creatures hide). |
-| `notes` | string? | Free text. |
+| `notes` | string? | Markdown (plain text is valid markdown), shown in the live editor, see [[Stat Sheet View#Notes]]. |
 
 All new fields since the first draft (`initiativeBonus`, `spellcasting`, `deathSaves`, `inspiration`, `equipment`, `currency`, `showUnsetProficiencies`, `skillOverrides`, `resources`, the spell casting details) are optional, and `proficiencyBonus` became optional, so the schema stays at version 1 and older files remain valid. Unknown fields are kept, as for all [[Data Files]].
 

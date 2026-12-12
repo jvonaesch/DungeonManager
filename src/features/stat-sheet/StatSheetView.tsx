@@ -48,6 +48,7 @@ import {
   TextArea,
   TextField,
 } from './fields';
+import { MarkdownNotes } from './MarkdownNotes';
 import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
@@ -751,8 +752,8 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           </Card>
           {(edit || sheet.notes) && (
             <Card title="Notes">
-              <TextArea
-                label="Notes"
+              <MarkdownNotes
+                path={path}
                 value={sheet.notes ?? ''}
                 editable={edit}
                 onChange={(notes) => set({ notes: notes || undefined })}

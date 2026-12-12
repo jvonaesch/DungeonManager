@@ -34,6 +34,8 @@ The editor is [CodeMirror 6](https://codemirror.net/) (`LiveEditor.tsx`, lazy-lo
 - **Undo**: Ctrl+Z / Ctrl+Y while typing in the editor use the editor's own history, like any text field ([[Documents#Undo and redo]]); when the file changes from outside (undo of the tab, the file reloaded from disk) the editor follows with the smallest possible change (`minimalChange()`), keeping the cursor.
 - **Mobile**: the editor is a normal editable area, so the on-screen keyboard, selection handles and spell check work as in any text field.
 
+The same editor is used for the **notes** of a [[Stat Sheet View#Notes|stat sheet]] (`MarkdownNotes.tsx`).
+
 Not drawn yet: images (only their alt text, styled), tables (kept as text lines), embeds `![[Note]]`. The bundle is built without `@codemirror/lang-markdown` (it would add the HTML, CSS and JavaScript languages); `LiveEditor.tsx` builds the markdown language from `@lezer/markdown` with the GFM extensions and `listKeys.ts` replaces its Enter handling.
 
 ## What is rendered
