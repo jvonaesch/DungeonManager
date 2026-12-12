@@ -667,12 +667,25 @@
 .embed__panel--card {
   border: var(--stroke) solid color-mix(in srgb, var(--color-border) 60%, transparent);
   border-radius: var(--radius);
-  background: none;
+  background: var(--color-bg); /* the back background, distinct from the raised tables in spell descriptions */
   font-size: inherit;
 }
 
+/* No side padding on the body, so the separator lines of the rows run all the way to the frame; the title and the row texts bring their own inset. */
 .embed__panel--card .embed__body {
-  padding: 4px 8px;
+  padding: 6px 0;
+}
+
+.embed__panel--card .tables__card-head {
+  padding-inline: 10px;
+}
+
+.embed__panel--card .tables__row {
+  padding-inline: 10px;
+}
+
+.embed__panel--card .tables__row:last-child {
+  border-bottom: 0; /* the frame closes the table */
 }
 
 .embed__panel--card .embed__body :is(.tables__top) {
