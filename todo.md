@@ -59,6 +59,7 @@ and every step has a time limit with a visible error
 
 - [x] Files replace the active tab; new tabs only via the + button, *Open in new tab* or Ctrl+Shift + click; the optional setting *Always open files in a new tab* (off by default) makes plain clicks do that too; links and embeds in texts follow the same rules
 - [x] Back/forward arrows at the top left of each tile's tab bar undo and redo opening, replacing and closing tabs in that tile (see docs/ui/Canvas and Tiles.md#Tab history)
+- [x] New tabs open directly right of the tile's active tab instead of at the end
 
 ## Random tables
 

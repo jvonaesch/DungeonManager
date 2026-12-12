@@ -18,6 +18,8 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 - Each tab renders a [[Documents#Document panel|document panel]]; the view depends on the file's `type` ([[Data Files]]).
 - With no tabs open, the canvas shows the welcome screen (or the [[Campaign Vault#Opening a campaign|campaign picker]] when no campaign is open).
 
+- **Where a new tab goes:** directly to the **right of the tile's active tab** (not at the end), for every way of adding one: the + button, *Open in new tab*, Ctrl+Shift + click, and links, embeds and views that open new tabs. A file that replaces the active tab keeps its place. A tab opened in another tile goes right of that tile's active tab. Tab history ([[#Tab history]]) restores tabs at their recorded position.
+
 ## Tabs
 
 `Tab.tsx`, our own tab component:
