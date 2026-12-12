@@ -11,6 +11,7 @@ interface FakePanel {
   id: string;
   params: DocumentParams;
   group: { id: string };
+  view: { contentComponent: string };
   api: { setActive: () => void; close: () => void };
 }
 
@@ -31,6 +32,7 @@ function fakeApi() {
         id,
         params,
         group,
+        view: { contentComponent: 'document' },
         api: {
           setActive: () => void (state.activePanel = panel),
           close: () => {
@@ -46,6 +48,8 @@ function fakeApi() {
       state.panels = [];
       state.activePanel = undefined;
     },
+    fromJSON: (layout: { panels: string[] }) =>
+      layout.panels.forEach((path) => api.addPanel({ id: path, params: { path } })),
     toJSON: () => ({ panels: state.panels.map((p) => p.params.path) }),
     onDidLayoutChange: () => ({ dispose() {} }),
     onDidRemovePanel: () => ({ dispose() {} }),
@@ -138,14 +142,26 @@ describe('workspace in the phone layout', () => {
     expect(localStorage.getItem('dm-phone-file:folder:Test')).toBe('a.json');
   });
 
-  it('keeps the phone tab as one desktop tile instead of restoring the saved tiles', async () => {
-    await fs.writeText(LAYOUT_FILE, JSON.stringify({ version: 1, layout: { panels: ['a.json', 'b.json'] } }));
+  it('stores the desktop tiles when switching to the phone and restores them when switching back', async () => {
+    useWorkspace.getState().openFile('a.json');
+    useWorkspace.getState().openFile('b.json', { newTab: true });
     useUi.setState({ phone: true });
+    await useWorkspace.getState().switchLayout();
+    expect(paths()).toEqual(['b.json']);
+    useUi.setState({ phone: false });
+    await useWorkspace.getState().switchLayout();
+    expect(paths().sort()).toEqual(['a.json', 'b.json']);
+    expect(api.activePanel && (api.activePanel.params as { path: string }).path).toBe('b.json');
+  });
+
+  it('adds the phone file as a tab when the stored desktop layout lacks it', async () => {
+    useWorkspace.getState().openFile('a.json');
+    useUi.setState({ phone: true });
+    await useWorkspace.getState().switchLayout();
     useWorkspace.getState().openFile('b.json');
     useUi.setState({ phone: false });
     await useWorkspace.getState().switchLayout();
-    expect(paths()).toEqual(['b.json']);
-    expect((await fs.readText(LAYOUT_FILE)).text).not.toContain('a.json');
+    expect(paths().sort()).toEqual(['a.json', 'b.json']);
   });
 
   it('never overwrites the saved desktop layout', async () => {

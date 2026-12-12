@@ -612,38 +612,41 @@
   background: var(--color-hover);
 }
 
-.embed__lines,
 .embed__missing,
 .embed__loading {
   margin: 0;
   padding: 6px 10px;
-}
-
-.embed__lines p {
-  margin: 0 0 2px;
-  overflow-wrap: anywhere;
-}
-
-.embed__missing,
-.embed__loading {
   color: var(--color-text-muted);
 }
 
-.embed__result {
-  padding: 4px 10px 0;
-  color: var(--color-text-strong);
-  font-weight: 600;
+.embed__enlarge {
+  flex: none;
 }
 
-.embed__result:empty {
-  display: none;
+/* The tile scrolls; the head stays. */
+.embed__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 20rem;
+}
+
+.embed__body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.embed__body > .text__body,
+.embed__large > .text__body {
+  padding: 4px 10px;
+}
+
+.embed__large {
+  font-size: 1.1em;
 }
 
 .embed__rows {
-  max-height: 11rem;
   margin: 0;
   padding: 6px 10px 6px 34px;
-  overflow-y: auto;
 }
 
 .embed__rows li {
@@ -654,4 +657,15 @@
 .embed__row--rolled {
   background: var(--color-mana-soft);
   color: var(--color-text-strong);
+}
+
+/* Notes of a stat sheet: the enlarge button sits in the top right corner of the card. */
+.notes__enlarge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}
+
+.notes__large .text__editor {
+  min-height: 50vh;
 }

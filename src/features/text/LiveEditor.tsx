@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { defineLanguageFacet, Language } from '@codemirror/language';
 import { GFM, parser as markdownParser } from '@lezer/markdown';
@@ -82,6 +82,8 @@ export default function LiveEditor({
           livePreview(() => latest.current.actions),
           autocompletion({ override: [wikiCompletion(() => latest.current.actions)], icons: false }),
           keymap.of([
+            // Tab picks the highlighted suggestion of the `[[` list (and does nothing else while the list is closed).
+            { key: 'Tab', run: acceptCompletion },
             { key: 'Enter', run: continueListCommand },
             ...closeBracketsKeymap,
             ...defaultKeymap,

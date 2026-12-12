@@ -70,8 +70,8 @@ The [[Canvas and Tiles|canvas]] still uses dockview, but shows a single tab:
 
 When the window crosses the phone width (rotating a tablet, resizing a window), `switchLayout()` in `workspaceStore.ts` keeps what is on screen:
 
-- **Desktop → phone**: the focused tab (the active tab of the focused tile) becomes the phone's one tab, all others close. It is also remembered as the phone's file.
-- **Phone → desktop**: the phone's tab stays as **one large tile**; the saved desktop tiles are not brought back, and the single tile is saved as the new desktop layout. Only when no file was open does the desktop restore its saved layout.
+- **Desktop → phone**: the desktop layout is **stored first** (`saveLayout(true)`), then the focused tab (the active tab of the focused tile) becomes the phone's one tab and all others close. It is also remembered as the phone's file.
+- **Phone → desktop**: the stored desktop tiles **come back**, and the phone's file is focused (when the stored layout does not contain it, it is added as a tab of the focused tile). Without a stored layout the file stays as the one tile.
 
 ## Stat sheets
 

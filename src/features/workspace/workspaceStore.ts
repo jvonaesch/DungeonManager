@@ -35,12 +35,14 @@ interface WorkspaceState {
   addBlankTab: (groupId?: string) => void;
   /** Restores the saved layout of the current campaign (or clears the canvas). */
   restoreLayout: () => Promise<void>;
-  saveLayout: () => Promise<void>;
+  /** `force` also saves while the phone layout is active (used right before switching to it). */
+  saveLayout: (force?: boolean) => Promise<void>;
   /** Phone layout: closes every tab but the active one. See docs/ui/Phone Layout.md#One tab */
   keepActiveTab: () => void;
   /**
    * Switching between the phone and desktop layouts keeps the file on screen: the focused desktop tab
-   * becomes the phone's one tab, and the phone's tab becomes one large desktop tile.
+   * becomes the phone's one tab; the desktop layout is stored first and restored when switching back, with the
+   * phone's file focused (added as a tab when the saved layout lacks it).
    * See docs/ui/Phone Layout.md#Switching layouts
    */
   switchLayout: () => Promise<void>;
@@ -172,16 +174,18 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     const api = get().api;
     if (!api) return;
     if (isPhone()) {
+      // Store the desktop tiles before they are closed, so a switch back restores them.
+      if (documentPanels(api).length > 0) await get().saveLayout(true);
       get().keepActiveTab();
       const kept = documentPanels(api)[0];
       const key = phoneFileKey();
       if (kept && key) localStorage.setItem(key, panelPath(kept));
       return;
     }
-    // Back on the desktop: the phone's tab stays as the only tile (and is saved as the desktop layout).
-    // Only an empty canvas gets the saved desktop tiles back.
-    if (documentPanels(api).length > 0) await get().saveLayout();
-    else await get().restoreLayout();
+    // Back on the desktop: the saved desktop tiles come back, and the file of the phone is focused (or added).
+    const phoneFile = documentPanels(api)[0] ? panelPath(documentPanels(api)[0]) : null;
+    await get().restoreLayout();
+    if (phoneFile && findNode(useCampaign.getState().tree, phoneFile)) get().openFile(phoneFile, { newTab: true });
   },
 
   restoreLayout: async () => {
@@ -221,12 +225,12 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     }
   },
 
-  saveLayout: async () => {
+  saveLayout: async (force = false) => {
     const api = get().api;
     const { fs, kind } = useCampaign.getState();
     const key = layoutKey();
     // The phone layout never overwrites the saved desktop layout.
-    if (!api || !fs || !key || isPhone()) return;
+    if (!api || !fs || !key || (isPhone() && !force)) return;
     const json = JSON.stringify({ version: LAYOUT_VERSION, layout: api.toJSON() }, null, 2);
     try {
       if ((kind === 'folder' || kind === 'browser') && fs.writable) await fs.writeText(LAYOUT_FILE, json + '\n');

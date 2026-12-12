@@ -1,0 +1,11 @@
+import { createRoot } from 'react-dom/client';
+import { EmbedPreview } from './EmbedPreview';
+import type { EmbedTarget } from './embeds';
+
+/** Mounts the tile into `host` (a widget of the live editor); the returned function unmounts it. */
+export function mountEmbed(host: HTMLElement, target: EmbedTarget, open: (target: EmbedTarget) => void): () => void {
+  host.classList.add('embed');
+  const root = createRoot(host);
+  root.render(<EmbedPreview target={target} open={open} />);
+  return () => setTimeout(() => root.unmount());
+}
