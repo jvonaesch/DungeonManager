@@ -169,3 +169,7 @@ In the [[Phone Layout]] (narrower than 700 px, i.e. a phone held upright) a shee
 - [[Documents]]
 - [[Library]]
 - [[SRD Import]]
+
+## Notes
+
+The **Notes** card holds markdown. In edit mode it is the live-preview editor of the [[Text View]] (symbols hidden away from the cursor, lists, callouts, `[[Name]]` links with autocomplete of the campaign's files; `MarkdownNotes.tsx`, loaded on demand); in view mode the rendered text, with links that open the files. The `notes` field of the JSON stays a string, now markdown ([[Stat Sheet Format]]). Notes written as plain text stay valid, since plain text is markdown. Attack and item notes remain one-line fields.

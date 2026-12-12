@@ -46,7 +46,12 @@ export default function LiveEditor({
   actions,
   onChange,
   onBlur,
+  label,
+  placeholder: hint = 'Write markdown here. Link notes with [[Name]].',
 }: {
+  /** Accessible name of the editor; defaults to the text of the file. */
+  label?: string;
+  placeholder?: string;
   path: string;
   text: string;
   actions: LinkActions;
@@ -83,10 +88,10 @@ export default function LiveEditor({
             ...historyKeymap,
           ]),
           EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['['] } }]),
-          placeholder('Write markdown here. Link notes with [[Name]].'),
+          placeholder(hint),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({
-            'aria-label': `Text of ${path}`,
+            'aria-label': label ?? `Text of ${path}`,
             spellcheck: 'true',
             // Phones: sentence capitals, autocorrect and a plain Enter key (the text is prose).
             autocapitalize: 'sentences',
@@ -133,7 +138,7 @@ export default function LiveEditor({
       view.current = null;
     };
     // The editor is created once per file; props are read through `latest`.
-  }, [path]);
+  }, [path, label, hint]);
 
   // Changes from outside (undo of the tab, the file reloaded from disk).
   useEffect(() => {

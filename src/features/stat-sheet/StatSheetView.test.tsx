@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
+import { EditorView } from '@codemirror/view';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StatSheetView } from './StatSheetView';
 import { parseDataFile } from '../../types/dataFile';
@@ -487,5 +488,22 @@ describe('adding rows, features and spells', () => {
     fireEvent.click(screen.getByText('Bless'));
     expect(details('Bless')).toHaveAttribute('open');
     expect(details('Light')).not.toHaveAttribute('open');
+  });
+});
+
+describe('StatSheetView notes', () => {
+  it('renders markdown notes in view mode', () => {
+    renderSheet('view', { ...aria, notes: '# Backstory\n\nHas a **sword**.' });
+    expect(screen.getByRole('heading', { name: 'Backstory' })).toBeInTheDocument();
+    expect(screen.getByText('sword').tagName).toBe('STRONG');
+  });
+
+  it('edits notes in the live editor and reports them as a string', async () => {
+    const onChange = renderSheet('edit', { ...aria, notes: 'plain old note' });
+    const box = await screen.findByRole('textbox', { name: 'Notes' });
+    expect(box).toHaveTextContent('plain old note');
+    const view = EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
+    act(() => view.dispatch({ changes: { from: 0, insert: '# ' } }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ notes: '# plain old note' }));
   });
 });

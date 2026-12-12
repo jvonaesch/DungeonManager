@@ -75,7 +75,7 @@ export function TextView({
 
 type Ctx = LinkActions;
 
-function Rendered({ path, text, actions: ctx }: { path: string; text: string; actions: LinkActions }) {
+export function Rendered({ path, text, actions: ctx }: { path: string; text: string; actions: LinkActions }) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   const root = useRef<HTMLDivElement>(null);
   const anchor = useTextUi((s) => s.anchor);
