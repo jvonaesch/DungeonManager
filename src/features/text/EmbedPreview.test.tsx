@@ -71,7 +71,7 @@ describe('embedded previews', () => {
       <TextView path="Index.md" text="![[Loot]]" writable={false} onChange={() => undefined} />,
     );
     expect(await screen.findByTitle(/^Roll/)).toBeInTheDocument();
-    // The card of the tables view, without a tile head, edit button or enlarge button (it fits the tile).
+    // The card of the tables view, without a tile head, edit button or enlarge button.
     expect(container.querySelector('.tables__card')).not.toBeNull();
     expect(container.querySelector('.embed__head')).toBeNull();
     expect(screen.queryByTitle('Enlarge')).toBeNull();
