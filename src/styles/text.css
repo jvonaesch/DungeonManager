@@ -811,3 +811,12 @@
   color: var(--color-mana-1);
   cursor: pointer;
 }
+
+.cm-md-roll-widget {
+  display: inline-block;
+  line-height: 1.2;
+}
+
+.cm-md-table-widget .text__roll {
+  padding: 0 6px;
+}

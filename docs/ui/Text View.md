@@ -56,7 +56,7 @@ The text is parsed into plain data and rendered as React elements, **never as HT
 An inline code that starts with `dice:` (or `roll:`) is a **roll button**: `` `dice: 2d6+3` ``, `` `dice: d20 + 5 | Longbow attack` `` or `` `dice: adv` ``. The part after `|` is the label: it is shown on the button and is the title of the [[Dice Roller]] popup. Any [[Dice Roller#Notation|dice notation]] works (`4d6kh3`, `adv`, `d%`, …), which covers every roll button of the app: ability checks, saves, skills, attacks, damage, initiative. Code whose notation can't be read stays plain code, and other markdown tools show it as code, so the file stays portable.
 
 - **Rendered text** (view mode, embeds, descriptions): a small button with the d20 icon, the label and the dice; a click opens the roller (`RollButton` in `TextView.tsx`, parser `parseRollCode()` in `src/features/dice/rollCode.ts`).
-- **Live editor**: the code is drawn in the mana colour. On a line the cursor is not on a click rolls (also by touch); on the cursor's line it takes Ctrl or Cmd, like [[#Links]].
+- **Live editor**: on a line the cursor is not on the code is **replaced by the same button** (`RollWidget` in `editorWidgets.ts`, mounted with `mountRoll()`); a click rolls. On the cursor's line the code shows for editing, in the mana colour; Ctrl or Cmd-click rolls from there, like [[#Links]]. Roll buttons in table cells of the editor are plain buttons without the icon.
 
 ## Links
 

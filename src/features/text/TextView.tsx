@@ -10,9 +10,7 @@ import { EmbedPreview } from './EmbedPreview';
 import { useLinkActions, type LinkActions } from './linkActions';
 import { calloutOf, headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
-import { Icon } from '../../icons/Icon';
-import { useRoller } from '../dice/rollerStore';
-import { formatNotation } from '../dice/notation';
+import { RollButton } from './RollButton';
 import type { SheetMode } from '../settings/settingsStore';
 import '../../styles/text.css';
 
@@ -240,24 +238,6 @@ function Inlines({ nodes, ctx }: { nodes: Inline[]; ctx: Ctx }): ReactNode {
   );
 }
 
-/** `` `dice: 1d20+5 | Stealth` ``: opens the dice roller with that roll, like the roll buttons of the stat sheet. */
-function RollButton({ node }: { node: Extract<Inline, { type: 'roll' }>; path: string }) {
-  const notation = formatNotation(node.dice);
-  return (
-    <button
-      type="button"
-      className="text__roll"
-      title={`Roll ${notation}`}
-      aria-label={`Roll ${node.label || notation}: ${notation}`}
-      onClick={() => useRoller.getState().openRoller(node.dice, node.label || undefined)}
-    >
-      <Icon name="d20" size={14} />
-      {node.label ? `${node.label} ` : ''}
-      <span className="text__roll-dice">{node.label ? notation : node.notation}</span>
-    </button>
-  );
-}
-
 function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
   switch (node.type) {
     case 'text':
@@ -265,7 +245,7 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
     case 'code':
       return <code>{node.text}</code>;
     case 'roll':
-      return <RollButton node={node} path={ctx.path} />;
+      return <RollButton node={node} />;
     case 'bold':
       return (
         <strong>
