@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { defineLanguageFacet, Language } from '@codemirror/language';
 import { GFM, parser as markdownParser } from '@lezer/markdown';
@@ -11,6 +11,7 @@ import { tableField, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
 import { calloutFolding, initialFolds } from './calloutFold';
 import { continueListCommand } from './listKeys';
+import { tabKey } from './tabKey';
 import { minimalChange } from './minimalChange';
 import { headingsOf, parseMarkdown, sameHeading } from './markdown';
 import { useTextUi } from './textUi';
@@ -83,9 +84,9 @@ export default function LiveEditor({
           tableField,
           livePreview(() => latest.current.actions),
           autocompletion({ override: [wikiCompletion(() => latest.current.actions)], icons: false }),
+          // Tab picks the highlighted suggestion of the `[[` list, otherwise it inserts a tab character (Esc, Tab leaves).
+          tabKey(),
           keymap.of([
-            // Tab picks the highlighted suggestion of the `[[` list (and does nothing else while the list is closed).
-            { key: 'Tab', run: acceptCompletion },
             { key: 'Enter', run: continueListCommand },
             ...closeBracketsKeymap,
             ...defaultKeymap,
