@@ -13,9 +13,15 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Spell list, feature list and resources float over the app on desktop, always kept on screen or scrollable
 - [x] Initiative cards wrap into columns on wide tiles, like the party view
 - [x] Initiative columns are a setting (off by default); the remove button always sticks right
-- [x] Initiative cards stay at most 1100 px wide (wider only with the columns setting); the remove button sits in the card's bottom right corner; the concentration icon is a round C
+- [x] Initiative cards stay at most 900 px wide (gap to the HP frame below its width) (wider only with the columns setting); the remove button sits in the card's bottom right corner; the concentration icon is a round C
 
 
+
+- [x] Text: Tab picks a `[[` link suggestion, the cursor ends inside the closing brackets
+- [x] Text: opens in edit mode by default, with the Edit/View toggle; view mode renders the text and is not editable
+- [x] Embeds (`![[...]]`): scrollable tiles that render the file in view mode, enlarge button (popup), title opens the file in the focused tile; the table embed no longer repeats the rolled line
+- [x] Stat sheet: Notes always shown and editable, with an enlarge popup
+- [x] Switching phone/desktop stores the desktop layout and restores it on the way back
 
 ## Rests & Parties
 
@@ -86,7 +92,10 @@ and every step has a time limit with a visible error
 
 - [x] Markdown text file type (`.md`, experimental): rendered text edited in place by clicking it (like titles, no modes), New text button and menu entry, the file name is the title
 - [x] Obsidian-like links: `[[Name]]`, `[[Name|alias]]`, `[[Name#Heading]]` found by file name anywhere in the campaign, `![[picture.png]]`; `[text](path)` links relative to the campaign folder
-- [x] Text (experimental branch `dev/experimental-codemirror-editor`): live-preview editor (CodeMirror 6) with styled markdown, hidden symbols away from the cursor, callout boxes and `[[` autocomplete of campaign files
+- [x] Text (experimental branch `dev/experimental-codemirror-editor`): live-preview editor (CodeMirror 6) with styled markdown, hidden symbols away from the cursor, callout boxes (foldable), inline pictures and tables, and `[[` / `[[Note#` autocomplete
+- [x] Text: tables of a Random Tables file are linkable with `#` (`[[Loot#Treasure hoard]]`), with `[[Loot#` completion and focus on the table when followed
+- [x] Text: links to headings and tables follow renames of the heading or table (after saving) and tables moved into another tables file; files renamed or moved were followed already
+- [x] Text: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` show a small preview panel of any text, stat sheet, initiative, party or tables file, or a table with a roll button
 - [x] Sheet notes use the live editor (`MarkdownNotes`): stored as a markdown string, plain text still works, view mode renders it
 - [x] Sheet notes are always shown and editable (also in view mode) and can be enlarged into a popup (`Popup`)
 - [ ] Text: decide whether the text view and its live editor leave their experimental state
@@ -167,7 +176,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
 - [ ] Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
 - [ ] Text: backlinks panel (which notes link to this one) and a search over note text
-- [ ] Text: embed other notes with `![[Note]]`
 - [ ] Text: toggle task checkboxes in the read-only view
 - [ ] Initiative: deal one damage/heal amount to several selected participants at once (area spells)
 - [ ] Desktop: *Check for updates* button in Settings (today the check only runs on start)
@@ -179,6 +187,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: *New Stat Sheet from library…* in the entry menu's *New file for entry* submenu, like the sidebar's new-file menu
 - [ ] Settings: a search box that filters settings across all tabs
 - [ ] Files: rename a file when only the letter case of its document's name changes (needs a two-step move on case-insensitive folders)
-- [ ] Text: complete `[[Note#` with the headings of that note, and `[[Note|` aliases
-- [ ] Text: show images (`![[map.png]]`, `![alt](path)`) inline in the live editor
-- [ ] Text: foldable callouts (`> [!note]-`) and a formatting toolbar for touch screens
+- [ ] Text: complete `[[Note|` aliases
+- [ ] Text: a formatting toolbar for touch screens, and remember which callouts are folded
+- [ ] Text: edit table cells in place in the live editor, and draw tables inside quotes and lists
+- [ ] Text: live-update embedded panels while the embedded file changes, and roll chained table entries in an embedded table
+- [ ] Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted

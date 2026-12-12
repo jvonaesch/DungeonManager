@@ -40,7 +40,8 @@ interface WorkspaceState {
   keepActiveTab: () => void;
   /**
    * Switching between the phone and desktop layouts keeps the file on screen: the focused desktop tab
-   * becomes the phone's one tab, and the phone's tab becomes one large desktop tile.
+   * becomes the phone's one tab, and the desktop layout is stored and restored on the way back (with the
+   * phone's file focused).
    * See docs/ui/Phone Layout.md#Switching layouts
    */
   switchLayout: () => Promise<void>;
@@ -172,16 +173,22 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     const api = get().api;
     if (!api) return;
     if (isPhone()) {
+      // Store the desktop layout first (pending changes included), so that it comes back after the phone.
+      clearTimeout(saveTimer);
+      await writeLayout(api);
       get().keepActiveTab();
       const kept = documentPanels(api)[0];
       const key = phoneFileKey();
       if (kept && key) localStorage.setItem(key, panelPath(kept));
       return;
     }
-    // Back on the desktop: the phone's tab stays as the only tile (and is saved as the desktop layout).
-    // Only an empty canvas gets the saved desktop tiles back.
-    if (documentPanels(api).length > 0) await get().saveLayout();
-    else await get().restoreLayout();
+    // Back on the desktop: the stored desktop tiles come back, with the phone's file focused (or added).
+    const phoneFile = documentPanels(api).map(panelPath)[0];
+    await get().restoreLayout();
+    if (!phoneFile) return;
+    const open = documentPanels(api).find((p) => panelPath(p) === phoneFile);
+    if (open) open.api.setActive();
+    else get().openFile(phoneFile, { newTab: true });
   },
 
   restoreLayout: async () => {
@@ -223,19 +230,26 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
 
   saveLayout: async () => {
     const api = get().api;
-    const { fs, kind } = useCampaign.getState();
+    const { fs } = useCampaign.getState();
     const key = layoutKey();
     // The phone layout never overwrites the saved desktop layout.
     if (!api || !fs || !key || isPhone()) return;
-    const json = JSON.stringify({ version: LAYOUT_VERSION, layout: api.toJSON() }, null, 2);
-    try {
-      if ((kind === 'folder' || kind === 'browser') && fs.writable) await fs.writeText(LAYOUT_FILE, json + '\n');
-      else localStorage.setItem(key, json);
-    } catch {
-      localStorage.setItem(key, json);
-    }
+    await writeLayout(api);
   },
 }));
+
+async function writeLayout(api: DockviewApi): Promise<void> {
+  const { fs, kind } = useCampaign.getState();
+  const key = layoutKey();
+  if (!fs || !key) return;
+  const json = JSON.stringify({ version: LAYOUT_VERSION, layout: api.toJSON() }, null, 2);
+  try {
+    if ((kind === 'folder' || kind === 'browser') && fs.writable) await fs.writeText(LAYOUT_FILE, json + '\n');
+    else localStorage.setItem(key, json);
+  } catch {
+    localStorage.setItem(key, json);
+  }
+}
 
 // Retitle or close tabs when files are renamed, moved or deleted in the sidebar.
 onPathEvent((event) => {

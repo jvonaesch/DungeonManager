@@ -523,4 +523,14 @@ describe('StatSheetView notes', () => {
     act(() => view.dispatch({ changes: { from: 0, insert: '# ' } }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ notes: '# plain old note' }));
   });
+
+  it('shows the notes and keeps them editable in view mode, and enlarges them in a popup', async () => {
+    const onChange = renderSheet('view', { ...aria, notes: undefined });
+    const box = await screen.findByRole('textbox', { name: 'Notes' });
+    const view = EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
+    act(() => view.dispatch({ changes: { from: 0, insert: 'hello' } }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ notes: 'hello' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge notes' }));
+    expect(await screen.findByRole('button', { name: 'Close Notes', hidden: true })).toBeInTheDocument();
+  });
 });

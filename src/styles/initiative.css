@@ -1,6 +1,6 @@
 /* ---- Initiative view: docs/ui/Initiative View.md (builds on stat-sheet.css) ---- */
 .initiative {
-  max-width: 1100px;
+  max-width: 900px;
 }
 
 /* Settings → Initiative columns: the tile may grow so that several cards fit next to each other. */

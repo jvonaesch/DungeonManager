@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { autocompletion, closeBrackets, closeBracketsKeymap, type CompletionContext } from '@codemirror/autocomplete';
+import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { defineLanguageFacet, Language } from '@codemirror/language';
 import { GFM, parser as markdownParser } from '@lezer/markdown';
@@ -7,7 +7,9 @@ import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { followLink, type EditorLink, type LinkActions } from './linkActions';
 import { livePreview, refreshLive } from './livePreview';
-import { wikiSuggestions } from './links';
+import { tableField, widgetContext } from './tableField';
+import { wikiCompletion } from './wikiCompletion';
+import { calloutFolding, initialFolds } from './calloutFold';
 import { continueListCommand } from './listKeys';
 import { minimalChange } from './minimalChange';
 import { headingsOf, parseMarkdown, sameHeading } from './markdown';
@@ -24,33 +26,6 @@ const markdownLanguage = new Language(defineLanguageFacet(), markdownParser.conf
 
 /** Marks a change that came from the `text` prop, so it is not reported back as an edit. */
 const external = Annotation.define<boolean>();
-
-/** `[[` completion: the campaign's files by name; picking one writes a name that resolves to it. */
-function wikiCompletion(getActions: () => LinkActions) {
-  return (context: CompletionContext) => {
-    const match = context.matchBefore(/\[\[[^\][\n|#]*/);
-    if (!match) return null;
-    const { files, path } = getActions();
-    const after = context.state.sliceDoc(context.pos, context.pos + 2);
-    return {
-      from: match.from + 2,
-      filter: true,
-      options: wikiSuggestions(files, path).map((s) => ({
-        label: s.insert,
-        displayLabel: s.label,
-        detail: s.folder,
-        type: /\.(md|markdown)$/i.test(s.path) ? 'text' : 'variable',
-        apply: (view: EditorView, _c: unknown, from: number, to: number) => {
-          const closed = after === ']]';
-          view.dispatch({
-            changes: { from, to, insert: closed ? s.insert : `${s.insert}]]` },
-            selection: { anchor: from + s.insert.length + 2 },
-          });
-        },
-      })),
-    };
-  };
-}
 
 function linkOf(target: EventTarget | null): { el: HTMLElement; link: EditorLink } | null {
   const el = target instanceof Element ? target.closest<HTMLElement>('[data-link-kind]') : null;
@@ -101,9 +76,14 @@ export default function LiveEditor({
           history(),
           closeBrackets(),
           markdownLanguage,
+          calloutFolding,
+          widgetContext.of(() => latest.current.actions),
+          tableField,
           livePreview(() => latest.current.actions),
           autocompletion({ override: [wikiCompletion(() => latest.current.actions)], icons: false }),
           keymap.of([
+            // Tab picks the highlighted suggestion of the `[[` list (and does nothing else while the list is closed).
+            { key: 'Tab', run: acceptCompletion },
             { key: 'Enter', run: continueListCommand },
             ...closeBracketsKeymap,
             ...defaultKeymap,
@@ -112,7 +92,14 @@ export default function LiveEditor({
           EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['['] } }]),
           placeholder(hint),
           EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ 'aria-label': label ?? `Text of ${path}`, spellcheck: 'true' }),
+          EditorView.contentAttributes.of({
+            'aria-label': label ?? `Text of ${path}`,
+            spellcheck: 'true',
+            // Phones: sentence capitals, autocorrect and a plain Enter key (the text is prose).
+            autocapitalize: 'sentences',
+            autocorrect: 'on',
+            enterkeyhint: 'enter',
+          }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !u.transactions.some((tr) => tr.annotation(external)))
               latest.current.onChange(u.state.doc.toString());
@@ -136,8 +123,19 @@ export default function LiveEditor({
         ],
       }),
     });
+    editor.dispatch({ effects: initialFolds(editor.state) });
+    // The on-screen keyboard shrinks the visual viewport without resizing the page: keep the cursor above it.
+    const viewport = window.visualViewport;
+    const keepCursorVisible = () => {
+      if (editor.hasFocus)
+        editor.dispatch({
+          effects: EditorView.scrollIntoView(editor.state.selection.main.head, { y: 'nearest', yMargin: 48 }),
+        });
+    };
+    viewport?.addEventListener('resize', keepCursorVisible);
     view.current = editor;
     return () => {
+      viewport?.removeEventListener('resize', keepCursorVisible);
       editor.destroy();
       view.current = null;
     };

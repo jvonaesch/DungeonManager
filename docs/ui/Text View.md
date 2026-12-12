@@ -18,7 +18,7 @@ The big name at the top **is the file name**. Clicking it edits it in place ([[D
 > [!warning] Experimental
 > The text file type is new; its look and behaviour may still change. The header shows an *Experimental* badge and the toolbar button and *New Text* menu entry say *(experimental)*. The live editor described below is an experiment on top of that (branch `dev/experimental-codemirror-editor`).
 
-Text is edited **like a title** ([[Documents#Document titles]]): in a writable campaign the text is *always* an editor, with no Edit/View toggle and no separate mode. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). A new, empty text shows a placeholder; there is no *Show JSON source* entry for texts.
+A text **opens in edit mode** (always, whatever the default mode of *Settings* says): in a writable campaign it is an editor. The tile's **Edit/View toggle** switches a tab to *View* (not on the phone, where a text is always edited): the rendered text, which **cannot be edited**, title included. The mode is per tab and not saved. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). A new, empty text shows a placeholder; there is no *Show JSON source* entry for texts.
 
 ### Live editing
 
@@ -27,16 +27,20 @@ The editor is [CodeMirror 6](https://codemirror.net/) (`LiveEditor.tsx`, lazy-lo
 - **Headings** are large (the same sizes and heading font as the rendered text), **bold**, *italic*, ~~strikethrough~~, ==highlight==, `inline code`, links, lists, quotes and code blocks look like their rendered form; the CSS is in `text.css` next to the rendered text's, with the same colours and sizes.
 - **Markdown symbols** (`#`, `**`, `[[`, `](url)` …) are hidden on every line the cursor is *not* on; on the lines the cursor or selection touches they are shown dimmed so they can be edited. While the editor is not focused all symbols are hidden.
 - **Lists** show real bullets; **task** markers `[ ]` / `[x]` are drawn as checkboxes that toggle the marker when clicked. Enter in a list continues it (next bullet, next number, new unchecked task), Enter on an empty item ends it (`listKeys.ts`).
-- **Callouts**: a quote whose first line is `[!type] Title` (`> [!warning] Careful`) is drawn as a coloured box with the title in bold; without a title the type is the title. `note`/`info` (and unknown types) are blue, `tip`/`success`/`important` green, `warning`/`caution`/`question` yellow, `danger`/`error`/`bug` red, `quote` grey (`calloutFamily()` in `markdown.ts`). The rendered text draws them the same way. Folding (`[!note]-`) is not supported; the marker is ignored.
+- **Callouts**: a quote whose first line is `[!type] Title` (`> [!warning] Careful`) is drawn as a coloured box with the title in bold; without a title the type is the title. `note`/`info` (and unknown types) are blue, `tip`/`success`/`important` green, `warning`/`caution`/`question` yellow, `danger`/`error`/`bug` red, `quote` grey (`calloutFamily()` in `markdown.ts`). The rendered text draws them the same way. **Folding** like Obsidian: `[!note]-` starts folded, `[!note]+` starts open, both fold by a click on the chevron at the end of the title line (the rendered text uses `<details>`). The folded text stays in the file; the fold state is not saved (`calloutFold.ts`).
 - **Front matter** (`---` … `---` at the very top) is shown in a dimmed monospace font and never styled as markdown.
 - **Links**: `[[Name]]` and `[text](path)` are drawn as links, dimmed with a dashed underline when the file does not exist (the same resolving as in [[#Links]]). Aliases show only the alias on lines without the cursor. A click on a link in a line **without the cursor** follows it (also by touch); on the line with the cursor, **Ctrl or Cmd + click** follows it, a plain click edits.
-- **Autocomplete**: typing `[[` lists the campaign's files (notes first, then data files, then the rest) filtered as you type; picking one writes a name that resolves back to exactly that file (`wikiSuggestions()` in `links.ts`: the plain name when unique, otherwise the path without extension, otherwise the whole path) and closes the brackets. `[` closes itself with `]`, so typing `[[` is enough.
+- **Pictures**: `![alt](path)` and `![[picture.png]]` pointing at a picture of the campaign are drawn as the picture on lines without the cursor (`PictureWidget` in `editorWidgets.ts`, loaded from the campaign folder; pictures from web addresses are never loaded, the alt text is shown). On the cursor's line the markdown shows.
+- **Tables**: a markdown table is drawn as a real table (column alignment, bold, links, code …) while the cursor is outside it; a click on it, or moving the cursor into it, shows the markdown lines to edit (`tableField.ts`, a block widget). Only tables that start at the beginning of a line (not inside a quote or list) are drawn.
+- **Heading completion**: typing `#` after a note name, `[[Goblin#`, lists that note's headings (read from the open document or the file); `[[#` lists the headings of the text itself. After the name of a Random Tables file, `[[Loot#`, it lists the file's tables. Picking one writes it and closes the brackets.
+- **Embeds**: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` are drawn as a small panel on lines without the cursor, see [[#Embeds]].
+- **Autocomplete**: **Tab** (like Enter) picks the highlighted entry; the cursor then sits at the end of the link text, still inside the closing `]]`. Typing `[[` lists the campaign's files (notes first, then data files, then the rest) filtered as you type; picking one writes a name that resolves back to exactly that file (`wikiSuggestions()` in `links.ts`: the plain name when unique, otherwise the path without extension, otherwise the whole path) and closes the brackets. `[` closes itself with `]`, so typing `[[` is enough.
 - **Undo**: Ctrl+Z / Ctrl+Y while typing in the editor use the editor's own history, like any text field ([[Documents#Undo and redo]]); when the file changes from outside (undo of the tab, the file reloaded from disk) the editor follows with the smallest possible change (`minimalChange()`), keeping the cursor.
-- **Mobile**: the editor is a normal editable area, so the on-screen keyboard, selection handles and spell check work as in any text field.
+- **Mobile**: the editor is a normal editable area, so the on-screen keyboard, selection handles and spell check work as in any text field. It asks for sentence capitals and autocorrect, scrolls the cursor above the on-screen keyboard when the visual viewport shrinks, and on touch screens (`pointer: coarse`) the chevron, checkboxes and completion list get larger targets. Links open on a tap away from the cursor's line, as with a click. **Still to test on real devices:** the keyboard's behaviour with `[[` auto-closing and the completion list, long-press selection around hidden symbols, and tapping the table widget.
 
 The same editor is used for the **notes** of a [[Stat Sheet View#Notes|stat sheet]] (`MarkdownNotes.tsx`).
 
-Not drawn yet: images (only their alt text, styled), tables (kept as text lines), embeds `![[Note]]`. The bundle is built without `@codemirror/lang-markdown` (it would add the HTML, CSS and JavaScript languages); `LiveEditor.tsx` builds the markdown language from `@lezer/markdown` with the GFM extensions and `listKeys.ts` replaces its Enter handling.
+Not drawn yet: tables inside quotes or lists (kept as text). The bundle is built without `@codemirror/lang-markdown` (it would add the HTML, CSS and JavaScript languages); `LiveEditor.tsx` builds the markdown language from `@lezer/markdown` with the GFM extensions and `listKeys.ts` replaces its Enter handling.
 
 ## What is rendered
 
@@ -59,6 +63,7 @@ All links are resolved against the campaign's file tree (`links.ts`).
 | `[[Goblin]]` | The file named *Goblin* **anywhere in the campaign**, found by name like in Obsidian (case does not matter, the extension is optional). |
 | `[[Goblin\|the goblin]]` | Same file, shown as *the goblin*. |
 | `[[Goblin#Tactics]]` | Opens the file and scrolls to its heading *Tactics*. `[[#Tactics]]` scrolls within the text. |
+| `[[Loot#Treasure hoard]]` | For a [[Random Tables Format\|Random Tables]] file the part after `#` is the **name of a table** (letter case and punctuation ignored): opens the file and shows, focuses and flashes that table's card. |
 | `[[creatures/Goblin]]`, `[[Goblin.json]]` | A path ending or the extension picks one of several files with that name. |
 | `![[map.png]]` | Shows the picture from the campaign (any other file type becomes a link). |
 | `[text](notes/Goblin.md)` | A path **relative to the campaign folder**, with or without `.md`, percent-encoding or `<path with spaces>`. Paths starting with `./` or `../` count from the folder of the text instead. `#heading` works as above. |
@@ -71,9 +76,29 @@ Links can point at any file: notes open as texts, JSON files in their own views 
 
 **Links to missing files** are not errors: they show dimmed with a dashed underline. In a writable campaign, clicking a `[[Name]]` link to a note that does not exist **creates `Name.md`** next to the text (or in the folder the name spells out) and opens it in edit mode, like Obsidian; in read-only campaigns the tooltip just says the file does not exist.
 
+### Embeds
+
+A link with a leading `!` shows the file instead of linking to it (the Obsidian notation, so it is plain text to other tools). One syntax covers everything, resolved like `[[links]]` (`embedOf()` in `embeds.ts`); pictures keep their own embed ([[#Live editing]]):
+
+| Notation | Tile |
+| --- | --- |
+| `![[Goblin]]` | The text, rendered like the Text view in view mode. |
+| `![[Goblin#Loot]]` | The section under that heading (up to the next heading of the same or a higher level), rendered. |
+| `![[Tables doc]]` | The whole Random Tables file in view mode. |
+| `![[Tables doc#Treasure hoard]]` | One table as a card: its rows, and a **Roll** button with the table's die; the rolled row is highlighted (and scrolled into view), the line itself is not repeated on top. The last roll is kept while the text is redrawn. |
+| `![[Hero]]`, `![[Encounter]]`, `![[Party]]` | The stat sheet, initiative or party in **view mode**, read-only (nothing in it can be changed from the embed). |
+
+A preview is a small **scrollable tile** (at most 20 rem high) that really renders the file, not a summary (`EmbedPreview.tsx`; the live editor mounts it into its widget with `mountEmbed.tsx`). It has a head with the **title**, the type and an **enlarge button** at the top right:
+
+- Clicking the **title** opens the file in the focused tile (and scrolls to the heading, or focuses the table), like a link.
+- The **enlarge button** shows the same content in a modal popup ([[Popup]], `app/dialogs/Popup.tsx`; Esc, the close button or a click outside closes it).
+- Embeds inside embeds are drawn two levels deep, then a note replaces them, so a text that embeds itself cannot loop.
+
+A missing heading or table shows a message in the tile; a missing file stays a missing link. `|alias` is ignored. In the live editor a tile replaces the embed on lines the cursor is not on, and the markdown shows on the cursor's line; the rendered text draws the same tile. The file is read when the tile is drawn (an open document is used as it is) and follows changes of that document. Embeds are optional: texts without them are unchanged.
+
 ### Links and renames
 
-Renaming or moving a file or folder rewrites the links to it in every text too, next to the JSON references ([[Documents#Renames and deletions]], `rebaseMarkdownLinks()` in `references.ts`): `[text](path)` links and images, `[[path/Name]]` links, and `[[Name]]` links when the *name* changes (`#heading` and `|alias` are kept). A `[[Name]]` link needs nothing when a note only moves to another folder. Links starting with `./` or `../` are not followed. **Deleting** a file leaves the links in texts as they are (they become missing links, as in Obsidian); deleting a note removes links to it from JSON data files like for any other file (a table entry keeps its text).
+Renaming or moving a file or folder rewrites the links to it in every text too, next to the JSON references ([[Documents#Renames and deletions]], `rebaseMarkdownLinks()` in `references.ts`): `[text](path)` links and images, `[[path/Name]]` links, and `[[Name]]` links when the *name* changes (`#heading` and `|alias` are kept). A `[[Name]]` link needs nothing when a note only moves to another folder. **Renamed headings and tables:** when a text or tables file is saved and one heading (or one table, found by its id) has a new name, the links to it (`[[Note#Old]]`, `![[Tables#Old]]`, `[[#Old]]` in the note itself, `[text](note.md#old)`; aliases kept) are rewritten in every text of the campaign (`updateAnchorLinks()` in `references.ts`, `renamedAnchors()` / `renameAnchorLinks()` in `anchors.ts`); the rewrite follows each saved step of the name, so the links stay valid while it is typed. A table **moved into another tables file** takes the `[[Old file#Table]]` links with it (`retargetTableWikiLinks()`). Only unambiguous renames are followed (one heading changed, others unchanged); added, removed or reordered headings, and renames made outside the app, are not. Links starting with `./` or `../` are not followed. **Deleting** a file leaves the links in texts as they are (they become missing links, as in Obsidian); deleting a note removes links to it from JSON data files like for any other file (a table entry keeps its text).
 
 ## Related
 - [[Documents]]

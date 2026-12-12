@@ -5,18 +5,21 @@ import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { embedOf } from './embeds';
+import { EmbedPreview } from './EmbedPreview';
 import { useLinkActions, type LinkActions } from './linkActions';
 import { calloutOf, headingsOf, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
 import { useTextUi } from './textUi';
+import type { SheetMode } from '../settings/settingsStore';
 import '../../styles/text.css';
 
 // CodeMirror is loaded when the first writable text opens, not with the app.
 const LiveEditor = lazy(() => import('./LiveEditor'));
 
 /**
- * The tab view of a markdown file. In a writable campaign the text is always editable, like a document title: a
+ * The tab view of a markdown file. A text opens in edit mode (unless switched in the tile's Edit/View toggle): a
  * live editor (CodeMirror, see `LiveEditor.tsx`) draws the markdown styled while you type, with the symbols hidden
- * on the lines the cursor is not on. Read-only campaigns show the rendered text. The file name is the title. Links
+ * on the lines the cursor is not on. View mode and read-only campaigns show the rendered text, which cannot be edited. The file name is the title. Links
  * are resolved against the campaign folder, `[[Name]]` links by file name anywhere in it. The rendered text is made
  * of React elements, never HTML, so file content cannot run script. See docs/ui/Text View.md
  */
@@ -24,12 +27,15 @@ export function TextView({
   path,
   text,
   writable,
+  mode = 'edit',
   onChange,
   onBlur,
 }: {
   path: string;
   text: string;
   writable: boolean;
+  /** Edit (the default: the live editor) or view (the rendered text, nothing can be changed). */
+  mode?: SheetMode;
   onChange: (text: string) => void;
   onBlur?: () => void;
 }) {
@@ -39,7 +45,8 @@ export function TextView({
   const [typed, setTyped] = useState({ name, title: name });
   const title = typed.name === name ? typed.title : name;
   const setTitle = (value: string) => setTyped({ name, title: value });
-  const actions = useLinkActions(path, writable);
+  const editing = writable && mode === 'edit';
+  const actions = useLinkActions(path, editing);
 
   return (
     <div className="text">
@@ -48,7 +55,7 @@ export function TextView({
           label="Name"
           value={title}
           fallback="Unnamed"
-          editable={writable}
+          editable={editing}
           {...nameField}
           onChange={setTitle}
           onCommit={(value, before) => {
@@ -61,7 +68,7 @@ export function TextView({
           Experimental
         </span>
       </div>
-      {writable ? (
+      {editing ? (
         <Suspense fallback={<div className="text__editor text__editor--loading" aria-busy="true" />}>
           <LiveEditor path={path} text={text} actions={actions} onChange={onChange} onBlur={onBlur} />
         </Suspense>
@@ -74,21 +81,32 @@ export function TextView({
 
 type Ctx = LinkActions;
 
-export function Rendered({ path, text, actions: ctx }: { path: string; text: string; actions: LinkActions }) {
+export function Rendered({
+  path,
+  text,
+  actions: ctx,
+  scroll = true,
+}: {
+  path: string;
+  text: string;
+  actions: LinkActions;
+  /** Scrolls to the heading a link asked for; off in embedded tiles, which must not take it from the open text. */
+  scroll?: boolean;
+}) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   const root = useRef<HTMLDivElement>(null);
   const anchor = useTextUi((s) => s.anchor);
 
   // Scroll to the heading a link asked for, once this file's text is shown.
   useEffect(() => {
-    if (!anchor || anchor.path !== path) return;
+    if (!scroll || !anchor || anchor.path !== path) return;
     const heading = headingsOf(blocks).find((h) => sameHeading(h.text, anchor.heading));
     if (heading)
       root.current
         ?.querySelector(`[data-heading-id="${CSS.escape(heading.id)}"]`)
         ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     useTextUi.getState().clear();
-  }, [anchor, path, blocks]);
+  }, [anchor, path, blocks, scroll]);
 
   return (
     <div className="text__body" ref={root}>
@@ -131,15 +149,29 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
       );
     case 'quote': {
       const callout = calloutOf(block);
-      if (callout)
-        return (
-          <aside className={`text__callout text__callout--${callout.family}`}>
-            <div className="text__callout-title">
+      if (callout) {
+        const head = (
+          <div className="text__callout-title">
+            {callout.title.length ? <Inlines nodes={callout.title} ctx={ctx} /> : callout.label}
+          </div>
+        );
+        const body = callout.body.length > 0 && <BlockList blocks={callout.body} ctx={ctx} />;
+        const cls = `text__callout text__callout--${callout.family}`;
+        // `[!note]-` and `[!note]+` fold, like in Obsidian.
+        return callout.fold ? (
+          <details className={`${cls} text__callout--foldable`} open={callout.fold === '+'}>
+            <summary className="text__callout-title">
               {callout.title.length ? <Inlines nodes={callout.title} ctx={ctx} /> : callout.label}
-            </div>
-            {callout.body.length > 0 && <BlockList blocks={callout.body} ctx={ctx} />}
+            </summary>
+            {body}
+          </details>
+        ) : (
+          <aside className={cls}>
+            {head}
+            {body}
           </aside>
         );
+      }
       return (
         <blockquote>
           <BlockList blocks={block.children} ctx={ctx} />
@@ -249,8 +281,19 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
     case 'image':
       return <VaultImage src={node.src} alt={node.alt} ctx={ctx} />;
     case 'embed':
-      return <VaultImage src={node.target} alt={node.target} ctx={ctx} wiki />;
+      return <Embed raw={node.target} ctx={ctx} />;
   }
+}
+
+/** `![[Doc#Heading]]`: a scrollable tile with the file (or table); pictures and files that are not found are drawn as before. */
+function Embed({ raw, ctx }: { raw: string; ctx: Ctx }) {
+  const target = embedOf(raw, ctx.files, ctx.path);
+  if (!target) return <VaultImage src={raw.split('#')[0]} alt={raw} ctx={ctx} wiki />;
+  return (
+    <span className="text__embed embed">
+      <EmbedPreview target={target} open={(t) => ctx.open(t.file, t.heading)} />
+    </span>
+  );
 }
 
 function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ctx: Ctx }) {
