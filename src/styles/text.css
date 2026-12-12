@@ -567,91 +567,37 @@
 /* One outline for an edited cell: the cell's. The text field inside draws none. */
 .cm-md-table-widget th:focus-visible,
 .cm-md-table-widget td:focus-visible,
-.cm-md-table-widget td:has(.cm-md-table-input),
-.cm-md-table-widget th:has(.cm-md-table-input) {
+.cm-md-table-widget td:has(.cm-editor),
+.cm-md-table-widget th:has(.cm-editor) {
   outline: var(--stroke) solid var(--color-focus);
   outline-offset: -2px;
 }
 
-.cm-md-table-field {
-  position: relative;
-}
-
-/* The drawn text decides the height; the text field covers it. */
-.cm-md-table-mirror {
+/* An edited cell holds a small editor of its own (cellEditor.ts): no frame, one outline (the cell's). */
+.cm-md-table-widget .cm-editor {
   min-width: 6ch;
-  min-height: 1lh;
-}
-
-.cm-md-table-field > * {
-  font: inherit;
-  line-height: inherit;
-  text-align: inherit;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.cm-md-table-mirror {
-  pointer-events: none;
-}
-
-.cm-md-table-widget .cm-md-table-input {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-}
-
-.cm-md-edit-syntax {
-  opacity: 0.45;
-}
-
-.cm-md-edit-bold {
-  -webkit-text-stroke: 0.6px currentColor;
-}
-
-.cm-md-edit-italic {
-  display: inline-block;
-  transform: skewX(-10deg);
-}
-
-.cm-md-edit-code {
-  border-radius: 3px;
-  background: var(--color-hover);
-  color: var(--color-text-strong);
-}
-
-.cm-md-edit-link {
-  color: var(--color-focus);
-  text-decoration: underline;
-}
-
-.cm-md-edit-mark {
-  background: var(--color-mana-soft);
-}
-
-.cm-md-edit-strike {
-  text-decoration: line-through;
-}
-
-.cm-md-table-widget .cm-md-table-input,
-.cm-md-table-widget .cm-md-table-input:focus,
-.cm-md-table-widget .cm-md-table-input:focus-visible {
-  display: block;
-  width: 100%;
-  min-width: 6ch;
-  padding: 0;
-  border: 0;
+  min-height: 0;
   background: transparent;
-  box-shadow: none;
-  /* The text is drawn by the layer below; the field only gives the caret and selection. */
-  color: transparent;
-  caret-color: var(--color-text-strong);
+  cursor: text;
+}
+
+.cm-md-table-widget .cm-editor.cm-focused {
+  outline: none;
+}
+
+.cm-md-table-widget .cm-editor .cm-scroller {
+  overflow: visible;
   font: inherit;
   line-height: inherit;
+}
+
+.cm-md-table-widget .cm-editor .cm-content {
+  padding: 0;
   text-align: inherit;
-  outline: none;
-  overflow: hidden;
-  resize: none;
+}
+
+.cm-md-table-widget .cm-editor .cm-line {
+  padding: 0;
 }
 
 .cm-md-table-add {
@@ -731,9 +677,22 @@
   margin: 0.2em 0;
 }
 
+/* The line break after a block-level tile would add an empty line below it. */
+.text__embed + br {
+  display: none;
+}
+
 /* In the live editor the tile is a block widget: keep it off the lines around it and the page edge (padding, not margin, so the editor measures it). */
 .cm-content .embed {
   padding: 2px 0;
+}
+
+/* A block-level tile inside the line splits it into three line boxes (the editor's zero-width buffers before and after the
+   widget each got a full line height): an inline block keeps the line as tall as the tile. */
+.cm-content .cm-line > .embed {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
 }
 
 .embed__panel {

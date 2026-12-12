@@ -1,11 +1,10 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { defineLanguageFacet, Language } from '@codemirror/language';
-import { GFM, parser as markdownParser } from '@lezer/markdown';
+import { markdownLanguage } from './markdownLanguage';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
-import { asksNewTab, followLink, type EditorLink, type LinkActions } from './linkActions';
+import { asksNewTab, followLink, linkOf, type LinkActions } from './linkActions';
 import { cursorInElement, livePreview, refreshLive } from './livePreview';
 import { tableExtensions, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
@@ -27,24 +26,8 @@ import { useRoller } from '../dice/rollerStore';
  * draws it. Loaded on demand (the Text view lazy-loads this module), see docs/ui/Text View.md#Live editing
  */
 
-/** Markdown with tables, strikethrough and task lists. Not `@codemirror/lang-markdown`: it drags in the HTML, CSS and JavaScript languages (about 350 kB) for code blocks we do not highlight. */
-const markdownLanguage = new Language(defineLanguageFacet(), markdownParser.configure(GFM), [], 'markdown');
-
 /** Marks a change that came from the `text` prop, so it is not reported back as an edit. */
 const external = Annotation.define<boolean>();
-
-function linkOf(target: EventTarget | null): { el: HTMLElement; link: EditorLink } | null {
-  const el = target instanceof Element ? target.closest<HTMLElement>('[data-link-kind]') : null;
-  if (!el) return null;
-  return {
-    el,
-    link: {
-      kind: el.dataset.linkKind === 'wiki' ? 'wiki' : 'markdown',
-      target: el.dataset.linkTarget ?? '',
-      heading: el.dataset.linkHeading ?? '',
-    },
-  };
-}
 
 export default function LiveEditor({
   path,

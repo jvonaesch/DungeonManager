@@ -36,7 +36,8 @@ function apply(view: EditorView, from: number, to: number, insert: string) {
   });
 }
 
-export function wikiCompletion(getActions: () => LinkActions) {
+/** `ownText` is the text `[[#` takes its headings from (default: the document being edited; a table cell's editor passes the whole text's). */
+export function wikiCompletion(getActions: () => LinkActions, ownText?: () => string) {
   return async (context: CompletionContext): Promise<CompletionResult | null> => {
     const { files, path } = getActions();
 
@@ -47,7 +48,7 @@ export function wikiCompletion(getActions: () => LinkActions) {
       const name = inner.slice(0, hash).trim();
       const target = name ? resolveWikiTarget(name, files, path) : path;
       if (!target || !/\.(md|markdown|json)$/i.test(target)) return null;
-      const text = target === path ? context.state.doc.toString() : await noteText(target);
+      const text = target === path ? (ownText?.() ?? context.state.doc.toString()) : await noteText(target);
       const names = anchorsOf(target, text).filter(isLinkable);
       if (!names.length && !/\.(md|markdown)$/i.test(target)) return null;
       return {

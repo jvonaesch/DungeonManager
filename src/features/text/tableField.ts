@@ -1,13 +1,15 @@
 import { ensureSyntaxTree } from '@codemirror/language';
 import { Facet, StateEffect, StateField, type EditorState, type Range } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
-import { TableWidget, type WidgetContext } from './editorWidgets';
+import { TableWidget } from './editorWidgets';
+import type { LinkActions } from './linkActions';
 import { frontMatterEnd, refreshLive } from './livePreview';
 import { parseMarkdown } from './markdown';
 
 /** Where the editor gets the campaign's files from (for the links inside tables). Set by `LiveEditor`. */
-export const widgetContext = Facet.define<() => WidgetContext, () => WidgetContext>({
-  combine: (values) => values[0] ?? (() => ({ files: [], path: '' })),
+export const widgetContext = Facet.define<() => LinkActions, () => LinkActions>({
+  combine: (values) =>
+    values[0] ?? (() => ({ files: [], path: '', writable: false, open: () => undefined, create: () => undefined })),
 });
 
 /** Whether the editor has the focus (a table is only opened for editing where the cursor is, once the editor is in use). */

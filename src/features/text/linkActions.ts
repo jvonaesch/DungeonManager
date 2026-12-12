@@ -86,3 +86,17 @@ export function followLink(link: EditorLink, actions: LinkActions, newTab?: bool
   if (found) actions.open(found, kind.heading, newTab);
   else if (actions.writable) actions.create(kind.path);
 }
+
+/** The link element (`data-link-kind`) an event target is in, with the link it stands for. */
+export function linkOf(target: EventTarget | null): { el: HTMLElement; link: EditorLink } | null {
+  const el = target instanceof Element ? target.closest<HTMLElement>('[data-link-kind]') : null;
+  if (!el) return null;
+  return {
+    el,
+    link: {
+      kind: el.dataset.linkKind === 'wiki' ? 'wiki' : 'markdown',
+      target: el.dataset.linkTarget ?? '',
+      heading: el.dataset.linkHeading ?? '',
+    },
+  };
+}
