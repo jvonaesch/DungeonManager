@@ -84,7 +84,7 @@ A link with a leading `!` shows the file instead of linking to it (the Obsidian 
 | --- | --- |
 | `![[Goblin]]` | The text, rendered like the Text view in view mode. |
 | `![[Goblin#Loot]]` | The section under that heading (up to the next heading of the same or a higher level), rendered. |
-| `![[Tables doc]]` | The whole Random Tables file in view mode. |
+| `![[Tables doc]]` | The whole Random Tables file in view mode; a file with only **one table** is shown as that table's card (like the next row). |
 | `![[Tables doc#Treasure hoard]]` | One table as a card: its rows, and a **Roll** button with the table's die; the rolled row is highlighted (and scrolled into view), the line itself is not repeated on top. The last roll is kept while the text is redrawn. |
 | `![[Hero]]`, `![[Encounter]]`, `![[Party]]` | The stat sheet, initiative or party in **view mode**, read-only (nothing in it can be changed from the embed). |
 

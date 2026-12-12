@@ -559,6 +559,11 @@
   margin: 0.4em 0;
 }
 
+/* In the live editor the tile is a block widget: keep it off the lines around it and the page edge (padding, not margin, so the editor measures it). */
+.cm-content .embed {
+  padding: 8px 12px;
+}
+
 .embed__panel {
   max-width: 34rem;
   overflow: hidden;
