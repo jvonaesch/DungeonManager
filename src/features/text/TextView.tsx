@@ -228,7 +228,7 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
 
 /**
  * One line of markdown (bold, italic, links, `[[wiki links]]`) rendered inline, for short names such as equipment
- * items. Links work like in the rest of the app. See docs/ui/Markdown Fields.md#Inline names
+ * items. Links work like in the rest of the app. See docs/ui/Markdown Fields.md#Inline fields
  */
 export function InlineMarkdown({ path, text }: { path: string; text: string }) {
   const actions = useLinkActions(path, false);

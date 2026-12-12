@@ -10,7 +10,7 @@ export function useFocusNew() {
     request: (key: string) => {
       pending.current = key;
     },
-    ref: (key: string) => (el: HTMLInputElement | null) => {
+    ref: (key: string) => (el: { focus: () => void } | null) => {
       if (el && pending.current === key) {
         pending.current = null;
         el.focus();

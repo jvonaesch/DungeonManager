@@ -946,3 +946,31 @@
 .cm-md-table-widget .text__roll {
   padding: 0 6px;
 }
+
+/* One-line markdown fields (InlineField): a text input that draws bold, italic, links … while you type.
+   The editor shares the look of the live editor (`.text__editor`), without its minimum height. */
+.inline-field {
+  display: block;
+  min-width: 0;
+  cursor: text;
+}
+
+.inline-field:focus-within {
+  border-color: var(--color-mana-1);
+}
+
+.inline-field__loading {
+  white-space: pre;
+}
+
+.inline-editor.text__editor,
+.inline-editor .cm-editor {
+  min-height: 0;
+  min-width: 0;
+}
+
+.inline-editor .cm-scroller {
+  line-height: 1.5;
+  overflow-x: auto;
+  scrollbar-width: none;
+}

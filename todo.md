@@ -26,6 +26,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Notes panel on encounters and parties like on stat sheets; one show/hide setting for all three (replaces the bottom / in column / hidden choice)
 - [x] Stat sheet: item names accept inline markdown (bold, italic, links)
 - [x] Stat sheet: *Edit* in an item's menu renames a single item in view mode
+- [x] Names and one-line notes of the stat sheet are inline markdown with a live-preview one-line editor (bold, italic, strikethrough, code, links only)
 - [x] Switching phone/desktop stores the desktop layout and restores it on the way back
 
 ## Rests & Parties
@@ -220,3 +221,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Example campaign: a second small adventure (e.g. a haunted watchtower) to show a map picture and a handout
 - [ ] Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
 - Sidebar: middle click on a file opens it in a new background tab (Ctrl+click is the multi-select)
+- [ ] Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries

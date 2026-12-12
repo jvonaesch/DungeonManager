@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { EditorView } from '@codemirror/view';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MenuHost } from '../../app/menu/MenuHost';
 import { StatSheetView } from './StatSheetView';
 import { parseDataFile } from '../../types/dataFile';
@@ -326,8 +326,15 @@ function Stateful({ initial, mode }: { initial: StatSheet; mode: 'edit' | 'view'
   return <StatSheetView path="characters/x.json" sheet={sheet} mode={mode} writable onChange={setSheet} />;
 }
 
+/** The CodeMirror view behind a one-line markdown field (names, row notes), found by its accessible name. */
+const inlineEditor = (label: string, last = false) => {
+  const boxes = screen.getAllByRole('textbox', { name: label, hidden: true });
+  const box = last ? boxes[boxes.length - 1] : boxes[0];
+  return EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
+};
+
 describe('adding rows, features and spells', () => {
-  it('adds empty rows and focuses their name', () => {
+  it('adds empty rows and focuses their name', async () => {
     render(<Stateful initial={aria} mode="edit" />);
     for (const [button, label] of [
       ['Add item', 'Item name'],
@@ -336,11 +343,13 @@ describe('adding rows, features and spells', () => {
       ['Add spell', 'Spell name'],
     ]) {
       fireEvent.click(screen.getByRole('button', { name: button }));
-      const inputs = screen.getAllByLabelText(label);
-      const added = inputs[inputs.length - 1] as HTMLInputElement;
-      expect(added.value).toBe('');
-      expect(added.placeholder).toBe(label);
-      expect(added).toHaveFocus();
+      await screen.findAllByRole('textbox', { name: label });
+      const view = await waitFor(() => {
+        const v = inlineEditor(label, true);
+        expect(v.hasFocus).toBe(true);
+        return v;
+      });
+      expect(view.state.doc.toString()).toBe('');
     }
   });
 
@@ -557,35 +566,52 @@ describe('StatSheetView item names', () => {
     expect(screen.getByRole('link', { name: 'Climbing' })).toBeInTheDocument();
   });
 
-  it('keeps the markdown text in edit mode', () => {
+  it('keeps the markdown text in edit mode', async () => {
     renderSheet('edit', sheet);
-    expect(screen.getByLabelText('Item name')).toHaveValue('**Rope** of [Climbing](Rope.md)');
+    await screen.findAllByRole('textbox', { name: 'Item name' });
+    expect(inlineEditor('Item name').state.doc.toString()).toBe('**Rope** of [Climbing](Rope.md)');
   });
 
-  it('renames a single item from its menu in view mode, with the raw markdown', () => {
+  it('renames a single item from its menu in view mode, with the raw markdown', async () => {
     const onChange = renderSheet('view', sheet);
     fireEvent.click(screen.getByRole('button', { name: /actions$/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const field = screen.getByLabelText('Item name');
-    expect(field).toHaveValue('**Rope** of [Climbing](Rope.md)');
-    expect(field).toHaveFocus();
-    fireEvent.change(field, { target: { value: '*Silk* rope' } });
-    fireEvent.keyDown(field, { key: 'Enter' });
-    expect(onChange.mock.lastCall![0].equipment[0]).toEqual({ name: '*Silk* rope', quantity: 1 });
-    expect(screen.queryByLabelText('Item name')).toBeNull();
+    await screen.findByRole('textbox', { name: 'Item name' });
+    const view = inlineEditor('Item name');
+    expect(view.state.doc.toString()).toBe('**Rope** of [Climbing](Rope.md)');
+    await waitFor(() => expect(view.hasFocus).toBe(true));
+    act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '*Silk* rope' } }));
+    fireEvent.keyDown(view.contentDOM, { key: 'Enter' });
+    expect(onChange.mock.calls.at(-1)![0].equipment[0]).toEqual({ name: '*Silk* rope', quantity: 1 });
+    expect(screen.queryByRole('textbox', { name: 'Item name' })).toBeNull();
   });
 
-  it('keeps the name when the rename is cancelled or emptied', () => {
+  it('keeps the name when the rename is cancelled or emptied', async () => {
     const onChange = renderSheet('view', sheet);
     fireEvent.click(screen.getByRole('button', { name: /actions$/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText('Item name'), { target: { value: 'Other' } });
-    fireEvent.keyDown(screen.getByLabelText('Item name'), { key: 'Escape' });
+    await screen.findByRole('textbox', { name: 'Item name' });
+    const first = inlineEditor('Item name');
+    act(() => first.dispatch({ changes: { from: 0, to: first.state.doc.length, insert: 'Other' } }));
+    fireEvent.keyDown(first.contentDOM, { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'Item name' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /actions$/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText('Item name'), { target: { value: '  ' } });
-    fireEvent.blur(screen.getByLabelText('Item name'));
+    await screen.findByRole('textbox', { name: 'Item name' });
+    const second = inlineEditor('Item name');
+    act(() => second.dispatch({ changes: { from: 0, to: second.state.doc.length, insert: '  ' } }));
+    fireEvent.keyDown(second.contentDOM, { key: 'Enter' });
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('renders markdown in attack, feature and spell names in view mode', () => {
+    renderSheet('view', {
+      ...aria,
+      attacks: [{ name: '**Longbow**', toHit: 5, damage: '1d8' }],
+      features: [{ name: '*Fey* Ancestry', description: '' }],
+    });
+    expect(screen.getByText('Longbow').tagName).toBe('STRONG');
+    expect(screen.getByText('Fey').tagName).toBe('EM');
   });
 });
 
