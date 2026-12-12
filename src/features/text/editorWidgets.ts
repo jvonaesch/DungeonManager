@@ -1,9 +1,11 @@
 import { WidgetType, type EditorView } from '@codemirror/view';
+import { useRoller } from '../dice/rollerStore';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Inline } from './markdown';
 
 import type { EmbedTarget } from './embeds';
-import { mountEmbed } from './mountEmbed';
+import { mountEmbed, mountRoll } from './mountEmbed';
+import type { DiceRoll } from '../dice/dice';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 
 /**
@@ -49,6 +51,34 @@ export class EmbedWidget extends WidgetType {
     this.unmount = mountEmbed(host, this.target, this.open);
     // The tile changes the height of the line once it is loaded.
     new MutationObserver(() => view.requestMeasure()).observe(host, { childList: true, subtree: true });
+    return host;
+  }
+  destroy() {
+    this.unmount?.();
+    this.unmount = null;
+  }
+  ignoreEvent() {
+    return true;
+  }
+}
+
+/** `` `dice: 1d20+5 | Label` `` on a line the cursor is not on: the roll button instead of the code. */
+export class RollWidget extends WidgetType {
+  private unmount: (() => void) | null = null;
+  constructor(
+    readonly dice: DiceRoll,
+    readonly notation: string,
+    readonly label: string,
+  ) {
+    super();
+  }
+  eq(other: RollWidget) {
+    return other.notation === this.notation && other.label === this.label;
+  }
+  toDOM() {
+    const host = document.createElement('span');
+    host.className = 'cm-md-roll-widget';
+    this.unmount = mountRoll(host, { dice: this.dice, notation: this.notation, label: this.label });
     return host;
   }
   destroy() {
@@ -153,9 +183,16 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
         );
         break;
       }
-      case 'roll':
-        parent.append(node.label || node.notation);
+      case 'roll': {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'text__roll';
+        button.textContent = node.label || node.notation;
+        button.title = `Roll ${node.notation}`;
+        button.addEventListener('click', () => useRoller.getState().openRoller(node.dice, node.label || undefined));
+        parent.append(button);
         break;
+      }
       case 'image':
         parent.append(node.alt);
         break;
@@ -209,7 +246,7 @@ export class TableWidget extends WidgetType {
     wrap.append(table);
     wrap.addEventListener('mousedown', (e) => {
       // Links follow (handled by the editor); anything else edits the table's text.
-      if ((e.target as Element).closest('[data-link-kind]')) return;
+      if ((e.target as Element).closest('[data-link-kind], .text__roll')) return;
       e.preventDefault();
       view.dispatch({ selection: { anchor: this.from }, scrollIntoView: true });
       view.focus();
@@ -217,6 +254,8 @@ export class TableWidget extends WidgetType {
     return wrap;
   }
   ignoreEvent(event: Event) {
-    return !(event.type === 'mousedown' && (event.target as Element | null)?.closest?.('[data-link-kind]'));
+    return !(
+      event.type === 'mousedown' && (event.target as Element | null)?.closest?.('[data-link-kind], .text__roll')
+    );
   }
 }

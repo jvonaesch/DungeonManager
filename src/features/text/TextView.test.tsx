@@ -164,6 +164,18 @@ describe('TextView (editor)', () => {
     expect(onBlur).toHaveBeenCalled();
   });
 
+  it('draws a dice roll as a button away from the cursor and keeps the code on the cursor line', async () => {
+    const { container } = render(<Harness text={'# Big\n\nShoot `dice: d20+5 | Longbow` now'} />);
+    const view = await editor(container);
+    view.dispatch({ selection: { anchor: 0 } });
+    await waitFor(() => expect(container.querySelector('.cm-md-roll-widget .text__roll')).not.toBeNull());
+    expect(container.querySelector('.cm-content')!.textContent).not.toContain('dice:');
+    view.focus();
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    await waitFor(() => expect(container.querySelector('.cm-md-roll-widget')).toBeNull());
+    expect(container.querySelector('.cm-content')!.textContent).toContain('dice: d20+5');
+  });
+
   it('styles markdown while editing: headings, bold and links; symbols are hidden away from the cursor', async () => {
     const { container } = render(<Harness text={'# Big\n\nsome **bold** and [[Goblin]] and [[Dragon]]'} />);
     await editor(container);

@@ -6,7 +6,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import type { SyntaxNode } from '@lezer/common';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
-import { EmbedWidget, PictureWidget, pictureOf } from './editorWidgets';
+import { EmbedWidget, PictureWidget, RollWidget, pictureOf } from './editorWidgets';
 import { embedOf } from './embeds';
 import { calloutFamily } from './markdown';
 
@@ -238,6 +238,16 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
             return;
           case 'InlineCode': {
             const roll = parseRollCode(doc.sliceString(ref.from, ref.to).replace(/^`+|`+$/g, ''));
+            // Away from the cursor the code is drawn as the roll button; on the cursor's line it stays editable.
+            if (roll && !isActive(ref.from)) {
+              out.push(
+                Decoration.replace({ widget: new RollWidget(roll.dice, roll.notation, roll.label ?? '') }).range(
+                  ref.from,
+                  ref.to,
+                ),
+              );
+              return false;
+            }
             out.push(
               Decoration.mark(
                 roll
