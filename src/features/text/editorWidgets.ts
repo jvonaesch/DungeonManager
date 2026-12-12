@@ -356,7 +356,43 @@ export class TableWidget extends WidgetType {
     const tbody = document.createElement('tbody');
     this.rows.forEach((r, y) => row(r, 'td', tbody, y));
     table.append(thead, tbody);
-    wrap.append(table);
+    const scroll = document.createElement('div');
+    scroll.className = 'cm-md-table-scroll';
+    scroll.append(table);
+    const plus = (className: string, label: string) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `cm-md-table-add ${className}`;
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      for (const [k, v] of Object.entries({
+        width: '14',
+        height: '14',
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '2.25',
+        'stroke-linecap': 'round',
+        'aria-hidden': 'true',
+      }))
+        svg.setAttribute(k, v);
+      // The `plus` of the icon set (src/icons/icons.tsx).
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M12 5.5v13M5.5 12h13');
+      svg.append(path);
+      b.append(svg);
+      return b;
+    };
+    const addRow = plus('cm-md-table-add-row', 'Add row');
+    const addCol = plus('cm-md-table-add-col', 'Add column');
+    addRow.addEventListener('click', () => {
+      this.apply(view, (t) => insertRow(t, t.rows.length), { row: this.rows.length, col: 0 });
+    });
+    addCol.addEventListener('click', () => {
+      this.apply(view, (t) => insertColumn(t, t.head.length), { row: -1, col: this.head.length });
+    });
+    wrap.append(scroll, addCol, addRow);
 
     const cellOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('th, td') : null);
     const posOf = (cell: HTMLElement) => ({ row: Number(cell.dataset.row), col: Number(cell.dataset.col) });
@@ -364,15 +400,24 @@ export class TableWidget extends WidgetType {
 
     /** Swaps the cell's drawing for a text field with its markdown. */
     const edit = (cell: HTMLElement, selectAll = false) => {
-      if (!raw || cell.querySelector('input')) return;
+      if (!raw || cell.querySelector('textarea')) return;
       const { row: y, col: x } = posOf(cell);
       const before = rawOf(y, x);
-      const input = document.createElement('input');
-      input.type = 'text';
+      const input = document.createElement('textarea');
+      input.rows = 1;
+      const fit = () => {
+        input.style.height = 'auto';
+        input.style.height = `${input.scrollHeight}px`;
+      };
       input.className = 'cm-md-table-input';
       input.value = before;
       input.setAttribute('aria-label', y < 0 ? `Header ${x + 1}` : `Row ${y + 1}, column ${x + 1}`);
       cell.replaceChildren(input);
+      // Long text wraps onto several lines like the drawn cell; a pasted line break becomes a space.
+      input.addEventListener('input', () => {
+        if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/\s*[\r\n]+\s*/g, ' ');
+        fit();
+      });
       let done = false;
       /** Writes the text back (when changed) and optionally moves on to another cell or adds a row. */
       const finish = (move?: { row: number; col: number }, addRow = false) => {
@@ -421,6 +466,7 @@ export class TableWidget extends WidgetType {
       });
       input.addEventListener('blur', () => finish());
       input.focus();
+      fit();
       if (selectAll) input.select();
       else input.setSelectionRange(input.value.length, input.value.length);
     };
@@ -431,10 +477,10 @@ export class TableWidget extends WidgetType {
     });
     wrap.addEventListener('mousedown', (e) => {
       // Links and roll buttons work as everywhere (handled by the editor).
-      if ((e.target as Element).closest('[data-link-kind], .text__roll')) return;
+      if ((e.target as Element).closest('[data-link-kind], .text__roll, .cm-md-table-add')) return;
       if (e.button !== 0) return;
       const cell = cellOf(e.target);
-      if (cell?.querySelector('input') && e.target instanceof HTMLInputElement) return;
+      if (cell?.querySelector('input') && e.target instanceof HTMLTextAreaElement) return;
       e.preventDefault();
       if (cell) edit(cell);
       else {

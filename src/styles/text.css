@@ -528,9 +528,18 @@
 }
 
 .cm-md-table-widget {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: stretch;
+  justify-content: start;
+  gap: 4px;
   padding: 0 0 0.8em;
-  overflow-x: auto;
   cursor: text;
+}
+
+.cm-md-table-scroll {
+  min-width: 0;
+  overflow-x: auto;
 }
 
 .cm-md-table-widget table {
@@ -539,40 +548,80 @@
 
 .cm-md-table-widget th,
 .cm-md-table-widget td {
+  min-width: 4ch;
+  height: 2em;
   padding: 4px 10px;
   border: var(--stroke) solid var(--color-border);
   text-align: left;
+  cursor: text;
 }
 
 .cm-md-table-widget th {
   background: var(--color-surface-raised);
 }
 
-.cm-md-table-widget th,
-.cm-md-table-widget td {
-  min-width: 4ch;
-  height: 2em;
-  cursor: text;
-}
-
+/* One outline for an edited cell: the cell's. The text field inside draws none. */
 .cm-md-table-widget th:focus-visible,
 .cm-md-table-widget td:focus-visible,
-.cm-md-table-widget td:has(input),
-.cm-md-table-widget th:has(input) {
+.cm-md-table-widget td:has(.cm-md-table-input),
+.cm-md-table-widget th:has(.cm-md-table-input) {
   outline: var(--stroke) solid var(--color-focus);
   outline-offset: -2px;
 }
 
-.cm-md-table-input {
+.cm-md-table-widget .cm-md-table-input,
+.cm-md-table-widget .cm-md-table-input:focus,
+.cm-md-table-widget .cm-md-table-input:focus-visible {
+  display: block;
   width: 100%;
   min-width: 6ch;
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: inherit;
   font: inherit;
+  line-height: inherit;
   text-align: inherit;
   outline: none;
+  overflow: hidden;
+  resize: none;
+}
+
+.cm-md-table-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: var(--stroke) dashed var(--color-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0.6;
+  transition:
+    opacity var(--duration),
+    background var(--duration),
+    color var(--duration);
+}
+
+.cm-md-table-add:hover,
+.cm-md-table-add:focus-visible {
+  background: var(--color-hover);
+  color: var(--color-text-strong);
+  opacity: 1;
+}
+
+.cm-md-table-add-col {
+  grid-column: 2;
+  grid-row: 1;
+  width: 22px;
+}
+
+.cm-md-table-add-row {
+  grid-column: 1;
+  grid-row: 2;
+  height: 22px;
 }
 
 .cm-md-table-widget mark {
