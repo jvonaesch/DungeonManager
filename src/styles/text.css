@@ -628,13 +628,9 @@
   overflow: auto;
 }
 
-/* A single table: the card of the tables view is the tile (no head), the enlarge button floats in its corner. */
+/* A single table: the card of the tables view is the tile (no head), the enlarge button floats in its corner. The inset comes from the shared `.embed__body` padding, like the other tiles. */
 .embed__panel--card {
   position: relative;
-}
-
-.embed__body--card {
-  padding: 0;
 }
 
 .embed__body--card .tables__list {
@@ -642,6 +638,7 @@
 }
 
 .embed__body--card .tables__card {
+  padding: 0;
   border: 0;
   border-radius: 0;
 }
