@@ -561,6 +561,32 @@ describe('StatSheetView item names', () => {
     renderSheet('edit', sheet);
     expect(screen.getByLabelText('Item name')).toHaveValue('**Rope** of [Climbing](Rope.md)');
   });
+
+  it('renames a single item from its menu in view mode, with the raw markdown', () => {
+    const onChange = renderSheet('view', sheet);
+    fireEvent.click(screen.getByRole('button', { name: /actions$/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    const field = screen.getByLabelText('Item name');
+    expect(field).toHaveValue('**Rope** of [Climbing](Rope.md)');
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: '*Silk* rope' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onChange.mock.lastCall![0].equipment[0]).toEqual({ name: '*Silk* rope', quantity: 1 });
+    expect(screen.queryByLabelText('Item name')).toBeNull();
+  });
+
+  it('keeps the name when the rename is cancelled or emptied', () => {
+    const onChange = renderSheet('view', sheet);
+    fireEvent.click(screen.getByRole('button', { name: /actions$/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Item name'), { target: { value: 'Other' } });
+    fireEvent.keyDown(screen.getByLabelText('Item name'), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /actions$/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Item name'), { target: { value: '  ' } });
+    fireEvent.blur(screen.getByLabelText('Item name'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('StatSheetView notes setting', () => {

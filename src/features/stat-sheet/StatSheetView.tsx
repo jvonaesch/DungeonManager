@@ -1022,6 +1022,7 @@ function EquipmentCard({
   const removeItem = (i: number) => set({ equipment: items.filter((_, j) => j !== i) });
   const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
   // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
+  const [renaming, setRenaming] = useState<number | null>(null);
   const itemActions = (item: EquipmentItem, i: number) => {
     const name = plainName(item.name) || 'item';
     return (
@@ -1044,6 +1045,7 @@ function EquipmentCard({
                     },
                   ]
                 : []),
+              ...(edit ? [] : [{ label: 'Edit', icon: 'pencil' as const, onSelect: () => setRenaming(i) }]),
               { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
             ],
             `${name} actions`,
@@ -1141,9 +1143,19 @@ function EquipmentCard({
               </li>
             ) : (
               <li key={i} className={live ? 'item item--live' : 'item'}>
-                <span className="item__name">
-                  <InlineMarkdown path={path} text={item.name} />
-                </span>
+                {renaming === i ? (
+                  <RenameField
+                    value={item.name}
+                    onDone={(name) => {
+                      setRenaming(null);
+                      if (name !== undefined && name.trim() && name !== item.name) setItem(i, { name });
+                    }}
+                  />
+                ) : (
+                  <span className="item__name">
+                    <InlineMarkdown path={path} text={item.name} />
+                  </span>
+                )}
                 {item.quantity !== undefined && (
                   <span className="item__qty">
                     <span className="text-muted">×</span>
@@ -1704,5 +1716,34 @@ function Stat({ label, children, wide }: { label: string; children: ReactNode; w
       <span className="stat__label">{label}</span>
       <span className="stat__value">{children}</span>
     </div>
+  );
+}
+
+/**
+ * Renames one item from its menu: a text field with the raw name (markdown included) that takes the focus, saves
+ * on Enter or when left, and is dropped with Escape. An empty name keeps the old one.
+ */
+function RenameField({ value, onDone }: { value: string; onDone: (name: string | undefined) => void }) {
+  const [draft, setDraft] = useState(value);
+  const done = useRef(false);
+  const finish = (name: string | undefined) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(name);
+  };
+  return (
+    <input
+      className="text-input item__rename"
+      aria-label="Item name"
+      value={draft}
+      autoFocus
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => finish(draft)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') finish(draft);
+        if (e.key === 'Escape') finish(undefined);
+      }}
+    />
   );
 }
