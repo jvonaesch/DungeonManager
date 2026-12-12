@@ -30,6 +30,7 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 - **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception. The Proficiency tile is shown for characters; creatures only show it in edit mode (see [[#Proficiency bonus]]). Hit Dice and XP are shown for characters only, in both modes: a creature's challenge rating stands for both. Values already in a creature's file are kept, just not shown.
 - **Conditions**: concentration (text with an *End* button), status effects (chips, each with its rounds left, see [[Status Effect Durations]]), and for characters death saves and inspiration (see [[#Death saves and inspiration]]).
 - **Body**: three columns that wrap on narrow tiles (CSS grid, `auto-fit`): saving throws and skills; attacks and spellcasting; proficiencies, equipment, features and notes. Equipment is shown for characters, and for creatures once they have items or coins. On tiles narrower than 640 px the abilities wrap into two rows (container query).
+- In edit mode the proficiencies tag list keeps its chips and a **+ button** on one row; the button expands the add field, which folds back when it loses focus or Escape is pressed (the same `collapsed` mode of `TagList` as the status effect flask).
 - Proficiency markers: an empty ring (none), a filled dot (proficient), a dot with an outer ring (expertise), with a dashed outline when the skill has a manual value (see [[#Manual proficiency values]]).
 
 ## Modes

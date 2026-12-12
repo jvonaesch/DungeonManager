@@ -647,6 +647,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               items={sheet.proficiencies}
               editable={edit}
               placeholder="Add armor, weapon, tool or language…"
+              collapsed={{ icon: 'plus', title: 'Add a proficiency' }}
               empty="None"
               onChange={(proficiencies) => set({ proficiencies })}
             />
