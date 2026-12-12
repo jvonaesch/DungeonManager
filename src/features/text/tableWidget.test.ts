@@ -43,6 +43,16 @@ describe('table widget', () => {
     expect(v.state.doc.toString()).toBe('Intro\n\n| A | B |\n| --- | --- |\n| 1 | x \\| y |\n|  |  |\n');
   });
 
+  it('lets a click in the field being edited place the caret', () => {
+    const v = open(TEXT);
+    const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="0"]')!;
+    cell.focus();
+    const field = cell.querySelector('textarea')!;
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
+    field.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(false);
+  });
+
   it('leaves the document alone when a cell is not changed', () => {
     const v = open(TEXT);
     const cell = v.dom.querySelector<HTMLElement>('th[data-col="0"]')!;

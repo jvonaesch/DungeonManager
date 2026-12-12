@@ -496,8 +496,17 @@ export class TableWidget extends WidgetType {
       if ((e.target as Element).closest('[data-link-kind], .text__roll, .cm-md-table-add')) return;
       if (e.button !== 0) return;
       const cell = cellOf(e.target);
-      if (cell?.querySelector('input') && e.target instanceof HTMLTextAreaElement) return;
+      const field = cell?.querySelector('textarea');
+      // A click in the text field being edited is the field's own (caret, selection).
+      if (field && e.target === field) return;
       e.preventDefault();
+      if (field) {
+        // A click on the cell's padding: the caret goes to the nearest end of the text.
+        field.focus();
+        const at = e.clientX < field.getBoundingClientRect().left ? 0 : field.value.length;
+        field.setSelectionRange(at, at);
+        return;
+      }
       if (cell) {
         // The caret goes where the click was in the drawn text.
         const shown = cell.textContent ?? '';
