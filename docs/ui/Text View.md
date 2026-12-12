@@ -92,6 +92,7 @@ A preview is a small **scrollable tile** (at most 20 rem high) that really rende
 
 - Clicking the **title** opens the file in the focused tile (and scrolls to the heading, or focuses the table), like a link.
 - The **enlarge button** shows the same content in a modal popup ([[Popup]], `app/dialogs/Popup.tsx`; Esc, the close button or a click outside closes it).
+- Every tile has the same **inner padding** (12 px 16 px, `.embed__body`), including the single-table card, whose own card padding is removed in the tile.
 - Embeds inside embeds are drawn two levels deep, then a note replaces them, so a text that embeds itself cannot loop.
 
 A missing heading or table shows a message in the tile; a missing file stays a missing link. `|alias` is ignored. In the live editor a tile replaces the embed on lines the cursor is not on, and the markdown shows on the cursor's line; the rendered text draws the same tile. The file is read when the tile is drawn (an open document is used as it is) and follows changes of that document. Embeds are optional: texts without them are unchanged.
