@@ -7,7 +7,7 @@ import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { asksNewTab, followLink, type EditorLink, type LinkActions } from './linkActions';
 import { cursorInElement, livePreview, refreshLive } from './livePreview';
-import { tableField, widgetContext } from './tableField';
+import { tableExtensions, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
 import { calloutFolding, initialFolds } from './calloutFold';
 import { continueListCommand } from './listKeys';
@@ -84,7 +84,7 @@ export default function LiveEditor({
           markdownLanguage,
           calloutFolding,
           widgetContext.of(() => latest.current.actions),
-          tableField,
+          tableExtensions,
           livePreview(() => latest.current.actions),
           autocompletion({ override: [wikiCompletion(() => latest.current.actions)], icons: false }),
           // Tab picks the highlighted suggestion of the `[[` list, otherwise it inserts a tab character (Esc, Tab leaves).

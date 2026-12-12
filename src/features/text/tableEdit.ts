@@ -163,3 +163,55 @@ export function rawOffset(raw: string, shown: string, k: number): number {
   }
   return at;
 }
+
+export type CellSegKind = 'plain' | 'syntax' | 'bold' | 'italic' | 'code' | 'link' | 'mark' | 'strike';
+
+const TOKENS: { re: RegExp; kind: CellSegKind; open: number; close: (m: RegExpExecArray) => number }[] = [
+  { re: /^`[^`]+`/, kind: 'code', open: 1, close: () => 1 },
+  { re: /^\[\[[^\]]+\]\]/, kind: 'link', open: 2, close: () => 2 },
+  { re: /^\[[^\]]*\]\([^)]*\)/, kind: 'link', open: 1, close: (m) => m[0].length - m[0].indexOf('](') },
+  { re: /^(\*\*|__)(?=\S)[^]+?\1/, kind: 'bold', open: 2, close: () => 2 },
+  { re: /^==(?=\S)[^]+?==/, kind: 'mark', open: 2, close: () => 2 },
+  { re: /^~~(?=\S)[^]+?~~/, kind: 'strike', open: 2, close: () => 2 },
+  { re: /^(\*|_)(?=\S)[^*_]+?\1/, kind: 'italic', open: 1, close: () => 1 },
+];
+
+/**
+ * Splits the markdown of one cell into styled pieces for the editing field's overlay: the text between the
+ * markers is `bold`, `link`, …, and the markers themselves are `syntax`. The pieces joined give the text again.
+ */
+export function highlightCell(text: string): { text: string; kind: CellSegKind }[] {
+  const out: { text: string; kind: CellSegKind }[] = [];
+  const push = (t: string, kind: CellSegKind) => {
+    if (!t) return;
+    const last = out[out.length - 1];
+    if (last && last.kind === kind) last.text += t;
+    else out.push({ text: t, kind });
+  };
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === '\\' && i + 1 < text.length) {
+      push(text.slice(i, i + 2), 'plain');
+      i += 2;
+      continue;
+    }
+    const rest = text.slice(i);
+    let hit = false;
+    for (const t of TOKENS) {
+      const m = t.re.exec(rest);
+      if (!m) continue;
+      const close = t.close(m);
+      push(m[0].slice(0, t.open), 'syntax');
+      push(m[0].slice(t.open, m[0].length - close), t.kind);
+      push(m[0].slice(m[0].length - close), 'syntax');
+      i += m[0].length;
+      hit = true;
+      break;
+    }
+    if (!hit) {
+      push(text[i], 'plain');
+      i++;
+    }
+  }
+  return out;
+}

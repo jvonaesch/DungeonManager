@@ -573,6 +573,66 @@
   outline-offset: -2px;
 }
 
+.cm-md-table-field {
+  position: relative;
+}
+
+/* The drawn text decides the height; the text field covers it. */
+.cm-md-table-mirror {
+  min-width: 6ch;
+  min-height: 1lh;
+}
+
+.cm-md-table-field > * {
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cm-md-table-mirror {
+  pointer-events: none;
+}
+
+.cm-md-table-widget .cm-md-table-input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.cm-md-edit-syntax {
+  opacity: 0.45;
+}
+
+.cm-md-edit-bold {
+  -webkit-text-stroke: 0.6px currentColor;
+}
+
+.cm-md-edit-italic {
+  display: inline-block;
+  transform: skewX(-10deg);
+}
+
+.cm-md-edit-code {
+  border-radius: 3px;
+  background: var(--color-hover);
+  color: var(--color-text-strong);
+}
+
+.cm-md-edit-link {
+  color: var(--color-focus);
+  text-decoration: underline;
+}
+
+.cm-md-edit-mark {
+  background: var(--color-mana-soft);
+}
+
+.cm-md-edit-strike {
+  text-decoration: line-through;
+}
+
 .cm-md-table-widget .cm-md-table-input,
 .cm-md-table-widget .cm-md-table-input:focus,
 .cm-md-table-widget .cm-md-table-input:focus-visible {
@@ -583,7 +643,9 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-  color: inherit;
+  /* The text is drawn by the layer below; the field only gives the caret and selection. */
+  color: transparent;
+  caret-color: var(--color-text-strong);
   font: inherit;
   line-height: inherit;
   text-align: inherit;
@@ -666,12 +728,12 @@
 /* Embedded files: `![[Doc]]`, `![[Doc#Heading]]`, `![[Tables#Table]]` (see embeds.ts). */
 .text__embed {
   display: block;
-  margin: 0.4em 0;
+  margin: 0.2em 0;
 }
 
 /* In the live editor the tile is a block widget: keep it off the lines around it and the page edge (padding, not margin, so the editor measures it). */
 .cm-content .embed {
-  padding: 8px 12px;
+  padding: 2px 0;
 }
 
 .embed__panel {

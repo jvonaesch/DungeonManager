@@ -1,3 +1,4 @@
+import { setFocus } from './tableField';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
@@ -291,7 +292,10 @@ describe('TextView (editor)', () => {
     expect(table.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(table.querySelector('strong')).toHaveTextContent('9');
     expect(table.querySelector('[data-link-kind="wiki"]')).toHaveTextContent('Goblin');
+    // A cursor in the table (or at the start of the text) leaves the table drawn until the editor is in use.
     view.dispatch({ selection: { anchor: 5 } });
+    expect(container.querySelector('.cm-md-table-widget')).not.toBeNull();
+    view.dispatch({ effects: setFocus.of(true) });
     expect(container.querySelector('.cm-md-table-widget')).toBeNull();
     expect(view.state.doc.toString()).toBe(text);
   });
