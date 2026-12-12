@@ -36,7 +36,7 @@ describe('table widget', () => {
     const v = open(TEXT);
     const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="1"]')!;
     cell.focus();
-    const input = cell.querySelector('input')!;
+    const input = cell.querySelector('textarea')!;
     expect(input.value).toBe('2');
     input.value = 'x | y';
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -47,10 +47,18 @@ describe('table widget', () => {
     const v = open(TEXT);
     const cell = v.dom.querySelector<HTMLElement>('th[data-col="0"]')!;
     cell.focus();
-    cell.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    cell.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(v.state.doc.toString()).toBe(TEXT);
-    expect(cell.querySelector('input')).toBeNull();
+    expect(cell.querySelector('textarea')).toBeNull();
     expect(cell.textContent).toBe('A');
+  });
+
+  it('adds a row and a column with the plus buttons', () => {
+    const v = open(TEXT);
+    v.dom.querySelector<HTMLElement>('.cm-md-table-add-row')!.click();
+    expect(v.state.doc.toString()).toBe('Intro\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n|  |  |\n');
+    v.dom.querySelector<HTMLElement>('.cm-md-table-add-col')!.click();
+    expect(v.state.doc.toString()).toContain('| A | B | Column 3 |');
   });
 
   it('opens the row and column menu on a right click', () => {

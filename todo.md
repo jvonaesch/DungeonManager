@@ -107,6 +107,7 @@ and every step has a time limit with a visible error
 - [x] Markdown editors: an empty text file shows no placeholder, other markdown fields a short label ("Notes (markdown)"); the whole text area focuses the editor
 - [x] Text: dice roll buttons in markdown: `` `dice: 1d20+5 | Stealth` `` (any notation) opens the dice roller, in rendered text and the live editor
 - [x] Text: markdown tables in the live editor are edited in place (click a cell, Tab / Enter / Escape), with a right-click menu to add and remove rows and columns, set alignment and delete the table; the editor's right-click menu has *Insert table* (see docs/ui/Text View.md#Tables)
+- [x] Text: markdown tables: one outline for the edited cell with a wrapping text field, plus buttons below and right of the table add a row or column
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
 
