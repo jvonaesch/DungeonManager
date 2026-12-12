@@ -646,6 +646,12 @@
   padding: 12px 16px;
 }
 
+/* The headings of the embedded views use the tile's own background, so there is no band against the padding. */
+.embed__body :is(.initiative__top, .party__top, .tables__top, .sheet__top),
+.embed__large :is(.initiative__top, .party__top, .tables__top, .sheet__top) {
+  background: var(--color-surface-raised);
+}
+
 .embed__large {
   font-size: 1.1em;
 }
