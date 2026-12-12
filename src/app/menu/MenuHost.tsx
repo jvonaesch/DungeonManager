@@ -117,7 +117,7 @@ export function MenuHost() {
             aria-haspopup="menu"
             aria-expanded={expanded}
             data-submenu={i}
-            className={`menu__item${expanded ? ' menu__item--expanded' : ''}`}
+            className={`menu__item${expanded ? ' menu__item--expanded' : ''}${item.danger ? ' menu__item--danger' : ''}`}
             disabled={item.disabled}
             onPointerEnter={(e) => main && openSub(i, e.currentTarget, false)}
             onClick={(e) => main && openSub(i, e.currentTarget, true)}
