@@ -1080,6 +1080,19 @@ select {
   order: 3;
 }
 
+.dockview-theme-dm .dv-pre-actions-container {
+  align-items: center;
+}
+
+/* Back and forward arrows before the first tab (TabHistoryButtons.tsx). */
+.tab-history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  margin-right: 4px;
+}
+
 .dm-tab__add {
   display: grid;
   place-items: center;

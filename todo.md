@@ -58,6 +58,7 @@ and every step has a time limit with a visible error
 - [ ] Android app: replace the signing key that was committed to the repository, and update the secrets
 
 - [x] Files replace the active tab; new tabs only via the + button, *Open in new tab* or Ctrl+Shift + click; the optional setting *Always open files in a new tab* (off by default) makes plain clicks do that too
+- [x] Back/forward arrows at the top left of each tile's tab bar undo and redo opening, replacing and closing tabs in that tile (see docs/ui/Canvas and Tiles.md#Tab history)
 
 ## Random tables
 

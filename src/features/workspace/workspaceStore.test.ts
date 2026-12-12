@@ -16,8 +16,16 @@ interface FakePanel {
 }
 
 function fakeApi() {
-  const group = { id: 'g1' };
   const state = { panels: [] as FakePanel[], activePanel: undefined as FakePanel | undefined };
+  const group = {
+    id: 'g1',
+    get panels() {
+      return state.panels;
+    },
+    get activePanel() {
+      return state.activePanel;
+    },
+  };
   const api = {
     get panels() {
       return state.panels;
@@ -26,6 +34,9 @@ function fakeApi() {
       return state.activePanel;
     },
     activeGroup: group,
+    groups: [group],
+    onDidAddPanel: () => ({ dispose() {} }),
+    onDidRemoveGroup: () => ({ dispose() {} }),
     getGroup: () => group,
     addPanel: ({ id, params = { path: '' } }: { id: string; params?: DocumentParams }) => {
       const panel: FakePanel = {

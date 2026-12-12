@@ -7,6 +7,9 @@ import { useDocuments } from '../documents/documentStore';
 import { useSheetUi } from '../stat-sheet/sheetUi';
 import type { SheetMode } from '../settings/settingsStore';
 import { useUi } from '../../app/uiStore';
+import { BLANK_COMPONENT, resetHistory, trackHistory } from './tabHistory';
+
+export { BLANK_COMPONENT };
 
 /**
  * Tiles and tabs (dockview). Opens files as tabs and saves the layout per campaign.
@@ -50,9 +53,7 @@ interface WorkspaceState {
 let restoring = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let nextId = 1;
-
-/** Id of the component of tabs that hold no file yet (the + button). */
-export const BLANK_COMPONENT = 'blank';
+let stopHistory: (() => void) | undefined;
 
 /** Whether a click or key press asks for a new tab: Ctrl+Shift (Cmd+Shift on a Mac), always. */
 export function wantsNewTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): boolean {
@@ -99,8 +100,12 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
   api: null,
 
   setApi: (api) => {
+    stopHistory?.();
+    stopHistory = undefined;
     set({ api });
+    resetHistory(api);
     if (!api) return;
+    stopHistory = trackHistory(api);
     api.onDidLayoutChange(() => {
       if (restoring) return;
       clearTimeout(saveTimer);
@@ -237,6 +242,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       api.clear();
     } finally {
       restoring = false;
+      resetHistory(api);
     }
   },
 
