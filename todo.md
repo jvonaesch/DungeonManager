@@ -63,6 +63,7 @@ and every step has a time limit with a visible error
 - [x] Back/forward arrows at the top left of each tile's tab bar undo and redo opening, replacing and closing tabs in that tile (see docs/ui/Canvas and Tiles.md#Tab history)
 - [x] New tabs open directly right of the tile's active tab instead of at the end
 - [x] Ctrl/Cmd+click opens a new tab in the background (embeds, rendered links, initiative/party sheet links, table file links); sidebar and editor links keep their Ctrl meanings
+- [x] Ctrl/Cmd+click on links in the text editor and table cells also opens a background tab
 
 ## Random tables
 

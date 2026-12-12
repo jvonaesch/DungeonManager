@@ -4,7 +4,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdownLanguage } from './markdownLanguage';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
-import { asksNewTab, followLink, linkOf, type LinkActions } from './linkActions';
+import { asksTab, followLink, linkOf, type LinkActions } from './linkActions';
 import { cursorInElement, livePreview, refreshLive } from './livePreview';
 import { tableExtensions, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
@@ -168,7 +168,7 @@ export default function LiveEditor({
               const onCursorLine = cursorInElement(v, pos);
               if (onCursorLine && !(e.ctrlKey || e.metaKey)) return false;
               e.preventDefault();
-              followLink(hit.link, latest.current.actions, asksNewTab(e));
+              followLink(hit.link, latest.current.actions, asksTab(e));
               return true;
             },
           }),
