@@ -1,19 +1,18 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
 import { dataFileLabels } from '../../types/dataFile';
 import type { Initiative } from '../../types/initiative';
 import type { Party } from '../../types/party';
 import type { StatSheet } from '../../types/statSheet';
-import type { RollTable, Tables } from '../../types/tables';
+import type { Tables } from '../../types/tables';
 import { useDocuments } from '../documents/documentStore';
 import { InitiativeView } from '../initiative/InitiativeView';
 import { PartyView } from '../party/PartyView';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { TablesView } from '../tables/TablesView';
-import { diceLabel, tableDice } from '../tables/tableDice';
 import { findTable, parseTables } from './anchors';
-import { rollOnTable, sectionOf, type EmbedTarget } from './embeds';
+import { sectionOf, type EmbedTarget } from './embeds';
 import { useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
 
@@ -28,9 +27,6 @@ import { Rendered } from './TextView';
 /** How deep embeds sit inside embeds; deeper ones are not drawn (a text that embeds itself would never end). */
 const DepthContext = createContext(0);
 const MAX_DEPTH = 2;
-
-/** The last roll of each table shown in a tile (by file and table id), kept while the tile is redrawn. */
-const lastRolls = new Map<string, { total: number; index: number }>();
 
 const noop = () => undefined;
 
@@ -117,7 +113,7 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
       const tables = parsed.data as Tables;
       // A file with a single table is shown as that table's tile, like `![[Tables#Table]]`.
       const only = !heading && tables.tables.length === 1 ? tables.tables[0] : null;
-      if (only) return <TableCard file={file} title={tables.name.trim() || file} table={only} onOpen={onOpen} />;
+      if (only) return <CardPreview file={file} tables={{ ...tables, tables: [only] }} onOpen={onOpen} />;
       if (heading) {
         const table = findTable(parseTables(doc.text) ?? tables, heading);
         if (!table)
@@ -126,7 +122,7 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
               <p className="embed__missing">{`Table "${heading}" not found in ${tables.name}`}</p>
             </Shell>
           );
-        return <TableCard file={file} title={tables.name.trim() || file} table={table} onOpen={onOpen} />;
+        return <CardPreview file={file} tables={{ ...tables, tables: [table] }} onOpen={onOpen} />;
       }
       return (
         <Shell title={tables.name} type={type} onOpen={onOpen}>
@@ -137,57 +133,53 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
   }
 }
 
-/** One table of a Random Tables file: its rows with a roll button; the row rolled is highlighted (the total is the row's own number in the table). */
-function TableCard({
-  file,
-  title,
-  table,
-  onOpen,
-}: {
-  file: string;
-  title: string;
-  table: RollTable;
-  onOpen: () => void;
-}) {
-  const key = `${file}\n${table.id}`;
-  const [rolled, setRolled] = useState(() => lastRolls.get(key)?.index);
-  const canRoll = !!tableDice(table);
+/**
+ * One table of a Random Tables file, drawn as the card of the tables view (view mode, nothing editable) without a
+ * tile head: the table's own name stays, a click on it opens the file. The enlarge button shows only when the card
+ * is taller than the tile.
+ */
+function CardPreview({ file, tables, onOpen }: { file: string; tables: Tables; onOpen: () => void }) {
+  const [popup, setPopup] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+  const card = <TablesView path={file} tables={tables} mode="view" writable={false} onChange={noop} bare />;
+  const title = tables.tables[0]?.name.trim() || tables.name.trim() || file;
   return (
-    <Shell
-      title={title}
-      type={table.name || 'Table'}
-      onOpen={onOpen}
-      extras={
-        canRoll && (
-          <button
-            type="button"
-            className="embed__roll"
-            onClick={() => {
-              const result = rollOnTable(table);
-              if (!result) return;
-              lastRolls.set(key, result);
-              setRolled(result.index);
-            }}
-          >
-            Roll {diceLabel(table)}
-          </button>
-        )
-      }
-    >
-      <ol className="embed__rows">
-        {table.rows.map((row, i) => (
-          <li
-            key={row.id}
-            className={i === rolled ? 'embed__row--rolled' : undefined}
-            ref={(el) => {
-              if (el && i === rolled) el.scrollIntoView?.({ block: 'nearest' });
-            }}
-          >
-            {row.text}
-          </li>
-        ))}
-      </ol>
-    </Shell>
+    <div className="embed__panel embed__panel--card">
+      <div
+        ref={body}
+        className="embed__body embed__body--card"
+        onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen()}
+      >
+        {card}
+      </div>
+      {overflows && (
+        <button
+          type="button"
+          className="icon-button icon-button--small embed__enlarge embed__enlarge--corner"
+          title="Enlarge"
+          onClick={() => setPopup(true)}
+        >
+          <Icon name="expand" size={14} label="Enlarge" />
+        </button>
+      )}
+      {popup && (
+        <Popup open title={title} onClose={() => setPopup(false)}>
+          <div className="embed__large">{card}</div>
+        </Popup>
+      )}
+    </div>
   );
 }
 

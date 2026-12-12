@@ -640,6 +640,34 @@
   overflow: auto;
 }
 
+/* A single table: the card of the tables view is the tile (no head), the enlarge button floats in its corner. */
+.embed__panel--card {
+  position: relative;
+}
+
+.embed__body--card {
+  padding: 0;
+}
+
+.embed__body--card .tables__list {
+  margin: 0;
+}
+
+.embed__body--card .tables__card {
+  border: 0;
+  border-radius: 0;
+}
+
+.embed__body--card .tables__name {
+  cursor: pointer;
+}
+
+.embed__enlarge--corner {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}
+
 /* One inner padding for every kind of tile (text, stat sheet, initiative, party, tables). The popup has its own. */
 .embed__body {
   padding: 12px 16px;

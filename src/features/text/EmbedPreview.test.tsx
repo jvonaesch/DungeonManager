@@ -57,21 +57,25 @@ describe('embedded previews', () => {
     expect(screen.queryByText('well')).not.toBeInTheDocument();
   });
 
-  it('show a table as a card whose roll does not repeat the rolled line on top', async () => {
+  it('show a table as the card of the tables view', async () => {
     const { container } = render(
       <TextView path="Index.md" text="![[Loot#Hoard]]" writable={false} onChange={() => undefined} />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: /^Roll/ }));
-    expect(container.querySelectorAll('.embed__row--rolled')).toHaveLength(1);
-    expect(container.querySelector('.embed__result')).toBeNull();
+    expect(await screen.findByTitle(/^Roll/)).toBeInTheDocument();
+    expect(screen.getByText('Gold coins')).toBeInTheDocument();
+    expect(container.querySelector('.tables__card')).not.toBeNull();
   });
 
   it('show a file with a single table as that table card', async () => {
     const { container } = render(
       <TextView path="Index.md" text="![[Loot]]" writable={false} onChange={() => undefined} />,
     );
-    expect(await screen.findByRole('button', { name: /^Roll/ })).toBeInTheDocument();
-    expect(container.querySelector('.embed__rows')).not.toBeNull();
+    expect(await screen.findByTitle(/^Roll/)).toBeInTheDocument();
+    // The card of the tables view, without a tile head, edit button or enlarge button (it fits the tile).
+    expect(container.querySelector('.tables__card')).not.toBeNull();
+    expect(container.querySelector('.embed__head')).toBeNull();
+    expect(screen.queryByTitle('Enlarge')).toBeNull();
+    expect(screen.queryByTitle(/edit/i)).toBeNull();
   });
 });
 
