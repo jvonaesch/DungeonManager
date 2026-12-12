@@ -470,3 +470,85 @@
 .text__callout > :not(.text__callout-title):last-child {
   margin-bottom: 0;
 }
+
+.text__callout--foldable > summary {
+  cursor: pointer;
+}
+
+.text__callout--foldable[open] > summary {
+  margin-bottom: 0.3em;
+}
+
+/* Foldable callouts in the editor: a chevron at the end of the title line. */
+.cm-md-fold-toggle {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 0.4em;
+  color: var(--callout);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transform: rotate(90deg);
+  transition: transform var(--duration) var(--ease);
+  user-select: none;
+}
+
+.cm-md-fold-toggle--folded {
+  transform: rotate(0deg);
+}
+
+.cm-md-fold-placeholder {
+  display: none;
+}
+
+/* Pictures and tables drawn in the editor. */
+.cm-md-picture {
+  display: block;
+  max-width: 100%;
+  margin: 0.3em 0;
+  border-radius: var(--radius);
+}
+
+.cm-md-table-widget {
+  margin: 0 0 0.8em;
+  overflow-x: auto;
+  cursor: text;
+}
+
+.cm-md-table-widget table {
+  border-collapse: collapse;
+}
+
+.cm-md-table-widget th,
+.cm-md-table-widget td {
+  padding: 4px 10px;
+  border: var(--stroke) solid var(--color-border);
+  text-align: left;
+}
+
+.cm-md-table-widget th {
+  background: var(--color-surface-raised);
+}
+
+.cm-md-table-widget mark {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--color-mana-soft);
+  color: inherit;
+}
+
+/* Touch screens: larger targets for the chevron, the checkboxes and the completion list. */
+@media (pointer: coarse) {
+  .cm-md-fold-toggle {
+    padding: 0.35em 0.7em;
+  }
+
+  .cm-md-checkbox {
+    width: 1.25em;
+    height: 1.25em;
+  }
+
+  .text__editor .cm-editor .cm-tooltip-autocomplete > ul > li {
+    padding: 10px 12px;
+  }
+}

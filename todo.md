@@ -86,7 +86,7 @@ and every step has a time limit with a visible error
 
 - [x] Markdown text file type (`.md`, experimental): rendered text edited in place by clicking it (like titles, no modes), New text button and menu entry, the file name is the title
 - [x] Obsidian-like links: `[[Name]]`, `[[Name|alias]]`, `[[Name#Heading]]` found by file name anywhere in the campaign, `![[picture.png]]`; `[text](path)` links relative to the campaign folder
-- [x] Text (experimental branch `dev/experimental-codemirror-editor`): live-preview editor (CodeMirror 6) with styled markdown, hidden symbols away from the cursor, callout boxes and `[[` autocomplete of campaign files
+- [x] Text (experimental branch `dev/experimental-codemirror-editor`): live-preview editor (CodeMirror 6) with styled markdown, hidden symbols away from the cursor, callout boxes (foldable), inline pictures and tables, and `[[` / `[[Note#` autocomplete
 - [ ] Text: decide whether the text view and its live editor leave their experimental state
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files
@@ -177,6 +177,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Tables: *New Stat Sheet from library…* in the entry menu's *New file for entry* submenu, like the sidebar's new-file menu
 - [ ] Settings: a search box that filters settings across all tabs
 - [ ] Files: rename a file when only the letter case of its document's name changes (needs a two-step move on case-insensitive folders)
-- [ ] Text: complete `[[Note#` with the headings of that note, and `[[Note|` aliases
-- [ ] Text: show images (`![[map.png]]`, `![alt](path)`) inline in the live editor
-- [ ] Text: foldable callouts (`> [!note]-`) and a formatting toolbar for touch screens
+- [ ] Text: complete `[[Note|` aliases
+- [ ] Text: a formatting toolbar for touch screens, and remember which callouts are folded
+- [ ] Text: edit table cells in place in the live editor, and draw tables inside quotes and lists
