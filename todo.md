@@ -13,7 +13,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Spell list, feature list and resources float over the app on desktop, always kept on screen or scrollable
 - [x] Initiative cards wrap into columns on wide tiles, like the party view
 - [x] Initiative columns are a setting (off by default); the remove button always sticks right
-- [x] Initiative cards stay at most 1100 px wide (wider only with the columns setting); the remove button sits in the card's bottom right corner; the concentration icon is a round C
+- [x] Initiative cards stay at most 900 px wide (gap to the HP frame below its width) (wider only with the columns setting); the remove button sits in the card's bottom right corner; the concentration icon is a round C
 
 
 
