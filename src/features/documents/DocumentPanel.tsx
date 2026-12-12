@@ -42,7 +42,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
   const doc = useDocuments((s) => s.docs[path]);
   const writable = useCampaign((s) => !!s.fs?.writable);
   const autosave = useSettings((s) => s.autosave);
-  const mode = useSheetMode(api.id);
+  const mode = useSheetMode(api.id, isMarkdownPath(path));
   const showSource = useShowSource(api.id);
   const { load, setText, save } = useDocuments.getState();
 
@@ -115,6 +115,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
             path={path}
             text={doc.text}
             writable={writable}
+            mode={mode}
             onChange={(next) => setText(path, next)}
             onBlur={() => autosave && void save(path)}
           />

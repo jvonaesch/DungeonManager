@@ -26,12 +26,12 @@ async function noteText(path: string): Promise<string> {
   }
 }
 
-/** Replaces `from`–`to` by `insert` and puts the cursor behind the closing `]]` (written if not there yet). */
+/** Replaces `from`–`to` by `insert` and puts the cursor at the end of the link text, inside the closing `]]` (written if not there yet). */
 function apply(view: EditorView, from: number, to: number, insert: string) {
   const closed = view.state.sliceDoc(to, to + 2) === ']]';
   view.dispatch({
     changes: { from, to, insert: closed ? insert : `${insert}]]` },
-    selection: { anchor: from + insert.length + 2 },
+    selection: { anchor: from + insert.length },
     userEvent: 'input.complete',
   });
 }

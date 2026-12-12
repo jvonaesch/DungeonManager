@@ -921,6 +921,38 @@ select {
   margin: 10px 0 20px;
 }
 
+.popup {
+  width: min(900px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+}
+
+.popup[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.popup__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.popup__title {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.popup__body {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 12px;
+  overflow: auto;
+}
+
 .dialog__actions {
   display: flex;
   justify-content: flex-end;

@@ -18,7 +18,7 @@ The big name at the top **is the file name**. Clicking it edits it in place ([[D
 > [!warning] Experimental
 > The text file type is new; its look and behaviour may still change. The header shows an *Experimental* badge and the toolbar button and *New Text* menu entry say *(experimental)*. The live editor described below is an experiment on top of that (branch `dev/experimental-codemirror-editor`).
 
-Text is edited **like a title** ([[Documents#Document titles]]): in a writable campaign the text is *always* an editor, with no Edit/View toggle and no separate mode. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). A new, empty text shows a placeholder; there is no *Show JSON source* entry for texts.
+A text **opens in edit mode** (always, whatever the default mode of *Settings* says): in a writable campaign it is an editor. The tile's **Edit/View toggle** switches a tab to *View* (not on the phone, where a text is always edited): the rendered text, which **cannot be edited**, title included. The mode is per tab and not saved. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). A new, empty text shows a placeholder; there is no *Show JSON source* entry for texts.
 
 ### Live editing
 
@@ -34,7 +34,7 @@ The editor is [CodeMirror 6](https://codemirror.net/) (`LiveEditor.tsx`, lazy-lo
 - **Tables**: a markdown table is drawn as a real table (column alignment, bold, links, code …) while the cursor is outside it; a click on it, or moving the cursor into it, shows the markdown lines to edit (`tableField.ts`, a block widget). Only tables that start at the beginning of a line (not inside a quote or list) are drawn.
 - **Heading completion**: typing `#` after a note name, `[[Goblin#`, lists that note's headings (read from the open document or the file); `[[#` lists the headings of the text itself. After the name of a Random Tables file, `[[Loot#`, it lists the file's tables. Picking one writes it and closes the brackets.
 - **Embeds**: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` are drawn as a small panel on lines without the cursor, see [[#Embeds]].
-- **Autocomplete**: typing `[[` lists the campaign's files (notes first, then data files, then the rest) filtered as you type; picking one writes a name that resolves back to exactly that file (`wikiSuggestions()` in `links.ts`: the plain name when unique, otherwise the path without extension, otherwise the whole path) and closes the brackets. `[` closes itself with `]`, so typing `[[` is enough.
+- **Autocomplete**: **Tab** (like Enter) picks the highlighted entry; the cursor then sits at the end of the link text, still inside the closing `]]`. Typing `[[` lists the campaign's files (notes first, then data files, then the rest) filtered as you type; picking one writes a name that resolves back to exactly that file (`wikiSuggestions()` in `links.ts`: the plain name when unique, otherwise the path without extension, otherwise the whole path) and closes the brackets. `[` closes itself with `]`, so typing `[[` is enough.
 - **Undo**: Ctrl+Z / Ctrl+Y while typing in the editor use the editor's own history, like any text field ([[Documents#Undo and redo]]); when the file changes from outside (undo of the tab, the file reloaded from disk) the editor follows with the smallest possible change (`minimalChange()`), keeping the cursor.
 - **Mobile**: the editor is a normal editable area, so the on-screen keyboard, selection handles and spell check work as in any text field. It asks for sentence capitals and autocorrect, scrolls the cursor above the on-screen keyboard when the visual viewport shrinks, and on touch screens (`pointer: coarse`) the chevron, checkboxes and completion list get larger targets. Links open on a tap away from the cursor's line, as with a click. **Still to test on real devices:** the keyboard's behaviour with `[[` auto-closing and the completion list, long-press selection around hidden symbols, and tapping the table widget.
 
@@ -80,15 +80,21 @@ Links can point at any file: notes open as texts, JSON files in their own views 
 
 A link with a leading `!` shows the file instead of linking to it (the Obsidian notation, so it is plain text to other tools). One syntax covers everything, resolved like `[[links]]` (`embedOf()` in `embeds.ts`); pictures keep their own embed ([[#Live editing]]):
 
-| Notation | Panel |
+| Notation | Tile |
 | --- | --- |
-| `![[Goblin]]` | The first lines of a text, plain (symbols dropped). |
-| `![[Goblin#Loot]]` | The section under that heading (up to the next heading of the same or a higher level). |
-| `![[Tables doc]]` | The tables of a Random Tables file with their row counts. |
-| `![[Tables doc#Treasure hoard]]` | One table as a card: its rows, and a **Roll** button with the table's die; the rolled row is highlighted and shown on top. The last roll is kept while the text is redrawn. |
-| `![[Hero]]`, `![[Encounter]]`, `![[Party]]` | A short summary: stat sheet (race, class, AC, HP, speed, abilities), initiative (round and turn order with HP), party (members with HP). |
+| `![[Goblin]]` | The text, rendered like the Text view in view mode. |
+| `![[Goblin#Loot]]` | The section under that heading (up to the next heading of the same or a higher level), rendered. |
+| `![[Tables doc]]` | The whole Random Tables file in view mode. |
+| `![[Tables doc#Treasure hoard]]` | One table as a card: its rows, and a **Roll** button with the table's die; the rolled row is highlighted (and scrolled into view), the line itself is not repeated on top. The last roll is kept while the text is redrawn. |
+| `![[Hero]]`, `![[Encounter]]`, `![[Party]]` | The stat sheet, initiative or party in **view mode**, read-only (nothing in it can be changed from the embed). |
 
-The title opens the file (and scrolls to the heading, or focuses the table). A missing heading or table shows a message in the panel; a missing file stays a missing link. `|alias` is ignored. In the live editor a panel replaces the embed on lines the cursor is not on, and the markdown shows on the cursor's line; the rendered text draws the same panel. The panel is plain DOM built from the file's data (never HTML), read when it is drawn; it does not update while the embedded file changes. Embeds are optional: texts without them are unchanged.
+A preview is a small **scrollable tile** (at most 20 rem high) that really renders the file, not a summary (`EmbedPreview.tsx`; the live editor mounts it into its widget with `mountEmbed.tsx`). It has a head with the **title**, the type and an **enlarge button** at the top right:
+
+- Clicking the **title** opens the file in the focused tile (and scrolls to the heading, or focuses the table), like a link.
+- The **enlarge button** shows the same content in a modal popup ([[Popup]], `app/dialogs/Popup.tsx`; Esc, the close button or a click outside closes it).
+- Embeds inside embeds are drawn two levels deep, then a note replaces them, so a text that embeds itself cannot loop.
+
+A missing heading or table shows a message in the tile; a missing file stays a missing link. `|alias` is ignored. In the live editor a tile replaces the embed on lines the cursor is not on, and the markdown shows on the cursor's line; the rendered text draws the same tile. The file is read when the tile is drawn (an open document is used as it is) and follows changes of that document. Embeds are optional: texts without them are unchanged.
 
 ### Links and renames
 

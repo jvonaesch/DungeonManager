@@ -26,11 +26,11 @@ useSettings.subscribe((s, prev) => {
   if (prev.showJsonOptions && !s.showJsonOptions) useSheetUi.setState({ source: {} });
 });
 
-/** Mode of a tab, falling back to the default from Settings. */
-export function useSheetMode(panelId: string | undefined): SheetMode {
+/** Mode of a tab, falling back to the default from Settings (texts always open in edit mode: `textFile`). */
+export function useSheetMode(panelId: string | undefined, textFile = false): SheetMode {
   const mode = useSheetUi((s) => (panelId ? s.modes[panelId] : undefined));
   const fallback = useSettings((s) => s.defaultSheetMode);
-  return mode ?? fallback;
+  return mode ?? (textFile ? 'edit' : fallback);
 }
 
 export function useShowSource(panelId: string | undefined): boolean {

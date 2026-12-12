@@ -17,6 +17,12 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 
 
+- [x] Text: Tab picks a `[[` link suggestion, the cursor ends inside the closing brackets
+- [x] Text: opens in edit mode by default, with the Edit/View toggle; view mode renders the text and is not editable
+- [x] Embeds (`![[...]]`): scrollable tiles that render the file in view mode, enlarge button (popup), title opens the file in the focused tile; the table embed no longer repeats the rolled line
+- [x] Stat sheet: Notes always shown and editable, with an enlarge popup
+- [x] Switching phone/desktop stores the desktop layout and restores it on the way back
+
 ## Rests & Parties
 
 

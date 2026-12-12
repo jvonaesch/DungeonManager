@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RollTable } from '../../types/tables';
-import { embedOf, rollOnTable, textLines } from './embeds';
+import { embedOf, rollOnTable, sectionOf } from './embeds';
 
 const files = ['Index.md', 'notes/Goblin.md', 'tables/Loot.json', 'maps/map.png'];
 
@@ -20,16 +20,16 @@ describe('embedOf', () => {
   });
 });
 
-describe('textLines', () => {
+describe('sectionOf', () => {
   const text =
-    '---\ntitle: x\n---\n# Goblin\n\nA **small** [[Wolf|pet]].\n\n## Loot\n\n- coins\n\n### Rare\n\ngem\n\n## Tactics\n\nrun';
-  it('skips front matter and strips markdown', () => {
-    expect(textLines(text, '').slice(0, 2)).toEqual(['Goblin', 'A small pet.']);
+    '---\ntitle: x\n---\n# Goblin\n\nA small pet.\n\n## Loot\n\n- coins\n\n### Rare\n\ngem\n\n## Tactics\n\nrun';
+  it('skips front matter', () => {
+    expect(sectionOf(text, '')?.startsWith('# Goblin')).toBe(true);
   });
 
-  it('shows the section under a heading, including its subsections', () => {
-    expect(textLines(text, 'loot')).toEqual(['- coins', 'Rare', 'gem']);
-    expect(textLines(text, 'Missing')).toEqual([]);
+  it('cuts out the section under a heading, including its subsections', () => {
+    expect(sectionOf(text, 'loot')).toBe('## Loot\n\n- coins\n\n### Rare\n\ngem\n');
+    expect(sectionOf(text, 'Missing')).toBeNull();
   });
 });
 
