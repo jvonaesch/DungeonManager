@@ -5,7 +5,7 @@ import { acceptCompletion } from '@codemirror/autocomplete';
 /** Replaces the selection (or inserts at the cursor) with a tab character. */
 export const insertTabChar: Command = (view) => {
   if (view.state.readOnly) return false;
-  view.dispatch(view.state.replaceSelection('\t'), { scrollIntoView: true, userEvent: 'input' });
+  view.dispatch(view.state.replaceSelection('\t'), { userEvent: 'input' });
   return true;
 };
 

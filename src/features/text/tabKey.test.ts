@@ -1,10 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { insertTabChar } from './tabKey';
 
+const views: EditorView[] = [];
+afterEach(() => views.splice(0).forEach((v) => v.destroy()));
+
 function view(doc: string, selection: EditorSelection) {
-  return new EditorView({ state: EditorState.create({ doc, selection }) });
+  const v = new EditorView({ state: EditorState.create({ doc, selection }) });
+  views.push(v);
+  return v;
 }
 
 describe('insertTabChar', () => {
