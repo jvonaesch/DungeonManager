@@ -3,6 +3,8 @@ import { useRoller } from '../dice/rollerStore';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Inline } from './markdown';
 import { openMenu, type MenuItem } from '../../app/menu/menuStore';
+import { confirm } from '../../app/dialogs/confirmStore';
+import type { IconName } from '../../icons/icons';
 import { createCellEditor } from './cellEditor';
 import type { LinkActions } from './linkActions';
 import {
@@ -297,8 +299,9 @@ export class TableWidget extends WidgetType {
 
   private menu(view: EditorView, row: number, col: number, x: number, y: number) {
     const cols = this.head.length;
-    const align = (a: TableData['align'][number], label: string): MenuItem => ({
+    const align = (a: TableData['align'][number], label: string, icon: IconName): MenuItem => ({
       label,
+      icon,
       onSelect: () => this.apply(view, (t) => setAlign(t, col, a), { row, col }),
     });
     const focus = (r: number, c: number) => ({ row: r, col: c });
@@ -306,41 +309,78 @@ export class TableWidget extends WidgetType {
       { x, y },
       [
         {
-          label: 'Insert row above',
-          disabled: row < 0,
-          onSelect: () => this.apply(view, (t) => insertRow(t, row), focus(row, col)),
+          label: 'Insert',
+          icon: 'plus',
+          submenu: [
+            {
+              label: 'Row above',
+              icon: 'row-add-before',
+              disabled: row < 0,
+              onSelect: () => this.apply(view, (t) => insertRow(t, row), focus(row, col)),
+            },
+            {
+              label: 'Row below',
+              icon: 'row-add-after',
+              onSelect: () => this.apply(view, (t) => insertRow(t, row + 1), focus(row + 1, col)),
+            },
+            {
+              label: 'Column left',
+              icon: 'column-add-before',
+              onSelect: () => this.apply(view, (t) => insertColumn(t, col), focus(row, col)),
+            },
+            {
+              label: 'Column right',
+              icon: 'column-add-after',
+              onSelect: () => this.apply(view, (t) => insertColumn(t, col + 1), focus(row, col + 1)),
+            },
+          ],
         },
         {
-          label: 'Insert row below',
-          onSelect: () => this.apply(view, (t) => insertRow(t, row + 1), focus(row + 1, col)),
-        },
-        {
-          label: 'Delete row',
-          danger: true,
-          disabled: row < 0,
-          onSelect: () => this.apply(view, (t) => removeRow(t, row), focus(Math.max(0, row - 1), col)),
-        },
-        'separator',
-        {
-          label: 'Insert column left',
-          onSelect: () => this.apply(view, (t) => insertColumn(t, col), focus(row, col)),
-        },
-        {
-          label: 'Insert column right',
-          onSelect: () => this.apply(view, (t) => insertColumn(t, col + 1), focus(row, col + 1)),
-        },
-        {
-          label: 'Delete column',
-          danger: true,
-          disabled: cols <= 1,
-          onSelect: () => this.apply(view, (t) => removeColumn(t, col), focus(row, Math.min(col, cols - 2))),
+          label: 'Delete',
+          icon: 'minus',
+          submenu: [
+            {
+              label: 'Row',
+              icon: 'row-remove',
+              danger: true,
+              disabled: row < 0,
+              onSelect: () => this.apply(view, (t) => removeRow(t, row), focus(Math.max(0, row - 1), col)),
+            },
+            {
+              label: 'Column',
+              icon: 'column-remove',
+              danger: true,
+              disabled: cols <= 1,
+              onSelect: () => this.apply(view, (t) => removeColumn(t, col), focus(row, Math.min(col, cols - 2))),
+            },
+          ],
         },
         {
           label: 'Align column',
-          submenu: [align(null, 'Default'), align('left', 'Left'), align('center', 'Center'), align('right', 'Right')],
+          icon: 'align-left',
+          submenu: [
+            align(null, 'Default', 'align-default'),
+            align('left', 'Left', 'align-left'),
+            align('center', 'Center', 'align-center'),
+            align('right', 'Right', 'align-right'),
+          ],
         },
         'separator',
-        { label: 'Delete table', danger: true, onSelect: () => this.apply(view, () => null) },
+        {
+          label: 'Delete table',
+          icon: 'trash',
+          danger: true,
+          onSelect: () => {
+            void confirm({
+              title: 'Delete table?',
+              message: 'The table and all its cells are removed from the text. You can undo this with Ctrl+Z.',
+              confirmLabel: 'Delete table',
+              danger: true,
+            }).then((ok) => {
+              if (ok) this.apply(view, () => null);
+            });
+          },
+        },
       ],
       'Table actions',
     );

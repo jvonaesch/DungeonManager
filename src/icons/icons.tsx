@@ -264,6 +264,38 @@ export const icons = {
       <path d="M12 15.5V21M9.25 18.25h5.5" />
     </>
   ),
+  'column-add-before': (
+    <>
+      <path d="M3 12h5.5M5.75 9.25v5.5" />
+      <rect x="11.5" y="3" width="3.5" height="18" rx="1.5" />
+      <rect x="17.5" y="3" width="3.5" height="18" rx="1.5" />
+    </>
+  ),
+  'column-add-after': (
+    <>
+      <rect x="3" y="3" width="3.5" height="18" rx="1.5" />
+      <rect x="9" y="3" width="3.5" height="18" rx="1.5" />
+      <path d="M15.5 12H21M18.25 9.25v5.5" />
+    </>
+  ),
+  'row-remove': (
+    <>
+      <path d="m9.5 3.5 5 5M14.5 3.5l-5 5" />
+      <rect x="3" y="11.5" width="18" height="3.5" rx="1.5" />
+      <rect x="3" y="17.5" width="18" height="3.5" rx="1.5" />
+    </>
+  ),
+  'column-remove': (
+    <>
+      <path d="m3.5 9.5 5 5M8.5 9.5l-5 5" />
+      <rect x="11.5" y="3" width="3.5" height="18" rx="1.5" />
+      <rect x="17.5" y="3" width="3.5" height="18" rx="1.5" />
+    </>
+  ),
+  'align-default': <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />,
+  'align-left': <path d="M4 6h16M4 10h10M4 14h16M4 18h10" />,
+  'align-center': <path d="M4 6h16M7 10h10M4 14h16M7 18h10" />,
+  'align-right': <path d="M4 6h16M10 10h10M4 14h16M10 18h10" />,
   hourglass: (
     <>
       <path d="M6.5 3.5h11M6.5 20.5h11" />

@@ -63,6 +63,8 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `text` | Toolbar **New text** button, the *New Text* menu entry, the tab header and the sidebar icon of markdown notes ([[Text View]]) |
 | `table` | A list with a little die: a full first line, two short lines on the left, and the die at the right, clear of the lines. Toolbar **New random tables** button and the tab header of random tables files ([[Random Tables View]]) |
 | `row-add-before`, `row-add-after` | *Add row before* / *Add row after* in a row's menu in the [[Random Tables View]] (rows with a plus above or below) |
+| `column-add-before`, `column-add-after`, `row-remove`, `column-remove` | *Insert* and *Delete* entries of the markdown table menu in the live editor ([[Text View#Tables]]; the row icons above are shared) |
+| `align-default`, `align-left`, `align-center`, `align-right` | *Align column* in the same menu (four text lines) |
 | `pencil`, `trash` | Rename / delete in menus; *Edit* mode and removing rows on stat sheets; deleting a browser copy |
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
