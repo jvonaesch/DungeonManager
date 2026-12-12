@@ -696,10 +696,17 @@
   background: transparent;
 }
 
-.embed__enlarge--corner {
+.embed__enlarge--corner.icon-button {
   position: absolute;
+  z-index: 3; /* above the sticky head and the rows, so an icon underneath never shows through */
   top: 6px;
   right: 8px;
+  background-color: var(--color-bg); /* solid, like the tile (`.embed__panel--card`) */
+}
+
+.embed__enlarge--corner.icon-button:hover:not(:disabled) {
+  background:
+    linear-gradient(var(--color-hover), var(--color-hover)), var(--color-bg); /* the hover tint on the solid colour */
 }
 
 /* The text's list indent (`.text__body ul`) must not reach the lists of an embedded table: its title and row lines align. */
