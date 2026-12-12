@@ -10,7 +10,7 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
 import { openSrdCreatures } from '../srd/creaturePicker';
-import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
+import { openInOtherTile, wantsNewTab } from '../workspace/workspaceStore';
 import { checkAfterDamage, savePassed, type ConcentrationCheck, type SaveCheck } from './concentration';
 import {
   deathSaveOutcome,
@@ -125,10 +125,13 @@ interface DamageFail {
   massive: boolean;
 }
 
-function openSheet(path: string, groupId?: string) {
-  const { api, openFile } = useWorkspace.getState();
-  const open = documentPanels(api).some((p) => (p.params as unknown as DocumentParams).path === path);
-  openFile(path, open || !groupId ? { newTab: true } : { direction: 'right', referenceGroup: groupId });
+/** Opens a linked sheet in another tile (or this one), never in a new tile; the tab setting decides new tab or replace. */
+function openSheet(
+  path: string,
+  groupId: string | undefined,
+  e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean },
+) {
+  openInOtherTile(path, groupId, wantsNewTab(e) || useSettings.getState().alwaysNewTab);
 }
 
 export function InitiativeView({ path, initiative, mode, writable, onChange, groupId }: InitiativeViewProps) {
@@ -712,7 +715,7 @@ function ParticipantRow({
                   type="button"
                   className="combatant__name combatant__name--link"
                   title={`Open ${displayName(p.statSheet)}`}
-                  onClick={() => openSheet(p.statSheet!, groupId)}
+                  onClick={(e) => openSheet(p.statSheet!, groupId, e)}
                 >
                   {p.name}
                 </button>

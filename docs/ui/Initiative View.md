@@ -218,7 +218,7 @@ The **bolt** (just before the [[#Concentration control]] in the button bar) unfo
 
 Renaming or moving a sheet (or a folder with sheets) in the sidebar rewrites the `statSheet` links of every initiative file in the campaign, like all references between files ([[Documents#Renames and deletions]]); open initiative files are changed through the [[Documents]] store and autosaved.
 
-See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking a linked name in view mode opens the sheet (focuses its tab, or opens it to the right of the initiative tile).
+See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking a linked name in view mode opens the sheet (focuses its tab, or opens it in another tile, the most recently added one; with no other tile it opens in the initiative's own tile; it never creates a new tile). Whether it replaces that tile's active tab or adds a tab follows the usual rule: a new tab with Ctrl+Shift + click or Settings → *Always open files in a new tab*, otherwise it replaces the active tab ([[Canvas and Tiles#Opening files]]).
 
 ## Code
 
