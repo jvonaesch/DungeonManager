@@ -7,16 +7,13 @@ Back to [[index]] · Shows a **markdown file** (`.md`, `.markdown`) of the [[Cam
 
 Besides the JSON [[Data Files]], a campaign can hold plain **notes** written in markdown, like an [Obsidian](https://obsidian.md) vault. They are *not* data files: no `type` or `version`, no schema, and they are never rejected for their content (`parseDocument()` in `documentStore.ts` skips JSON parsing for markdown paths). They open in this view in the tab, with *Text* and the `text` [[Icons|icon]] in the header.
 
-Create one with the toolbar's **New text (experimental)** button (creates *New text.md* in the current folder and focuses its title, like the other [[Window Layout#Toolbar|new file buttons]]), or with **New Text (experimental)** in the sidebar's new-file menu. Folders with `.md` files copied in from outside show them like any other file; the sidebar hides the extension.
+Create one with the toolbar's **New text** button (creates *New text.md* in the current folder and focuses its title, like the other [[Window Layout#Toolbar|new file buttons]]), or with **New Text** in the sidebar's new-file menu. Folders with `.md` files copied in from outside show them like any other file; the sidebar hides the extension.
 
 ## Title and file name
 
 The big name at the top **is the file name**. Clicking it edits it in place ([[Documents#Document titles]]); when editing ends the file is renamed after it, in the same folder (a number is added when the name is taken), open tabs follow and links to the file are rewritten ([[#Links and renames]]). Unlike data files this does not depend on the setting *Rename files with their documents*, because a note has no name apart from its file. In read-only campaigns the title is plain text.
 
 ## Editing
-
-> [!warning] Experimental
-> The text file type is new; its look and behaviour may still change. The header shows an *Experimental* badge and the toolbar button and *New Text* menu entry say *(experimental)*. The live editor described below is an experiment on top of that (branch `dev/experimental-codemirror-editor`).
 
 A text **opens in edit mode** (always, whatever the default mode of *Settings* says): in a writable campaign it is an editor. The tile's **Edit/View toggle** switches a tab to *View* (not on the phone, where a text is always edited): the rendered text, which **cannot be edited**, title included. The mode is per tab and not saved. Every change goes into the file at once and saves like any edit ([[Documents#Saving]]: autosave when the editor loses focus, or Ctrl+S). Read-only campaigns only show the rendered text (see [[#What is rendered]]). A new, empty text shows a placeholder; there is no *Show JSON source* entry for texts.
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { MarkdownField } from '../text/MarkdownField';
 import { Icon } from '../../icons/Icon';
 import type { Feature } from '../../types/statSheet';
 import type { LibrarySpell } from '../library/spellLibrary';
@@ -405,7 +406,14 @@ function ResultRow({
       </button>
       {expanded && item && (
         <div className="srd-search__detail">
-          <p className="srd-search__text">{item.entry.description}</p>
+          <div className="srd-search__text">
+            <MarkdownField
+              label={`${name} description`}
+              value={item.entry.description ?? ''}
+              editable={false}
+              compact
+            />
+          </div>
           <div className="srd-search__actions">{actions(item)}</div>
         </div>
       )}

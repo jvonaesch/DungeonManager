@@ -1,3 +1,4 @@
+import { EditorView } from '@codemirror/view';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
@@ -82,9 +83,9 @@ describe('feature library dialog', () => {
     fireEvent.change(within(campaign).getByRole('textbox', { name: 'Name', hidden: true }), {
       target: { value: 'Pack Tactics' },
     });
-    fireEvent.change(within(campaign).getByRole('textbox', { name: 'Description', hidden: true }), {
-      target: { value: 'Advantage near allies.' },
-    });
+    const box = await within(campaign).findByRole('textbox', { name: 'Description', hidden: true });
+    const view = EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
+    act(() => view.dispatch({ changes: { from: 0, insert: 'Advantage near allies.' } }));
     await act(async () => fireEvent.click(within(campaign).getByRole('button', { name: 'Save', hidden: true })));
     expect(useFeatureLibrary.getState().campaign).toEqual([
       { name: 'Pack Tactics', description: 'Advantage near allies.' },
@@ -256,7 +257,7 @@ describe('SRD search in the library dialog', () => {
     });
     expect(screen.queryByRole('button', { name: /^Alert/, hidden: true })).toBeNull();
     fireEvent.click(result);
-    expect(screen.getByText(/^Prerequisite: Level 4\+\s+Punch and Grab/)).toBeInTheDocument();
+    expect(screen.getByText(/Prerequisite: Level 4\+/)).toBeInTheDocument();
     await act(async () =>
       fireEvent.click(screen.getByRole('button', { name: 'Save to campaign library', hidden: true })),
     );

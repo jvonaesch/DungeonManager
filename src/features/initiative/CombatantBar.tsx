@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { useUi } from '../../app/uiStore';
+import { MarkdownField } from '../text/MarkdownField';
 import { FloatingPanel } from '../../app/floating/FloatingPanel';
 import type { Feature, Spell } from '../../types/statSheet';
 import { SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
@@ -253,11 +254,13 @@ function SpellListPanel({
                       ))}
                     </dl>
                   )}
-                  {spell.description ? (
-                    <p className="sheet__prose">{spell.description}</p>
-                  ) : (
-                    <p className="text-muted">No description</p>
-                  )}
+                  <MarkdownField
+                    label={`${spell.name} description`}
+                    value={spell.description ?? ''}
+                    editable={false}
+                    empty="No description"
+                    compact
+                  />
                 </ListRow>
               ))}
           </ul>
@@ -284,11 +287,13 @@ function FeatureListPanel({ name, features }: { name: string; features: readonly
               </span>
             }
           >
-            {feature.description ? (
-              <p className="sheet__prose">{feature.description}</p>
-            ) : (
-              <p className="text-muted">No description</p>
-            )}
+            <MarkdownField
+              label={`${feature.name} description`}
+              value={feature.description}
+              editable={false}
+              empty="No description"
+              compact
+            />
           </ListRow>
         ))}
       </ul>

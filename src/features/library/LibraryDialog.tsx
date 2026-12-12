@@ -19,6 +19,7 @@ import {
 import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLibrary';
 import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
+import { MarkdownField } from '../text/MarkdownField';
 import '../../styles/library.css';
 
 const close = closeLibrary;
@@ -619,13 +620,12 @@ function EntryEditor<T extends Entry>({
         />
       )}
       {adapter.editable && !table && (
-        <textarea
-          className="text-input"
-          aria-label="Description"
-          placeholder="Description"
-          rows={4}
+        <MarkdownField
+          label="Description"
+          placeholder="Description (markdown)"
           value={draft.description ?? ''}
-          onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+          editable
+          onChange={(description) => setDraft((d) => ({ ...d, description }))}
         />
       )}
       <div className="dialog__actions">
