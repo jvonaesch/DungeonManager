@@ -24,6 +24,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Stat sheet: Notes always shown and editable, with an enlarge popup
 - [x] Stat sheet: Notes moved to the very bottom, full width below the columns, after a thin separator
 - [x] Notes panel on encounters and parties like on stat sheets; one show/hide setting for all three (replaces the bottom / in column / hidden choice)
+- [x] Stat sheet: item names accept inline markdown (bold, italic, links)
 - [x] Switching phone/desktop stores the desktop layout and restores it on the way back
 
 ## Rests & Parties

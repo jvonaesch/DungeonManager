@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPack, unpackItem } from './equipment';
+import { isPack, plainName, unpackItem } from './equipment';
 import type { EquipmentItem } from '../../types/statSheet';
 
 const explorers: EquipmentItem = {
@@ -45,5 +45,21 @@ describe('unpacking equipment packs', () => {
     expect(isPack(explorers)).toBe(true);
     expect(isPack({ name: "Dungeoneer's pack " })).toBe(true);
     expect(isPack({ name: 'Backpack' })).toBe(false);
+  });
+});
+
+describe('markdown in item names', () => {
+  it('strips the markdown for lookups', () => {
+    expect(plainName("**Explorer's** [pack](Packs.md)")).toBe("Explorer's pack");
+    expect(plainName('[[Rope]]')).toBe('Rope');
+  });
+
+  it('still recognises a pack and merges equal items', () => {
+    expect(isPack({ name: "[Explorer's pack](Packs.md)", quantity: 1 })).toBe(true);
+    const items = [
+      { name: '*Torch*', quantity: 2 },
+      { ...explorers, quantity: 1 },
+    ];
+    expect(unpackItem(items, 1).find((i) => i.name === '*Torch*')?.quantity).toBe(12);
   });
 });
