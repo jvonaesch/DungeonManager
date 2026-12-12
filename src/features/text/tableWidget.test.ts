@@ -4,7 +4,7 @@ import { EditorView } from '@codemirror/view';
 import { GFM, parser } from '@lezer/markdown';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useMenuStore } from '../../app/menu/menuStore';
-import { tableField } from './tableField';
+import { tableExtensions } from './tableField';
 
 const language = new Language(defineLanguageFacet(), parser.configure(GFM), [], 'markdown');
 let view: EditorView | null = null;
@@ -12,7 +12,7 @@ let view: EditorView | null = null;
 function open(doc: string) {
   view = new EditorView({
     parent: document.body,
-    state: EditorState.create({ doc, selection: { anchor: 0 }, extensions: [language, tableField] }),
+    state: EditorState.create({ doc, selection: { anchor: 0 }, extensions: [language, tableExtensions] }),
   });
   return view;
 }

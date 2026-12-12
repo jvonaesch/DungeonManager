@@ -110,6 +110,7 @@ and every step has a time limit with a visible error
 - [x] Text: markdown tables: one outline for the edited cell with a wrapping text field, plus buttons below and right of the table add a row or column
 - [x] Text: markdown tables: the plus buttons show only on hover, and a click puts the cursor at the clicked spot of the cell's text
 - [x] Text: markdown tables: narrow columns keep their longest word whole, the table scrolls sideways
+- [x] Text: markdown tables: formatting and links stay styled while a cell is edited, a table at the very start of a text is drawn as a table when the file opens, and embeds have less margin around them
 - [x] Text: markdown tables: clicking inside the cell being edited moves the caret (also on the cell's padding)
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files

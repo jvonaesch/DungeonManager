@@ -1,5 +1,5 @@
 import { ensureSyntaxTree } from '@codemirror/language';
-import { Facet, StateField, type EditorState, type Range } from '@codemirror/state';
+import { Facet, StateEffect, StateField, type EditorState, type Range } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
 import { TableWidget, type WidgetContext } from './editorWidgets';
 import { frontMatterEnd, refreshLive } from './livePreview';
@@ -8,6 +8,13 @@ import { parseMarkdown } from './markdown';
 /** Where the editor gets the campaign's files from (for the links inside tables). Set by `LiveEditor`. */
 export const widgetContext = Facet.define<() => WidgetContext, () => WidgetContext>({
   combine: (values) => values[0] ?? (() => ({ files: [], path: '' })),
+});
+
+/** Whether the editor has the focus (a table is only opened for editing where the cursor is, once the editor is in use). */
+export const setFocus = StateEffect.define<boolean>();
+const hasFocus = StateField.define<boolean>({
+  create: () => false,
+  update: (value, tr) => tr.effects.reduce((v, e) => (e.is(setFocus) ? e.value : v), value),
 });
 
 /**
@@ -25,7 +32,10 @@ function build(state: EditorState): DecorationSet {
       if (node.name !== 'Table') return;
       const { from, to } = node;
       if (from < fmEnd || state.doc.lineAt(from).from !== from || state.doc.lineAt(to).to !== to) return false;
-      if (state.selection.ranges.some((r) => r.from <= to && r.to >= from)) return false;
+      // The cursor in a table shows its markdown lines, but only while the editor has the focus: a text that
+      // opens with its cursor at 0 (or the focus in a table cell) draws a table at the top as a table.
+      if (state.field(hasFocus, false) && state.selection.ranges.some((r) => r.from <= to && r.to >= from))
+        return false;
       const source = state.doc.sliceString(from, to);
       const table = parseMarkdown(source)[0];
       if (table?.type !== 'table') return false;
@@ -44,9 +54,28 @@ function build(state: EditorState): DecorationSet {
 export const tableField = StateField.define<DecorationSet>({
   create: build,
   update: (value, tr) =>
-    tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshLive)) ? build(tr.state) : value,
+    tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshLive) || e.is(setFocus))
+      ? build(tr.state)
+      : value,
   provide: (field) => [
     EditorView.decorations.from(field),
     EditorView.atomicRanges.of((view) => view.state.field(field)),
   ],
 });
+
+/** The table drawing with the focus tracking it depends on. */
+export const tableExtensions = [
+  hasFocus,
+  // `focus` and `blur` do not bubble, so a text field inside a table cell does not count as the editor's focus.
+  EditorView.domEventHandlers({
+    focus: (_e, view) => {
+      view.dispatch({ effects: setFocus.of(true) });
+      return false;
+    },
+    blur: (_e, view) => {
+      view.dispatch({ effects: setFocus.of(false) });
+      return false;
+    },
+  }),
+  tableField,
+];

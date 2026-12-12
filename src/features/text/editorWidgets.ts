@@ -5,6 +5,7 @@ import type { Inline } from './markdown';
 import { openMenu, type MenuItem } from '../../app/menu/menuStore';
 import {
   escapeCell,
+  highlightCell,
   insertColumn,
   insertRow,
   parseTableSource,
@@ -269,13 +270,13 @@ export class TableWidget extends WidgetType {
   ) {
     super();
   }
+  /** The drawn table, to see whether a cell is being edited. */
+  private dom: HTMLElement | null = null;
   eq(other: TableWidget) {
-    return (
-      other.source === this.source &&
-      other.from === this.from &&
-      other.ctx.path === this.ctx.path &&
-      other.ctx.files === this.ctx.files
-    );
+    if (other.source !== this.source || other.from !== this.from) return false;
+    // A cell being edited stays (a changed list of files would otherwise redraw the table under the cursor).
+    if (this.dom?.querySelector('textarea') || other.dom?.querySelector('textarea')) return true;
+    return other.ctx.path === this.ctx.path && other.ctx.files === this.ctx.files;
   }
 
   /** Replaces the table's lines with the changed table (or removes them); one undo step. */
@@ -348,6 +349,7 @@ export class TableWidget extends WidgetType {
     const wrap = document.createElement('div');
     wrap.className = 'cm-md-table-widget';
     wrap.dataset.from = String(this.from);
+    this.dom = wrap;
     const raw = parseTableSource(this.source);
     const table = document.createElement('table');
     const row = (cells: Inline[][], tag: 'th' | 'td', parent: HTMLElement, y: number) => {
@@ -418,18 +420,33 @@ export class TableWidget extends WidgetType {
       const before = rawOf(y, x);
       const input = document.createElement('textarea');
       input.rows = 1;
-      const fit = () => {
-        input.style.height = 'auto';
-        input.style.height = `${input.scrollHeight}px`;
-      };
       input.className = 'cm-md-table-input';
       input.value = before;
       input.setAttribute('aria-label', y < 0 ? `Header ${x + 1}` : `Row ${y + 1}, column ${x + 1}`);
-      cell.replaceChildren(input);
+      // The markdown is drawn in a layer under the (transparent) text, so bold, links, code … stay visible
+      // while editing. Styles never change a letter's width, so the caret stays where the text is.
+      const field = document.createElement('div');
+      field.className = 'cm-md-table-field';
+      const mirror = document.createElement('div');
+      mirror.className = 'cm-md-table-mirror';
+      mirror.setAttribute('aria-hidden', 'true');
+      const paint = () => {
+        mirror.replaceChildren(
+          ...highlightCell(input.value).map((seg) => {
+            const el = document.createElement('span');
+            el.className = `cm-md-edit-${seg.kind}`;
+            el.textContent = seg.text;
+            return el;
+          }),
+        );
+      };
+      field.append(mirror, input);
+      cell.replaceChildren(field);
+      paint();
       // Long text wraps onto several lines like the drawn cell; a pasted line break becomes a space.
       input.addEventListener('input', () => {
         if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/\s*[\r\n]+\s*/g, ' ');
-        fit();
+        paint();
       });
       let done = false;
       /** Writes the text back (when changed) and optionally moves on to another cell or adds a row. */
@@ -477,9 +494,9 @@ export class TableWidget extends WidgetType {
         }
         e.stopPropagation();
       });
-      input.addEventListener('blur', () => finish());
+      // Not at once: a blur caused by an editor update (the cell is redrawn) must not start another update.
+      input.addEventListener('blur', () => queueMicrotask(() => finish()));
       input.focus();
-      fit();
       if (selectAll) input.select();
       else {
         const at = Math.min(caret ?? input.value.length, input.value.length);
@@ -492,8 +509,13 @@ export class TableWidget extends WidgetType {
       if (cell && e.target === cell) edit(cell, true);
     });
     wrap.addEventListener('mousedown', (e) => {
-      // Links and roll buttons work as everywhere (handled by the editor).
-      if ((e.target as Element).closest('[data-link-kind], .text__roll, .cm-md-table-add')) return;
+      // Roll buttons and the plus buttons work as everywhere; a link follows with Ctrl or Cmd (a plain click edits).
+      const target = e.target as Element;
+      if (
+        target.closest('.text__roll, .cm-md-table-add') ||
+        (target.closest('[data-link-kind]') && (e.ctrlKey || e.metaKey))
+      )
+        return;
       if (e.button !== 0) return;
       const cell = cellOf(e.target);
       const field = cell?.querySelector('textarea');
@@ -536,9 +558,13 @@ export class TableWidget extends WidgetType {
     return wrap;
   }
   ignoreEvent(event: Event) {
-    // Links and roll buttons are handled by the editor; everything else in the table is the table's own.
+    // Roll buttons and Ctrl/Cmd-clicked links are handled by the editor; everything else is the table's own.
+    if (event.type !== 'mousedown') return true;
+    const target = event.target as Element | null;
+    const mouse = event as MouseEvent;
     return !(
-      event.type === 'mousedown' && (event.target as Element | null)?.closest?.('[data-link-kind], .text__roll')
+      target?.closest?.('.text__roll') ||
+      (target?.closest?.('[data-link-kind]') && (mouse.ctrlKey || mouse.metaKey))
     );
   }
 }
