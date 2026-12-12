@@ -95,7 +95,7 @@ A link with a leading `!` shows the file instead of linking to it (the Obsidian 
 
 A preview is a small **scrollable tile** (at most 20 rem high) that really renders the file, not a summary (`EmbedPreview.tsx`; the live editor mounts it into its widget with `mountEmbed.tsx`). It has a head with the **title**, the type and an **enlarge button** at the top right:
 
-- Clicking the **title** opens the file in the focused tile (and scrolls to the heading, or focuses the table), like a link.
+- Clicking the **title** opens the file in the focused tile (and scrolls to the heading, or focuses the table), like a link. It follows the tab rules of [[Canvas and Tiles#Opening files]]: the active tab is replaced, unless Ctrl/Cmd+Shift is held or *Always open files in a new tab* is on. The same goes for a click on the table name of a single-table embed.
 - The **enlarge button** shows the same content in a modal popup ([[Popup]], `app/dialogs/Popup.tsx`; Esc, the close button or a click outside closes it).
 - Every tile has the same **inner padding** (12 px 16 px, `.embed__body`), including the single-table card, whose own card padding is removed in the tile.
 - A **single table** (`![[Tables#Table]]` or a file with one table) is the exception: it has a **subtle frame** (thin, low-contrast border) on the **back background** (`--color-bg`, distinct from the raised tables elsewhere) and **little padding** (6 px above and below; no side padding on the tile, so the row separator lines run to the frame, while the title and rows are inset 10 px), so it sits in the text like part of the document, and its **title is as large as the surrounding text** (`font-size: inherit`). Tiles of other embeds keep frame and padding. See [[Random Tables View]].

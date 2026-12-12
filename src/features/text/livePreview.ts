@@ -23,7 +23,7 @@ export interface LiveContext {
   files: string[];
   path: string;
   /** Follows a link (the title of an embedded panel opens its file). */
-  open?: (target: string, heading: string) => void;
+  open?: (target: string, heading: string, newTab?: boolean) => void;
 }
 
 /** Sent to redraw after the context changed (files added or removed). */
@@ -162,7 +162,8 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
           }
           const target = raw.trim() && embedOf(raw, files, path);
           if (target) {
-            const follow = (t: { file: string; heading: string }) => openLink?.(t.file, t.heading);
+            const follow = (t: { file: string; heading: string }, newTab: boolean) =>
+              openLink?.(t.file, t.heading, newTab);
             out.push(Decoration.replace({ widget: new EmbedWidget(target, follow) }).range(a, b));
             continue;
           }

@@ -15,7 +15,7 @@ export interface LinkActions {
   path: string;
   files: string[];
   writable: boolean;
-  open: (target: string, heading: string) => void;
+  open: (target: string, heading: string, newTab?: boolean) => void;
   create: (target: string) => void;
 }
 
@@ -27,9 +27,9 @@ export function useLinkActions(path: string, writable: boolean): LinkActions {
       path,
       files,
       writable,
-      open: (target, heading) => {
+      open: (target, heading, newTab) => {
         if (!target) return useTextUi.getState().scrollTo(path, heading);
-        useWorkspace.getState().openFile(target);
+        useWorkspace.getState().openFile(target, ...(newTab === undefined ? [] : [{ newTab }]));
         if (/\.(md|markdown)$/i.test(target)) useTextUi.getState().scrollTo(target, heading);
         // `[[Tables#Table name]]`: the table's card is shown and flashes, like a click on a linked entry.
         else if (heading && /\.json$/i.test(target))

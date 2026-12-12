@@ -14,6 +14,8 @@ import { TablesView } from '../tables/TablesView';
 import { findTable, parseTables } from './anchors';
 import { sectionOf, type EmbedTarget } from './embeds';
 import { useLinkActions } from './linkActions';
+import { useSettings } from '../settings/settingsStore';
+import { wantsNewTab } from '../workspace/workspaceStore';
 import { Rendered } from './TextView';
 
 /**
@@ -30,11 +32,21 @@ const MAX_DEPTH = 2;
 
 const noop = () => undefined;
 
-export function EmbedPreview({ target, open }: { target: EmbedTarget; open: (target: EmbedTarget) => void }) {
+/** Pressing on an embed opens its file like a click in the sidebar: Ctrl/Cmd+Shift or the setting asks for a new tab. */
+type Press = { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean };
+const asksNewTab = (e: Press) => wantsNewTab(e) || useSettings.getState().alwaysNewTab;
+
+export function EmbedPreview({
+  target,
+  open,
+}: {
+  target: EmbedTarget;
+  open: (target: EmbedTarget, newTab: boolean) => void;
+}) {
   const depth = useContext(DepthContext);
   if (depth >= MAX_DEPTH)
     return (
-      <Shell title={target.file} type="" onOpen={() => open(target)}>
+      <Shell title={target.file} type="" onOpen={(e) => open(target, asksNewTab(e))}>
         <p className="embed__missing">Embeds inside embeds are not shown further.</p>
       </Shell>
     );
@@ -45,14 +57,14 @@ export function EmbedPreview({ target, open }: { target: EmbedTarget; open: (tar
   );
 }
 
-function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTarget) => void }) {
+function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTarget, newTab: boolean) => void }) {
   const { file, heading } = target;
   const doc = useDocuments((s) => s.docs[file]);
   const actions = useLinkActions(file, false);
   useEffect(() => {
     if (!doc) void useDocuments.getState().load(file);
   }, [file, doc]);
-  const onOpen = () => open(target);
+  const onOpen = (e: Press) => open(target, asksNewTab(e));
   const name = file.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
 
   if (!doc) return <Shell title={file} type="" onOpen={onOpen} loading />;
@@ -138,13 +150,13 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
  * tile head: the table's own name stays, a click on it opens the file. It is shown in full (no scrolling tile, no
  * enlarge button).
  */
-function CardPreview({ file, tables, onOpen }: { file: string; tables: Tables; onOpen: () => void }) {
+function CardPreview({ file, tables, onOpen }: { file: string; tables: Tables; onOpen: (e: Press) => void }) {
   const card = <TablesView path={file} tables={tables} mode="view" writable={false} onChange={noop} bare />;
   return (
     <div className="embed__panel embed__panel--card">
       <div
         className="embed__body embed__body--card"
-        onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen()}
+        onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen(e)}
       >
         {card}
       </div>
@@ -163,7 +175,7 @@ function Shell({
 }: {
   title: string;
   type: string;
-  onOpen: () => void;
+  onOpen: (e: Press) => void;
   extras?: ReactNode;
   loading?: boolean;
   children?: ReactNode;
@@ -173,7 +185,7 @@ function Shell({
   return (
     <div className="embed__panel">
       <div className="embed__head">
-        <button type="button" className="embed__title" title="Open" onClick={onOpen}>
+        <button type="button" className="embed__title" title="Open" onClick={(e) => onOpen(e)}>
           {title}
         </button>
         <span className="embed__type">{type}</span>
