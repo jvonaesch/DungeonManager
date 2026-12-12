@@ -110,6 +110,16 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const who = sheet.name || 'Unnamed';
   const character = sheet.kind === 'character';
   const showUnsetDefault = useSettings((s) => (character ? s.showUnsetForCharacters : s.showUnsetForCreatures));
+  const notesPlacement = useSettings((s) => s.sheetNotes);
+  const notesCard =
+    notesPlacement !== 'hidden' && (live || sheet.notes) ? (
+      <MarkdownNotes
+        path={path}
+        value={sheet.notes ?? ''}
+        editable={live}
+        onChange={(notes) => set({ notes: notes || undefined })}
+      />
+    ) : null;
   const showUnset = showsUnsetProficiencies(sheet, showUnsetDefault) || edit;
   const setHitPoints = (hitPoints: StatSheet['hitPoints']) => set(withHitPoints(sheet, hitPoints));
   const [restNote, setRestNote] = useTimedNote();
@@ -781,18 +791,10 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               </div>
             )}
           </Card>
+          {notesPlacement === 'column' && notesCard}
         </div>
       </div>
-      {(live || sheet.notes) && (
-        <div className="sheet__notes">
-          <MarkdownNotes
-            path={path}
-            value={sheet.notes ?? ''}
-            editable={live}
-            onChange={(notes) => set({ notes: notes || undefined })}
-          />
-        </div>
-      )}
+      {notesPlacement === 'bottom' && notesCard && <div className="sheet__notes">{notesCard}</div>}
     </div>
   );
 }
