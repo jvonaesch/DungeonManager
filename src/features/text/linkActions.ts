@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
-import { useWorkspace } from '../workspace/workspaceStore';
+import { useSettings } from '../settings/settingsStore';
+import { useWorkspace, wantsNewTab } from '../workspace/workspaceStore';
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { useTextUi } from './textUi';
 import { useTableFocus } from '../tables/tableFocus';
@@ -17,6 +18,11 @@ export interface LinkActions {
   writable: boolean;
   open: (target: string, heading: string, newTab?: boolean) => void;
   create: (target: string) => void;
+}
+
+/** Whether pressing a link or embed asks for a new tab: Ctrl/Cmd+Shift, or the setting *Always open files in a new tab*. */
+export function asksNewTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): boolean {
+  return wantsNewTab(e) || useSettings.getState().alwaysNewTab;
 }
 
 export function useLinkActions(path: string, writable: boolean): LinkActions {
@@ -61,11 +67,11 @@ export interface EditorLink {
 }
 
 /** Follows a link of the editor exactly like the rendered text does. */
-export function followLink(link: EditorLink, actions: LinkActions): void {
+export function followLink(link: EditorLink, actions: LinkActions, newTab?: boolean): void {
   if (link.kind === 'wiki') {
     if (!link.target) return actions.open('', link.heading);
     const found = resolveWikiTarget(link.target, actions.files, actions.path);
-    if (found) actions.open(found, link.heading);
+    if (found) actions.open(found, link.heading, newTab);
     else if (actions.writable) actions.create(link.target);
     return;
   }
@@ -77,6 +83,6 @@ export function followLink(link: EditorLink, actions: LinkActions): void {
   }
   if (kind.kind !== 'file') return;
   const found = resolvePathTarget(kind.path, actions.files, actions.path);
-  if (found) actions.open(found, kind.heading);
+  if (found) actions.open(found, kind.heading, newTab);
   else if (actions.writable) actions.create(kind.path);
 }
