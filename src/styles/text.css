@@ -656,6 +656,31 @@
 
 .embed__body--card .tables__name {
   cursor: pointer;
+  font-size: inherit; /* as large as the text around the table */
+}
+
+.cm-content .embed:has(.embed__panel--card) {
+  padding: 2px 0;
+}
+
+/* Only a single table in a text: no frame and little padding, so it sits in the text like part of the document. */
+.embed__panel--card {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.embed__panel--card .embed__body {
+  padding: 2px 0;
+}
+
+.embed__panel--card .embed__body :is(.tables__top) {
+  background: transparent;
+}
+
+.embed__panel--card .tables__card {
+  background: transparent;
 }
 
 .embed__enlarge--corner {
