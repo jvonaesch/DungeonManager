@@ -30,7 +30,7 @@ my-campaign/
     └── table-library.json        random tables of this campaign (Library)
 ```
 
-Entries starting with a dot are hidden from the sidebar. Image files, and folders that only hold images (like `portraits/`), are hidden too unless *Show images in the file tree* is on in [[Settings]]. Portraits uploaded in the [[Stat Sheet View#Portrait]] are stored in `portraits/`. A full example lives in `examples/example-campaign/`.
+Entries starting with a dot are hidden from the sidebar. Image files, and folders that only hold images (like `portraits/`), are hidden too unless *Show images in the file tree* is on in [[Settings]]. Portraits uploaded in the [[Stat Sheet View#Portrait]] are stored in `portraits/`. A full example lives in `examples/example-campaign/`: *The Goblin Warren*, a basic level 3 dungeon crawl (`characters/`, `creatures/`, `encounters/warren-1…4` plus the opening `goblin-ambush`, `parties/`, `tables/`, and markdown texts in `lore/` that link and embed the encounters, creatures and tables). `example.ts` bundles every `.json` and `.md` file of it.
 
 ## Opening a campaign
 

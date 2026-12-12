@@ -1,0 +1,207 @@
+{
+  "type": "statSheet",
+  "version": 1,
+  "savingThrowProficiencies": [
+    "int",
+    "wis"
+  ],
+  "proficiencies": [
+    "Daggers",
+    "Darts",
+    "Slings",
+    "Quarterstaffs",
+    "Light crossbows",
+    "Common",
+    "Goblin"
+  ],
+  "statusEffects": [],
+  "concentration": null,
+  "kind": "character",
+  "name": "Snik Bramblefoot",
+  "race": "Goblin",
+  "classes": [
+    {
+      "name": "Wizard",
+      "level": 3
+    }
+  ],
+  "xp": 900,
+  "armorClass": 13,
+  "speed": 30,
+  "hitPoints": {
+    "current": 18,
+    "max": 18,
+    "temp": 0
+  },
+  "hitDice": "3d6",
+  "proficiencyBonus": 2,
+  "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 12,
+    "int": 16,
+    "wis": 12,
+    "cha": 10
+  },
+  "skills": {
+    "arcana": 1,
+    "history": 1,
+    "investigation": 1,
+    "stealth": 1
+  },
+  "features": [
+    {
+      "name": "Nimble Escape",
+      "description": "Take the Disengage or Hide action as a bonus action on each of your turns.",
+      "source": "Goblin"
+    },
+    {
+      "name": "Darkvision",
+      "description": "See in dim light within 60 feet as if it were bright light.",
+      "source": "Goblin"
+    },
+    {
+      "name": "Arcane Recovery",
+      "description": "Once per day after a short rest, regain spell slots with a combined level of up to 2.",
+      "source": "Wizard 1"
+    },
+    {
+      "name": "Evoker’s Sculpt Spell",
+      "description": "When you cast an evocation spell, protect up to 1 + the spell’s level creatures you can see from its effects.",
+      "source": "Evocation 2"
+    }
+  ],
+  "attacks": [
+    {
+      "name": "Dagger",
+      "toHit": 4,
+      "damage": "1d4+2",
+      "damageType": "piercing",
+      "notes": "Finesse, light, thrown (20/60 ft)"
+    },
+    {
+      "name": "Fire Bolt",
+      "toHit": 5,
+      "damage": "1d10",
+      "damageType": "fire",
+      "notes": "Range 120 ft"
+    }
+  ],
+  "spellcasting": {
+    "ability": "int",
+    "slots": [
+      {
+        "level": 1,
+        "max": 4,
+        "used": 0
+      },
+      {
+        "level": 2,
+        "max": 2,
+        "used": 0
+      }
+    ],
+    "spells": [
+      {
+        "name": "Fire Bolt",
+        "level": 0,
+        "school": "Evocation",
+        "castingTime": "1 action",
+        "range": "120 feet",
+        "components": "V, S",
+        "duration": "Instantaneous",
+        "description": "Ranged spell attack: 1d10 fire damage.",
+        "damage": "1d10"
+      },
+      {
+        "name": "Mage Hand",
+        "level": 0,
+        "school": "Conjuration",
+        "castingTime": "1 action",
+        "range": "30 feet",
+        "components": "V, S",
+        "duration": "1 minute",
+        "description": "A spectral hand carries a light object or opens an unlocked door."
+      },
+      {
+        "name": "Magic Missile",
+        "level": 1,
+        "prepared": true,
+        "school": "Evocation",
+        "castingTime": "1 action",
+        "range": "120 feet",
+        "components": "V, S",
+        "duration": "Instantaneous",
+        "description": "Three darts of force, 1d4+1 each, never miss.",
+        "damage": "3d4+3"
+      },
+      {
+        "name": "Shield",
+        "level": 1,
+        "prepared": true,
+        "school": "Abjuration",
+        "castingTime": "1 reaction",
+        "range": "Self",
+        "components": "V, S",
+        "duration": "1 round",
+        "description": "+5 AC until the start of your next turn, including against the triggering attack."
+      },
+      {
+        "name": "Goblin Gamble",
+        "level": 1,
+        "prepared": true,
+        "school": "Evocation",
+        "castingTime": "1 action",
+        "range": "60 feet",
+        "components": "V, S, M (a lucky tooth)",
+        "duration": "Instantaneous",
+        "description": "Snik’s own invention. Make a ranged spell attack against a creature. On a hit it takes 2d6 force damage, then roll on the table and apply the sparks.\n\n![[random-tables#Goblin Gamble sparks]]",
+        "damage": "2d6"
+      },
+      {
+        "name": "Scorching Ray",
+        "level": 2,
+        "prepared": true,
+        "school": "Evocation",
+        "castingTime": "1 action",
+        "range": "120 feet",
+        "components": "V, S",
+        "duration": "Instantaneous",
+        "description": "Three rays, each a ranged spell attack for 2d6 fire damage.",
+        "damage": "2d6"
+      }
+    ]
+  },
+  "equipment": [
+    {
+      "name": "Spellbook",
+      "quantity": 1,
+      "notes": "Scribbled in Goblin, with doodles"
+    },
+    {
+      "name": "Component pouch",
+      "quantity": 1
+    },
+    {
+      "name": "Scholar’s pack",
+      "quantity": 1
+    },
+    {
+      "name": "Lucky tooth",
+      "quantity": 1
+    }
+  ],
+  "currency": {
+    "cp": 0,
+    "sp": 5,
+    "ep": 0,
+    "gp": 20,
+    "pp": 0
+  },
+  "inspiration": false,
+  "deathSaves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "notes": "An outcast of the [[The Goblin Warren|Warren]] who knows its tunnels. See [[Goblin Tongue]]."
+}

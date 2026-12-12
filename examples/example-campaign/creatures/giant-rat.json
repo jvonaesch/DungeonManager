@@ -1,0 +1,49 @@
+{
+  "type": "statSheet",
+  "version": 1,
+  "savingThrowProficiencies": [],
+  "proficiencies": [],
+  "statusEffects": [],
+  "concentration": null,
+  "kind": "creature",
+  "xp": 25,
+  "name": "Giant Rat",
+  "challengeRating": "1/8",
+  "armorClass": 12,
+  "speed": 30,
+  "hitPoints": {
+    "current": 7,
+    "max": 7,
+    "temp": 0
+  },
+  "hitDice": "2d6",
+  "abilities": {
+    "str": 7,
+    "dex": 15,
+    "con": 11,
+    "int": 2,
+    "wis": 10,
+    "cha": 4
+  },
+  "skills": {
+    "perception": 1
+  },
+  "features": [
+    {
+      "name": "Keen Smell",
+      "description": "Advantage on Perception checks that rely on smell."
+    },
+    {
+      "name": "Pack Tactics",
+      "description": "Advantage on attacks when an ally is within 5 feet of the target and not incapacitated."
+    }
+  ],
+  "attacks": [
+    {
+      "name": "Bite",
+      "toHit": 4,
+      "damage": "1d4+2",
+      "damageType": "piercing"
+    }
+  ]
+}

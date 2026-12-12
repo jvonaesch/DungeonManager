@@ -1,0 +1,56 @@
+{
+  "type": "statSheet",
+  "version": 1,
+  "savingThrowProficiencies": [],
+  "proficiencies": [],
+  "statusEffects": [],
+  "concentration": null,
+  "kind": "creature",
+  "xp": 200,
+  "name": "Goblin Boss",
+  "challengeRating": "1",
+  "armorClass": 17,
+  "speed": 30,
+  "hitPoints": {
+    "current": 21,
+    "max": 21,
+    "temp": 0
+  },
+  "hitDice": "6d6",
+  "abilities": {
+    "str": 10,
+    "dex": 14,
+    "con": 10,
+    "int": 10,
+    "wis": 8,
+    "cha": 10
+  },
+  "skills": {
+    "stealth": 2
+  },
+  "features": [
+    {
+      "name": "Nimble Escape",
+      "description": "Disengage or Hide as a bonus action on each of its turns."
+    },
+    {
+      "name": "Redirect Attack",
+      "description": "Reaction, when a creature the boss can see targets it with an attack: swap places with an adjacent goblin, which becomes the target instead."
+    }
+  ],
+  "attacks": [
+    {
+      "name": "Morningstar",
+      "toHit": 4,
+      "damage": "1d8+2",
+      "damageType": "piercing",
+      "notes": "Makes two attacks (Multiattack)"
+    },
+    {
+      "name": "Javelin",
+      "toHit": 2,
+      "damage": "1d6",
+      "damageType": "piercing"
+    }
+  ]
+}

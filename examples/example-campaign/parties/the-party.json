@@ -8,7 +8,37 @@
       "name": "Aria Windrunner",
       "statSheet": "characters/aria-windrunner.json",
       "sync": true,
-      "hp": { "current": 0, "max": 0, "temp": 0 },
+      "hp": {
+        "current": 0,
+        "max": 0,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "snik-bramblefoot",
+      "name": "Snik Bramblefoot",
+      "statSheet": "characters/snik-bramblefoot.json",
+      "sync": true,
+      "hp": {
+        "current": 0,
+        "max": 0,
+        "temp": 0
+      },
+      "statusEffects": [],
+      "concentration": null
+    },
+    {
+      "id": "dunnock-ironhide",
+      "name": "Dunnock Ironhide",
+      "statSheet": "characters/dunnock-ironhide.json",
+      "sync": true,
+      "hp": {
+        "current": 0,
+        "max": 0,
+        "temp": 0
+      },
       "statusEffects": [],
       "concentration": null
     },
@@ -16,7 +46,11 @@
       "id": "torch-bearer",
       "name": "Torch bearer",
       "armorClass": 11,
-      "hp": { "current": 8, "max": 8, "temp": 0 },
+      "hp": {
+        "current": 8,
+        "max": 8,
+        "temp": 0
+      },
       "statusEffects": [],
       "concentration": null
     }

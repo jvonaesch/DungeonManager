@@ -7,22 +7,142 @@
       "id": "weather",
       "name": "Weather on the road",
       "rows": [
-        { "id": "w1", "text": "Clear skies and a warm breeze" },
-        { "id": "w2", "text": "Light drizzle; the road turns to mud by evening" },
-        { "id": "w3", "text": "Thick morning fog that lifts around noon" },
-        { "id": "w4", "text": "Strong winds; ranged attacks have disadvantage" },
-        { "id": "w5", "text": "A thunderstorm rolls in after dusk" },
-        { "id": "w6", "text": "Unseasonal snow, quiet and eerie" }
+        {
+          "id": "w1",
+          "text": "Clear skies and a warm breeze"
+        },
+        {
+          "id": "w2",
+          "text": "Light drizzle; the road turns to mud by evening"
+        },
+        {
+          "id": "w3",
+          "text": "Thick morning fog that lifts around noon"
+        },
+        {
+          "id": "w4",
+          "text": "Strong winds; ranged attacks have disadvantage"
+        },
+        {
+          "id": "w5",
+          "text": "A thunderstorm rolls in after dusk"
+        },
+        {
+          "id": "w6",
+          "text": "Unseasonal snow, quiet and eerie"
+        }
       ]
     },
     {
       "id": "rumours",
       "name": "Tavern rumours",
       "rows": [
-        { "id": "r1", "text": "The miller's daughter saw lights in the old watchtower." },
-        { "id": "r2", "text": "Goblins have been trading stolen silver in the hills." },
-        { "id": "r3", "text": "A travelling priest pays well for news of the lost shrine." },
-        { "id": "r4", "text": "The ferryman never takes coin after midnight." }
+        {
+          "id": "r1",
+          "text": "The miller's daughter saw lights in the old watchtower."
+        },
+        {
+          "id": "r2",
+          "text": "Goblins have been trading stolen silver in the hills."
+        },
+        {
+          "id": "r3",
+          "text": "A travelling priest pays well for news of the lost shrine."
+        },
+        {
+          "id": "r4",
+          "text": "The ferryman never takes coin after midnight."
+        }
+      ]
+    },
+    {
+      "id": "gamble",
+      "name": "Goblin Gamble sparks",
+      "rows": [
+        {
+          "id": "g1",
+          "text": "Sparks turn green: the target is poisoned until the end of your next turn."
+        },
+        {
+          "id": "g2",
+          "text": "A loud bang: the target and everything within 5 feet are deafened for 1 round."
+        },
+        {
+          "id": "g3",
+          "text": "The target’s hair stands on end and it glows: attacks against it have advantage until your next turn."
+        },
+        {
+          "id": "g4",
+          "text": "A burst of soot: the target is blinded until the end of its next turn."
+        },
+        {
+          "id": "g5",
+          "text": "Nothing extra happens, but you feel lucky: gain 1d4 temporary hit points."
+        },
+        {
+          "id": "g6",
+          "text": "The spell backfires: you take 1d6 force damage and your gamble does no damage to the target."
+        }
+      ]
+    },
+    {
+      "id": "loot",
+      "name": "Warren loot",
+      "rows": [
+        {
+          "id": "l1",
+          "text": "12 copper pieces and a chewed bone"
+        },
+        {
+          "id": "l2",
+          "text": "A pouch with 2d6 silver pieces and a lucky tooth"
+        },
+        {
+          "id": "l3",
+          "text": "A crude map scrap marking the way to the boss hall"
+        },
+        {
+          "id": "l4",
+          "text": "A potion of healing in a cracked flask"
+        },
+        {
+          "id": "l5",
+          "text": "3d6 gold pieces stitched into a boot"
+        },
+        {
+          "id": "l6",
+          "text": "A silver dagger stamped with the caravan’s mark"
+        }
+      ]
+    },
+    {
+      "id": "warren-noises",
+      "name": "Warren noises",
+      "rows": [
+        {
+          "id": "n1",
+          "text": "Distant drums in a slow, steady beat"
+        },
+        {
+          "id": "n2",
+          "text": "Scratching inside the walls"
+        },
+        {
+          "id": "n3",
+          "text": "Goblins arguing over whose turn it is to guard"
+        },
+        {
+          "id": "n4",
+          "text": "A howl from deeper in the tunnels"
+        },
+        {
+          "id": "n5",
+          "text": "Dripping water and a faint, sour smell of smoke"
+        },
+        {
+          "id": "n6",
+          "text": "Silence. Too much silence."
+        }
       ]
     }
   ]

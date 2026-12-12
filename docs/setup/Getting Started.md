@@ -25,7 +25,7 @@ Back to [[index]].
 
 ## Trying the example data
 
-`examples/example-campaign/` contains a small campaign (one character, one creature, one encounter). *Try the example campaign* in the app opens a copy of it in the browser's private storage; it also serves as a reference for the [[Stat Sheet Format]] and [[Initiative Format]].
+`examples/example-campaign/` contains a small, playable **level 3 goblin dungeon crawl**, *The Goblin Warren*: three characters (including Snik, a goblin mage with a spell that embeds a random table), four creatures, five encounters, a party, random tables and lore texts (`lore/`). *Try the example campaign* in the app opens a copy of it in the browser's private storage; it also serves as a reference for the [[Stat Sheet Format]] and [[Initiative Format]].
 
 ## Releasing
 
