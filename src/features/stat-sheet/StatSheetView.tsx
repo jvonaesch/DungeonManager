@@ -124,6 +124,8 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const setFeature = (i: number, patch: Partial<Feature>) =>
     set({ features: sheet.features.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
   const focusNew = useFocusNew();
+  /** Attack details (damage type, notes) fold out on their own in edit mode; new attacks start folded out. */
+  const attackFolds = useFoldedRows();
   /** Features start collapsed: one open at a time in view mode, each on its own in edit mode. */
   const featureFolds = useFoldedRows();
   const moveFeature = (from: number, to: number) => {
@@ -554,51 +556,66 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                 {sheet.attacks.map((attack, i) =>
                   edit ? (
                     <li key={i} className="attack attack--edit">
-                      <TextField
-                        label="Attack name"
-                        value={attack.name}
-                        editable
-                        inputRef={focusNew.ref(`attack:${i}`)}
-                        onChange={(name) => setAttack(i, { name })}
-                      />
-                      <span className="attack__field">
-                        <span className="text-muted">To hit</span>
-                        <NumberField
-                          label={`${attack.name} to hit`}
-                          value={attack.toHit}
-                          min={-20}
-                          max={30}
-                          editable
-                          onChange={(toHit) => setAttack(i, { toHit })}
+                      <div className="attack__head">
+                        <FoldToggle
+                          expanded={attackFolds.isExpanded(i)}
+                          name={attack.name || 'attack'}
+                          onToggle={() => attackFolds.toggle(i)}
                         />
-                      </span>
-                      <TextField
-                        label={`${attack.name} damage`}
-                        placeholder="Damage, e.g. 1d8+3"
-                        value={attack.damage}
-                        invalid={!!attack.damage && !parseNotation(attack.damage).ok}
-                        editable
-                        onChange={(damage) => setAttack(i, { damage })}
-                      />
-                      <TextField
-                        label={`${attack.name} damage type`}
-                        placeholder="Type"
-                        value={attack.damageType ?? ''}
-                        editable
-                        onChange={(damageType) => setAttack(i, { damageType: damageType || undefined })}
-                      />
-                      <TextField
-                        label={`${attack.name} notes`}
-                        placeholder="Notes"
-                        value={attack.notes ?? ''}
-                        editable
-                        onChange={(notes) => setAttack(i, { notes: notes || undefined })}
-                        className="attack__notes"
-                      />
-                      <RemoveButton
-                        label={`Remove ${attack.name || 'attack'}`}
-                        onClick={() => set({ attacks: sheet.attacks.filter((_, j) => j !== i) })}
-                      />
+                        <TextField
+                          label="Attack name"
+                          className="attack__name-input"
+                          value={attack.name}
+                          editable
+                          inputRef={focusNew.ref(`attack:${i}`)}
+                          onChange={(name) => setAttack(i, { name })}
+                        />
+                        <span className="attack__field">
+                          <span className="text-muted">To hit</span>
+                          <NumberField
+                            label={`${attack.name} to hit`}
+                            value={attack.toHit}
+                            min={-20}
+                            max={30}
+                            editable
+                            onChange={(toHit) => setAttack(i, { toHit })}
+                          />
+                        </span>
+                        <TextField
+                          label={`${attack.name} damage`}
+                          placeholder="Damage, e.g. 1d8+3"
+                          value={attack.damage}
+                          invalid={!!attack.damage && !parseNotation(attack.damage).ok}
+                          editable
+                          onChange={(damage) => setAttack(i, { damage })}
+                          className="attack__damage-input"
+                        />
+                        <RemoveButton
+                          label={`Remove ${attack.name || 'attack'}`}
+                          onClick={() => {
+                            attackFolds.remove(i);
+                            set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
+                          }}
+                        />
+                      </div>
+                      {attackFolds.isExpanded(i) && (
+                        <div className="attack__details-edit">
+                          <TextField
+                            label={`${attack.name} damage type`}
+                            placeholder="Type"
+                            value={attack.damageType ?? ''}
+                            editable
+                            onChange={(damageType) => setAttack(i, { damageType: damageType || undefined })}
+                          />
+                          <TextField
+                            label={`${attack.name} notes`}
+                            placeholder="Notes"
+                            value={attack.notes ?? ''}
+                            editable
+                            onChange={(notes) => setAttack(i, { notes: notes || undefined })}
+                          />
+                        </div>
+                      )}
                     </li>
                   ) : (
                     <li key={i} className="attack">
@@ -628,6 +645,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               <AddButton
                 onClick={() => {
                   focusNew.request(`attack:${sheet.attacks.length}`);
+                  attackFolds.expand(sheet.attacks.length);
                   set({ attacks: [...sheet.attacks, { name: '', toHit: 0, damage: '' }] });
                 }}
               >

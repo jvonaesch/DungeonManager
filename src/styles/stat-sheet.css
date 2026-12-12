@@ -657,14 +657,40 @@
 
 .attack--edit {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   padding-bottom: 8px;
   border-bottom: var(--stroke) solid var(--color-border);
 }
 
-.attack--edit .text-input {
+/* One row at any width: the name shrinks first. */
+.attack__head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.attack__name-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.attack__damage-input {
+  flex: 0 1 8em;
+  width: 8em;
+  min-width: 0;
+}
+
+.attack__details-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.attack__details-edit .text-input {
   flex: 1 1 110px;
 }
 
