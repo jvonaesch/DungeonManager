@@ -26,9 +26,8 @@ export function asksNewTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: b
 }
 
 /**
- * Like `asksNewTab`, for presses where Ctrl/Cmd has no other meaning (embeds, links in the rendered text): Ctrl/Cmd
- * alone opens the file in a new tab in the background. In the editor, Ctrl/Cmd+click follows a link, so
- * there it stays `asksNewTab`.
+ * Like `asksNewTab`, plus Ctrl/Cmd alone: the file opens in a new tab in the background. Used by every kind of
+ * link press (editor, table cells, rendered text, embeds).
  */
 export function asksTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): TabOpen {
   return wantsBackgroundTab(e) ? 'background' : asksNewTab(e);
@@ -76,7 +75,7 @@ export interface EditorLink {
 }
 
 /** Follows a link of the editor exactly like the rendered text does. */
-export function followLink(link: EditorLink, actions: LinkActions, newTab?: boolean): void {
+export function followLink(link: EditorLink, actions: LinkActions, newTab?: TabOpen): void {
   if (link.kind === 'wiki') {
     if (!link.target) return actions.open('', link.heading);
     const found = resolveWikiTarget(link.target, actions.files, actions.path);

@@ -2,7 +2,7 @@ import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap } 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, type KeyBinding } from '@codemirror/view';
-import { followLink, linkOf, type LinkActions } from './linkActions';
+import { asksTab, followLink, linkOf, type LinkActions } from './linkActions';
 import { livePreview } from './livePreview';
 import { markdownLanguage } from './markdownLanguage';
 import { wikiCompletion } from './wikiCompletion';
@@ -69,7 +69,7 @@ export function createCellEditor({
             const link = linkOf(e.target)?.link;
             if (!link || e.button !== 0 || !(e.ctrlKey || e.metaKey)) return false;
             e.preventDefault();
-            followLink(link, actions());
+            followLink(link, actions(), asksTab(e));
             return true;
           },
         }),
