@@ -49,6 +49,14 @@ export class EmbedWidget extends WidgetType {
   toDOM(view: EditorView) {
     const host = document.createElement('div');
     this.unmount = mountEmbed(host, this.target, this.open);
+    // A press on the tile outside its buttons and links puts the cursor at the embed, so it shows its markdown.
+    host.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || (e.target as Element).closest('a, button, input, select, textarea, [data-link-kind]'))
+        return;
+      e.preventDefault();
+      view.dispatch({ selection: { anchor: view.posAtDOM(host) }, scrollIntoView: true });
+      view.focus();
+    });
     // The tile changes the height of the line once it is loaded.
     new MutationObserver(() => view.requestMeasure()).observe(host, { childList: true, subtree: true });
     return host;
@@ -107,6 +115,8 @@ export class PictureWidget extends WidgetType {
     img.className = 'cm-md-picture';
     img.alt = this.alt;
     img.draggable = false;
+    // The editor places the cursor next to the picture (default event handling); no native image drag.
+    img.addEventListener('dragstart', (e) => e.preventDefault());
     const fs = useCampaign.getState().fs;
     fs?.readBlob(this.path).then(
       (blob) => {
@@ -119,6 +129,10 @@ export class PictureWidget extends WidgetType {
       () => undefined,
     );
     return img;
+  }
+  /** A click on the picture is handled by the editor, which puts the cursor beside it. */
+  ignoreEvent() {
+    return false;
   }
   destroy() {
     if (this.url) URL.revokeObjectURL(this.url);

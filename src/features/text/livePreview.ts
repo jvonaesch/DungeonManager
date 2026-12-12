@@ -48,6 +48,10 @@ class TextWidget extends WidgetType {
     span.textContent = this.text;
     return span;
   }
+  /** Bullets and callout labels are plain text: a click on them is handled by the editor (cursor beside them). */
+  ignoreEvent() {
+    return false;
+  }
 }
 
 /** `[ ]` / `[x]` of a task, drawn as a checkbox that toggles the marker in the text. */
@@ -427,6 +431,10 @@ export function livePreview(ctx: () => LiveContext) {
           this.decorations = build(update.view, ctx);
       }
     },
-    { decorations: (plugin) => plugin.decorations },
+    {
+      decorations: (plugin) => plugin.decorations,
+      // Arrow keys, Backspace and Delete step over hidden symbols and drawn widgets as one unit.
+      provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
+    },
   );
 }
