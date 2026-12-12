@@ -50,6 +50,8 @@ const rowsOf = (name: string) => within(screen.getByRole('list', { name: `Rows o
 const menuEntries = (): MenuEntry[] =>
   useMenuStore.getState().open!.items.flatMap((i) => (isSubmenu(i) ? [i, ...i.submenu] : [i]));
 const findItem = (label: string) => menuEntries().find((i) => i !== 'separator' && i.label === label) as MenuItem;
+/** Opens the ... menu in the head of the Weather card. */
+const openCardMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Weather actions' }));
 const menuItem = (label: string) => act(() => findItem(label).onSelect());
 
 /** jsdom has no DragEvent, so the pointer position is put on the event by hand. */
@@ -184,7 +186,8 @@ describe('TablesView', () => {
   it('switches only one table to edit mode with its pencil', () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByLabelText('Die of Weather')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    openCardMenu();
+    menuItem('Edit');
     const card = screen.getByRole('listitem', { name: 'Weather' });
     // Edit mode swaps the roll button for the die input and nothing else; text is still edited by clicking it.
     expect(within(card).getByLabelText('Die of Weather')).toHaveValue('');
@@ -198,7 +201,8 @@ describe('TablesView', () => {
   it('has no add-row plus in view mode', () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByRole('button', { name: 'Add a row to Weather' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    openCardMenu();
+    menuItem('Edit');
     expect(screen.getByRole('button', { name: 'Add a row to Weather' })).toBeInTheDocument();
   });
 
@@ -219,7 +223,8 @@ describe('TablesView', () => {
 
   it('adds rows at the bottom with the hover plus and before / after a row from its menu', () => {
     render(<Harness initial={weather} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    openCardMenu();
+    menuItem('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Add a row to Weather' }));
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Rain', 'Fog', '']);
     // The new row opens the table for editing and gets the focus.
@@ -282,7 +287,8 @@ describe('TablesView', () => {
   it('shows every table editable in edit mode, without the per-table pencils', () => {
     render(<Harness initial={weather} mode="edit" />);
     expect(screen.getAllByLabelText(/^Die of /)).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Edit Weather' })).toBeNull();
+    openCardMenu();
+    expect(menuEntries().some((i) => i !== 'separator' && i.label === 'Edit')).toBe(false);
     fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Random Tables' }));
     expect(screen.getByLabelText('Random tables name')).toHaveValue('Random Tables');
   });
@@ -301,7 +307,8 @@ describe('TablesView', () => {
       },
     });
     render(<Harness initial={weather} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    openCardMenu();
+    menuItem('Edit');
     expect(screen.queryByRole('button', { name: /Warning/ })).toBeNull();
     fireEvent.change(screen.getByLabelText('Die of Weather'), { target: { value: '2d6' } });
     expect(latest!.tables[0].dice).toBe('2d6');
@@ -315,7 +322,8 @@ describe('TablesView', () => {
     fireEvent.click(warning);
     menuItem('Roll again');
     expect(latest!.tables[0].outOfRange).toBeUndefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Done editing Weather' }));
+    openCardMenu();
+    menuItem('Done editing');
     expect(screen.queryByRole('button', { name: /Warning/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '2d6' }));
@@ -333,7 +341,8 @@ describe('TablesView', () => {
   it('adds a row on the edge between two rows in edit mode', () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByRole('button', { name: 'Add a row between rows 1 and 2' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    openCardMenu();
+    menuItem('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Add a row between rows 1 and 2' }));
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', '', 'Rain', 'Fog']);
     expect(screen.getByLabelText('Row 2')).toHaveFocus();
@@ -514,7 +523,8 @@ describe('TablesView', () => {
   it('has remove-row buttons in edit mode only', () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByRole('button', { name: 'Remove row 2' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Weather' }));
+    openCardMenu();
+    menuItem('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Fog']);
   });

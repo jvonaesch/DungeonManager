@@ -12,7 +12,7 @@ The tab view of random tables files (labelled *Random Tables* everywhere in the 
 │ Random Tables                                                   │
 │ 2 tables                                                        │
 ├───────────────────────────────┬────────────────────────────────┤
-│ Weather on the road [⬢ 1d6] ✎ │ Tavern rumours     [⬢ 1d4]  ✎ │
+│ Weather on the road [⬢ 1d6] … │ Tavern rumours     [⬢ 1d4]  … │
 │ Rolled 3                Clear │  1  The miller's daughter …    │
 │  1  Clear skies …             │  2  Goblins have been …        │
 │  2  Light drizzle …           │  3  A travelling priest …      │
@@ -26,7 +26,7 @@ A table in edit mode, with its die and the plus that shows on the edge between t
 
 ```text
 ┌───────────────────────────────┐
-│ [Weather              ]  🗑 ✓ │
+│ [Weather               ]   … │
 │ Die [2d6 ] (!) [Roll again ▾] │
 │  2  Clear skies …           × │
 │ ─────────────(+)───────────── │
@@ -59,8 +59,8 @@ Stored as `dice` and `outOfRange` on the table ([[Random Tables Format#Table]]).
 - **Click to edit**: in a writable campaign, clicking a **table name** or the **text of a row** turns it into an input in its place, with the caret where it was clicked (`TitleField` with `as`, the same as renaming a document, [[Documents#Document titles]]). Tab opens it too. Enter or leaving the field ends editing, Escape restores the text it had before; every change goes into the file at once (autosave, undo). The name or row isn't draggable while it is edited, so text can be selected with the mouse. In edit mode **Enter** in a row also adds a new row right below it and starts typing there, so a whole table can be typed in one go; Enter in the name of an empty table adds its first row.
 - **Entries that stand for a file** look like links: in view mode a click on the link text opens the file and a click on the **space to the right of it** edits the label; in edit mode a click anywhere on the label edits it.
 - **Long text keeps its lines**: an edited name or row is a text area that wraps exactly like the text, so nothing re-flows when editing starts (Enter ends it, pasted line breaks become spaces; `multiline` on `TitleField`).
-- **Removing**: in edit mode each row has a small **×** that floats over the right end of the row (it doesn't take any width, so text doesn't re-wrap when edit mode starts). *Remove row* in a row's right-click menu ([[#Adding rows]]) and *Remove table* in a table head's right-click menu and the **trash button** at the right end of the table head (both ask first when the table has rows) work in both modes. There are no move arrows: rows and tables are reordered by dragging.
-- Each card has a small **pencil** in its head that puts just that table into edit mode (a tick ends it), like the cards of the [[Initiative View]] and [[Party View]]. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once.
+- **Removing**: in edit mode each row has a small **×** that floats over the right end of the row (it doesn't take any width, so text doesn't re-wrap when edit mode starts). *Remove row* in a row's right-click menu ([[#Adding rows]]) and *Remove table* in a table head's right-click menu and the **... menu button** at the right end of the table head (it also holds *Remove table*; it asks first when the table has rows) work in both modes. There are no move arrows: rows and tables are reordered by dragging.
+- Each card has one **... menu button** in its head with *Edit* (puts just that table into edit mode; the entry then reads *Done editing*) and *Remove table*. While the tab is in edit mode, *Edit* is left out. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once.
 
 ## Adding rows
 
@@ -112,7 +112,7 @@ A table card dragged from **another tables file** onto the rows of a card (middl
 
 ## Code
 
-`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `linkRowToTable`, `moveRow`, `placeRow`, `swapRows`, `insertRows`, `removeRow`, `rowDropPlace` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `CardEditToggle` from `features/initiative/CombatantParts.tsx` and `useFocusNew()` from the stat sheet.
+`tableEdits.ts` holds the pure changes (`addTable`, `moveTable`, `dropTable`, `swapTables`, `copyTable`, `addRow`, `addFileRows`, `linkRow`, `linkRowToTable`, `moveRow`, `placeRow`, `swapRows`, `insertRows`, `removeRow`, `rowDropPlace` …), tested in `tableEdits.test.ts`; `tableDice.ts` the dice (`tableDice`, `rollRange`, `firstRowNumber`, `rowForRoll`, `diceMismatch`), tested in `tableDice.test.ts`; the view in `TablesView.tsx` (tested in `TablesView.test.tsx`) uses them and keeps the per-table edit mode and the last rolls in component state. It reuses `useFocusNew()` from the stat sheet.
 
 ## Related
 - [[Random Tables Format]]

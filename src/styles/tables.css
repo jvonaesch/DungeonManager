@@ -113,10 +113,6 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   cursor: default;
 }
 
-.tables__card .card-edit-toggle[aria-pressed='true'] {
-  color: var(--color-mana-1);
-}
-
 .tables__result {
   display: flex;
   align-items: center;

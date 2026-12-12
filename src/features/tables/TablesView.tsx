@@ -19,7 +19,6 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
-import { CardEditToggle } from '../initiative/CombatantParts';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { useDropHighlight } from '../party/useDropHighlight';
 import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
@@ -796,15 +795,32 @@ function TableCard({
           </button>
         )}
         {mismatch && <DiceWarning table={table} name={name} mismatch={mismatch} onDice={onDice} />}
-        {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={onToggleEdit} />}
         {live && (
           <button
             type="button"
-            className="icon-button icon-button--small tables__remove"
-            title="Remove table"
-            onClick={onRemove}
+            className="icon-button icon-button--small tables__more"
+            title="Table options"
+            aria-haspopup="menu"
+            onClick={(e) =>
+              openMenu(
+                e.currentTarget,
+                [
+                  ...(tabEdit
+                    ? []
+                    : [
+                        {
+                          label: editing ? 'Done editing' : 'Edit',
+                          icon: editing ? ('check' as const) : ('pencil' as const),
+                          onSelect: onToggleEdit,
+                        },
+                      ]),
+                  { label: 'Remove table', icon: 'trash' as const, danger: true, onSelect: onRemove },
+                ],
+                `${name} options`,
+              )
+            }
           >
-            <Icon name="trash" size={14} label={`Remove ${name}`} />
+            <Icon name="more" size={14} label={`${name} actions`} />
           </button>
         )}
       </header>
