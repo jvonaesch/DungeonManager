@@ -620,7 +620,7 @@
 .embed__missing,
 .embed__loading {
   margin: 0;
-  padding: 10px 14px;
+  padding: 0;
   color: var(--color-text-muted);
 }
 
@@ -640,9 +640,16 @@
   overflow: auto;
 }
 
-.embed__body > .text__body,
-.embed__large > .text__body {
-  padding: 10px 14px;
+/* One inner padding for every kind of tile (text, stat sheet, initiative, party, tables), in the tile and in the popup. */
+.embed__body,
+.embed__large {
+  padding: 12px 16px;
+}
+
+/* The headings of the embedded views use the tile's own background, so there is no band against the padding. */
+.embed__body :is(.initiative__top, .party__top, .tables__top, .sheet__top),
+.embed__large :is(.initiative__top, .party__top, .tables__top, .sheet__top) {
+  background: var(--color-surface-raised);
 }
 
 .embed__large {
@@ -651,7 +658,7 @@
 
 .embed__rows {
   margin: 0;
-  padding: 10px 14px 10px 38px;
+  padding: 0 0 0 22px;
 }
 
 .embed__rows li {
