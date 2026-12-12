@@ -15,6 +15,8 @@ export interface MenuSubmenu {
   label: string;
   icon?: IconName;
   disabled?: boolean;
+  /** Drawn in the danger colour (a submenu of deleting actions). */
+  danger?: boolean;
   submenu: MenuEntry[];
 }
 

@@ -84,17 +84,17 @@ describe('table widget', () => {
       .querySelector('td')!
       .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
     const labels = useMenuStore.getState().open?.items.map((i) => (i === 'separator' ? '-' : i.label));
-    expect(labels).toEqual(['Insert', 'Delete', 'Align column', '-', 'Delete table']);
+    expect(labels).toEqual(['Insert…', 'Delete…', 'Align column', '-', 'Delete table']);
     const items = useMenuStore.getState().open!.items;
     const group = (name: string) => {
       const g = items.find((i) => i !== 'separator' && i.label === name);
       return g && g !== 'separator' && 'submenu' in g ? g.submenu : [];
     };
     const named = (list: typeof items) => list.map((i) => (i === 'separator' ? '-' : i.label));
-    expect(named(group('Insert'))).toEqual(['Row above', 'Row below', 'Column left', 'Column right']);
-    expect(named(group('Delete'))).toEqual(['Row', 'Column']);
+    expect(named(group('Insert…'))).toEqual(['Row above', 'Row below', 'Column left', 'Column right']);
+    expect(named(group('Delete…'))).toEqual(['Row', 'Column']);
     // Every entry has an icon.
-    for (const e of [...items, ...group('Insert'), ...group('Delete'), ...group('Align column')])
+    for (const e of [...items, ...group('Insert…'), ...group('Delete…'), ...group('Align column')])
       if (e !== 'separator') expect(e.icon).toBeTruthy();
   });
 

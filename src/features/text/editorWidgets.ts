@@ -310,7 +310,7 @@ export class TableWidget extends WidgetType {
       { x, y },
       [
         {
-          label: 'Insert',
+          label: 'Insert…',
           icon: 'plus',
           submenu: [
             {
@@ -337,8 +337,9 @@ export class TableWidget extends WidgetType {
           ],
         },
         {
-          label: 'Delete',
-          icon: 'minus',
+          label: 'Delete…',
+          icon: 'close',
+          danger: true,
           submenu: [
             {
               label: 'Row',
