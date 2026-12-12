@@ -94,10 +94,18 @@
   overflow-wrap: anywhere;
 }
 
-.tables__roll {
+.secondary-button.tables__roll {
   flex: none;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 2px 8px;
+  border: none;
+  background: var(--color-surface); /* the slightly darker frame of the initiative stats (.combatant__frame) */
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+button.secondary-button.tables__roll:hover:not(:disabled) {
+  background: var(--color-hover);
 }
 
 .tables__roll:disabled {
@@ -297,11 +305,11 @@
 
 .tables__die[aria-invalid='true'],
 .tables__die:has(.tables__die-input[aria-invalid='true']) {
-  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 var(--stroke) var(--color-danger);
 }
 
 .tables__die:focus-within {
-  border-color: var(--color-mana-1);
+  box-shadow: inset 0 0 0 var(--stroke) var(--color-mana-1);
 }
 
 .tables__dice-warning {
