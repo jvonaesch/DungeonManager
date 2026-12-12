@@ -182,14 +182,14 @@ describe('TextView (editor)', () => {
     expect(onBlur).toHaveBeenCalled();
   });
 
-  it('draws a dice roll as a button away from the cursor and keeps the code on the cursor line', async () => {
+  it('draws a dice roll as a button away from the cursor and keeps the code while the cursor is in it', async () => {
     const { container } = render(<Harness text={'# Big\n\nShoot `dice: d20+5 | Longbow` now'} />);
     const view = await editor(container);
     view.dispatch({ selection: { anchor: 0 } });
     await waitFor(() => expect(container.querySelector('.cm-md-roll-widget .text__roll')).not.toBeNull());
     expect(container.querySelector('.cm-content')!.textContent).not.toContain('dice:');
     view.focus();
-    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    view.dispatch({ selection: { anchor: view.state.doc.toString().indexOf('d20') } });
     await waitFor(() => expect(container.querySelector('.cm-md-roll-widget')).toBeNull());
     expect(container.querySelector('.cm-content')!.textContent).toContain('dice: d20+5');
   });
@@ -206,6 +206,21 @@ describe('TextView (editor)', () => {
     // Unfocused: the symbols are not in the DOM at all.
     expect(container.querySelector('.cm-content')!.textContent).not.toContain('**');
     expect(container.querySelector('.cm-content')!.textContent).not.toContain('[[');
+  });
+
+  it('shows the symbols of the element the cursor touches only, not of the whole line', async () => {
+    const { container } = render(<Harness text={'a **bold** and *it* and [[Goblin]] and `x`'} />);
+    const view = await editor(container);
+    const content = () => container.querySelector('.cm-content')!.textContent ?? '';
+    view.focus();
+    view.dispatch({ selection: { anchor: 5 } });
+    await waitFor(() => expect(content()).toContain('**bold**'));
+    expect(content()).not.toContain('*it*');
+    expect(content()).not.toContain('[[');
+    expect(content()).not.toContain('`');
+    view.dispatch({ selection: { anchor: view.state.doc.toString().indexOf('Goblin') + 2 } });
+    await waitFor(() => expect(content()).toContain('[[Goblin]]'));
+    expect(content()).not.toContain('**');
   });
 
   it('survives typing an empty [[]] link', async () => {

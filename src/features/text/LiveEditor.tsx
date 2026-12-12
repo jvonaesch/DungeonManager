@@ -6,7 +6,7 @@ import { GFM, parser as markdownParser } from '@lezer/markdown';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { asksNewTab, followLink, type EditorLink, type LinkActions } from './linkActions';
-import { livePreview, refreshLive } from './livePreview';
+import { cursorInElement, livePreview, refreshLive } from './livePreview';
 import { tableField, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
 import { calloutFolding, initialFolds } from './calloutFold';
@@ -167,14 +167,12 @@ export default function LiveEditor({
               );
               return true;
             },
-            // A link on a line the cursor is not on opens at once (also by touch); on the cursor's line it takes Ctrl or Cmd.
+            // A link the cursor is not in opens at once (also by touch); in the link being edited it takes Ctrl or Cmd.
             mousedown: (e, v) => {
               const rollEl = (e.target as Element | null)?.closest?.<HTMLElement>('[data-roll]');
               if (rollEl && e.button === 0) {
                 const roll = parseRollCode(`dice: ${rollEl.dataset.roll} | ${rollEl.dataset.rollLabel ?? ''}`);
-                const lineNo = v.state.doc.lineAt(v.posAtDOM(rollEl)).number;
-                const onCursorLine =
-                  v.hasFocus && v.state.selection.ranges.some((r) => v.state.doc.lineAt(r.head).number === lineNo);
+                const onCursorLine = cursorInElement(v, v.posAtDOM(rollEl));
                 if (roll && (!onCursorLine || e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
                   useRoller.getState().openRoller(roll.dice, roll.label);
@@ -184,9 +182,7 @@ export default function LiveEditor({
               const hit = linkOf(e.target);
               if (!hit || e.button !== 0) return false;
               const pos = v.posAtDOM(hit.el);
-              const lineNo = v.state.doc.lineAt(pos).number;
-              const onCursorLine =
-                v.hasFocus && v.state.selection.ranges.some((r) => v.state.doc.lineAt(r.head).number === lineNo);
+              const onCursorLine = cursorInElement(v, pos);
               if (onCursorLine && !(e.ctrlKey || e.metaKey)) return false;
               e.preventDefault();
               followLink(hit.link, latest.current.actions, asksNewTab(e));
