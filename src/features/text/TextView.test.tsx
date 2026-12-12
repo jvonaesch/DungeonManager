@@ -51,6 +51,17 @@ describe('TextView (editing)', () => {
   });
 });
 
+describe('TextView (cursor on click)', () => {
+  it('puts the cursor at the nearest position when the padding is clicked', async () => {
+    const { container } = render(<Harness text={'first\nsecond'} />);
+    const view = await editor(container);
+    // jsdom has no layout: report the first line for the padding click.
+    view.posAtCoords = () => 2;
+    fireEvent.mouseDown(container.querySelector('.text__editor')!);
+    expect(view.state.selection.main.head).toBe(2);
+  });
+});
+
 describe('TextView (read-only)', () => {
   it('shows the file name as title and renders markdown', () => {
     render(<Harness writable={false} text={'# Heading\n\nSome **bold** and *italic* text\n\n- one\n- two'} />);

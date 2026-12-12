@@ -188,7 +188,8 @@ export default function LiveEditor({
     useTextUi.getState().clear();
   }, [anchor, path]);
 
-  // The whole area focuses the editor: a click on the padding or below the last line puts the cursor at the end.
+  // The whole area focuses the editor: a click on the padding puts the cursor at the nearest text position,
+  // below the last line at the end.
   const focusEnd = (e: MouseEvent<HTMLDivElement>) => {
     const v = view.current;
     if (!v || e.button !== 0) return;
@@ -196,7 +197,8 @@ export default function LiveEditor({
     if (t instanceof Element && t.closest('.cm-content')) return;
     e.preventDefault();
     v.focus();
-    v.dispatch({ selection: { anchor: v.state.doc.length }, scrollIntoView: true });
+    const pos = v.posAtCoords({ x: e.clientX, y: e.clientY }, false);
+    v.dispatch({ selection: { anchor: pos ?? v.state.doc.length }, scrollIntoView: true });
   };
 
   return <div className="text__editor" ref={host} onMouseDown={focusEnd} />;

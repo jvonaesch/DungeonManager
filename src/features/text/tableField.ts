@@ -45,5 +45,8 @@ export const tableField = StateField.define<DecorationSet>({
   create: build,
   update: (value, tr) =>
     tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshLive)) ? build(tr.state) : value,
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => [
+    EditorView.decorations.from(field),
+    EditorView.atomicRanges.of((view) => view.state.field(field)),
+  ],
 });
