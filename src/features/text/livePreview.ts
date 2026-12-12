@@ -3,6 +3,8 @@ import { StateEffect, type Range, type Text } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
+import { PictureWidget, pictureOf } from './editorWidgets';
 import { calloutFamily } from './markdown';
 
 /**
@@ -117,6 +119,9 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
 
   if (fmEnd) for (let n = 1; n <= doc.lineAt(fmEnd).number; n++) lineDeco(doc.line(n).from, 'cm-md-frontmatter');
 
+  // Block nodes that reach into two visible ranges (around a fold) are drawn once.
+  const done = new Set<string>();
+  const once = (name: string, from: number) => !done.has(`${name}:${from}`) && !!done.add(`${name}:${from}`);
   const codeLines = new Set<number>();
   const inlineCode: [number, number][] = [];
   const wikiRanges: [number, number][] = [];
@@ -140,6 +145,13 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         const [target, ...headingParts] = (pipe < 0 ? raw : raw.slice(0, pipe)).split('#');
         const name = target.trim();
         const heading = headingParts.join('#').trim();
+        if (embed && !isActive(a)) {
+          const picture = pictureOf(name, true, { files, path });
+          if (picture) {
+            out.push(Decoration.replace({ widget: new PictureWidget(picture, name) }).range(a, b));
+            continue;
+          }
+        }
         const found = name ? resolveWikiTarget(name, files, path) : 'self';
         const open = a + embed + 2;
         const cls = `cm-md-link cm-md-wikilink${found ? '' : ' cm-md-link--missing'}`;
@@ -192,6 +204,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         const node = ref.node;
         const heading = /^(?:ATX|Setext)Heading([1-6])$/.exec(name);
         if (heading) {
+          if (!once(name, ref.from)) return;
           const first = doc.lineAt(ref.from).number;
           const last = name.startsWith('Setext') ? doc.lineAt(ref.to).number - 1 : first;
           for (let n = first; n <= Math.max(first, last); n++)
@@ -240,6 +253,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
               );
             return;
           case 'Blockquote':
+            if (!once(name, ref.from)) return;
             quote(node);
             return;
           case 'QuoteMark':
@@ -258,24 +272,27 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
               out.push(Decoration.replace({ widget: new CheckboxWidget(checked, ref.from) }).range(ref.from, ref.to));
             return;
           }
-          case 'FencedCode': {
-            const first = doc.lineAt(ref.from).number;
-            const last = doc.lineAt(ref.to).number;
-            for (let n = first; n <= last; n++)
-              lineDeco(
-                doc.line(n).from,
-                `cm-md-codeblock${n === first ? ' cm-md-codeblock-first' : ''}${n === last ? ' cm-md-codeblock-last' : ''}`,
-              );
-            return;
-          }
+          case 'FencedCode':
+            if (!once(name, ref.from)) return;
+            {
+              const first = doc.lineAt(ref.from).number;
+              const last = doc.lineAt(ref.to).number;
+              for (let n = first; n <= last; n++)
+                lineDeco(
+                  doc.line(n).from,
+                  `cm-md-codeblock${n === first ? ' cm-md-codeblock-first' : ''}${n === last ? ' cm-md-codeblock-last' : ''}`,
+                );
+              return;
+            }
           case 'HorizontalRule':
+            if (!once(name, ref.from)) return;
             lineDeco(ref.from, `cm-md-hr${isActive(ref.from) ? ' cm-md-hr--active' : ''}`);
             return;
-          case 'Table': {
+          case 'Table':
+            if (!once(name, ref.from)) return;
             for (let n = doc.lineAt(ref.from).number; n <= doc.lineAt(ref.to).number; n++)
               lineDeco(doc.line(n).from, 'cm-md-table');
             return;
-          }
         }
       },
     });
@@ -290,6 +307,14 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
     const open = marks[0];
     const close = marks.find((m) => m.from >= open.to && doc.sliceString(m.from, m.to) === ']') ?? marks[1];
     const href = doc.sliceString(url.from, url.to).replace(/^<|>$/g, '');
+    if (image && !isActive(node.from)) {
+      const picture = pictureOf(href, false, { files, path });
+      if (picture) {
+        const alt = doc.sliceString(open.to, Math.max(open.to, close.from));
+        out.push(Decoration.replace({ widget: new PictureWidget(picture, alt) }).range(node.from, node.to));
+        return;
+      }
+    }
     syntax(open.from, open.to);
     if (open.to >= close.from) return;
     if (!image) {
@@ -322,10 +347,12 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
       return;
     }
     const family = calloutFamily(callout.type);
+    const foldable = foldMarker(state, first) !== null;
+    const folded = foldable && isFolded(state, doc.line(first).to);
     for (let n = first; n <= last; n++)
       lineDeco(
         doc.line(n).from,
-        `cm-md-callout cm-md-callout--${family}${n === first ? ' cm-md-callout-first' : ''}${n === last ? ' cm-md-callout-last' : ''}`,
+        `cm-md-callout cm-md-callout--${family}${n === first ? ' cm-md-callout-first' : ''}${n === last || (folded && n === first) ? ' cm-md-callout-last' : ''}`,
       );
     const line = doc.line(first);
     const a = line.from + callout.start;
@@ -336,7 +363,8 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
       const label = callout.type.charAt(0).toUpperCase() + callout.type.slice(1);
       out.push(Decoration.replace({ widget: new TextWidget(label, 'cm-md-callout-label') }).range(a, b));
     }
-    if (callout.hasTitle) out.push(Decoration.mark({ class: 'cm-md-callout-title' }).range(b, line.to));
+    if (callout.hasTitle && b < line.to) out.push(Decoration.mark({ class: 'cm-md-callout-title' }).range(b, line.to));
+    if (foldable) out.push(Decoration.widget({ widget: new FoldToggle(folded, line.to), side: 1 }).range(line.to));
   }
 
   return Decoration.set(out, true);
@@ -356,7 +384,9 @@ export function livePreview(ctx: () => LiveContext) {
           update.selectionSet ||
           update.viewportChanged ||
           update.focusChanged ||
-          update.transactions.some((tr) => tr.effects.some((e) => e.is(refreshLive)))
+          update.transactions.some((tr) =>
+            tr.effects.some((e) => e.is(refreshLive) || e.is(foldEffect) || e.is(unfoldEffect)),
+          )
         )
           this.decorations = build(update.view, ctx);
       }

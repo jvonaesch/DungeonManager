@@ -131,15 +131,29 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
       );
     case 'quote': {
       const callout = calloutOf(block);
-      if (callout)
-        return (
-          <aside className={`text__callout text__callout--${callout.family}`}>
-            <div className="text__callout-title">
+      if (callout) {
+        const head = (
+          <div className="text__callout-title">
+            {callout.title.length ? <Inlines nodes={callout.title} ctx={ctx} /> : callout.label}
+          </div>
+        );
+        const body = callout.body.length > 0 && <BlockList blocks={callout.body} ctx={ctx} />;
+        const cls = `text__callout text__callout--${callout.family}`;
+        // `[!note]-` and `[!note]+` fold, like in Obsidian.
+        return callout.fold ? (
+          <details className={`${cls} text__callout--foldable`} open={callout.fold === '+'}>
+            <summary className="text__callout-title">
               {callout.title.length ? <Inlines nodes={callout.title} ctx={ctx} /> : callout.label}
-            </div>
-            {callout.body.length > 0 && <BlockList blocks={callout.body} ctx={ctx} />}
+            </summary>
+            {body}
+          </details>
+        ) : (
+          <aside className={cls}>
+            {head}
+            {body}
           </aside>
         );
+      }
       return (
         <blockquote>
           <BlockList blocks={block.children} ctx={ctx} />

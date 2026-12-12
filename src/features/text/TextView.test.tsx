@@ -24,6 +24,7 @@ beforeEach(async () => {
     'Index.md': '',
     'notes/Goblin.md': '# Goblin\n\n## Tactics\n\nHides.',
     'creatures/Wolf.json': '{}',
+    'maps/town.png': 'png',
   });
   await useCampaign.getState().openFs(fs, 'folder');
 });
@@ -88,6 +89,16 @@ describe('TextView (read-only)', () => {
     expect(box).toHaveTextContent('Careful');
     expect(box).toHaveTextContent('The floor is lava');
     expect(box).not.toHaveTextContent('[!warning]');
+  });
+
+  it('folds callouts marked - or + in the rendered text', () => {
+    const { container } = render(
+      <Harness writable={false} text={'> [!faq]- Closed\n> secret\n\n> [!note]+ Open\n> shown'} />,
+    );
+    const [closed, open] = [...container.querySelectorAll('details')];
+    expect(closed).not.toHaveAttribute('open');
+    expect(open).toHaveAttribute('open');
+    expect(closed.querySelector('summary')).toHaveTextContent('Closed');
   });
 
   it('is read-only in read-only campaigns', () => {
@@ -172,6 +183,45 @@ describe('TextView (editor)', () => {
     expect(openFile).toHaveBeenCalledWith('notes/Goblin.md');
     fireEvent.mouseDown(container.querySelectorAll('.cm-md-wikilink')[1]);
     await waitFor(async () => expect(await fs.exists('notes/Dragon.md')).toBe(true));
+  });
+
+  it('folds callouts in the editor: [!x]- starts folded and the chevron toggles, the text is untouched', async () => {
+    const text = '> [!note]- Hidden\n> secret body\n\nafter';
+    const { container } = render(<Harness text={text} />);
+    const view = await editor(container);
+    expect(container.querySelector('.cm-content')!.textContent).not.toContain('secret body');
+    expect(container.querySelectorAll('.cm-md-fold-toggle')).toHaveLength(1);
+    const toggle = container.querySelector('.cm-md-fold-toggle')!;
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.mouseDown(toggle);
+    expect(container.querySelector('.cm-content')!.textContent).toContain('secret body');
+    expect(container.querySelector('.cm-md-fold-toggle')).toHaveAttribute('aria-expanded', 'true');
+    expect(view.state.doc.toString()).toBe(text);
+  });
+
+  it('draws a table as a table away from the cursor and as text when the cursor is in it', async () => {
+    const text = '| Name | HP |\n| --- | ---: |\n| Goblin | 7 |\n| [[Goblin]] | **9** |\n\nend';
+    const { container } = render(<Harness text={text} />);
+    const view = await editor(container);
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    const table = container.querySelector('.cm-md-table-widget table')!;
+    expect(table.querySelectorAll('th')).toHaveLength(2);
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(table.querySelector('strong')).toHaveTextContent('9');
+    expect(table.querySelector('[data-link-kind="wiki"]')).toHaveTextContent('Goblin');
+    view.dispatch({ selection: { anchor: 5 } });
+    expect(container.querySelector('.cm-md-table-widget')).toBeNull();
+    expect(view.state.doc.toString()).toBe(text);
+  });
+
+  it('draws pictures of the campaign and not pictures from the web', async () => {
+    const text = '![town](maps/town.png)\n\n![[town.png]]\n\n![web](https://tracker.example/p.png)\n\nend';
+    const { container } = render(<Harness text={text} />);
+    const view = await editor(container);
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    expect(container.querySelectorAll('img.cm-md-picture')).toHaveLength(2);
+    expect(container.querySelector('img[src^="https"]')).toBeNull();
+    expect(view.state.doc.toString()).toBe(text);
   });
 
   it('renames the file when its title is changed', async () => {
