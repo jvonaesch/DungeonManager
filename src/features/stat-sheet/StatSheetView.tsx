@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { ConcentrationMark } from './ConcentrationMark';
 import { FoldToggle } from './FoldToggle';
-import { swapItems, useFoldedRows } from './foldRows';
+import { moveItems, useFoldedRows } from './foldRows';
+import { RowMenu } from './RowMenu';
+import { useRowReorder } from './useRowReorder';
 import {
   COIN_KEYS,
   type AbilityKey,
@@ -124,6 +126,11 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const focusNew = useFocusNew();
   /** Features start collapsed: one open at a time in view mode, each on its own in edit mode. */
   const featureFolds = useFoldedRows();
+  const moveFeature = (from: number, to: number) => {
+    featureFolds.move(from, to);
+    set({ features: moveItems(sheet.features, from, to) });
+  };
+  const featureDrag = useRowReorder(sheet.features.length, moveFeature);
   /** Phones: the portrait is a banner the page sweeps over, in view and edit mode (phone.css). */
   const phone = useUi((s) => s.phone);
   const topRef = useRef<HTMLElement>(null);
@@ -651,7 +658,11 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
             <ul className="features">
               {sheet.features.map((feature, i) => (
-                <li key={i} className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}`}>
+                <li
+                  key={i}
+                  className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${edit ? featureDrag.rowClass(i) : ''}`}
+                  {...(edit ? featureDrag.rowProps(i) : {})}
+                >
                   {edit ? (
                     <>
                       <div className="feature__head">
@@ -675,19 +686,15 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           onChange={(source) => setFeature(i, { source: source || undefined })}
                           className="sheet__short-input"
                         />
-                        <MoveButtons
-                          name={feature.name || 'feature'}
+                        <RowMenu
+                          entry={feature}
+                          noun="feature"
+                          library={useFeatureLibrary}
                           index={i}
                           count={sheet.features.length}
-                          onMove={(j) => {
-                            featureFolds.swap(i, j);
-                            set({ features: swapItems(sheet.features, i, j) });
-                          }}
-                        />
-                        <SaveToLibraryButton entry={feature} library={useFeatureLibrary} />
-                        <RemoveButton
-                          label={`Remove ${feature.name || 'feature'}`}
-                          onClick={() => {
+                          onMove={moveFeature}
+                          handleProps={featureDrag.handleProps(i)}
+                          onRemove={() => {
                             featureFolds.remove(i);
                             set({ features: sheet.features.filter((_, j) => j !== i) });
                           }}
@@ -1345,6 +1352,12 @@ function SpellcastingCard({
   // View mode: at most one spell open. Edit mode: each spell's details fold on their own (new spells start open).
   const folds = useFoldedRows();
   const sc = sheet.spellcasting;
+  const moveSpell = (from: number, to: number) => {
+    if (!sc) return;
+    folds.move(from, to);
+    set({ spellcasting: { ...sc, spells: moveItems(sc.spells, from, to) } });
+  };
+  const spellDrag = useRowReorder(sc?.spells.length ?? 0, moveSpell);
   if (!sc) {
     if (!edit) return null;
     return (
@@ -1488,7 +1501,11 @@ function SpellcastingCard({
         {edit ? (
           <ul className="spells__list">
             {sc.spells.map((spell, i) => (
-              <li key={i} className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}`}>
+              <li
+                key={i}
+                className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}${spellDrag.rowClass(i)}`}
+                {...spellDrag.rowProps(i)}
+              >
                 <div className="spell__head">
                   <FoldToggle
                     expanded={folds.isExpanded(i)}
@@ -1522,17 +1539,16 @@ function SpellcastingCard({
                     onChange={(damage) => setSpell(i, { damage: damage || undefined })}
                     className="sheet__short-input"
                   />
-                  <MoveButtons
-                    name={spell.name || 'spell'}
+                  <RowMenu
+                    entry={spell}
+                    noun="spell"
+                    library={useSpellLibrary}
                     index={i}
                     count={sc.spells.length}
-                    onMove={(j) => {
-                      folds.swap(i, j);
-                      update({ spells: swapItems(sc.spells, i, j) });
-                    }}
+                    onMove={moveSpell}
+                    handleProps={spellDrag.handleProps(i)}
+                    onRemove={() => removeSpell(i)}
                   />
-                  <SaveToLibraryButton entry={spell} library={useSpellLibrary} noun="spell" />
-                  <RemoveButton label={`Remove ${spell.name || 'spell'}`} onClick={() => removeSpell(i)} />
                 </div>
                 {folds.isExpanded(i) && (
                   <>
@@ -1652,42 +1668,6 @@ function SpellcastingCard({
         )}
       </div>
     </Card>
-  );
-}
-
-/** Move up / Move down for a row in edit mode (features, spells). */
-function MoveButtons({
-  name,
-  index,
-  count,
-  onMove,
-}: {
-  name: string;
-  index: number;
-  count: number;
-  onMove: (to: number) => void;
-}) {
-  return (
-    <span className="row-move">
-      <button
-        type="button"
-        className="icon-button icon-button--small"
-        title="Move up"
-        disabled={index === 0}
-        onClick={() => onMove(index - 1)}
-      >
-        <Icon name="chevron-up" size={14} label={`Move ${name} up`} />
-      </button>
-      <button
-        type="button"
-        className="icon-button icon-button--small"
-        title="Move down"
-        disabled={index === count - 1}
-        onClick={() => onMove(index + 1)}
-      >
-        <Icon name="chevron-down" size={14} label={`Move ${name} down`} />
-      </button>
-    </span>
   );
 }
 

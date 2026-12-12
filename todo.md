@@ -7,7 +7,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Stat Sheet
 
-
+- [x] Combine the bookmark, move and remove buttons of features and spells into one "..." menu that also drags to reorder
 
 ## Initiative
 

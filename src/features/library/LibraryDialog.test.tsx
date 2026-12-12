@@ -45,7 +45,7 @@ describe('feature library dialog', () => {
   it('saves a feature from one sheet and adds it to another', async () => {
     const elf = { ...newStatSheet('Aria'), features: [{ name: 'Darkvision', description: '60 ft.', source: 'Elf' }] };
     renderSheet(elf);
-    fireEvent.click(screen.getByRole('button', { name: 'Save Darkvision to the library' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Darkvision actions' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to global library' })));
     expect(screen.getByText('Saved to global library')).toBeInTheDocument();
     expect(useFeatureLibrary.getState().global).toHaveLength(1);
@@ -420,7 +420,7 @@ describe('spell library', () => {
       spellcasting: { ability: 'int' as const, slots: [], spells: [{ name: 'Light', level: 0, prepared: true }] },
     };
     renderSheet(sheet);
-    fireEvent.click(screen.getByRole('button', { name: 'Save Light to the library' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Light actions' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to campaign library' })));
     expect(useSpellLibrary.getState().campaign).toEqual([{ name: 'Light', level: 0 }]);
   });

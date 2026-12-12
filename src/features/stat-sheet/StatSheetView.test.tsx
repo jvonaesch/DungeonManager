@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { EditorView } from '@codemirror/view';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MenuHost } from '../../app/menu/MenuHost';
 import { StatSheetView } from './StatSheetView';
 import { parseDataFile } from '../../types/dataFile';
 import { exampleFiles } from '../campaign/example';
@@ -19,13 +20,16 @@ const aria = (() => {
 function renderSheet(mode: 'edit' | 'view', sheet: StatSheet = aria, writable = true) {
   const onChange = vi.fn();
   render(
-    <StatSheetView
-      path="characters/aria-windrunner.json"
-      sheet={sheet}
-      mode={mode}
-      writable={writable}
-      onChange={onChange}
-    />,
+    <>
+      <StatSheetView
+        path="characters/aria-windrunner.json"
+        sheet={sheet}
+        mode={mode}
+        writable={writable}
+        onChange={onChange}
+      />
+      <MenuHost />
+    </>,
   );
   return onChange;
 }
@@ -438,13 +442,64 @@ describe('adding rows, features and spells', () => {
       },
     };
     const onChange = renderSheet('edit', sheet);
-    expect(screen.getByRole('button', { name: 'Move Darkvision up' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Move Darkvision down' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Darkvision actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move down' }));
     expect(onChange.mock.lastCall![0].features.map((f: { name: string }) => f.name)).toEqual([
       'Fey Ancestry',
       'Darkvision',
     ]);
-    fireEvent.click(screen.getByRole('button', { name: 'Move Shield up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shield actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
+    expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual([
+      'Shield',
+      'Bless',
+    ]);
+  });
+
+  it('reorders features and spells by dragging the menu button onto another row', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      features: [
+        { name: 'Darkvision', description: '' },
+        { name: 'Fey Ancestry', description: '' },
+        { name: 'Trance', description: '' },
+      ],
+      spellcasting: {
+        ability: 'wis',
+        slots: [],
+        spells: [
+          { name: 'Bless', level: 1 },
+          { name: 'Shield', level: 1 },
+        ],
+      },
+    };
+    const onChange = renderSheet('edit', sheet);
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      types: [] as string[],
+      setData: (t: string, v: string) => {
+        data.set(t, v);
+        dataTransfer.types = [...data.keys()];
+      },
+      setDragImage: () => {},
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    const row = (name: string) => screen.getByRole('button', { name: `${name} actions` }).closest('li')!;
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Darkvision actions' }), { dataTransfer });
+    fireEvent.dragOver(row('Trance'), { dataTransfer });
+    fireEvent.drop(row('Trance'), { dataTransfer });
+    expect(onChange.mock.lastCall![0].features.map((f: { name: string }) => f.name)).toEqual([
+      'Fey Ancestry',
+      'Trance',
+      'Darkvision',
+    ]);
+    data.clear();
+    dataTransfer.types = [];
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Shield actions' }), { dataTransfer });
+    fireEvent.dragOver(row('Bless'), { dataTransfer });
+    fireEvent.drop(row('Bless'), { dataTransfer });
     expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual([
       'Shield',
       'Bless',
