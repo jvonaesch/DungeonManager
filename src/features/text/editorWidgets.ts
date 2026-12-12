@@ -8,6 +8,7 @@ import {
   insertColumn,
   insertRow,
   parseTableSource,
+  rawOffset,
   removeColumn,
   removeRow,
   serializeTable,
@@ -230,6 +231,18 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
   }
 }
 
+/** The text position under a point (`caretPositionFromPoint`, or the older `caretRangeFromPoint`). */
+function caretAt(x: number, y: number): { node: Node; offset: number } | null {
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  };
+  const pos = doc.caretPositionFromPoint?.(x, y);
+  if (pos) return { node: pos.offsetNode, offset: pos.offset };
+  const r = doc.caretRangeFromPoint?.(x, y);
+  return r ? { node: r.startContainer, offset: r.startOffset } : null;
+}
+
 /** The cell of a table widget (header is row -1) as `data-row` and `data-col` mark it. */
 function cellAt(root: ParentNode, row: number, col: number): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`);
@@ -399,7 +412,7 @@ export class TableWidget extends WidgetType {
     const rawOf = (row: number, col: number) => (row < 0 ? raw?.head[col] : raw?.rows[row]?.[col]) ?? '';
 
     /** Swaps the cell's drawing for a text field with its markdown. */
-    const edit = (cell: HTMLElement, selectAll = false) => {
+    const edit = (cell: HTMLElement, selectAll = false, caret: number | null = null) => {
       if (!raw || cell.querySelector('textarea')) return;
       const { row: y, col: x } = posOf(cell);
       const before = rawOf(y, x);
@@ -468,7 +481,10 @@ export class TableWidget extends WidgetType {
       input.focus();
       fit();
       if (selectAll) input.select();
-      else input.setSelectionRange(input.value.length, input.value.length);
+      else {
+        const at = Math.min(caret ?? input.value.length, input.value.length);
+        input.setSelectionRange(at, at);
+      }
     };
 
     wrap.addEventListener('focusin', (e) => {
@@ -482,8 +498,19 @@ export class TableWidget extends WidgetType {
       const cell = cellOf(e.target);
       if (cell?.querySelector('input') && e.target instanceof HTMLTextAreaElement) return;
       e.preventDefault();
-      if (cell) edit(cell);
-      else {
+      if (cell) {
+        // The caret goes where the click was in the drawn text.
+        const shown = cell.textContent ?? '';
+        const hit = caretAt(e.clientX, e.clientY);
+        let caret: number | null = null;
+        if (hit && cell.contains(hit.node)) {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          range.setEnd(hit.node, hit.offset);
+          caret = rawOffset(rawOf(posOf(cell).row, posOf(cell).col), shown, range.toString().length);
+        }
+        edit(cell, false, caret);
+      } else {
         // Beside the cells: show the markdown lines.
         view.dispatch({ selection: { anchor: this.from }, scrollIntoView: true });
         view.focus();

@@ -6,6 +6,7 @@ import {
   insertTableChange,
   newTable,
   parseTableSource,
+  rawOffset,
   removeColumn,
   removeRow,
   serializeTable,
@@ -97,5 +98,15 @@ describe('insertTableChange', () => {
   it('uses an empty line as it is', () => {
     const r = apply('Intro\n\nOutro', 6);
     expect(r.out).toBe('Intro\n\n' + TABLE + '\n\nOutro');
+  });
+});
+
+describe('rawOffset', () => {
+  it('maps a click in the drawn text to the markdown', () => {
+    expect(rawOffset('Aria', 'Aria', 2)).toBe(2);
+    expect(rawOffset('**Aria**', 'Aria', 2)).toBe(4);
+    expect(rawOffset('**Aria**', 'Aria', 0)).toBe(0);
+    expect(rawOffset('a \\| b', 'a | b', 3)).toBe(4);
+    expect(rawOffset('abc', 'xyz', 2)).toBe(3);
   });
 });

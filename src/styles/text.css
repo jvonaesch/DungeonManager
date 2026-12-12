@@ -598,11 +598,23 @@
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
-  opacity: 0.6;
+  opacity: 0;
   transition:
     opacity var(--duration),
     background var(--duration),
     color var(--duration);
+}
+
+.cm-md-table-widget:hover .cm-md-table-add,
+.cm-md-table-widget:focus-within .cm-md-table-add {
+  opacity: 0.6;
+}
+
+/* No hover on touch screens: the buttons stay visible. */
+@media (hover: none) {
+  .cm-md-table-add {
+    opacity: 0.6;
+  }
 }
 
 .cm-md-table-add:hover,
