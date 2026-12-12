@@ -62,6 +62,7 @@ and every step has a time limit with a visible error
 - [x] Files replace the active tab; new tabs only via the + button, *Open in new tab* or Ctrl+Shift + click; the optional setting *Always open files in a new tab* (off by default) makes plain clicks do that too; links and embeds in texts follow the same rules
 - [x] Back/forward arrows at the top left of each tile's tab bar undo and redo opening, replacing and closing tabs in that tile (see docs/ui/Canvas and Tiles.md#Tab history)
 - [x] New tabs open directly right of the tile's active tab instead of at the end
+- [x] Ctrl/Cmd+click opens a new tab in the background (embeds, rendered links, initiative/party sheet links, table file links); sidebar and editor links keep their Ctrl meanings
 
 ## Random tables
 
@@ -213,3 +214,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Markdown: attack and item notes (one-line fields) could take inline markdown; library list previews and SRD search previews still show raw text
 - Example campaign: a second small adventure (e.g. a haunted watchtower) to show a map picture and a handout
 - [ ] Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
+- Sidebar: middle click on a file opens it in a new background tab (Ctrl+click is the multi-select)

@@ -15,7 +15,7 @@ import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { loadRemoteTable } from './remoteTable';
 import { useTableFocus } from './tableFocus';
 import { updateTableLinks } from '../documents/references';
-import { useWorkspace } from '../workspace/workspaceStore';
+import { useWorkspace, wantsBackgroundTab } from '../workspace/workspaceStore';
 import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
@@ -899,7 +899,9 @@ function TableCard({
                     title={`Open ${row.file}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      useWorkspace.getState().openFile(row.file!, { newTab: true });
+                      useWorkspace
+                        .getState()
+                        .openFile(row.file!, { newTab: wantsBackgroundTab(e) ? 'background' : true });
                     }}
                   >
                     {row.text || displayName(row.file)}

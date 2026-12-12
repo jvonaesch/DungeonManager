@@ -1,3 +1,4 @@
+import type { TabOpen } from '../workspace/workspaceStore';
 import { createRoot } from 'react-dom/client';
 import { EmbedPreview } from './EmbedPreview';
 import { RollButton } from './RollButton';
@@ -7,7 +8,7 @@ import type { EmbedTarget } from './embeds';
 export function mountEmbed(
   host: HTMLElement,
   target: EmbedTarget,
-  open: (target: EmbedTarget, newTab: boolean) => void,
+  open: (target: EmbedTarget, newTab: TabOpen) => void,
 ): () => void {
   host.classList.add('embed');
   const root = createRoot(host);
