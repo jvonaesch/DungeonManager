@@ -1,3 +1,4 @@
+import type { TabOpen } from '../workspace/workspaceStore';
 import { parseRollCode } from '../dice/rollCode';
 import { formatNotation } from '../dice/notation';
 import { syntaxTree } from '@codemirror/language';
@@ -23,7 +24,7 @@ export interface LiveContext {
   files: string[];
   path: string;
   /** Follows a link (the title of an embedded panel opens its file). */
-  open?: (target: string, heading: string, newTab?: boolean) => void;
+  open?: (target: string, heading: string, newTab?: TabOpen) => void;
 }
 
 /** Sent to redraw after the context changed (files added or removed). */
@@ -171,7 +172,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
           }
           const target = raw.trim() && embedOf(raw, files, path);
           if (target) {
-            const follow = (t: { file: string; heading: string }, newTab: boolean) =>
+            const follow = (t: { file: string; heading: string }, newTab: TabOpen) =>
               openLink?.(t.file, t.heading, newTab);
             out.push(Decoration.replace({ widget: new EmbedWidget(target, follow) }).range(a, b));
             continue;

@@ -1,3 +1,4 @@
+import type { TabOpen } from '../workspace/workspaceStore';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
@@ -13,7 +14,7 @@ import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { TablesView } from '../tables/TablesView';
 import { findTable, parseTables } from './anchors';
 import { sectionOf, type EmbedTarget } from './embeds';
-import { asksNewTab, useLinkActions } from './linkActions';
+import { asksTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
 
 /**
@@ -38,12 +39,12 @@ export function EmbedPreview({
   open,
 }: {
   target: EmbedTarget;
-  open: (target: EmbedTarget, newTab: boolean) => void;
+  open: (target: EmbedTarget, newTab: TabOpen) => void;
 }) {
   const depth = useContext(DepthContext);
   if (depth >= MAX_DEPTH)
     return (
-      <Shell title={target.file} type="" onOpen={(e) => open(target, asksNewTab(e))}>
+      <Shell title={target.file} type="" onOpen={(e) => open(target, asksTab(e))}>
         <p className="embed__missing">Embeds inside embeds are not shown further.</p>
       </Shell>
     );
@@ -54,14 +55,14 @@ export function EmbedPreview({
   );
 }
 
-function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTarget, newTab: boolean) => void }) {
+function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTarget, newTab: TabOpen) => void }) {
   const { file, heading } = target;
   const doc = useDocuments((s) => s.docs[file]);
   const actions = useLinkActions(file, false);
   useEffect(() => {
     if (!doc) void useDocuments.getState().load(file);
   }, [file, doc]);
-  const onOpen = (e: Press) => open(target, asksNewTab(e));
+  const onOpen = (e: Press) => open(target, asksTab(e));
   const name = file.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
 
   if (!doc) return <Shell title={file} type="" onOpen={onOpen} loading />;

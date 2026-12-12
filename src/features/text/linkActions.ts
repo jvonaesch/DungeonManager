@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
 import { useSettings } from '../settings/settingsStore';
-import { useWorkspace, wantsNewTab } from '../workspace/workspaceStore';
+import { useWorkspace, wantsBackgroundTab, wantsNewTab, type TabOpen } from '../workspace/workspaceStore';
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { useTextUi } from './textUi';
 import { useTableFocus } from '../tables/tableFocus';
@@ -16,13 +16,22 @@ export interface LinkActions {
   path: string;
   files: string[];
   writable: boolean;
-  open: (target: string, heading: string, newTab?: boolean) => void;
+  open: (target: string, heading: string, newTab?: TabOpen) => void;
   create: (target: string) => void;
 }
 
 /** Whether pressing a link or embed asks for a new tab: Ctrl/Cmd+Shift, or the setting *Always open files in a new tab*. */
 export function asksNewTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): boolean {
   return wantsNewTab(e) || useSettings.getState().alwaysNewTab;
+}
+
+/**
+ * Like `asksNewTab`, for presses where Ctrl/Cmd has no other meaning (embeds, links in the rendered text): Ctrl/Cmd
+ * alone opens the file in a new tab in the background. In the editor, Ctrl/Cmd+click follows a link, so
+ * there it stays `asksNewTab`.
+ */
+export function asksTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): TabOpen {
+  return wantsBackgroundTab(e) ? 'background' : asksNewTab(e);
 }
 
 export function useLinkActions(path: string, writable: boolean): LinkActions {

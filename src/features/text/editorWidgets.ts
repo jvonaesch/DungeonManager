@@ -1,3 +1,4 @@
+import type { TabOpen } from '../workspace/workspaceStore';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { useRoller } from '../dice/rollerStore';
 import { useCampaign } from '../campaign/campaignStore';
@@ -57,7 +58,7 @@ export class EmbedWidget extends WidgetType {
   private unmount: (() => void) | null = null;
   constructor(
     readonly target: EmbedTarget,
-    readonly open: (target: EmbedTarget, newTab: boolean) => void,
+    readonly open: (target: EmbedTarget, newTab: TabOpen) => void,
   ) {
     super();
   }

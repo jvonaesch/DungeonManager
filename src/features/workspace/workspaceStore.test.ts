@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DockviewApi } from 'dockview-react';
 import { useSettings } from '../settings/settingsStore';
-import { openInOtherTile, useWorkspace, wantsNewTab, LAYOUT_FILE, type DocumentParams } from './workspaceStore';
+import {
+  openInOtherTile,
+  useWorkspace,
+  wantsBackgroundTab,
+  wantsNewTab,
+  LAYOUT_FILE,
+  type DocumentParams,
+} from './workspaceStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useUi } from '../../app/uiStore';
@@ -43,10 +50,12 @@ function fakeApi() {
       id,
       params = { path: '' },
       position,
+      inactive,
     }: {
       id: string;
       params?: DocumentParams;
       position?: { index?: number };
+      inactive?: boolean;
     }) => {
       const panel: FakePanel = {
         id,
@@ -62,7 +71,7 @@ function fakeApi() {
         },
       };
       state.panels.splice(position?.index ?? state.panels.length, 0, panel);
-      state.activePanel = panel;
+      if (!inactive) state.activePanel = panel;
     },
     clear: () => {
       state.panels = [];
@@ -109,6 +118,23 @@ describe('workspace in the phone layout', () => {
     expect(paths()).toEqual(['a.json', 'd.json', 'b.json', 'c.json']);
     useWorkspace.getState().addBlankTab('g1');
     expect(paths()).toEqual(['a.json', 'd.json', '', 'b.json', 'c.json']);
+  });
+
+  it('opens a background tab right of the active tab without switching to it', () => {
+    const { openFile } = useWorkspace.getState();
+    openFile('a.json');
+    openFile('z.json', { newTab: true });
+    api.panels[0]!.api.setActive();
+    openFile('b.json', { newTab: 'background' });
+    openFile('c.json', { newTab: 'background' });
+    expect(paths()).toEqual(['a.json', 'b.json', 'c.json', 'z.json']);
+    expect(api.activePanel?.params.path).toBe('a.json');
+    // A file that is open already stays where it is, unfocused.
+    openFile('z.json', { newTab: 'background' });
+    expect(api.activePanel?.params.path).toBe('a.json');
+    expect(wantsBackgroundTab({ ctrlKey: true, shiftKey: false })).toBe(true);
+    expect(wantsBackgroundTab({ ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(wantsBackgroundTab({ ctrlKey: false, shiftKey: false })).toBe(false);
   });
 
   it('replaces the active tab with the next file by default', () => {

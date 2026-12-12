@@ -31,7 +31,7 @@ import { openSrdCreatures } from '../srd/creaturePicker';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
-import { openInOtherTile } from '../workspace/workspaceStore';
+import { openInOtherTile, wantsBackgroundTab } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
 import { dropZone, isAfter, type DropZone } from './dropZone';
 import { useDropHighlight } from './useDropHighlight';
@@ -338,7 +338,9 @@ function MemberCard({
                 type="button"
                 className="combatant__name combatant__name--link"
                 title={`Open ${displayName(member.statSheet)}`}
-                onClick={() => openInOtherTile(member.statSheet!, groupId, true)}
+                onClick={(e) =>
+                  openInOtherTile(member.statSheet!, groupId, wantsBackgroundTab(e) ? 'background' : true)
+                }
               >
                 {name}
               </button>

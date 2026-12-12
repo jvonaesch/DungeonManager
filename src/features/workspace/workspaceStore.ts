@@ -32,7 +32,7 @@ interface WorkspaceState {
    */
   openFile: (
     path: string,
-    options?: { direction?: 'right' | 'below'; referenceGroup?: string; mode?: SheetMode; newTab?: boolean },
+    options?: { direction?: 'right' | 'below'; referenceGroup?: string; mode?: SheetMode; newTab?: TabOpen },
   ) => void;
   /** Adds an empty tab to the tile (the active one by default); the next file that is opened fills it. */
   addBlankTab: (groupId?: string) => void;
@@ -56,6 +56,17 @@ let nextId = 1;
 let stopHistory: (() => void) | undefined;
 
 /** Whether a click or key press asks for a new tab: Ctrl+Shift (Cmd+Shift on a Mac), always. */
+/**
+ * How a file opens relative to the tile's tabs: `false` replaces the active tab, `true` adds a tab and focuses it,
+ * `'background'` adds a tab without switching to it (Ctrl/Cmd+click).
+ */
+export type TabOpen = boolean | 'background';
+
+/** Whether a click asks for a new tab in the background: Ctrl or Cmd without Shift. */
+export function wantsBackgroundTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): boolean {
+  return (e.ctrlKey || !!e.metaKey) && !e.shiftKey;
+}
+
 export function wantsNewTab(e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }): boolean {
   return (e.ctrlKey || !!e.metaKey) && e.shiftKey;
 }
@@ -70,7 +81,7 @@ export function documentPanels(api: DockviewApi | null): IDockviewPanel[] {
  * or adds a tab is up to `newTab`, like for files from the sidebar.
  * See docs/ui/Canvas and Tiles.md#Opening files
  */
-export function openInOtherTile(path: string, groupId: string | undefined, newTab: boolean): void {
+export function openInOtherTile(path: string, groupId: string | undefined, newTab: TabOpen): void {
   const { api, openFile } = useWorkspace.getState();
   const other = api?.groups.filter((g) => g.id !== groupId).at(-1);
   openFile(path, { referenceGroup: other?.id ?? groupId, newTab });
@@ -80,6 +91,21 @@ export function openInOtherTile(path: string, groupId: string | undefined, newTa
 export function indexAfterActive(group: { panels: readonly unknown[]; activePanel?: unknown }): number {
   const i = group.activePanel ? group.panels.indexOf(group.activePanel) : -1;
   return i >= 0 ? i + 1 : group.panels.length;
+}
+
+/** The last tab opened in the background, so several of them line up in the order they were opened. */
+let lastBackground: { panelId: string; activeId: string | undefined } | undefined;
+
+/** Index for a new tab: right of the active tab, or after earlier background tabs of the same active tab. */
+function indexAfterBackground(
+  group: { panels: readonly { id: string }[]; activePanel?: { id: string } },
+  background: boolean,
+): number {
+  if (background && lastBackground && lastBackground.activeId === group.activePanel?.id) {
+    const i = group.panels.findIndex((p) => p.id === lastBackground!.panelId);
+    if (i >= 0) return i + 1;
+  }
+  return indexAfterActive(group);
 }
 
 function panelPath(panel: IDockviewPanel): string {
@@ -138,7 +164,8 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       const existing = documentPanels(api).find((p) => panelPath(p) === path && (!group || p.group.id === group.id));
       const anywhere = existing ?? documentPanels(api).find((p) => panelPath(p) === path);
       if (anywhere) {
-        anywhere.api.setActive();
+        // A background open leaves an already open tab alone.
+        if (options.newTab !== 'background' || isPhone()) anywhere.api.setActive();
         if (isPhone()) get().keepActiveTab();
         return;
       }
@@ -151,10 +178,11 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
           : group?.activePanel
         : undefined;
     // A replaced tab keeps its place; a new tab goes directly to the right of the tile's active tab.
+    const background = options.newTab === 'background' && !isPhone();
     const index = active
       ? group?.panels?.indexOf(active)
       : !options.direction && group && !isPhone()
-        ? indexAfterActive(group)
+        ? indexAfterBackground(group, background)
         : undefined;
     const id = `doc-${Date.now().toString(36)}-${nextId++}`;
     // A mode for the new tab, e.g. edit mode for a stat sheet that was just created.
@@ -164,6 +192,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       component: 'document',
       title: displayName(path),
       params: { path },
+      ...(background ? { inactive: true } : {}),
       ...(group
         ? {
             position: {
@@ -174,6 +203,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
           }
         : {}),
     });
+    if (background && group) lastBackground = { panelId: id, activeId: group.activePanel?.id };
     active?.api.close();
     if (isPhone()) get().keepActiveTab();
   },

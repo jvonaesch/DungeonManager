@@ -10,7 +10,8 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
 import { openSrdCreatures } from '../srd/creaturePicker';
-import { openInOtherTile, wantsNewTab } from '../workspace/workspaceStore';
+import { openInOtherTile } from '../workspace/workspaceStore';
+import { asksTab } from '../text/linkActions';
 import { checkAfterDamage, savePassed, type ConcentrationCheck, type SaveCheck } from './concentration';
 import {
   deathSaveOutcome,
@@ -131,7 +132,7 @@ function openSheet(
   groupId: string | undefined,
   e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean },
 ) {
-  openInOtherTile(path, groupId, wantsNewTab(e) || useSettings.getState().alwaysNewTab);
+  openInOtherTile(path, groupId, asksTab(e));
 }
 
 export function InitiativeView({ path, initiative, mode, writable, onChange, groupId }: InitiativeViewProps) {
