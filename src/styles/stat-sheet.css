@@ -684,13 +684,21 @@
 
 .feature__head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
 }
 
-.feature__head .text-input:first-child {
-  flex: 1 1 120px;
+/* One row at any width: the name takes the space, the source shrinks. */
+.feature__name-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.feature__source-input {
+  flex: 0 1 5em;
+  width: 5em;
+  min-width: 0;
 }
 
 /* ---- Spellcasting ---- */
@@ -925,13 +933,14 @@ button.spell__conc:hover {
 
 .spell__head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
 }
 
-.spell__head .text-input:first-child {
-  flex: 1 1 120px;
+.spell__name-input {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /* Narrow tiles: abilities in two rows, status stacked. */

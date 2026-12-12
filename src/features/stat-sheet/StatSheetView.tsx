@@ -673,6 +673,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                         />
                         <TextField
                           label="Feature name"
+                          className="feature__name-input"
                           value={feature.name}
                           editable
                           inputRef={focusNew.ref(`feature:${i}`)}
@@ -684,7 +685,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           value={feature.source ?? ''}
                           editable
                           onChange={(source) => setFeature(i, { source: source || undefined })}
-                          className="sheet__short-input"
+                          className="feature__source-input"
                         />
                         <RowMenu
                           entry={feature}
@@ -1514,6 +1515,7 @@ function SpellcastingCard({
                   />
                   <TextField
                     label="Spell name"
+                    className="spell__name-input"
                     value={spell.name}
                     editable
                     inputRef={focusNew.ref(`spell:${i}`)}
@@ -1530,15 +1532,6 @@ function SpellcastingCard({
                       onChange={(level) => setSpell(i, { level })}
                     />
                   </span>
-                  <TextField
-                    label={`${spell.name} damage`}
-                    placeholder="Roll, e.g. 8d6"
-                    value={spell.damage ?? ''}
-                    invalid={!!spell.damage && !parseNotation(spell.damage).ok}
-                    editable
-                    onChange={(damage) => setSpell(i, { damage: damage || undefined })}
-                    className="sheet__short-input"
-                  />
                   <RowMenu
                     entry={spell}
                     noun="spell"
@@ -1553,6 +1546,15 @@ function SpellcastingCard({
                 {folds.isExpanded(i) && (
                   <>
                     <div className="spell__details-edit">
+                      <TextField
+                        label={`${spell.name} damage`}
+                        placeholder="Roll, e.g. 8d6"
+                        value={spell.damage ?? ''}
+                        invalid={!!spell.damage && !parseNotation(spell.damage).ok}
+                        editable
+                        onChange={(damage) => setSpell(i, { damage: damage || undefined })}
+                        className="sheet__short-input"
+                      />
                       {SPELL_DETAIL_KEYS.map((key) => (
                         <TextField
                           key={key}
