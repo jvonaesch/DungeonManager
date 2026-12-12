@@ -25,6 +25,27 @@ export function swapItems<T>(items: readonly T[], i: number, j: number): T[] {
   return next;
 }
 
+/** Index `r` after the row at `from` is moved to `to` (the rows in between shift by one). */
+function movedIndex(r: number, from: number, to: number): number {
+  if (r === from) return to;
+  if (from < to && r > from && r <= to) return r - 1;
+  if (from > to && r >= to && r < from) return r + 1;
+  return r;
+}
+
+/** Moving row `from` to `to` keeps the unfolded state with the rows. */
+export function moveRows(rows: ReadonlySet<number>, from: number, to: number): ReadonlySet<number> {
+  return new Set([...rows].map((r) => movedIndex(r, from, to)));
+}
+
+/** `items` with the entry at `from` moved to index `to` (out-of-range indexes leave it unchanged). */
+export function moveItems<T>(items: readonly T[], from: number, to: number): T[] {
+  const next = [...items];
+  if (from < 0 || to < 0 || from >= next.length || to >= next.length) return next;
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  return next;
+}
+
 /**
  * Folding of a list of rows such as features or spells. View mode: at most one row open (`open`, `toggleOpen`).
  * Edit mode: each row folds on its own (`isExpanded`, `toggle`); new rows are unfolded with `expand`.
@@ -43,6 +64,11 @@ export function useFoldedRows() {
     swap: (i: number, j: number) => {
       setExpanded((rows) => swapRows(rows, i, j));
       setOpen((current) => (current === i ? j : current === j ? i : current));
+    },
+    /** Call when row `from` moves to index `to` (reordering). */
+    move: (from: number, to: number) => {
+      setExpanded((rows) => moveRows(rows, from, to));
+      setOpen((current) => (current === null ? null : movedIndex(current, from, to)));
     },
     /** Call before removing row `i` from the list. */
     remove: (i: number) => {

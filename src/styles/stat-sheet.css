@@ -720,11 +720,6 @@
   border-top: var(--stroke) solid var(--color-border);
 }
 
-.row-move {
-  display: inline-flex;
-  flex: none;
-}
-
 /* The spell list is set apart from the spell slots above it. */
 .slots + .spells {
   margin-top: 4px;
@@ -1236,4 +1231,34 @@ button.spell__conc:hover {
 .icon-button.icon-button--small {
   width: 24px;
   height: 24px;
+}
+
+/* The "..." menu button of feature and spell rows is also their drag handle; a line shows where the row lands. */
+.row-menu[draggable='true'] {
+  cursor: grab;
+}
+
+.feature,
+.spell--edit {
+  position: relative;
+}
+
+.row--drop-before::before,
+.row--drop-after::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-mana-1);
+  content: '';
+  pointer-events: none;
+}
+
+.row--drop-before::before {
+  top: -3px;
+}
+
+.row--drop-after::after {
+  bottom: -3px;
 }

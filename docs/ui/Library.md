@@ -20,7 +20,7 @@ Using a feature or spell from the global library copies it into the campaign lib
 
 In [[Stat Sheet View#Modes|edit mode]], the *Features & Traits* and *Spellcasting* cards have:
 
-- a **bookmark** button on each feature and spell: a menu with *Save to campaign library* and *Save to global library* (*Update in …* when the library already has an entry with that name, which is then replaced). The bookmark lights up for a moment to confirm it (screen readers hear "Saved to … library"). Entries without a name cannot be saved. A spell's *prepared* mark is not stored in the library.
+- the **"..." menu** on each feature and spell ([[Stat Sheet View#Reordering features and spells]]) with *Save to campaign library* and *Save to global library* (*Update in …* when the library already has an entry with that name, which is then replaced). The menu button lights up for a moment to confirm it (screen readers hear "Saved to … library"). Entries without a name cannot be saved. A spell's *prepared* mark is not stored in the library.
 - **Add from library** below the features and **Add spell from library** below the spells: open the library dialog for that kind.
 
 The pick dialog (title *Add from library*) has two views:
@@ -104,7 +104,8 @@ Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates
 | `tableLibrary.ts` | The random table library (`useTableLibrary`, `LibraryTable`, `toLibraryTable` (name and row texts only), `fromLibraryTable` (a copy with fresh ids for a tables file), `tableSummary`, …); its config sets `copyOnUse: false` |
 | `libraryPicker.ts` | Dialog state: `openFeatureLibrary(onPick)` / `openSpellLibrary(onPick)` (pick for a sheet), `openSheetLibrary(onPick, title)` (pick a stat sheet template), `openTableLibrary(onPick)` (pick a random table), `manageLibrary()` (toolbar, edit mode), `closeLibrary()` |
 | `LibraryDialog.tsx` | The dialog (kind and view switches, pick and edit mode, inline entry editor), mounted once in `App.tsx` |
-| `SaveToLibraryButton.tsx` | The bookmark button on features and spells in the sheet editor, next to the sheet's name and in the head of a table card |
+| `SaveToLibraryButton.tsx` | The bookmark button next to the sheet's name and in the head of a table card |
+| `useSaveToLibrary.ts` | The save menu entries and "Saved to …" note shared by the bookmark button and the feature / spell row menu |
 
 ## Related
 - [[SRD Import]]

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { removeRow, swapItems, swapRows, toggleRow, useFoldedRows } from './foldRows';
+import { moveItems, moveRows, removeRow, swapItems, swapRows, toggleRow, useFoldedRows } from './foldRows';
 
 describe('toggleRow', () => {
   it('adds and removes a row', () => {
@@ -21,6 +21,16 @@ describe('swapping rows', () => {
     expect([...swapRows(new Set([1, 4]), 1, 2)].sort()).toEqual([2, 4]);
     expect(swapItems(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
     expect(swapItems(['a', 'b'], 1, 2)).toEqual(['a', 'b']);
+  });
+});
+
+describe('moving rows', () => {
+  it('moves the item and keeps the unfolded state with the rows', () => {
+    expect(moveItems(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(moveItems(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c']);
+    expect(moveItems(['a', 'b'], 0, 5)).toEqual(['a', 'b']);
+    expect([...moveRows(new Set([0, 2]), 0, 2)].sort()).toEqual([1, 2]);
+    expect([...moveRows(new Set([1, 3]), 3, 1)].sort()).toEqual([1, 2]);
   });
 });
 
