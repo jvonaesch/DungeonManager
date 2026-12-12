@@ -120,6 +120,7 @@ and every step has a time limit with a visible error
 
 - [x] Document titles (stat sheet, initiative, party, tables) turn into an unframed text input when clicked, in view and edit mode
 - [x] Deleting files and folders in the sidebar can be undone with Ctrl+Z (and redone with Ctrl+Y) while the sidebar has the focus, instead of asking first
+- [x] Sidebar: copy, cut and paste of files and folders (Ctrl/Cmd+C/X/V and context menu), copies get unique names
 - [x] Context menus: all *New …* file options grouped in a submenu (sidebar folder menu *New file*, table entry menu *New file for entry*); *New folder* stays at the top level
 - [x] Renaming a document renames its file and updates its links (setting *Rename files with their documents*, on by default)
 
