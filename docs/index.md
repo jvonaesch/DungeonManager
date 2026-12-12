@@ -74,6 +74,7 @@ flowchart LR
 - [[Phone Layout]]: one tab and floating buttons on small screens
 - [[Canvas and Tiles]]
 - [[Stat Sheet View]]
+- [[Popup]]
 - [[Initiative View]]
 - [[Party View]]: a group of stat sheets with their resources and group rests
 - [[Random Tables View]]: roll tables rolled with 1d*n* or a die of their own
