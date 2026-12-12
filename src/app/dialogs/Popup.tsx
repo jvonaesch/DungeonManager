@@ -3,18 +3,28 @@ import { createPortal } from 'react-dom';
 import { Icon } from '../../icons/Icon';
 
 /**
- * A large modal popup with a title bar: used to enlarge previews of embedded files and the notes of a sheet.
- * Closes with Esc, the close button or a click on the backdrop. See docs/ui/Text View.md#Embeds
+ * A generic large popup: a modal dialog with a title, a close button (also Esc or a click on the backdrop) and
+ * any content. Used to enlarge things that sit in a tile, like the notes of a sheet. Rendered into `<body>`, so the
+ * styles of the place that opens it don't reach it. See docs/ui/Popup.md
  */
-export function Popup({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Popup({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
-
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog || dialog.open) return;
-    if (dialog.showModal) dialog.showModal();
-    else dialog.setAttribute('open', '');
-  }, []);
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal?.();
+    if (!open && dialog.open) dialog.close?.();
+  }, [open]);
 
   return createPortal(
     <dialog
@@ -22,17 +32,19 @@ export function Popup({ title, onClose, children }: { title: string; onClose: ()
       className="dialog popup"
       aria-label={title}
       onClose={onClose}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="popup__bar">
-        <h2 className="popup__title">{title}</h2>
-        <button type="button" className="icon-button icon-button--small" title="Close" onClick={onClose}>
-          <Icon name="close" size={16} label="Close" />
-        </button>
-      </div>
-      <div className="popup__body">{children}</div>
+      {open && (
+        <>
+          <header className="popup__header">
+            <h2 className="popup__title">{title}</h2>
+            <button type="button" className="icon-button" title="Close" onClick={onClose}>
+              <Icon name="close" label={`Close ${title}`} />
+            </button>
+          </header>
+          <div className="popup__body">{children}</div>
+        </>
+      )}
     </dialog>,
     document.body,
   );

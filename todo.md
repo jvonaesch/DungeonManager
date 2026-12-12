@@ -97,6 +97,7 @@ and every step has a time limit with a visible error
 - [x] Text: links to headings and tables follow renames of the heading or table (after saving) and tables moved into another tables file; files renamed or moved were followed already
 - [x] Text: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` show a small preview panel of any text, stat sheet, initiative, party or tables file, or a table with a roll button
 - [x] Sheet notes use the live editor (`MarkdownNotes`): stored as a markdown string, plain text still works, view mode renders it
+- [x] Sheet notes are always shown and editable (also in view mode) and can be enlarged into a popup (`Popup`)
 - [ ] Text: decide whether the text view and its live editor leave their experimental state
 - [x] Raw HTML and unsafe links are never run; missing links are dimmed and create the note on click
 - [x] Renaming or moving files rewrites the links in texts; deleting a note unlinks it from JSON data files

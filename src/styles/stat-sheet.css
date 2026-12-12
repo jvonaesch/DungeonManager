@@ -1217,3 +1217,10 @@ button.spell__conc:hover {
 .sheet__name--drag {
   cursor: grab;
 }
+
+/* ---- Notes card: the enlarge button sits in the card's top right corner ---- */
+.notes__enlarge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}

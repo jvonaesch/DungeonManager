@@ -225,7 +225,7 @@ function Shell({
       </div>
       <div className="embed__body">{body}</div>
       {popup && (
-        <Popup title={title} onClose={() => setPopup(false)}>
+        <Popup open title={title} onClose={() => setPopup(false)}>
           <div className="embed__large">{body}</div>
         </Popup>
       )}

@@ -48,7 +48,7 @@ describe('embedded previews', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Goblin' }));
     expect(openFile).toHaveBeenCalledWith('notes/Goblin.md');
     fireEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
-    expect(screen.getByRole('dialog', { hidden: true, name: 'Goblin' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { hidden: true, name: 'Close Goblin' })).toBeInTheDocument();
   });
 
   it('show only the section under a heading', async () => {
