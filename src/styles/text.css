@@ -82,7 +82,8 @@
 
 .cm-md-h {
   font-family: var(--font-heading);
-  margin-top: 0.5em;
+  /* Padding, never margin: CodeMirror measures a line's height without its margin, which shifts clicks and arrow keys. */
+  padding-top: 0.5em;
   color: var(--color-text-strong);
   line-height: 1.25;
 }
@@ -252,10 +253,12 @@
 }
 
 .cm-md-hr {
-  border-bottom: var(--stroke) solid var(--color-border-strong);
+  /* The rule is a background in the middle of the padding (not a border and margin, which CodeMirror cannot measure). */
+  background: linear-gradient(var(--color-border-strong), var(--color-border-strong)) center / 100% var(--stroke)
+    no-repeat;
   color: transparent;
   line-height: 1;
-  margin: 0.6em 0;
+  padding: 0.6em 0;
 }
 
 .cm-md-hr--active {
@@ -525,7 +528,7 @@
 }
 
 .cm-md-table-widget {
-  margin: 0 0 0.8em;
+  padding: 0 0 0.8em;
   overflow-x: auto;
   cursor: text;
 }
