@@ -38,7 +38,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 - Every tile has its own history of steps; a step is the tile's list of tabs (files, empty tabs) and which one is active.
 - **Steps are recorded** when a tab is opened (also from the + button), when a file **replaces** the active tab (opening + closing in one go count as a single step) and when a tab is closed. Tabs moved in from or out to another tile count as a change in both tiles.
 - **Closed tabs** are brought back by *Back* (and closed again by *Forward*) as fresh tabs: the file, not its per-tab view state such as edit mode. Unsaved changes of a closed tab follow the usual close behaviour.
-- **Reordering tabs and switching the active tab are not steps of their own**: they update the current step and are folded into the next one, so an arrow never just reshuffles.
+- **Reordering tabs and switching the active tab are not steps of their own**: they update the current step and are folded into the next one, so an arrow never just reshuffles. Because the selected tab is kept up to date in the current step, *Back* re-selects the tab that was selected before the action (e.g. the tab you opened a new one next to), and *Forward* the tab that was selected after it.
 - A new action after going back drops the forward steps, like in a browser. Files that were deleted or moved in the meantime are skipped.
 - A history starts empty when a layout is loaded (campaign opened, back from the phone layout) and is not saved. A new tile starts with its first tab.
 - The arrows are disabled when there is nothing to go back or forward to. They are separate from the document undo (Ctrl+Z, [[Documents]]), which only touches a file's content.

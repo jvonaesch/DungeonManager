@@ -19,12 +19,17 @@ interface G {
 /** A stand-in for dockview with one tile: panels, events and the addPanel/close calls the history uses. */
 function fake() {
   const group: G = { id: 'g1', panels: [] };
-  const listeners = { add: [] as ((p: P) => void)[], remove: [] as ((p: P) => void)[] };
+  const listeners = {
+    add: [] as ((p: P) => void)[],
+    remove: [] as ((p: P) => void)[],
+    active: [] as ((e: { panel?: P }) => void)[],
+  };
   const api = {
     groups: [group],
     getGroup: (id: string) => (id === group.id ? group : undefined),
     onDidAddPanel: (f: (p: P) => void) => (listeners.add.push(f), { dispose() {} }),
     onDidRemovePanel: (f: (p: P) => void) => (listeners.remove.push(f), { dispose() {} }),
+    onDidActivePanelChange: (f: (e: { panel?: P }) => void) => (listeners.active.push(f), { dispose() {} }),
     onDidRemoveGroup: () => ({ dispose() {} }),
     addPanel: ({
       id,
@@ -45,12 +50,16 @@ function fake() {
             if (group.activePanel === panel) group.activePanel = group.panels.at(-1);
             listeners.remove.forEach((f) => f(panel));
           },
-          setActive: () => void (group.activePanel = panel),
+          setActive: () => {
+            group.activePanel = panel;
+            listeners.active.forEach((f) => f({ panel }));
+          },
         },
       };
       group.panels.splice(position?.index ?? group.panels.length, 0, panel);
       group.activePanel = panel;
       listeners.add.forEach((f) => f(panel));
+      listeners.active.forEach((f) => f({ panel }));
       return panel;
     },
   };
@@ -117,6 +126,24 @@ describe('tab history', () => {
     t.open('c.md');
     await tick();
     expect(canGo('g1', 'forward')).toBe(false);
+  });
+
+  it('selects the tab that was active before the action, and the one after it on forward', async () => {
+    const t = fake();
+    resetHistory(null);
+    trackHistory(t.api);
+    t.open('a.md');
+    t.open('b.md');
+    await tick();
+    t.group.panels[0]!.api.setActive(); // a is selected, then a new tab opens right of it
+    t.open('c.md');
+    t.group.panels.splice(2, 0, t.group.panels.pop()!); // dockview would have inserted it at index 1; order is irrelevant here
+    await tick();
+    goInHistory(t.api, 'g1', 'back');
+    expect(t.paths()).toEqual(['a.md', 'b.md']);
+    expect(t.group.activePanel?.params.path).toBe('a.md');
+    goInHistory(t.api, 'g1', 'forward');
+    expect(t.group.activePanel?.params.path).toBe('c.md');
   });
 
   it('skips files that were deleted in the meantime', async () => {

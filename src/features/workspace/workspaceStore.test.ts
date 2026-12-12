@@ -36,6 +36,7 @@ function fakeApi() {
     activeGroup: group,
     groups: [group],
     onDidAddPanel: () => ({ dispose() {} }),
+    onDidActivePanelChange: () => ({ dispose() {} }),
     onDidRemoveGroup: () => ({ dispose() {} }),
     getGroup: () => group,
     addPanel: ({

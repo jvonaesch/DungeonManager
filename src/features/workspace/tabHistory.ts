@@ -87,6 +87,14 @@ export function trackHistory(api: DockviewApi): () => void {
   const subs = [
     api.onDidAddPanel((p) => touch(api, p.group?.id)),
     api.onDidRemovePanel((p) => touch(api, p.group?.id)),
+    // Remember which tab is selected in the current step, so going back to it selects that tab again.
+    api.onDidActivePanelChange((e) => {
+      const id = e.panel?.group?.id;
+      if (applying || !id) return;
+      const h = histories.get(id);
+      const snap = snapshotOf(api, id);
+      if (h && snap && sameTabs(h.steps[h.index]!, snap)) h.steps[h.index] = snap;
+    }),
     api.onDidRemoveGroup((g) => {
       histories.delete(g.id);
       pending.delete(g.id);
