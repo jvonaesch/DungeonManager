@@ -1,0 +1,81 @@
+import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete';
+import type { EditorView } from '@codemirror/view';
+import { useCampaign } from '../campaign/campaignStore';
+import { useDocuments } from '../documents/documentStore';
+import type { LinkActions } from './linkActions';
+import { resolveWikiTarget, wikiSuggestions } from './links';
+import { headingsOf, parseMarkdown } from './markdown';
+
+/**
+ * Autocomplete of `[[` links: `[[` lists the campaign's files, `[[Note#` the headings of that note (`[[#` those of
+ * the text itself). Picking an entry writes something that resolves to what was picked and closes the brackets.
+ * See docs/ui/Text View.md#Live editing
+ */
+
+/** The headings of a markdown text, in order, without duplicates. */
+export function headingSuggestions(text: string): string[] {
+  const seen = new Set<string>();
+  return headingsOf(parseMarkdown(text))
+    .map((h) => h.text.trim())
+    .filter((h) => h && !seen.has(h) && !!seen.add(h));
+}
+
+/** Text of a note: the open document when there is one, otherwise the file. Empty when unreadable. */
+async function noteText(path: string): Promise<string> {
+  const open = useDocuments.getState().docs[path]?.text;
+  if (open !== undefined) return open;
+  try {
+    return (await useCampaign.getState().fs?.readText(path))?.text ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Replaces `from`–`to` by `insert` and puts the cursor behind the closing `]]` (written if not there yet). */
+function apply(view: EditorView, from: number, to: number, insert: string) {
+  const closed = view.state.sliceDoc(to, to + 2) === ']]';
+  view.dispatch({
+    changes: { from, to, insert: closed ? insert : `${insert}]]` },
+    selection: { anchor: from + insert.length + 2 },
+    userEvent: 'input.complete',
+  });
+}
+
+export function wikiCompletion(getActions: () => LinkActions) {
+  return async (context: CompletionContext): Promise<CompletionResult | null> => {
+    const { files, path } = getActions();
+
+    const heading = context.matchBefore(/\[\[[^\][\n|#]*#[^\][\n|]*/);
+    if (heading) {
+      const inner = heading.text.slice(2);
+      const hash = inner.indexOf('#');
+      const name = inner.slice(0, hash).trim();
+      const target = name ? resolveWikiTarget(name, files, path) : path;
+      if (!target || !/\.(md|markdown)$/i.test(target)) return null;
+      const text = target === path ? context.state.doc.toString() : await noteText(target);
+      return {
+        from: heading.from + 2 + hash + 1,
+        filter: true,
+        options: headingSuggestions(text).map((h) => ({
+          label: h,
+          type: 'text',
+          apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, h),
+        })),
+      };
+    }
+
+    const match = context.matchBefore(/\[\[[^\][\n|#]*/);
+    if (!match) return null;
+    return {
+      from: match.from + 2,
+      filter: true,
+      options: wikiSuggestions(files, path).map((s) => ({
+        label: s.insert,
+        displayLabel: s.label,
+        detail: s.folder,
+        type: /\.(md|markdown)$/i.test(s.path) ? 'text' : 'variable',
+        apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
+      })),
+    };
+  };
+}

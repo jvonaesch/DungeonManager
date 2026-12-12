@@ -110,6 +110,12 @@ describe('calloutOf', () => {
     expect(c.body).toHaveLength(2);
   });
 
+  it('reads the fold marker', () => {
+    expect(calloutOf(quote('> [!note]- T\n> b'))?.fold).toBe('-');
+    expect(calloutOf(quote('> [!note]+ T\n> b'))?.fold).toBe('+');
+    expect(calloutOf(quote('> [!note] T\n> b'))?.fold).toBe('');
+  });
+
   it('has an empty title when the line has none, and knows no ordinary quotes', () => {
     expect(calloutOf(quote('> [!NOTE]\n> text'))?.title).toEqual([]);
     expect(calloutOf(quote('> [!NOTE]\n> text'))?.label).toBe('Note');
