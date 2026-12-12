@@ -65,6 +65,14 @@ describe('embedded previews', () => {
     expect(container.querySelectorAll('.embed__row--rolled')).toHaveLength(1);
     expect(container.querySelector('.embed__result')).toBeNull();
   });
+
+  it('show a file with a single table as that table card', async () => {
+    const { container } = render(
+      <TextView path="Index.md" text="![[Loot]]" writable={false} onChange={() => undefined} />,
+    );
+    expect(await screen.findByRole('button', { name: /^Roll/ })).toBeInTheDocument();
+    expect(container.querySelector('.embed__rows')).not.toBeNull();
+  });
 });
 
 describe('text modes', () => {

@@ -115,6 +115,9 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
       );
     case 'tables': {
       const tables = parsed.data as Tables;
+      // A file with a single table is shown as that table's tile, like `![[Tables#Table]]`.
+      const only = !heading && tables.tables.length === 1 ? tables.tables[0] : null;
+      if (only) return <TableCard file={file} title={tables.name.trim() || file} table={only} onOpen={onOpen} />;
       if (heading) {
         const table = findTable(parseTables(doc.text) ?? tables, heading);
         if (!table)
