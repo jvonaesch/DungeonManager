@@ -14,6 +14,8 @@ import { continueListCommand } from './listKeys';
 import { minimalChange } from './minimalChange';
 import { headingsOf, parseMarkdown, sameHeading } from './markdown';
 import { useTextUi } from './textUi';
+import { parseRollCode } from '../dice/rollCode';
+import { useRoller } from '../dice/rollerStore';
 
 /**
  * The markdown editor of the Text view: CodeMirror 6 with a live preview (`livePreview.ts`), `[[` autocomplete of
@@ -108,6 +110,18 @@ export default function LiveEditor({
             blur: () => latest.current.onBlur?.(),
             // A link on a line the cursor is not on opens at once (also by touch); on the cursor's line it takes Ctrl or Cmd.
             mousedown: (e, v) => {
+              const rollEl = (e.target as Element | null)?.closest?.<HTMLElement>('[data-roll]');
+              if (rollEl && e.button === 0) {
+                const roll = parseRollCode(`dice: ${rollEl.dataset.roll} | ${rollEl.dataset.rollLabel ?? ''}`);
+                const lineNo = v.state.doc.lineAt(v.posAtDOM(rollEl)).number;
+                const onCursorLine =
+                  v.hasFocus && v.state.selection.ranges.some((r) => v.state.doc.lineAt(r.head).number === lineNo);
+                if (roll && (!onCursorLine || e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  useRoller.getState().openRoller(roll.dice, roll.label);
+                  return true;
+                }
+              }
               const hit = linkOf(e.target);
               if (!hit || e.button !== 0) return false;
               const pos = v.posAtDOM(hit.el);

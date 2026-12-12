@@ -153,6 +153,9 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
         );
         break;
       }
+      case 'roll':
+        parent.append(node.label || node.notation);
+        break;
       case 'image':
         parent.append(node.alt);
         break;

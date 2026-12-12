@@ -17,7 +17,7 @@ Goblins have been raiding the caravans on the old trade road, and the last one v
 
 ### 1. Entrance (ambush)
 
-A narrow cave mouth hung with bones. Goblins wait in the rocks: run [[goblin-ambush]]. Whoever is not surprised can spot the tripwire with a DC 12 Perception check.
+A narrow cave mouth hung with bones. Goblins wait in the rocks: run [[goblin-ambush]]. Whoever is not surprised can spot the tripwire with a DC 12 Perception check (`dice: d20+2 | Perception`).
 
 ### 2. Rat Cellar
 

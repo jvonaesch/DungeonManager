@@ -51,6 +51,13 @@ The text is parsed into plain data and rendered as React elements, **never as HT
 - Links with other schemes than `http`, `https` and `mailto` (`javascript:`, `data:` …) are not links; their text is shown plain. Web links open in a new tab with `rel="noopener noreferrer"`.
 - Images are loaded from the campaign folder only. Pictures from web addresses are not fetched (no tracking pixels); their alt text is shown instead.
 
+## Dice rolls
+
+An inline code that starts with `dice:` (or `roll:`) is a **roll button**: `` `dice: 2d6+3` ``, `` `dice: d20 + 5 | Longbow attack` `` or `` `dice: adv` ``. The part after `|` is the label: it is shown on the button and is the title of the [[Dice Roller]] popup. Any [[Dice Roller#Notation|dice notation]] works (`4d6kh3`, `adv`, `d%`, …), which covers every roll button of the app: ability checks, saves, skills, attacks, damage, initiative. Code whose notation can't be read stays plain code, and other markdown tools show it as code, so the file stays portable.
+
+- **Rendered text** (view mode, embeds, descriptions): a small button with the d20 icon, the label and the dice; a click opens the roller (`RollButton` in `TextView.tsx`, parser `parseRollCode()` in `src/features/dice/rollCode.ts`).
+- **Live editor**: the code is drawn in the mana colour. On a line the cursor is not on a click rolls (also by touch); on the cursor's line it takes Ctrl or Cmd, like [[#Links]].
+
 ## Links
 
 All links are resolved against the campaign's file tree (`links.ts`).

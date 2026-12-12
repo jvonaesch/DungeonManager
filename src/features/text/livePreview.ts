@@ -1,3 +1,5 @@
+import { parseRollCode } from '../dice/rollCode';
+import { formatNotation } from '../dice/notation';
 import { syntaxTree } from '@codemirror/language';
 import { StateEffect, type Range, type Text } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
@@ -234,9 +236,24 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
           case 'Strikethrough':
             out.push(Decoration.mark({ class: 'cm-md-strike' }).range(ref.from, ref.to));
             return;
-          case 'InlineCode':
-            out.push(Decoration.mark({ class: 'cm-md-code' }).range(ref.from, ref.to));
+          case 'InlineCode': {
+            const roll = parseRollCode(doc.sliceString(ref.from, ref.to).replace(/^`+|`+$/g, ''));
+            out.push(
+              Decoration.mark(
+                roll
+                  ? {
+                      class: 'cm-md-code cm-md-roll',
+                      attributes: {
+                        'data-roll': roll.notation,
+                        'data-roll-label': roll.label ?? '',
+                        title: `Roll ${formatNotation(roll.dice)} (Ctrl or Cmd-click on the line you are editing)`,
+                      },
+                    }
+                  : { class: 'cm-md-code' },
+              ).range(ref.from, ref.to),
+            );
             return;
+          }
           case 'EmphasisMark':
           case 'StrikethroughMark':
             syntax(ref.from, ref.to);
