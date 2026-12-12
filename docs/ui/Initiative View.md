@@ -240,6 +240,10 @@ See [[Initiative Format#Linked stat sheets]] for what is stored where. Clicking 
 
 Controls (`NumberField`, `TagList`, `Rollable`, …) are shared with the stat sheet, see [[Stat Sheet View#Controls]].
 
+## Notes
+
+The very last element of the view is the same **Notes** panel as on the [[Stat Sheet View#Notes|stat sheet]]: full width below a thin rule, always the live markdown editor in a writable campaign (rendered text in a read-only one, and not shown at all while empty there), with the enlarge button that opens it in a [[Popup]]. It edits the `notes` field of the encounter file ([[Initiative Format]]). The *Show notes on sheets, encounters and parties* setting ([[Settings]]) hides it everywhere; the text stays in the file.
+
 ## Related
 - [[Initiative Format]]
 - [[Stat Sheet View]]

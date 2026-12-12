@@ -159,16 +159,11 @@ export function SettingsDialog() {
             checked={settings.showUnsetForCreatures}
             onChange={(showUnsetForCreatures) => settings.update({ showUnsetForCreatures })}
           />
-          <Segmented<Settings['sheetNotes']>
-            label="Notes on stat sheets"
-            hint="Bottom spans all columns. Hidden only hides the notes card; the text stays in the file."
-            value={settings.sheetNotes}
-            onChange={(sheetNotes) => settings.update({ sheetNotes })}
-            choices={[
-              { value: 'bottom', label: 'Bottom' },
-              { value: 'column', label: 'In column' },
-              { value: 'hidden', label: 'Hidden' },
-            ]}
+          <Toggle
+            label="Show notes on sheets, encounters and parties"
+            hint="The Notes panel at the bottom of stat sheets, initiative files and parties. Hiding it keeps the text in the file."
+            checked={settings.showNotes}
+            onChange={(showNotes) => settings.update({ showNotes })}
           />
           <Toggle
             label="Animate dice rolls"

@@ -9,6 +9,7 @@ import { DeathSavesTrack, NumberField, Rollable, TextField } from '../stat-sheet
 import { confirm } from '../../app/dialogs/confirmStore';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
+import { NotesPanel } from '../stat-sheet/MarkdownNotes';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { openInOtherTile } from '../workspace/workspaceStore';
 import { asksTab } from '../text/linkActions';
@@ -584,6 +585,13 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
       {live && (
         <AddParticipants initiative={initiative} onChange={onChange} path={path} latest={() => latest.current} />
       )}
+
+      <NotesPanel
+        path={path ?? ''}
+        value={initiative.notes}
+        writable={writable}
+        onChange={(notes) => onChange({ ...latest.current, notes })}
+      />
     </div>
   );
 }

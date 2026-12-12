@@ -15,6 +15,7 @@ An Initiative file tracks **all participants of a turn-based scenario** (usually
 | `round` | number | Current round, starting at 1. |
 | `currentTurn` | number | Index into `participants` of the active participant. |
 | `participants` | Participant[] | **Stored in turn order**, see below. |
+| `notes` | string? | Markdown notes of the encounter, shown in the [[Initiative View#Notes|notes panel]]. Optional; files from before stay valid. |
 
 ### Participant
 

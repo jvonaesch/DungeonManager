@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Popup } from '../../app/dialogs/Popup';
 import { Icon } from '../../icons/Icon';
 import { MarkdownField } from '../text/MarkdownField';
+import { useSettings } from '../settings/settingsStore';
 
 /**
  * The notes of a sheet: markdown, stored as a string in the JSON. Shows the live-preview editor of the Text view
@@ -62,5 +63,35 @@ function NotesBody({
       label="Notes"
       placeholder="Notes (markdown)"
     />
+  );
+}
+
+/**
+ * The Notes panel at the bottom of a stat sheet, initiative file or party: full width below a thin rule, hidden by
+ * the *Show notes* setting. Rendered only when the file is writable or already has notes.
+ * See docs/ui/Stat Sheet View.md#Notes
+ */
+export function NotesPanel({
+  path,
+  value,
+  writable,
+  onChange,
+}: {
+  path: string;
+  value: string | undefined;
+  writable: boolean;
+  onChange: (value: string | undefined) => void;
+}) {
+  const show = useSettings((s) => s.showNotes);
+  if (!show || !(writable || value)) return null;
+  return (
+    <div className="sheet__notes">
+      <MarkdownNotes
+        path={path}
+        value={value ?? ''}
+        editable={writable}
+        onChange={(notes) => onChange(notes || undefined)}
+      />
+    </div>
   );
 }

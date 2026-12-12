@@ -47,6 +47,8 @@ export const partySchema = z.looseObject({
   name: z.string(),
   /** In display order. */
   members: z.array(z.preprocess(memberFromPath, partyMemberSchema)),
+  /** Markdown notes of the party, optional (files from before have none). */
+  notes: z.string().optional(),
 });
 export type Party = z.infer<typeof partySchema>;
 

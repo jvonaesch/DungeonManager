@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { exampleFiles } from '../features/campaign/example';
 import { newDataFile, parseDataFile, serializeDataFile } from './dataFile';
 
+describe('notes on initiative and party files', () => {
+  it('are optional and kept', () => {
+    const party = { type: 'party', version: 1, name: 'P', members: [] };
+    const initiative = { type: 'initiative', version: 1, name: 'I', round: 1, currentTurn: 0, participants: [] };
+    for (const file of [party, initiative]) {
+      expect(parseDataFile(JSON.stringify(file)).status).toBe('valid');
+      const parsed = parseDataFile(JSON.stringify({ ...file, notes: '# Hi' }));
+      expect(parsed.status === 'valid' && (parsed.data as { notes?: string }).notes).toBe('# Hi');
+    }
+  });
+});
+
 describe('parseDataFile', () => {
   it('accepts every file of the example campaign', () => {
     const entries = Object.entries(exampleFiles).filter(([path]) => path.endsWith('.json'));

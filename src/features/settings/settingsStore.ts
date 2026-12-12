@@ -9,9 +9,6 @@ export type SheetMode = 'edit' | 'view';
 /** What happens when a concentrating participant takes damage in the Initiative view. */
 export type ConcentrationPrompt = 'popup' | 'hint' | 'off';
 
-/** Where a stat sheet shows its notes: full width below the columns, inside the last column, or not at all. */
-export type SheetNotesPlacement = 'bottom' | 'column' | 'hidden';
-
 export interface Settings {
   theme: ThemePreference;
   motion: MotionPreference;
@@ -21,8 +18,8 @@ export interface Settings {
   /** List saving throws and skills without proficiency in view mode, per sheet kind (sheets can override it). */
   showUnsetForCharacters: boolean;
   showUnsetForCreatures: boolean;
-  /** Where stat sheets show their notes. */
-  sheetNotes: SheetNotesPlacement;
+  /** Show the Notes panel at the bottom of stat sheets, encounters and parties (hidden panels keep their text). */
+  showNotes: boolean;
   /** Animate dice in the roll popup (always off when motion is reduced). */
   diceAnimation: boolean;
   /** Keep the dice shuffling until Enter or Stop is pressed instead of stopping after ~0.5 s. */
@@ -61,7 +58,7 @@ export const defaultSettings: Settings = {
   defaultSheetMode: 'view',
   showUnsetForCharacters: true,
   showUnsetForCreatures: false,
-  sheetNotes: 'bottom',
+  showNotes: true,
   diceAnimation: true,
   keepRolling: false,
   rollHistory: false,
@@ -91,10 +88,15 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'dm-settings',
-      version: 2,
+      version: 3,
       // v2: the concentration default moved from "popup" to "hint"; saved defaults follow it.
+      // v3: `sheetNotes` ('bottom' | 'column' | 'hidden') became the on/off setting `showNotes`.
       migrate: (saved, version) => {
-        const state = saved as Partial<Settings>;
+        const state = saved as Partial<Settings> & { sheetNotes?: string };
+        if (version < 3) {
+          state.showNotes = state.sheetNotes !== 'hidden';
+          delete state.sheetNotes;
+        }
         if (version < 2 && state.concentrationPrompt === 'popup') state.concentrationPrompt = 'hint';
         return state as SettingsState;
       },
