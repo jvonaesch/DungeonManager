@@ -1324,23 +1324,34 @@ button.spell__conc:hover {
   text-decoration: underline;
 }
 
-.collapsible__body {
-  overflow: hidden;
-}
-
-/* The fade hints at more text; the toggle below takes its own row, so it never overlays anything. */
-.collapsible--folded .collapsible__body {
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
-  mask-image: linear-gradient(to bottom, #000 60%, transparent);
-}
-
 .collapsible__toggle {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-  padding-inline: 0;
-  font-size: 0.82rem;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collapsible__preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collapsible--open > .collapsible__toggle .spell__chevron {
+  transform: rotate(90deg);
+}
+
+.collapsible__body {
+  padding: 2px 0 4px 18px;
 }
 
 .item__notes--edit {

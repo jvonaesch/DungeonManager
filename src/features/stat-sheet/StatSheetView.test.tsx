@@ -834,6 +834,15 @@ describe('cards dropped onto a stat sheet', () => {
   });
 });
 
+describe('items in edit mode', () => {
+  it('are one folded row until their chevron is opened', async () => {
+    renderSheet('edit', { ...aria, equipment: [{ name: 'Rope', quantity: 1, notes: 'Hemp, 50 feet' }] });
+    expect(screen.queryByRole('textbox', { name: 'Rope notes' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show details of Rope' }));
+    expect(await screen.findByRole('textbox', { name: 'Rope notes' })).toBeInTheDocument();
+  });
+});
+
 describe('linked cards of a stat sheet', () => {
   it('shows a linked item as a link and its notes as full markdown, long ones folded', () => {
     const sheet = {
@@ -846,8 +855,9 @@ describe('linked cards of a stat sheet', () => {
     renderSheet('view', sheet);
     expect(screen.getByRole('link', { name: 'Rope' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Torch' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Rope notes' }));
     expect(screen.getByText('Strong').tagName).toBe('STRONG');
-    expect(screen.getByRole('button', { name: 'Expand Rope notes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse Rope notes' })).toBeInTheDocument();
     // A one-line note is shown whole, without an expand button.
     expect(screen.getByText('1 hour').tagName).toBe('EM');
     expect(screen.queryByRole('button', { name: 'Expand Torch notes' })).not.toBeInTheDocument();
