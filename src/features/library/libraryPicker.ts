@@ -14,7 +14,7 @@ export type LibraryKind = 'features' | 'spells' | 'sheets' | 'tables' | 'items';
  * the toolbar). Random tables are picked for a tables file.
  */
 export type LibraryDialogState =
-  | { mode: 'pick'; kind: 'features'; onPick: (feature: Feature) => void }
+  | { mode: 'pick'; kind: 'features'; onPick: (feature: Feature, scope: LibraryScope) => void }
   | { mode: 'pick'; kind: 'spells'; onPick: (spell: LibrarySpell, scope: LibraryScope) => void }
   | { mode: 'pick'; kind: 'sheets'; onPick: (sheet: StatSheet) => void; title: string }
   | { mode: 'pick'; kind: 'tables'; onPick: (table: LibraryTable) => void }
@@ -24,8 +24,8 @@ export type LibraryDialogState =
 
 export const useLibraryPicker = create<LibraryDialogState>(() => ({ mode: null }));
 
-/** Opens the library dialog to pick a feature; `onPick` gets a copy of the chosen feature. */
-export function openFeatureLibrary(onPick: (feature: Feature) => void): void {
+/** Opens the library dialog to pick a feature; `onPick` gets a copy of the chosen feature and the library it is from. */
+export function openFeatureLibrary(onPick: (feature: Feature, scope: LibraryScope) => void): void {
   useLibraryPicker.setState({ mode: 'pick', kind: 'features', onPick }, true);
 }
 

@@ -92,6 +92,8 @@ export interface LibraryState<T> {
   campaign: T[];
   /** Library of this browser, shared by all campaigns. */
   global: T[];
+  /** Whether the library of the open campaign has been read (links to it can only be judged after that). */
+  loaded: boolean;
   error: string | null;
   /** Reads the library of the open campaign. */
   load: () => Promise<void>;
@@ -132,6 +134,7 @@ export function createLibraryStore<T extends { name: string }>(config: LibraryCo
         return {
           campaign: [],
           global: [],
+          loaded: false,
           error: null,
 
           load: async () => {
@@ -145,7 +148,7 @@ export function createLibraryStore<T extends { name: string }>(config: LibraryCo
             if (fs && text === null && !fs.writable) text = localStorage.getItem(storageKey(fs));
             // Ignore the answer if another campaign was opened in the meantime.
             if (useCampaign.getState().fs !== fs) return;
-            set({ campaign: (text !== null && h.parse(text)) || [], error: null });
+            set({ campaign: (text !== null && h.parse(text)) || [], loaded: true, error: null });
           },
 
           save: async (scope, entry) => {
@@ -205,7 +208,10 @@ export function createLibraryStore<T extends { name: string }>(config: LibraryCo
 
   // Each campaign has its own library: reload it whenever another campaign is opened or closed.
   useCampaign.subscribe((state, previous) => {
-    if (state.fs !== previous.fs) void store.getState().load();
+    if (state.fs !== previous.fs) {
+      store.setState({ loaded: false });
+      void store.getState().load();
+    }
   });
 
   return store;

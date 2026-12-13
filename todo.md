@@ -55,6 +55,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] The global library is the top of the hierarchy: spells link to it (`link.global`), it is listed first in menus and the library dialog, and using a global spell no longer copies it into the campaign library
 - [x] Items are linkable like spells: item cards and stat sheet items link to the global / campaign item library or to item cards (update-from-source option, editing a linked card writes to the source with the red hint, quantity never synced); dragging an item card onto a sheet links it, dragging a sheet item into a card index links the sheet item to the new card (see docs/ui/Item Links.md)
 - [ ] Table entries that stand for another table of the same card index
+- [x] Features are linkable like spells and items (global / campaign library, feature cards; update-from-source, same-name link options, decoupled when the source is gone); *Add from library* links instead of copying (see docs/ui/Feature Links.md)
+- [x] Linked features, items and spells show their name as a link to the source; *Save to library* links the saved entry; same-name library entries are offered as direct link options (see docs/ui/Library Links.md)
+- [x] Item notes render full markdown; long ones fold behind an expand button that is part of the card layout
+- [ ] Unified cards, next PRs: reorder items by pulling, expand/collapse for items, per card type one-line layouts on stat sheets, stat sheet cards looking exactly like party view cards, link menu on feature cards of a card index, item *Save to library* on stat sheets
 
 ## Rests & Parties
 

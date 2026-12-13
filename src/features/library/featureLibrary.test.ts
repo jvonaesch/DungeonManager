@@ -59,14 +59,12 @@ describe('feature library store', () => {
     expect(useFeatureLibrary.getState().campaign).toEqual([rage]);
   });
 
-  it('copies a global feature into the campaign library when it is used', async () => {
+  it('does not copy a global feature into the campaign library when it is used (it is linked)', async () => {
     await useFeatureLibrary.getState().save('global', darkvision);
-    expect(useFeatureLibrary.getState().campaign).toEqual([]);
     const copy = await useFeatureLibrary.getState().use('global', darkvision);
     expect(copy).toEqual(darkvision);
     expect(copy).not.toBe(darkvision);
-    expect(useFeatureLibrary.getState().campaign).toEqual([darkvision]);
-    expect(await fs.exists(FEATURE_LIBRARY_FILE)).toBe(true);
+    expect(useFeatureLibrary.getState().campaign).toEqual([]);
   });
 
   it('keeps the campaign version when a global feature with the same name is used', async () => {

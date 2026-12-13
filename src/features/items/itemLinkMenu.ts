@@ -1,7 +1,10 @@
 import type { MenuEntry } from '../../app/menu/menuStore';
 import type { EquipmentItem } from '../../types/statSheet';
-import { useWorkspace } from '../workspace/workspaceStore';
 import { openItemLibrary } from '../library/libraryPicker';
+import { useItemLibrary, type LibraryItem } from '../library/itemLibrary';
+import type { LibraryScope } from '../library/libraryStore';
+import { openLinkSource } from '../library/LinkedName';
+import { sameNameEntries } from '../library/sameNameLinks';
 import {
   ITEM_LINKED_FIELDS,
   globalItemLink,
@@ -25,23 +28,20 @@ export function itemLinkEntries<T extends Linkable>(
   apply: (next: T) => void,
 ): MenuEntry[] {
   const link = item.link;
+  const linkTo = (entry: LibraryItem, scope: LibraryScope) => {
+    // The link follows the item by name, in the library it was picked from (the global one is the top).
+    const base = Object.fromEntries(ITEM_LINKED_FIELDS.map((f) => [f, undefined]));
+    const next = scope === 'global' ? globalItemLink(entry.name) : libraryItemLink(entry.name);
+    const record = entry as unknown as Record<string, unknown>;
+    const content = Object.fromEntries(
+      ITEM_LINKED_FIELDS.filter((f) => record[f] !== undefined).map((f) => [f, record[f]]),
+    );
+    apply({ ...item, ...base, ...content, link: next } as T);
+  };
   if (!link)
     return [
-      {
-        label: 'Link to library item…',
-        icon: 'link',
-        onSelect: () =>
-          openItemLibrary((entry, scope) => {
-            // The link follows the item by name, in the library it was picked from (the global one is the top).
-            const base = Object.fromEntries(ITEM_LINKED_FIELDS.map((f) => [f, undefined]));
-            const next = scope === 'global' ? globalItemLink(entry.name) : libraryItemLink(entry.name);
-            const record = entry as unknown as Record<string, unknown>;
-            const content = Object.fromEntries(
-              ITEM_LINKED_FIELDS.filter((f) => record[f] !== undefined).map((f) => [f, record[f]]),
-            );
-            apply({ ...item, ...base, ...content, link: next } as T);
-          }),
-      },
+      ...sameNameEntries(item.name, useItemLibrary, linkTo),
+      { label: 'Link to library item…', icon: 'link', onSelect: () => openItemLibrary(linkTo) },
     ];
   const where = itemLinkWhere(link);
   return [
@@ -50,15 +50,11 @@ export function itemLinkEntries<T extends Linkable>(
       icon: link.sync ? 'check' : 'link',
       onSelect: () => apply(setItemSync(item, !link.sync, lookup)),
     },
-    ...(link.file
-      ? [
-          {
-            label: 'Open card index',
-            icon: 'cards' as const,
-            onSelect: () => useWorkspace.getState().openFile(link.file!, { newTab: true }),
-          },
-        ]
-      : []),
+    {
+      label: link.file ? 'Open card index' : 'Open library',
+      icon: link.file ? ('cards' as const) : ('book' as const),
+      onSelect: () => openLinkSource(link),
+    },
     { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkItem(item, lookup)) },
   ];
 }

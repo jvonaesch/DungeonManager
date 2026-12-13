@@ -37,3 +37,5 @@ On a card of a [[Spell List View|spell list]] or [[Card Index View|card index]],
 
 - A spell card dragged from a spell list onto the Spellcasting card of a sheet (edit mode) adds the spell **linked and updating** (`file`, `spell`, `sync`).
 - A spell of a sheet dragged by its `...` button onto a spell list is **copied into the list** (a new card; only a link to the library is kept) and the sheet's spell is **linked to the new card**, updating.
+
+On stat sheets a linked spell's name is a link to its source, the menu offers links to a library spell of the **same name**, a spell whose source is gone is decoupled and *Save to library* links the spell to the saved entry: see [[Library Links]].

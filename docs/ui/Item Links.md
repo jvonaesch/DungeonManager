@@ -29,6 +29,8 @@ In the `...` menu of an item (the item card, and a stat sheet item in view and e
 - **Open card index** (links to a card index): opens the file in a new tab.
 - **Unlink**: removes the link and keeps the content shown now.
 
+Linked items show a small `link` icon and their name is a **link to the source** ([[Library Links]]); the menu also offers a direct link to a library item with the **same name**, *Open library* for library links, and an item whose source is gone is **decoupled** (keeps its content). **Notes are full markdown** (rendered like spell descriptions, editable in the live editor in edit mode); one short line is shown under the name, longer notes fold behind a *Show more* button.
+
 Linked items show a small `link` icon. On a stat sheet a synced item is read-only (its name and notes), only the quantity stays editable; *Edit* is left out of its menu. *Unpack* uses the contents of the source.
 
 ## Editing a linked item
