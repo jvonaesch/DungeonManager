@@ -107,6 +107,7 @@ export default function LiveEditor({
                 [
                   {
                     label: 'Insert table',
+                    icon: 'table',
                     onSelect: () => {
                       const c = insertTableChange(v.state.doc.toString(), pos);
                       v.dispatch({
@@ -121,6 +122,7 @@ export default function LiveEditor({
                   'separator',
                   {
                     label: 'Cut',
+                    icon: 'scissors',
                     disabled: sel.empty,
                     onSelect: () => {
                       void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
@@ -130,6 +132,7 @@ export default function LiveEditor({
                   },
                   {
                     label: 'Copy',
+                    icon: 'copy',
                     disabled: sel.empty,
                     onSelect: () => {
                       void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
@@ -138,6 +141,7 @@ export default function LiveEditor({
                   },
                   {
                     label: 'Paste',
+                    icon: 'paste',
                     onSelect: () => {
                       void clip?.readText().then((t) => {
                         v.dispatch(v.state.replaceSelection(t));

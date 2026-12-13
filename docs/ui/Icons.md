@@ -35,7 +35,8 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open), collapsible spells and roll history |
 | `sun`, `moon`, `monitor` | Theme choice in [[Settings]]; `monitor` also marks campaigns stored in this browser ([[Browser Support#Browser copies]]) |
 | `close` | Closing dialogs, tabs, notices |
-| `copy`, `paste`, `scissors` | *Copy*, *Cut* and *Paste* in the sidebar context menu ([[Window Layout#Sidebar]]) |
+| `close-others` | *Close other tabs* in the tile menu (a tile with a cross inside) |
+| `copy`, `paste`, `scissors` | *Copy*, *Cut* and *Paste* in the sidebar context menu ([[Window Layout#Sidebar]]) and the text editor's right-click menu ([[Text View]]) |
 | `arrow-left`, `arrow-right` | Back and forward in a tile's tab history ([[Canvas and Tiles#Tab history]]) |
 | `plus`, `minus` | Steppers (dice count and modifier in the [[Dice Roller]]), *Add* buttons, the dice roller's *Advanced* toggle |
 | `chevron-up` | Up arrow of number fields in the [[Stat Sheet View]] (with `chevron-down`) |
@@ -76,6 +77,10 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]), and the icon of spell list files: toolbar **New spell list** button, tab header, sidebar ([[Spell List View]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |
 | `book`, `bookmark` | Toolbar **Library** button, *Add from library* and *Save to library* on stat sheet features and spells, copying entries between the libraries, saving SRD results ([[Library]], [[SRD Import]]) |
+
+## Menus
+
+Every entry of a menu has an icon (`icon` on a menu item, see [[Window Layout#Menus]]); `MenuHost` keeps the label aligned when one is missing. Intentionally without icons: the two choices of the *Rolls without a row* menu in the [[Random Tables View]], where the check icon marks the active choice and the other stays blank.
 
 ## Adding an icon
 
