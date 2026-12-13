@@ -85,7 +85,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
               type === 'statSheet'
                 ? 'user'
                 : type === 'initiative'
-                  ? 'hourglass'
+                  ? 'sword'
                   : type === 'party'
                     ? 'users'
                     : type === 'tables'

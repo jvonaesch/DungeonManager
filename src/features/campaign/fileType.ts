@@ -13,7 +13,7 @@ export function fileTypeIcon(type: DataFileType | null | undefined): IconName {
     case 'statSheet':
       return 'user';
     case 'initiative':
-      return 'hourglass';
+      return 'sword';
     case 'party':
       return 'users';
     case 'tables':

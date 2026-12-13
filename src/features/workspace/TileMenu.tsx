@@ -186,7 +186,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                         : 'Show JSON source',
                       icon: showSource
                         ? viewType === 'initiative'
-                          ? ('hourglass' as const)
+                          ? ('sword' as const)
                           : viewType === 'party'
                             ? ('users' as const)
                             : viewType === 'tables'

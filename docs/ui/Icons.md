@@ -54,7 +54,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `concentration` | A round C (ring with a C inside): starting concentration on an initiative card ([[Initiative View#Concentration control]]) |
 | `bolt` | *Actions and resources* in the button bar of initiative and party cards ([[Initiative View#Resource panel]]) |
 | `shield` | Armor Class in the [[Initiative View]] |
-| `sword`, `heal` | Damage and heal buttons next to the AC in the [[Initiative View#Damage and heal buttons]] (sword, healing cross) |
+| `sword`, `heal` | Damage and heal buttons next to the AC in the [[Initiative View#Damage and heal buttons]] (sword, healing cross); `sword` is also the initiative file icon |
 | `heart` | Hit points in the [[Initiative View]] |
 | `download` | **Install app** button ([[PWA and Release#Install]]), *Export as .zip* in the campaign menu |
 | `unpack` | *Unpack* in the ⋯ menu of an equipment pack in the [[Stat Sheet View#Equipment]] (open box with an arrow out) |
@@ -71,9 +71,9 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `split-right`, `split-down` | Split items in the tile menu, *Open to the right* |
 | `undo`, `redo` | *Undo* / *Redo* in the tile menu ([[Documents#Undo and redo]]) |
 | `folder-open`, `refresh` | Campaign picker, reload from disk |
-| `user`, `hourglass`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]); `hourglass` is also the initiative roll button on [[Initiative View]] cards |
+| `user`, `sword`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]); `sword` is also the damage button on [[Initiative View]] cards, and `hourglass` stays the initiative roll button there |
 | `campfire` | Rest drop-up among the floating buttons of the [[Phone Layout#Tab buttons]] |
-| `user`, `hourglass`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
+| `user`, `sword`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `cards` | Card index files: toolbar **New card index** button, tab header, sidebar ([[Card Index View]]); a centred card with the edges of two more cards peeking out behind it on both sides (mirror-symmetrical) |
