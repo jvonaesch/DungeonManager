@@ -62,6 +62,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Features are linkable like spells and items (global / campaign library, feature cards; update-from-source, same-name link options, decoupled when the source is gone); *Add from library* links instead of copying (see docs/ui/Feature Links.md)
 - [x] Linked features, items and spells show their name as a link to the source; *Save to library* links the saved entry; same-name library entries are offered as direct link options (see docs/ui/Library Links.md)
 - [x] Item files reworked: `chest` icon (was a bag), link options on top, the description is the main body (markdown editor, text context menu), open in edit mode, optional picture (same element as stat sheet portraits, banner on phones) and custom packs (pack contents editor; unpackable on stat sheets) (see docs/ui/Item View.md)
+- [x] Item files: a pack icon button next to the bookmark toggles whether the item is a pack; the pack contents only show while it is on (confirm before deleting contents)
 - [x] Item notes render full markdown; long ones fold behind an expand button that is part of the card layout
 - [x] Feature cards of a card index link like item cards (link menu, edits written to the source, name link, decoupling, save links); item card notes are full markdown, folded when long
 - [x] Stat sheet items reorder by pulling (the whole row's `...` button or name) or with Move up / down, like spells; features reorder by pulling in view mode too (right-click Move up / down)
