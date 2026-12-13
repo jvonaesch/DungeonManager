@@ -76,6 +76,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `user`, `hourglass`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
+| `cards` | Card index files: toolbar **New card index** button, tab header, sidebar ([[Card Index View]]); a card with a second card peeking out behind it |
 | `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]), and the icon of spell list files: toolbar **New spell list** button, tab header, sidebar ([[Spell List View]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |
 | `book`, `bookmark` | Toolbar **Library** button, *Add from library* and *Save to library* on stat sheet features and spells, copying entries between the libraries, saving SRD results ([[Library]], [[SRD Import]]) |
 

@@ -23,7 +23,7 @@ In the `...` menu of a spell (stat sheet in edit mode, spell list card):
 
 - **Link to library spell…** (spells without a link): pick a spell, the spell takes its content and updates from it.
 - **Updates from the spell list / library** (linked spells, a tick when on): switches updating off (the spell keeps what it shows as its own, editable copy, the link stays) or on again (the source's content replaces the copy).
-- **Open spell list** (links to a list): opens the list file in a new tab.
+- **Open spell list** (links to a list): opens the list file in a new tab. A link can also point at a spell **card of a [[Card Index View|card index]]** (same `file` and `spell` fields; the spell cards of an index are read as a spell list).
 - **Unlink**: removes the link and keeps the content shown now.
 
 Linked spells show a small `link` icon. A synced spell is read-only in edit mode. The initiative and party spell list show the linked content too. Links to a spell list file follow the file when it is renamed or moved ([[Documents#Renames and deletions]]).

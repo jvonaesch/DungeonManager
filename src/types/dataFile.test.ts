@@ -71,3 +71,32 @@ describe('spell list', () => {
     expect(parsed.status === 'valid' && parsed.type).toBe('spellList');
   });
 });
+
+describe('card index files', () => {
+  it('start empty, round-trip and keep cards of every kind', () => {
+    const fresh = newDataFile('cardIndex', 'Cards');
+    expect(parseDataFile(serializeDataFile(fresh)).status).toBe('valid');
+    const file = {
+      type: 'cardIndex',
+      version: 1,
+      name: 'Cards',
+      cards: [
+        { kind: 'table', id: 't', name: 'Loot', rows: [{ id: 'r', text: 'Coin' }] },
+        { kind: 'spell', id: 's', name: 'Shield', level: 1 },
+        { kind: 'feature', id: 'f', name: 'Rage', description: 'Angry.' },
+        { kind: 'item', id: 'i', name: 'Rope', quantity: 2 },
+        { kind: 'stat', id: 'x', name: 'Goblin', file: 'creatures/goblin.json' },
+      ],
+    };
+    const parsed = parseDataFile(JSON.stringify(file));
+    expect(parsed.status).toBe('valid');
+    expect(parsed.status === 'valid' && (parsed.data as { cards: unknown[] }).cards).toHaveLength(5);
+  });
+
+  it('refuses a card of an unknown kind', () => {
+    const parsed = parseDataFile(
+      JSON.stringify({ type: 'cardIndex', version: 1, name: 'C', cards: [{ kind: 'dragon', id: 'd', name: 'x' }] }),
+    );
+    expect(parsed.status).toBe('invalid');
+  });
+});

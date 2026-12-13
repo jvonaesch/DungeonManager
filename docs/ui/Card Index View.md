@@ -1,0 +1,54 @@
+---
+tags: [ui]
+---
+# Card Index View
+
+Back to [[index]] · Shows a [[Card Index Format|Card Index]] file · Code: `src/features/cards/` (`CardIndexView.tsx`, `PlainCards.tsx`, `cardEdits.ts`, `cardMenu.ts`, `useCopyDrop.ts`) · Styles: `src/styles/card-index.css`, `src/styles/tables.css`
+
+**Experimental** (hidden while [[Settings#Experimental features|experimental features are turned off]]; such files show a notice instead). The tab view of card index files: **the whole file is one list, and each entry is a card of any kind**: a [[Random Tables View|random table]], a [[Spell List View|spell]], a feature, an item or a stat sheet. It is built like the [[Spell List View]] and the [[Random Tables View]]: columns, drag and drop, one pencil and one `...` menu per card, and the library at the top of the storage hierarchy. Create a file with the toolbar's **New card index** button (`cards` icon, [[Window Layout#Toolbar]]) or **New Card Index** in the sidebar's new-file menu.
+
+## Card kinds
+
+All kinds are *cards*: one frame with a draggable head (title, options menu), then a body. Random tables and spells keep the cards of their own views, so they behave exactly as there; features, items and stat sheets are new.
+
+| Kind | Body | Head extras |
+| --- | --- | --- |
+| Random table | The table card of the [[Random Tables View]]: roll button, rows, die, row menus. A table that is moved into a *Random Tables* file keeps its links. | save to library |
+| Spell | The spell card of the [[Spell List View]]: roll button, casting details, markdown description; [[Spell Links]] to the library and from stat sheets. | save to library |
+| Feature | Source and the markdown description ([[Markdown Fields]]), as on a stat sheet. | save to library (feature library) |
+| Item | Quantity and notes, and the contents of a pack. | |
+| Stat sheet | A compact stat block (AC, hit points, speed, class or CR, ability scores, status effects) of a campaign stat sheet; the name opens the sheet. | |
+
+How a card is drawn: the table and spell cards are rendered by their own views, each inside a one-card file (`miniTables()`, `miniSpells()` in `cardEdits.ts`); an edit of the card is written back into the index (`tableFromMini()`, `spellFromMini()`), and a card that leaves its mini file (removed, or moved into a tables or spell list file) is removed from the index.
+
+## Layout
+
+The same CSS columns as the [[Spell List View#Layout]]: at least 300 px wide, every card `break-inside: avoid`.
+
+## Adding
+
+Below the cards: **Add card** (a menu: *Random table*, *Spell*, *Feature*, *Item*; the new feature or item opens for typing) and **Add from library** (*Random table…*, *Spell…*, *Feature…*, from the pickers of the [[Library]]; the chosen entry is copied into the index). Stat sheets are added by **dragging** them in (see below). Items have no library yet.
+
+## The `...` menu and the pencil
+
+Every card has a pencil (*Edit* / *Done editing*) and a `...` menu: *Edit*, *Move up*, *Move down*, *Remove …*; a feature also has *Save to campaign library* / *Save to global library*, a spell the [[Spell Links|link options]], a stat card *Open stat sheet*. The tab's Edit mode puts every card into edit mode.
+
+## Moving, copying and dragging
+
+Drag a card by its head. The drop target decides the effect:
+
+- **Onto another card of the index**: the middle swaps the two cards, near an edge the card goes before or after (like the [[Spell List View#Moving]]). Dropped on the empty space it goes to the end.
+- **Into another card index file** (a second tile): the card is **moved** (the source removes it when the drag ends).
+- **Into a *Random Tables* file or a *Spell List* file**: table and spell cards move there, exactly as between those files ([[Random Tables View]], [[Spell List View#Moving]]). Tables and spells dragged from those files into an index become cards; a sheet spell dragged in is copied and the sheet's spell linked to the new card ([[Spell Links]]).
+- **Onto a stat sheet** ([[Stat Sheet View#Dragging cards]]): a spell card is added to the Spellcasting card **linked** to the card; a feature or item card is **copied** to the sheet's features or equipment. Features and items of a stat sheet can be dragged into an index the same way (copied).
+- **Stat sheets**: drag a stat sheet file from the sidebar, or a member card of a [[Party View|party]], into the index to add a stat card. A stat card dragged out behaves like the sheet's file (initiative, party, a table entry).
+
+Drops that make no sense (rows of a table, for example) are left to the card under the pointer, so rows move within their table as usual. Files dropped on the rows of a table card still link the rows.
+
+## In texts
+
+`![[Odds and ends]]` shows the whole file in view mode and `![[Odds and ends#Darkvision]]` one card (by its name, any kind), without the enlarge button, with the card's name opening the file; a file with only one card is shown like that card. `[[Odds and ends#Darkvision]]` links open the file and scroll to the card, which flashes. Links follow renamed cards like those of the other files ([[Text View#Links]]).
+
+## Stored by
+
+[[Card Index Format]]. Spell links of stat sheets can point at a spell card of a card index (`file` = the index, `spell` = the card id): `useSpellLookup` reads the spell cards as a spell list.

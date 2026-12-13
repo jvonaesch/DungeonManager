@@ -14,7 +14,9 @@ import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { TablesView } from '../tables/TablesView';
 import { SpellListView } from '../spell-list/SpellListView';
 import type { SpellList } from '../../types/spellList';
-import { findSpell, findTable, parseSpellList, parseTables } from './anchors';
+import { findCard, findSpell, findTable, parseCardIndex, parseSpellList, parseTables } from './anchors';
+import { CardIndexView } from '../cards/CardIndexView';
+import type { CardIndex } from '../../types/cardIndex';
 import { sectionOf, type EmbedTarget } from './embeds';
 import { asksTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
@@ -139,6 +141,41 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
       return (
         <Shell title={spellList.name} type={type} onOpen={onOpen}>
           <SpellListView path={file} lists={spellList} mode="view" writable={false} onChange={noop} />
+        </Shell>
+      );
+    }
+    case 'cardIndex': {
+      const cards = parsed.data as CardIndex;
+      // A file with a single card is shown as that card's tile, like `![[Cards#Card]]`.
+      const only = !heading && cards.cards.length === 1 ? cards.cards[0] : null;
+      const card = heading ? findCard(parseCardIndex(doc.text) ?? cards, heading) : only;
+      if (heading && !card)
+        return (
+          <Shell title={cards.name || file} type={type} onOpen={onOpen}>
+            <p className="embed__missing">{`Card "${heading}" not found in ${cards.name}`}</p>
+          </Shell>
+        );
+      if (card)
+        return (
+          <div className="embed__panel embed__panel--card">
+            <div
+              className="embed__body embed__body--card"
+              onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen(e)}
+            >
+              <CardIndexView
+                path={file}
+                index={{ ...cards, cards: [card] }}
+                mode="view"
+                writable={false}
+                onChange={noop}
+                bare
+              />
+            </div>
+          </div>
+        );
+      return (
+        <Shell title={cards.name} type={type} onOpen={onOpen}>
+          <CardIndexView path={file} index={cards} mode="view" writable={false} onChange={noop} />
         </Shell>
       );
     }

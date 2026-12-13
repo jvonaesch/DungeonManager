@@ -1,0 +1,171 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { CardIndexView } from './CardIndexView';
+import { CARD_DRAG_TYPE, FEATURE_DRAG_TYPE } from './cardEdits';
+import { newCardIndex, type CardIndex } from '../../types/cardIndex';
+import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
+import { useLibraryPicker } from '../library/libraryPicker';
+
+const start: CardIndex = {
+  ...newCardIndex('Odds and ends'),
+  cards: [
+    { kind: 'feature', id: 'a', name: 'Darkvision', description: 'See in the dark.', source: 'Elf' },
+    { kind: 'item', id: 'b', name: 'Rope', quantity: 2, notes: 'Hempen' },
+    { kind: 'spell', id: 'c', name: 'Shield', level: 1, description: 'A barrier of force.' },
+    {
+      kind: 'table',
+      id: 'd',
+      name: 'Loot',
+      rows: [
+        { id: 'r1', text: 'A coin' },
+        { id: 'r2', text: 'A gem' },
+      ],
+    },
+    { kind: 'stat', id: 'e', name: 'Goblin', file: 'creatures/goblin.json' },
+  ],
+};
+
+let latest: CardIndex | undefined;
+function Harness({ initial = start, mode = 'view' }: { initial?: CardIndex; mode?: 'view' | 'edit' }) {
+  const [file, setFile] = useState(initial);
+  return (
+    <CardIndexView
+      path="cards/odds.json"
+      index={file}
+      mode={mode}
+      writable
+      onChange={(next) => {
+        latest = next;
+        setFile(next);
+      }}
+    />
+  );
+}
+
+const items = (): MenuItem[] =>
+  useMenuStore
+    .getState()
+    .open!.items.filter((i): i is Exclude<MenuEntry, 'separator'> => i !== 'separator') as MenuItem[];
+const choose = (label: string) =>
+  act(() =>
+    items()
+      .find((i) => i.label === label)!
+      .onSelect(),
+  );
+
+beforeEach(() => {
+  latest = undefined;
+  useMenuStore.setState({ open: null });
+  useLibraryPicker.setState({ mode: null }, true);
+});
+
+describe('CardIndexView', () => {
+  it('shows a card of every kind', () => {
+    render(<Harness />);
+    expect(screen.getByText('5 cards · experimental')).toBeTruthy();
+    expect(screen.getByText('Darkvision')).toBeTruthy();
+    expect(screen.getByText('See in the dark.')).toBeTruthy();
+    expect(screen.getByText('Rope')).toBeTruthy();
+    expect(screen.getByText('Hempen')).toBeTruthy();
+    const spell = screen.getByRole('listitem', { name: 'Shield' });
+    expect(within(spell).getByText('A barrier of force.')).toBeTruthy();
+    const table = screen.getByRole('listitem', { name: 'Loot' });
+    expect(within(table).getByText('A coin')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Goblin' })).toBeTruthy();
+  });
+
+  it('adds blank cards of each kind from the Add card menu', () => {
+    render(<Harness initial={newCardIndex('Empty')} />);
+    for (const label of ['Random table', 'Spell', 'Feature', 'Item']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Add card' }));
+      choose(label);
+    }
+    expect(latest?.cards.map((c) => c.kind)).toEqual(['table', 'spell', 'feature', 'item']);
+    expect(new Set(latest?.cards.map((c) => c.id)).size).toBe(4);
+  });
+
+  it('opens the library picker for the kind chosen in the library menu', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
+    choose('Feature…');
+    expect(useLibraryPicker.getState()).toMatchObject({ mode: 'pick', kind: 'features' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
+    choose('Spell…');
+    expect(useLibraryPicker.getState()).toMatchObject({ mode: 'pick', kind: 'spells' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
+    choose('Random table…');
+    expect(useLibraryPicker.getState()).toMatchObject({ mode: 'pick', kind: 'tables' });
+  });
+
+  it('adds the picked library feature as a card', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
+    choose('Feature…');
+    const state = useLibraryPicker.getState();
+    act(() => {
+      if (state.mode === 'pick' && state.kind === 'features') state.onPick({ name: 'Rage', description: 'Angry.' });
+    });
+    expect(latest?.cards.at(-1)).toMatchObject({ kind: 'feature', name: 'Rage', description: 'Angry.' });
+  });
+
+  it('has an options menu on feature and item cards: edit, move and remove', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
+    expect(items().map((i) => i.label)).toEqual(
+      expect.arrayContaining(['Edit', 'Move up', 'Move down', 'Remove item']),
+    );
+    choose('Move up');
+    expect(latest?.cards.map((c) => c.id).slice(0, 2)).toEqual(['b', 'a']);
+    fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
+    choose('Remove item');
+    expect(latest?.cards.map((c) => c.id)).toEqual(['a', 'c', 'd', 'e']);
+  });
+
+  it('removes a spell card or a table card through its own view', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shield actions' }));
+    choose('Remove spell');
+    expect(latest?.cards.map((c) => c.id)).toEqual(['a', 'b', 'd', 'e']);
+  });
+
+  it('offers saving a feature card to the library from its menu', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Darkvision actions' }));
+    expect(items().some((i) => /global library/.test(i.label))).toBe(true);
+  });
+
+  it('reorders cards dropped on the edge of another card', () => {
+    render(<Harness />);
+    const rope = screen.getByRole('listitem', { name: 'Shield' }).closest('li.card-index__item')!;
+    const data = {
+      types: [CARD_DRAG_TYPE],
+      getData: () => JSON.stringify({ file: 'cards/odds.json', card: start.cards[0] }),
+      dropEffect: 'move',
+    };
+    fireEvent.dragOver(rope, { dataTransfer: data, clientX: 10, clientY: 10 });
+    fireEvent.drop(rope, { dataTransfer: data, clientX: 10, clientY: 10 });
+    // jsdom has no layout, so the zone is the swap zone: the dropped card and the target change places.
+    expect(latest?.cards.map((c) => c.id)).toEqual(['c', 'b', 'a', 'd', 'e']);
+  });
+
+  it('copies a feature of a stat sheet onto the index', () => {
+    render(<Harness />);
+    const area = document.querySelector('.card-index')!;
+    const data = {
+      types: [FEATURE_DRAG_TYPE],
+      getData: () => JSON.stringify({ file: 'sheets/aria.json', feature: { name: 'Rage', description: 'Angry.' } }),
+      dropEffect: 'copy',
+      effectAllowed: 'copy',
+    };
+    fireEvent.dragOver(area, { dataTransfer: data });
+    fireEvent.drop(area, { dataTransfer: data });
+    expect(latest?.cards.at(-1)).toMatchObject({ kind: 'feature', name: 'Rage' });
+    expect(latest?.cards).toHaveLength(6);
+  });
+
+  it('shows an empty index with a hint', () => {
+    render(<Harness initial={newCardIndex('Empty')} />);
+    expect(screen.getByText(/No cards yet/)).toBeTruthy();
+  });
+});

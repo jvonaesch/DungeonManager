@@ -70,7 +70,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                     ? 'Tables mode'
                     : viewType === 'spellList'
                       ? 'Spell list mode'
-                      : 'Sheet mode'
+                      : viewType === 'cardIndex'
+                        ? 'Card index mode'
+                        : 'Sheet mode'
           }
         >
           {(['view', 'edit'] as const).map((m) => (
@@ -94,7 +96,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                           ? 'Edit mode: every table at once (each table also has its own pencil)'
                           : viewType === 'spellList'
                             ? 'Edit mode: every list at once (each list also has its own pencil)'
-                            : 'Edit mode: change everything'
+                            : viewType === 'cardIndex'
+                              ? 'Edit mode: every card at once (each card also has its own pencil)'
+                              : 'Edit mode: change everything'
                     : viewType === 'initiative'
                       ? 'View mode: only live values (turns, initiative, HP, conditions)'
                       : viewType === 'party'
@@ -103,7 +107,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                           ? 'View mode: roll on the tables'
                           : viewType === 'spellList'
                             ? 'View mode: read the spells'
-                            : 'View mode: only live values (HP, XP, conditions)'
+                            : viewType === 'cardIndex'
+                              ? 'View mode: read and roll the cards'
+                              : 'View mode: only live values (HP, XP, conditions)'
               }
               onClick={() => useSheetUi.getState().setMode(panelId, m)}
             >
@@ -174,7 +180,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                               ? 'Show tables'
                               : viewType === 'spellList'
                                 ? 'Show spell list'
-                                : 'Show sheet'
+                                : viewType === 'cardIndex'
+                                  ? 'Show card index'
+                                  : 'Show sheet'
                         : 'Show JSON source',
                       icon: showSource
                         ? viewType === 'initiative'
@@ -185,7 +193,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                               ? ('table' as const)
                               : viewType === 'spellList'
                                 ? ('scroll' as const)
-                                : ('user' as const)
+                                : viewType === 'cardIndex'
+                                  ? ('cards' as const)
+                                  : ('user' as const)
                         : ('braces' as const),
                       onSelect: () => useSheetUi.getState().toggleSource(panelId),
                     },

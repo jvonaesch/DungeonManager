@@ -187,6 +187,13 @@ export const icons = {
       <path d="M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01" strokeWidth={3.25} />
     </>
   ),
+  cards: (
+    <>
+      <rect x="3" y="6" width="12" height="15" rx="2.5" />
+      <path d="M7 3h11a3 3 0 0 1 3 3v10" />
+      <path d="M6.75 11.5h5.5M6.75 15.5h3.5" />
+    </>
+  ),
   scroll: (
     <>
       <path d="M6 3.5h12a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4ZM6 16.5h12a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4Z" />

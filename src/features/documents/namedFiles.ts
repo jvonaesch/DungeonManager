@@ -16,7 +16,7 @@ import { flushAll } from './documentStore';
  * documents renames its file the same way; links to the file follow (see references.ts).
  * See docs/concepts/Documents.md#Document titles
  */
-export type QuickKind = 'initiative' | 'statSheet' | 'party' | 'tables' | 'spellList' | 'text';
+export type QuickKind = 'initiative' | 'statSheet' | 'party' | 'tables' | 'spellList' | 'cardIndex' | 'text';
 
 export const DEFAULT_NAMES: Record<QuickKind, string> = {
   initiative: 'New initiative',
@@ -24,6 +24,7 @@ export const DEFAULT_NAMES: Record<QuickKind, string> = {
   party: 'New party',
   tables: 'New random tables',
   spellList: 'New spell list',
+  cardIndex: 'New card index',
   text: 'New text',
 };
 

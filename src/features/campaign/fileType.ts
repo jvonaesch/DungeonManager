@@ -20,6 +20,8 @@ export function fileTypeIcon(type: DataFileType | null | undefined): IconName {
       return 'table';
     case 'spellList':
       return 'scroll';
+    case 'cardIndex':
+      return 'cards';
     default:
       return 'file';
   }

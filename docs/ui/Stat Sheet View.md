@@ -98,6 +98,10 @@ In view mode each feature is a collapsed row with a chevron, its name and source
 
 ## Spells
 
+### Dragging cards
+
+Features and equipment items are cards of a [[Card Index View|card index]] too. **Drop** a feature card on the *Features & Traits* card (or an item card on *Equipment*) of a stat sheet in view or edit mode and a **copy** is added at the end; the card stays in the index. The other way round, drag a feature by its name (view mode) or its `...` button (edit mode), or an item by its name (view mode), into a card index to copy it there. A sheet ignores its own drags (those reorder, see below). Spells are linked, see [[Spell Links]].
+
 ### Reordering features and spells
 
 In edit mode each feature and spell row ends in one **"..." menu button** (`RowMenu.tsx`) instead of separate bookmark, move and delete buttons. Its menu has *Save to campaign library* / *Save to global library* ([[Library]]), *Move up*, *Move down* and *Remove feature* / *Remove spell*. The button is also the **drag handle**: drag it onto another row of the same list to move the row there (a line shows where it lands; `useRowReorder.ts`). Folded-out state travels with the rows (`moveRows` in `foldRows.ts`). Spells keep their level grouping in view mode, ordered as listed.

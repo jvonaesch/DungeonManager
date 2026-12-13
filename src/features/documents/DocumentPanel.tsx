@@ -13,6 +13,8 @@ import { TablesView } from '../tables/TablesView';
 import type { Tables } from '../../types/tables';
 import { SpellListView } from '../spell-list/SpellListView';
 import type { SpellList } from '../../types/spellList';
+import { CardIndexView } from '../cards/CardIndexView';
+import type { CardIndex } from '../../types/cardIndex';
 import type { DocumentParams } from '../workspace/workspaceStore';
 import { isImagePath, isMarkdownPath } from '../campaign/fs/paths';
 import { TextView } from '../text/TextView';
@@ -90,9 +92,11 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
                       ? 'table'
                       : type === 'spellList'
                         ? 'scroll'
-                        : isText
-                          ? 'text'
-                          : 'file'
+                        : type === 'cardIndex'
+                          ? 'cards'
+                          : isText
+                            ? 'text'
+                            : 'file'
             }
             size={16}
           />
@@ -181,6 +185,16 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
             onChange={(next) => setText(path, serializeDataFile(next))}
           />
         </div>
+      ) : parsed.status === 'valid' && parsed.type === 'cardIndex' && !showSource ? (
+        <div className="doc__scroll">
+          <CardIndexView
+            path={path}
+            index={parsed.data as CardIndex}
+            mode={mode}
+            writable={writable}
+            onChange={(next) => setText(path, serializeDataFile(next))}
+          />
+        </div>
       ) : (
         <SourceEditor path={path} type={type} writable={writable} showSource={showSource} autosave={autosave} />
       )}
@@ -198,7 +212,7 @@ function ExperimentalOffNotice({ label }: { label: string }) {
         <button type="button" className="text-button" onClick={() => setSettingsOpen(true)}>
           Open settings
         </button>{' '}
-        (App tab) to turn them on, or use <em>Show JSON source</em> in the tile menu to see the file.
+        (App tab) to turn them on.
       </p>
     </div>
   );

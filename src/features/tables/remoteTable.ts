@@ -1,3 +1,4 @@
+import { cardIndexSchema, type CardIndex } from '../../types/cardIndex';
 import { tablesSchema, type RollTable, type Tables } from '../../types/tables';
 import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
@@ -26,6 +27,17 @@ export async function loadTablesFile(path: string): Promise<Tables | null> {
   try {
     const text = useDocuments.getState().docs[path]?.text ?? (await useCampaign.getState().fs?.readText(path))?.text;
     const parsed = tablesSchema.safeParse(JSON.parse(text ?? ''));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The Card Index file at `path` (open document or file), or null when it is not one. */
+export async function loadCardIndexFile(path: string): Promise<CardIndex | null> {
+  try {
+    const text = useDocuments.getState().docs[path]?.text ?? (await useCampaign.getState().fs?.readText(path))?.text;
+    const parsed = cardIndexSchema.safeParse(JSON.parse(text ?? ''));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;

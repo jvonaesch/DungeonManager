@@ -85,6 +85,8 @@ import {
   takeSheetSpellLink,
 } from '../spell-list/spellListEdits';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, readFeatureDrag, readItemDrag } from '../cards/cardEdits';
+import { useCopyDrop } from '../cards/useCopyDrop';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
@@ -145,6 +147,17 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
     set({ features: moveItems(sheet.features, from, to) });
   };
   const featureDrag = useRowReorder(sheet.features.length, moveFeature);
+  /** Features dragged from a card index (or another sheet) are copied to the end of the list. */
+  const featureDrop = useCopyDrop(FEATURE_DRAG_TYPE, live, (text) => {
+    const dragged = readFeatureDrag(text);
+    if (dragged && dragged.file !== path) set({ features: [...sheet.features, dragged.feature] });
+  });
+  /** What a drag of feature `i` carries so it can be dropped into a card index or another stat sheet (copied there). */
+  const featureData = (i: number) => (e: DragEvent) => {
+    featureDrop.markOwn();
+    e.dataTransfer.setData(FEATURE_DRAG_TYPE, JSON.stringify({ file: path, feature: sheet.features[i] }));
+    e.dataTransfer.effectAllowed = 'copyMove';
+  };
   /** Phones: the portrait is a banner the page sweeps over, in view and edit mode (phone.css). */
   const phone = useUi((s) => s.phone);
   const topRef = useRef<HTMLElement>(null);
@@ -700,7 +713,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           {(edit || character || sheet.equipment?.length || sheet.currency) && (
             <EquipmentCard path={path} sheet={sheet} edit={edit} live={live} set={set} />
           )}
-          <Card title="Features & Traits">
+          <Card title="Features & Traits" drop={featureDrop}>
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
             <ul className="features">
               {sheet.features.map((feature, i) => (
@@ -742,7 +755,13 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           index={i}
                           count={sheet.features.length}
                           onMove={moveFeature}
-                          handleProps={featureDrag.handleProps(i)}
+                          handleProps={{
+                            ...featureDrag.handleProps(i),
+                            onDragStart: (e) => {
+                              featureDrag.handleProps(i).onDragStart(e);
+                              featureData(i)(e);
+                            },
+                          }}
                           onRemove={() => {
                             featureFolds.remove(i);
                             set({ features: sheet.features.filter((_, j) => j !== i) });
@@ -764,6 +783,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                   ) : (
                     <details open={featureFolds.open === i}>
                       <summary
+                        {...(live ? { draggable: true, onDragStart: featureData(i) } : {})}
                         onClick={(e) => {
                           // Controlled: opening one feature closes the others.
                           e.preventDefault();
@@ -1054,6 +1074,17 @@ function EquipmentCard({
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
   const [unpacking, setUnpacking] = useState<string | null>(null);
   const [newItem, setNewItem] = useState('');
+  /** Items dragged from a card index (or another sheet) are copied to the end of the list. */
+  const itemDrop = useCopyDrop(ITEM_DRAG_TYPE, live, (text) => {
+    const dragged = readItemDrag(text);
+    if (dragged && dragged.file !== path) set({ equipment: [...items, dragged.item] });
+  });
+  /** What a drag of item `i` carries, to drop it into a card index or another stat sheet (copied there). */
+  const itemData = (i: number) => (e: DragEvent) => {
+    itemDrop.markOwn();
+    e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, item: items[i] }));
+    e.dataTransfer.effectAllowed = 'copy';
+  };
   /** Adds the typed name (inline markdown) as a new item; Enter in the field or the + button. */
   const addTyped = (text: string) => {
     const name = text.trim();
@@ -1145,7 +1176,7 @@ function EquipmentCard({
   }
 
   return (
-    <Card title="Equipment">
+    <Card title="Equipment" drop={itemDrop}>
       <ul className="coins" aria-label="Currency">
         {COIN_KEYS.map((key) => (
           <li key={key} className="coin">
@@ -1221,7 +1252,11 @@ function EquipmentCard({
                     }}
                   />
                 ) : (
-                  <span className="item__name">
+                  <span
+                    className="item__name"
+                    title={live ? 'Drag into a card index or another stat sheet to copy it' : undefined}
+                    {...(live ? { draggable: true, onDragStart: itemData(i) } : {})}
+                  >
                     <InlineMarkdown path={path} text={item.name} />
                   </span>
                 )}
@@ -1914,9 +1949,18 @@ function SpellcastingCard({
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({
+  title,
+  children,
+  drop,
+}: {
+  title: string;
+  children: ReactNode;
+  /** Makes the card a drop target (see `useCopyDrop`); it is outlined while something is dragged over it. */
+  drop?: { over: boolean; props: Record<string, unknown> };
+}) {
   return (
-    <section className="card" aria-label={title}>
+    <section className={`card${drop?.over ? ' card--drop' : ''}`} aria-label={title} {...drop?.props}>
       <h3 className="card__title">{title}</h3>
       {children}
     </section>

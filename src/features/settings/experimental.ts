@@ -10,7 +10,7 @@ import { useSettings } from './settingsStore';
  */
 
 /** Document types that are still experimental: hidden from the new-file menus and not opened while experiments are off. */
-export const EXPERIMENTAL_TYPES: readonly DataFileType[] = ['spellList'];
+export const EXPERIMENTAL_TYPES: readonly DataFileType[] = ['spellList', 'cardIndex'];
 
 /** Whether this is the "latest" preview build. */
 export const isLatestBuild = (): boolean => readBuildInfo() !== null;
