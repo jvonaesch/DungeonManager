@@ -1347,3 +1347,12 @@ button.spell__conc:hover {
   flex: 1 1 100%;
   min-width: 0;
 }
+
+/* A card whose description is one line shows it below the head: no chevron, nothing to fold. */
+.fold--flat > summary {
+  cursor: default;
+}
+
+.fold--flat .spell__chevron {
+  visibility: hidden;
+}

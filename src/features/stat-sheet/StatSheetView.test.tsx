@@ -359,8 +359,8 @@ describe('adding rows, features and spells', () => {
     const sheet: StatSheet = {
       ...aria,
       features: [
-        { name: 'Darkvision', description: 'See in the dark.' },
-        { name: 'Fey Ancestry', description: 'Advantage against charm.' },
+        { name: 'Darkvision', description: 'See in the dark.\n\nOut to 60 feet.' },
+        { name: 'Fey Ancestry', description: 'Advantage against charm.\n\nMagic cannot put you to sleep.' },
       ],
     };
     render(<Stateful initial={sheet} mode="view" />);
@@ -638,7 +638,7 @@ describe('adding rows, features and spells', () => {
         ability: 'int',
         slots: [],
         spells: [
-          { name: 'Shield', level: 1, description: 'A barrier.' },
+          { name: 'Shield', level: 1, description: 'A barrier.\n\nLasts a round.' },
           { name: 'Light', level: 0 },
           { name: 'Bless', level: 1 },
         ],
