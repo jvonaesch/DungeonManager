@@ -33,7 +33,7 @@ export function tableNames(text: string): string[] {
   return (parseTables(text)?.tables ?? []).map((t) => t.name.trim()).filter((n) => n && !seen.has(n) && !!seen.add(n));
 }
 
-/** The Spell Lists file in `text`, or null when it is not one. */
+/** The Spell List file in `text`, or null when it is not one. */
 export function parseSpellLists(text: string): SpellLists | null {
   try {
     const parsed = spellListsSchema.safeParse(JSON.parse(text));
@@ -51,7 +51,7 @@ export function spellListNames(text: string): string[] {
     .filter((n) => n && !seen.has(n) && !!seen.add(n));
 }
 
-/** What a link to `path` can name after `#`: headings of a text, table names of a Random Tables file, list and spell names of Spell Lists. */
+/** What a link to `path` can name after `#`: headings of a text, table names of a Random Tables file, list and spell names of Spell List. */
 export function anchorsOf(path: string, text: string): string[] {
   if (/\.(md|markdown)$/i.test(path)) return headingTexts(text);
   if (/\.json$/i.test(path)) return parseSpellLists(text) ? spellListNames(text) : tableNames(text);

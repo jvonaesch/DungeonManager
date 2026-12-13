@@ -63,7 +63,7 @@ describe('parseDataFile', () => {
   });
 });
 
-describe('spell lists', () => {
+describe('spell list', () => {
   it('are a data file type that can be created and read back', () => {
     const created = newDataFile('spellLists', 'Spells');
     const parsed = parseDataFile(serializeDataFile(created));

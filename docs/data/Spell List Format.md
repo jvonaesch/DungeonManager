@@ -1,9 +1,9 @@
 ---
 tags: [data]
 ---
-# Spell Lists Format
+# Spell List Format
 
-Back to [[index]] · Part of [[Data Files]] · Code: `src/types/spellLists.ts` · Shown in [[Spell Lists View]]
+Back to [[index]] · Part of [[Data Files]] · Code: `src/types/spellLists.ts` · Shown in [[Spell List View]]
 
 **Experimental.** A Spell List file is **one list of spells** (a wizard's spells, a ritual book, the spells of a cult), shown as one card per spell. It mirrors the [[Random Tables Format]] (file, then cards) and does **not** replace the [[Library#Spells|spell library]]. `type` is `"spellLists"`, `version` is `1`.
 

@@ -29,10 +29,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Names and one-line notes of the stat sheet are inline markdown with a live-preview one-line editor (bold, italic, strikethrough, code, links only)
 - [x] Switching phone/desktop stores the desktop layout and restores it on the way back
 
-## Spell Lists (experimental)
+## Spell List (experimental)
 
 - [x] Spell list doctype mirroring the random tables (one file is one list, one card per spell; add new / from library, drag between files, markdown embeds `![[Spells]]` / `![[Spells#Spell]]`)
-- [x] Random tables and spell lists lay their cards out in columns, without uneven gaps between cards of different height
+- [x] Random tables and spell list lay their cards out in columns, without uneven gaps between cards of different height
 - [x] Pull spells between a spell list and a stat sheet's spell list, in both directions, with sheet spells linked to the list spell
 - [x] Link options on non-ad-hoc spells (updates from the source, or keeps its own copy), like the stat blocks of an initiative
 - [x] The campaign library as the top of the hierarchy: list and sheet spells can link to a campaign library spell
@@ -232,5 +232,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
 - Sidebar: middle click on a file opens it in a new background tab (Ctrl+click is the multi-select)
 - [ ] Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
-- [ ] Spell lists: copy a spell as markdown from its menu, and sort a list by level or name
+- [ ] Spell list: copy a spell as markdown from its menu, and sort a list by level or name
 - [ ] Spell links: a *Link to spell list…* picker on stat sheet spells (today by dragging a card)

@@ -8,7 +8,7 @@ import { useSpellLibrary } from '../library/spellLibrary';
 import { linkedFiles, makeLookup, resolveSpell, type SpellLookup } from './spellLinks';
 
 /**
- * The data that spell links point at: the Spell Lists files that `spells` link to (loaded as documents, like the stat
+ * The data that spell links point at: the Spell List files that `spells` link to (loaded as documents, like the stat
  * sheets of an initiative, so they follow edits and outside changes) and the campaign library. Files loaded for
  * this are unloaded again when no tab shows them. See docs/ui/Spell Links.md
  */

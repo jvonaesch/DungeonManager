@@ -16,7 +16,7 @@
 }
 
 /*
- * Tables (and spell lists) as cards in columns that are as wide as 300px at least: every card sits right under the one above
+ * Tables (and spell list) as cards in columns that are as wide as 300px at least: every card sits right under the one above
  * it, whatever its height, so there is no uneven space between cards of different size (unlike a grid, whose rows are as
  * tall as their tallest card). Needs no script, and the cards keep their order from the top of a column to its bottom.
  */

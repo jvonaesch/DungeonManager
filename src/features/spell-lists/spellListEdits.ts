@@ -5,10 +5,10 @@ import { newId } from '../tables/tableEdits';
 
 /**
  * Changes to a spell list file: adding, moving and removing spell cards. Every function returns a new file and leaves
- * the old one alone. Mirrors the table functions of tables/tableEdits.ts. See docs/ui/Spell Lists View.md
+ * the old one alone. Mirrors the table functions of tables/tableEdits.ts. See docs/ui/Spell List View.md
  */
 
-/** Drag data of a spell card (JSON `{ file, spell }`), for reordering, moving into other spell lists and onto stat sheets. */
+/** Drag data of a spell card (JSON `{ file, spell }`), for reordering, moving into other spell list and onto stat sheets. */
 export const SPELL_DRAG_TYPE = 'application/x-dungeon-manager-spell';
 
 const ids = (file: SpellLists) => file.spells.map((s) => s.id);
