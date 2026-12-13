@@ -100,3 +100,13 @@ describe('SpellListView', () => {
     expect(useLibraryPicker.getState()).toMatchObject({ mode: 'pick', kind: 'spells' });
   });
 });
+
+describe('right-click on a spell card', () => {
+  it('opens the options of the ... button plus the library entries', () => {
+    render(<Harness initial={wizard} />);
+    fireEvent.contextMenu(screen.getByRole('listitem', { name: 'Shield' }));
+    const labels = items().map((i) => i.label);
+    expect(labels).toEqual(expect.arrayContaining(['Edit', 'Link to library spell…', 'Move up', 'Remove spell']));
+    expect(labels.some((l) => /global library/.test(l))).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { ListedSpell, SpellList } from '../../types/spellList';
 import type { SheetMode } from '../settings/settingsStore';
-import { openMenu } from '../../app/menu/menuStore';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { displayName } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
@@ -16,6 +16,7 @@ import { MarkdownField } from '../text/MarkdownField';
 import { InlineField } from '../text/InlineField';
 import { InlineMarkdown } from '../text/TextView';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { openSpellLibrary } from '../library/libraryPicker';
 import {
   SPELL_DETAIL_KEYS,
@@ -261,6 +262,25 @@ function SpellCard({
   const name = plainName(spell.name).trim() || 'Untitled spell';
   const details = spellDetailRows(spell);
   const draggingSelf = useRef(false);
+  const library = useSaveToLibrary<LibrarySpell>(spell, useSpellLibrary);
+  /** The options of the `...` button; a right click on the card shows them too, followed by the library entries. */
+  const optionItems = (): MenuEntry[] => [
+    ...(tabEdit
+      ? []
+      : [
+          {
+            label: editing ? 'Done editing' : 'Edit',
+            icon: editing ? ('check' as const) : ('pencil' as const),
+            onSelect: onToggleEdit,
+          },
+        ]),
+    ...spellLinkItems(own, lookup, (next) => onChange({ ...next, link: next.link })),
+    'separator' as const,
+    { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
+    { label: 'Move down', icon: 'chevron-down' as const, disabled: index === count - 1, onSelect: () => onMove(1) },
+    'separator' as const,
+    { label: 'Remove spell', icon: 'trash' as const, danger: true, onSelect: onRemove },
+  ];
 
   return (
     <li
@@ -268,6 +288,11 @@ function SpellCard({
       aria-label={name}
       data-spell-id={own.id}
       tabIndex={-1}
+      onContextMenu={(e) => {
+        if (!live || e.defaultPrevented || isTextField(e.target)) return;
+        e.preventDefault();
+        openMenu({ x: e.clientX, y: e.clientY }, [...optionItems(), 'separator', ...library.items], `${name} options`);
+      }}
       onDragOver={(e) => {
         if (!acceptsDrag(e) || draggingSelf.current) return;
         e.preventDefault();
@@ -359,34 +384,7 @@ function SpellCard({
             className="icon-button icon-button--small tables__more"
             title="Spell options"
             aria-haspopup="menu"
-            onClick={(e) =>
-              openMenu(
-                e.currentTarget,
-                [
-                  ...(tabEdit
-                    ? []
-                    : [
-                        {
-                          label: editing ? 'Done editing' : 'Edit',
-                          icon: editing ? ('check' as const) : ('pencil' as const),
-                          onSelect: onToggleEdit,
-                        },
-                      ]),
-                  ...spellLinkItems(own, lookup, (next) => onChange({ ...next, link: next.link })),
-                  'separator' as const,
-                  { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
-                  {
-                    label: 'Move down',
-                    icon: 'chevron-down' as const,
-                    disabled: index === count - 1,
-                    onSelect: () => onMove(1),
-                  },
-                  'separator' as const,
-                  { label: 'Remove spell', icon: 'trash' as const, danger: true, onSelect: onRemove },
-                ],
-                `${name} options`,
-              )
-            }
+            onClick={(e) => openMenu(e.currentTarget, optionItems(), `${name} options`)}
           >
             <Icon name="more" size={14} label={`${name} actions`} />
           </button>

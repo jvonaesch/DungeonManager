@@ -29,7 +29,9 @@ import { effectRoundsAfter } from '../stat-sheet/effectRounds';
 import { ResourcePanel } from '../initiative/ResourcePanel';
 import { sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
-import { sheetSummary } from '../library/sheetLibrary';
+import { sheetSummary, useSheetLibrary } from '../library/sheetLibrary';
+import { useSaveToLibrary } from '../library/useSaveToLibrary';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
@@ -306,11 +308,58 @@ function MemberCard({
   // custom resources are in the resource panel behind the bolt.
   // Linked spells show the content of their spell list or library spell.
   const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
+  const library = useSaveToLibrary(sheet ?? ({ name } as StatSheet), useSheetLibrary);
 
   return (
     <li
       className={`card party__member${target ? ` party__member--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
+      onContextMenu={(e) => {
+        // The same options as the card's buttons (edit, move, remove) and, for a linked sheet, the library entries.
+        if (
+          !live ||
+          e.defaultPrevented ||
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement
+        )
+          return;
+        e.preventDefault();
+        openMenu(
+          { x: e.clientX, y: e.clientY },
+          [
+            ...(tabEdit
+              ? []
+              : [
+                  {
+                    label: editing ? 'Done editing' : 'Edit',
+                    icon: editing ? ('check' as const) : ('pencil' as const),
+                    onSelect: () => setEditing(!editing),
+                  },
+                ]),
+            ...(member.statSheet && sheet
+              ? [
+                  {
+                    label: 'Open stat sheet',
+                    icon: 'user' as const,
+                    onSelect: () => openInOtherTile(member.statSheet!, groupId, true),
+                  },
+                ]
+              : []),
+            'separator' as const,
+            { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
+            {
+              label: 'Move down',
+              icon: 'chevron-down' as const,
+              disabled: index === count - 1,
+              onSelect: () => onMove(1),
+            },
+            'separator' as const,
+            { label: 'Remove from party', icon: 'trash' as const, danger: true, onSelect: onRemove },
+            ...(sheet ? (['separator', ...library.items] as MenuEntry[]) : []),
+          ],
+          `${name} options`,
+        );
+      }}
       onDragOver={(e) => {
         if (!acceptsDrag(e) || !e.dataTransfer.types.includes(MEMBER_DRAG_TYPE)) return;
         setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));

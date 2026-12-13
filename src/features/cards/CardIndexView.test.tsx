@@ -164,6 +164,16 @@ describe('CardIndexView', () => {
     expect(latest?.cards).toHaveLength(6);
   });
 
+  it('opens the options plus the library entries on a right click on a feature card', () => {
+    render(<Harness />);
+    fireEvent.contextMenu(screen.getByLabelText('Darkvision', { selector: '[data-card-id]' }));
+    const labels = items().map((i) => i.label);
+    expect(labels).toEqual(expect.arrayContaining(['Edit', 'Move up', 'Remove feature']));
+    expect(labels.some((l) => /global library/.test(l))).toBe(true);
+    fireEvent.contextMenu(screen.getByLabelText('Rope', { selector: '[data-card-id]' }));
+    expect(items().map((i) => i.label)).toContain('Remove item');
+  });
+
   it('shows an empty index with a hint', () => {
     render(<Harness initial={newCardIndex('Empty')} />);
     expect(screen.getByText(/No cards yet/)).toBeTruthy();

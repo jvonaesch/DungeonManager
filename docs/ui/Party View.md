@@ -26,6 +26,9 @@ The tab view of party files: one card per member with what matters between fight
 
 The header (party name, member count, rest buttons) is **sticky**: it stays at the top of the tile while the member cards scroll underneath it, like the encounter bar in the [[Initiative View#Layout]].
 
+> [!tip] Right-click
+> A right-click on a member card opens *Edit*, *Open stat sheet*, *Move up / down* and *Remove from party*, plus the library entries for the linked stat sheet; see [[Card Index View#Right-click]].
+
 ## Member cards
 
 The cards use the same parts and the same background (`--color-surface-raised`) as the [[Initiative View]] turn order (`CombatantParts.tsx`):

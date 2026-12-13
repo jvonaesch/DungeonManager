@@ -5,7 +5,7 @@ import type { RollTable, Tables } from '../../types/tables';
 import type { SheetMode } from '../settings/settingsStore';
 import { useRoller } from '../dice/rollerStore';
 import { parseNotation } from '../dice/notation';
-import { openMenu } from '../../app/menu/menuStore';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { dirname, displayName, isMarkdownPath } from '../campaign/fs/paths';
 import { useCampaign } from '../campaign/campaignStore';
@@ -25,6 +25,7 @@ import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { openTableLibrary } from '../library/libraryPicker';
 import { fromLibraryTable, useTableLibrary } from '../library/tableLibrary';
 import {
@@ -568,6 +569,21 @@ function TableCard({
   const first = firstRowNumber(table);
   const mismatch = edit ? diceMismatch(table) : null;
 
+  const library = useSaveToLibrary(table, useTableLibrary);
+  /** The options of the `...` button; a right click on the card shows them too, followed by the library entries. */
+  const optionItems = (): MenuEntry[] => [
+    ...(tabEdit
+      ? []
+      : [
+          {
+            label: editing ? 'Done editing' : 'Edit',
+            icon: editing ? ('check' as const) : ('pencil' as const),
+            onSelect: onToggleEdit,
+          },
+        ]),
+    { label: 'Remove table', icon: 'trash' as const, danger: true, onSelect: onRemove },
+  ];
+
   const carriesRow = (e: DragEvent) => live && e.dataTransfer.types.includes(ROW_DRAG_TYPE);
   /** The pointer is over the rows of this card (not its head or border) while a card of another table is dragged. */
   const overRows = (e: DragEvent) =>
@@ -655,6 +671,12 @@ function TableCard({
       aria-label={name}
       data-table-id={table.id}
       tabIndex={-1}
+      onContextMenu={(e) => {
+        // Rows open their own menu (and prevent the default first).
+        if (!live || e.defaultPrevented || isTextField(e.target)) return;
+        e.preventDefault();
+        openMenu({ x: e.clientX, y: e.clientY }, [...optionItems(), 'separator', ...library.items], `${name} options`);
+      }}
       onDragOver={(e) => {
         // Rows and files land in the gap under the pointer (a row also carries its file, so it comes first).
         if (carriesRow(e) || acceptsFiles(e)) {
@@ -730,15 +752,6 @@ function TableCard({
         onFocus={(e) => isTextField(e.target) && setNaming(true)}
         onBlur={() => setNaming(false)}
         title={live ? 'Drag to reorder, or into another random tables file' : undefined}
-        onContextMenu={(e) => {
-          if (!live || isTextField(e.target)) return;
-          e.preventDefault();
-          openMenu(
-            { x: e.clientX, y: e.clientY },
-            [{ label: 'Remove table', icon: 'trash', danger: true, onSelect: onRemove }],
-            'Table options',
-          );
-        }}
         onDragStart={(e) => {
           draggingSelf.current = true;
           e.dataTransfer.setData(TABLE_DRAG_TYPE, JSON.stringify({ file: filePath, table }));
@@ -801,24 +814,7 @@ function TableCard({
             className="icon-button icon-button--small tables__more"
             title="Table options"
             aria-haspopup="menu"
-            onClick={(e) =>
-              openMenu(
-                e.currentTarget,
-                [
-                  ...(tabEdit
-                    ? []
-                    : [
-                        {
-                          label: editing ? 'Done editing' : 'Edit',
-                          icon: editing ? ('check' as const) : ('pencil' as const),
-                          onSelect: onToggleEdit,
-                        },
-                      ]),
-                  { label: 'Remove table', icon: 'trash' as const, danger: true, onSelect: onRemove },
-                ],
-                `${name} options`,
-              )
-            }
+            onClick={(e) => openMenu(e.currentTarget, optionItems(), `${name} options`)}
           >
             <Icon name="more" size={14} label={`${name} actions`} />
           </button>
