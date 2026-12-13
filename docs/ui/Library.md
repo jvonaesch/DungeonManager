@@ -44,9 +44,9 @@ A [[Card Index View|card index]] takes spells, features, random tables and items
 
 Items (a rope, a lantern, an equipment pack) can be kept in the library to make **item cards** ([[Card Index View]]). A library item keeps its **name**, **notes** and the **contents** of a pack, but **no quantity**: only stat sheets count items.
 
-- **Saving**: the bookmark in the head of an item card, or *Save to global library* / *Save to campaign library* in its menu or right-click menu.
+- **Saving**: the bookmark in the head of an item card, or *Save to global library* / *Save to campaign library* in its menu or right-click menu. The bookmark of an item file saves it the same way and links the file to the saved entry (see [[Item View]]).
 - **Using**: **Add from library > Item…** at the bottom of a card index copies the item into the index as a card.
-- **Editing**: in the library editor, *Items* lists both libraries; **New item** adds one (name and notes), clicking an item edits it. There is no SRD search for items (use the sheet's SRD equipment search, [[SRD Import]]).
+- **Editing**: in the library editor, *Items* lists both libraries; **New item** adds one (name and notes), clicking an item edits it. **Search the SRD** searches SRD equipment and magic items ([[SRD Import#Equipment]]): in the editor a result can be saved to either library; in the pick dialogs (item card in a card index, *Item from library…*) *Use this item* picks it directly as an unlinked copy.
 
 ## Random tables
 

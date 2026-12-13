@@ -489,3 +489,9 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   margin: 6px 0 0;
   font-size: 0.85rem;
 }
+
+.item-file__subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
