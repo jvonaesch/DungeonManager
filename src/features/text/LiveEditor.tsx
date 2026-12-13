@@ -26,6 +26,69 @@ import { useRoller } from '../dice/rollerStore';
  * draws it. Loaded on demand (the Text view lazy-loads this module), see docs/ui/Text View.md#Live editing
  */
 
+/** The context menu of the text: a markdown table (and the clipboard, which it replaces); Shift keeps the browser's. */
+function openTextMenu(
+  e: { shiftKey: boolean; clientX: number; clientY: number; preventDefault(): void },
+  v: EditorView,
+): boolean {
+  if (e.shiftKey) return false;
+  e.preventDefault();
+  const pos = v.posAtCoords({ x: e.clientX, y: e.clientY }, false);
+  const sel = v.state.selection.main;
+  const clip = navigator.clipboard;
+  openMenu(
+    { x: e.clientX, y: e.clientY },
+    [
+      {
+        label: 'Insert table',
+        icon: 'table',
+        onSelect: () => {
+          const c = insertTableChange(v.state.doc.toString(), pos);
+          v.dispatch({
+            changes: { from: c.from, to: c.to, insert: c.insert },
+            selection: { anchor: c.cursor },
+            scrollIntoView: true,
+          });
+          // The table is drawn (the cursor is below it): start in its first header cell.
+          focusTableCell(v, c.tableFrom, -1, 0);
+        },
+      },
+      'separator',
+      {
+        label: 'Cut',
+        icon: 'scissors',
+        disabled: sel.empty,
+        onSelect: () => {
+          void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
+          v.dispatch({ changes: sel, selection: { anchor: sel.from } });
+          v.focus();
+        },
+      },
+      {
+        label: 'Copy',
+        icon: 'copy',
+        disabled: sel.empty,
+        onSelect: () => {
+          void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
+          v.focus();
+        },
+      },
+      {
+        label: 'Paste',
+        icon: 'paste',
+        onSelect: () => {
+          void clip?.readText().then((t) => {
+            v.dispatch(v.state.replaceSelection(t));
+            v.focus();
+          });
+        },
+      },
+    ],
+    'Text actions',
+  );
+  return true;
+}
+
 /** Marks a change that came from the `text` prop, so it is not reported back as an edit. */
 const external = Annotation.define<boolean>();
 
@@ -96,64 +159,7 @@ export default function LiveEditor({
           EditorView.domEventHandlers({
             blur: () => latest.current.onBlur?.(),
             // The context menu offers a markdown table (and the clipboard, which it replaces); Shift keeps the browser's.
-            contextmenu: (e, v) => {
-              if (e.shiftKey) return false;
-              e.preventDefault();
-              const pos = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
-              const sel = v.state.selection.main;
-              const clip = navigator.clipboard;
-              openMenu(
-                { x: e.clientX, y: e.clientY },
-                [
-                  {
-                    label: 'Insert table',
-                    icon: 'table',
-                    onSelect: () => {
-                      const c = insertTableChange(v.state.doc.toString(), pos);
-                      v.dispatch({
-                        changes: { from: c.from, to: c.to, insert: c.insert },
-                        selection: { anchor: c.cursor },
-                        scrollIntoView: true,
-                      });
-                      // The table is drawn (the cursor is below it): start in its first header cell.
-                      focusTableCell(v, c.tableFrom, -1, 0);
-                    },
-                  },
-                  'separator',
-                  {
-                    label: 'Cut',
-                    icon: 'scissors',
-                    disabled: sel.empty,
-                    onSelect: () => {
-                      void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
-                      v.dispatch({ changes: sel, selection: { anchor: sel.from } });
-                      v.focus();
-                    },
-                  },
-                  {
-                    label: 'Copy',
-                    icon: 'copy',
-                    disabled: sel.empty,
-                    onSelect: () => {
-                      void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
-                      v.focus();
-                    },
-                  },
-                  {
-                    label: 'Paste',
-                    icon: 'paste',
-                    onSelect: () => {
-                      void clip?.readText().then((t) => {
-                        v.dispatch(v.state.replaceSelection(t));
-                        v.focus();
-                      });
-                    },
-                  },
-                ],
-                'Text actions',
-              );
-              return true;
-            },
+            contextmenu: openTextMenu,
             // A link the cursor is not in opens at once (also by touch); in the link being edited it takes Ctrl or Cmd.
             mousedown: (e, v) => {
               const rollEl = (e.target as Element | null)?.closest?.<HTMLElement>('[data-roll]');
@@ -243,5 +249,12 @@ export default function LiveEditor({
     v.dispatch({ selection: { anchor: pos ?? v.state.doc.length }, scrollIntoView: true });
   };
 
-  return <div className="text__editor" ref={host} onMouseDown={focusEnd} />;
+  // The padding and the empty area below the text are part of the editor: right-click opens the same menu.
+  const menuOutside = (e: MouseEvent<HTMLDivElement>) => {
+    const v = view.current;
+    if (!v || (e.target instanceof Element && e.target.closest('.cm-content'))) return;
+    openTextMenu(e, v);
+  };
+
+  return <div className="text__editor" ref={host} onMouseDown={focusEnd} onContextMenu={menuOutside} />;
 }

@@ -10,6 +10,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { useDocuments } from '../documents/documentStore';
 import { resetNaming } from '../documents/namedFiles';
 import { useSettings } from '../settings/settingsStore';
+import { useMenuStore } from '../../app/menu/menuStore';
 import { useTextUi } from './textUi';
 import { useRoller } from '../dice/rollerStore';
 import '../documents/references';
@@ -50,6 +51,13 @@ describe('TextView (editing)', () => {
     expect(container.querySelector('.cm-placeholder')).toBeNull();
     fireEvent.mouseDown(container.querySelector('.text__editor')!);
     expect(view.hasFocus).toBe(true);
+  });
+
+  it('opens the text menu with a right-click on the empty area of the editor', async () => {
+    const { container } = render(<Harness text="" />);
+    await editor(container);
+    fireEvent.contextMenu(container.querySelector('.text__editor')!);
+    expect(useMenuStore.getState().open?.label).toBe('Text actions');
   });
 });
 
