@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { EditorView } from '@codemirror/view';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { SrdEquipmentDialog } from './SrdEquipmentDialog';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
@@ -68,6 +69,14 @@ function renderSheet(sheet: StatSheet) {
     </>,
   );
   return { onChange, view };
+}
+
+/** Types into the one-line markdown field below the item list (a CodeMirror editor). */
+async function typeNewItem(text: string) {
+  const box = (await screen.findAllByRole('textbox', { name: 'New item name', hidden: true }))[0];
+  const view = EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
+  act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
+  return view;
 }
 
 describe('SRD equipment on the stat sheet', () => {
@@ -140,6 +149,21 @@ describe('SRD equipment on the stat sheet', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The SRD has no pack called “Mystery pack”.');
   });
 
+  it('adds a typed item with its markdown on Enter, but not when the field is left', async () => {
+    const onChange = vi.fn();
+    const sheet = { ...newStatSheet('Aria'), equipment: [] };
+    render(<StatSheetView path="a.json" sheet={sheet} mode="view" writable onChange={onChange} />);
+    const view = await typeNewItem('**Magic** lantern');
+    act(() => view.contentDOM.blur());
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => {
+      view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ equipment: [{ name: '**Magic** lantern', quantity: 1 }] }),
+    );
+  });
+
   it('adds, removes and unpacks items in view mode', async () => {
     const onChange = vi.fn();
     const pack = { name: 'Kit Pack', quantity: 1, contents: [{ name: 'Rope', quantity: 1 }] };
@@ -151,7 +175,7 @@ describe('SRD equipment on the stat sheet', () => {
         <MenuHost />
       </>,
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'New item name' }), { target: { value: 'Lantern' } });
+    await typeNewItem('Lantern');
     fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ equipment: [...sheet.equipment, { name: 'Lantern', quantity: 1 }] }),

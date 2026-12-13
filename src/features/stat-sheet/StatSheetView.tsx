@@ -1044,6 +1044,13 @@ function EquipmentCard({
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
   const [unpacking, setUnpacking] = useState<string | null>(null);
   const [newItem, setNewItem] = useState('');
+  /** Adds the typed name (inline markdown) as a new item; Enter in the field or the + button. */
+  const addTyped = (text: string) => {
+    const name = text.trim();
+    if (!name) return;
+    set({ equipment: [...items, { name, quantity: 1 }] });
+    setNewItem('');
+  };
   const focusNew = useFocusNew();
   const removeItem = (i: number) => set({ equipment: items.filter((_, j) => j !== i) });
   const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
@@ -1263,18 +1270,19 @@ function EquipmentCard({
           className="sheet__add-row item-add"
           onSubmit={(e) => {
             e.preventDefault();
-            const name = newItem.trim();
-            if (!name) return;
-            set({ equipment: [...items, { name, quantity: 1 }] });
-            setNewItem('');
+            addTyped(newItem);
           }}
         >
-          <input
-            className="text-input item-add__name"
-            aria-label="New item name"
+          <InlineField
+            path={path}
+            className="item-add__name"
+            label="New item name"
             placeholder="Add item…"
+            editable
             value={newItem}
-            onChange={(e) => setNewItem(e.target.value)}
+            onChange={setNewItem}
+            onCommit={addTyped}
+            commitOnBlur={false}
           />
           <button type="submit" className="icon-button icon-button--small" title="Add item" disabled={!newItem.trim()}>
             <Icon name="plus" size={14} label="Add item" />
