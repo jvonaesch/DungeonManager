@@ -45,7 +45,7 @@ export function rebaseReferences(value: unknown, from: string, to: string): unkn
  * Properties that link to another campaign file: table entries (`file`, and `tableFile` with the `table` in it), initiative participants and party members
  * (`statSheet`) and stat sheet portraits (`portrait`). A deleted target removes the property; other text is kept.
  */
-export const LINK_KEYS = ['file', 'tableFile', 'statSheet', 'portrait'] as const;
+export const LINK_KEYS = ['file', 'tableFile', 'statSheet', 'portrait', 'picture'] as const;
 
 /**
  * `value` without links into any of `removed` (deeply), or null when none is found. A participant or member that

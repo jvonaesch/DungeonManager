@@ -68,7 +68,8 @@ export async function deleteUnusedPortrait(imagePath: string, sheetPath: string)
     if (file === sheetPath) continue;
     try {
       const data: unknown = JSON.parse((await fs.readText(file)).text);
-      if (data && typeof data === 'object' && (data as { portrait?: unknown }).portrait === imagePath) return false;
+      const used = data as { portrait?: unknown; picture?: unknown } | null;
+      if (used && typeof used === 'object' && (used.portrait === imagePath || used.picture === imagePath)) return false;
     } catch {
       // Unreadable or invalid files cannot reference the image.
     }

@@ -51,7 +51,10 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
   const writable = useCampaign((s) => !!s.fs?.writable);
   const autosave = useSettings((s) => s.autosave);
   const experimentalEnabled = useExperimentalEnabled();
-  const mode = useSheetMode(api.id, isMarkdownPath(path));
+  const mode = useSheetMode(
+    api.id,
+    isMarkdownPath(path) || (doc?.parsed.status === 'valid' && doc.parsed.type === 'item'),
+  );
   const showSource = useShowSource(api.id);
   const { load, setText, save } = useDocuments.getState();
 
@@ -97,7 +100,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
                         : type === 'cardIndex'
                           ? 'cards'
                           : type === 'item'
-                            ? 'bag'
+                            ? 'chest'
                             : isText
                               ? 'text'
                               : 'file'

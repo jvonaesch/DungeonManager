@@ -52,8 +52,7 @@ import {
 import { NotesPanel } from './MarkdownNotes';
 import { MarkdownField } from '../text/MarkdownField';
 import { useFocusNew } from './useFocusNew';
-import { deleteUnusedPortrait, savePortrait } from './portrait';
-import { PortraitButton } from './PortraitButton';
+import { PortraitField } from './PortraitField';
 import { DRAG_TYPE, draggedPaths } from '../campaign/actions';
 import type { ItemFile } from '../../types/item';
 import { useDocuments } from '../documents/documentStore';
@@ -65,7 +64,6 @@ import { restMessage, restSheet, type RestKind } from './rest';
 import { RestButtons } from './RestButtons';
 import { useTimedNote } from './useTimedNote';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
-import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useFeatureLookup } from '../features/useFeatureLookup';
@@ -226,7 +224,13 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   return (
     <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>
       <header className="sheet__top" ref={topRef}>
-        <Portrait path={path} sheet={sheet} editable={edit} onChange={(portrait) => set({ portrait })} />
+        <PortraitField
+          path={path}
+          name={sheet.name}
+          image={sheet.portrait}
+          editable={edit}
+          onChange={(portrait) => set({ portrait })}
+        />
         <div className="sheet__identity">
           <div className="sheet__name-row">
             {/* Click to rename; dragging the name drags the sheet, like its file in the sidebar (Stat Sheet View.md#Dragging the name). */}
@@ -1059,95 +1063,6 @@ function Identity({ sheet, edit, set }: { sheet: StatSheet; edit: boolean; set: 
           ))}
           <AddButton onClick={() => set({ classes: [...classes, { name: 'Class', level: 1 }] })}>Class</AddButton>
         </span>
-      )}
-    </div>
-  );
-}
-
-function Portrait({
-  path,
-  sheet,
-  editable,
-  onChange,
-}: {
-  path: string;
-  sheet: StatSheet;
-  editable: boolean;
-  onChange: (portrait: string | undefined) => void;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-
-  if (!editable) return <PortraitButton name={sheet.name} portrait={sheet.portrait} />;
-
-  const remove = async () => {
-    const old = sheet.portrait;
-    if (!old) return;
-    const deletes = old.startsWith('portraits/');
-    if (
-      deletes &&
-      !(await confirm({
-        title: 'Remove portrait?',
-        message: `The image ${old} is deleted from the campaign folder, unless another sheet uses it.`,
-        confirmLabel: 'Remove',
-        danger: true,
-      }))
-    )
-      return;
-    onChange(undefined);
-    if (deletes) await deleteUnusedPortrait(old, path);
-  };
-
-  return (
-    <div className="portrait-edit">
-      <PortraitButton
-        name={sheet.name}
-        portrait={sheet.portrait}
-        title="Choose a portrait image"
-        label="Choose portrait"
-        onClick={() => input.current?.click()}
-      >
-        <span className="portrait__overlay" aria-hidden="true">
-          <Icon name="image" size={20} />
-        </span>
-      </PortraitButton>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        aria-label="Portrait image"
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file) return;
-          const old = sheet.portrait;
-          try {
-            setError(null);
-            const next = await savePortrait(path, file);
-            onChange(next);
-            // The replaced image is no longer needed.
-            if (old && old !== next) await deleteUnusedPortrait(old, path);
-          } catch (err) {
-            setError((err as Error).message);
-          }
-        }}
-      />
-      {sheet.portrait && (
-        // An × in the portrait's corner (on phones in the banner's corner, see Stat Sheet View.md#Portrait).
-        <button
-          type="button"
-          className="icon-button icon-button--small portrait__remove"
-          title="Remove portrait"
-          onClick={() => void remove()}
-        >
-          <Icon name="close" size={14} label="Remove portrait" />
-        </button>
-      )}
-      {error && (
-        <p className="sheet__error" role="alert">
-          {error}
-        </p>
       )}
     </div>
   );
