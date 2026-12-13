@@ -359,8 +359,8 @@ describe('adding rows, features and spells', () => {
     const sheet: StatSheet = {
       ...aria,
       features: [
-        { name: 'Darkvision', description: 'See in the dark.' },
-        { name: 'Fey Ancestry', description: 'Advantage against charm.' },
+        { name: 'Darkvision', description: 'See in the dark.\n\nOut to 60 feet.' },
+        { name: 'Fey Ancestry', description: 'Advantage against charm.\n\nMagic cannot put you to sleep.' },
       ],
     };
     render(<Stateful initial={sheet} mode="view" />);
@@ -638,7 +638,7 @@ describe('adding rows, features and spells', () => {
         ability: 'int',
         slots: [],
         spells: [
-          { name: 'Shield', level: 1, description: 'A barrier.' },
+          { name: 'Shield', level: 1, description: 'A barrier.\n\nLasts a round.' },
           { name: 'Light', level: 0 },
           { name: 'Bless', level: 1 },
         ],
@@ -889,5 +889,30 @@ describe('linked cards of a stat sheet', () => {
       });
       useFeatureLibrary.setState({ global: [] });
     });
+  });
+});
+
+describe('one-line descriptions', () => {
+  it('shows a one-line feature description below its name, always open and without folding', () => {
+    const sheet: StatSheet = { ...aria, features: [{ name: 'Lucky', description: 'Reroll a 1.' }] };
+    renderSheet('view', sheet);
+    const details = screen.getByText('Lucky').closest('details')!;
+    expect(details).toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Lucky'));
+    expect(details).toHaveAttribute('open');
+    expect(screen.getByText('Reroll a 1.')).toBeInTheDocument();
+  });
+
+  it('folds a spell with casting details even when its description is one line', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      spellcasting: {
+        ability: 'int',
+        slots: [],
+        spells: [{ name: 'Shield', level: 1, description: 'A barrier.', castingTime: '1 reaction' }],
+      },
+    };
+    renderSheet('view', sheet);
+    expect(screen.getByText('Shield').closest('details')).not.toHaveAttribute('open');
   });
 });

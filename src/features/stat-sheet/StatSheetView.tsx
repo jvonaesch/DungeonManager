@@ -77,6 +77,7 @@ import {
 } from '../features/featureLinks';
 import { featureLinkEntries } from '../features/featureLinkMenu';
 import { LinkedName } from '../library/LinkedName';
+import { descriptionLayout } from './cardLayout';
 import { CollapsibleMarkdown } from '../text/CollapsibleMarkdown';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import {
@@ -771,6 +772,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               {shownFeatures.map((feature, i) => {
                 const own = sheet.features[i];
                 const synced = isFeatureSynced(own);
+                const flat = descriptionLayout(feature.description) === 'below';
                 return (
                   <li
                     key={i}
@@ -875,13 +877,13 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                         )}
                       </>
                     ) : (
-                      <details open={featureFolds.open === i}>
+                      <details open={flat || featureFolds.open === i} className={flat ? 'fold--flat' : undefined}>
                         <summary
                           {...(live ? { draggable: true, onDragStart: featureData(i) } : {})}
                           onClick={(e) => {
-                            // Controlled: opening one feature closes the others.
+                            // Controlled: opening one feature closes the others. A one-line description is always shown.
                             e.preventDefault();
-                            featureFolds.toggleOpen(i);
+                            if (!flat) featureFolds.toggleOpen(i);
                           }}
                         >
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
@@ -1767,6 +1769,9 @@ function SpellcastingCard({
     folds.remove(i);
     update({ spells: sc.spells.filter((_, j) => j !== i) });
   };
+  /** A spell with a one-line description and no casting details shows it below its name instead of folding. */
+  const flatSpell = (spell: Spell) =>
+    descriptionLayout(spell.description, spellDetailRows(spell).length > 0) === 'below';
   const attack = spellAttackBonus(sheet, sc.ability);
   const levels = [...new Set(shown.map((s) => s.level))].sort((a, b) => a - b);
   const slots = [...sc.slots].sort((a, b) => a.level - b.level);
@@ -2087,12 +2092,15 @@ function SpellcastingCard({
                         );
                       }}
                     >
-                      <details open={folds.open === i}>
+                      <details
+                        open={flatSpell(spell) || folds.open === i}
+                        className={flatSpell(spell) ? 'fold--flat' : undefined}
+                      >
                         <summary
                           onClick={(e) => {
-                            // Controlled: opening one spell closes the others.
+                            // Controlled: opening one spell closes the others. A one-line description is always shown.
                             e.preventDefault();
-                            folds.toggleOpen(i);
+                            if (!flatSpell(spell)) folds.toggleOpen(i);
                           }}
                         >
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
