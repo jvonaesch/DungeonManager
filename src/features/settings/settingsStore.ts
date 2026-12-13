@@ -49,6 +49,11 @@ export interface Settings {
   alwaysNewTab: boolean;
   /** Offer the JSON data actions in menus (e.g. *Show JSON source* in the tile menu). */
   showJsonOptions: boolean;
+  /**
+   * Turn off all experimental features (today the experimental document types). `null` follows the build: off on the
+   * stable site and in the apps, on in the "latest" preview build. See docs/ui/Settings.md#Experimental features
+   */
+  disableExperimental: boolean | null;
 }
 
 export const defaultSettings: Settings = {
@@ -72,6 +77,7 @@ export const defaultSettings: Settings = {
   renameFileWithName: true,
   showJsonOptions: false,
   alwaysNewTab: false,
+  disableExperimental: null,
 };
 
 interface SettingsState extends Settings {

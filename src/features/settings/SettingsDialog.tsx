@@ -5,6 +5,7 @@ import { useUi } from '../../app/uiStore';
 import { useSettings, type Settings } from './settingsStore';
 import { InstallButton } from '../../app/pwa/InstallButton';
 import { usePwa } from '../../app/pwa/pwaStore';
+import { useExperimentalOff } from './experimental';
 
 import { flushAll } from '../documents/documentStore';
 
@@ -37,8 +38,8 @@ export function SettingsDialog() {
   const installable = usePwa((s) => !!s.installEvent);
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<TabId>('appearance');
-  // The desktop app needs no App tab; everywhere else it links to the downloads (Settings.md#App).
-  const tabs = TABS.filter((t) => t.id !== 'app' || !desktop);
+  const experimentalOff = useExperimentalOff();
+  const tabs = TABS;
   const current = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
 
   /** Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern). */
@@ -267,8 +268,14 @@ export function SettingsDialog() {
           />
         </Panel>
 
-        {!desktop && (
-          <Panel id="app" current={current}>
+        <Panel id="app" current={current}>
+          <Toggle
+            label="Turn off experimental features"
+            hint="Hides experimental document types (today the spell list) from the new-file menus, and their files show a notice instead of their view. Off by default only in the latest preview build."
+            checked={experimentalOff}
+            onChange={(disableExperimental) => settings.update({ disableExperimental })}
+          />
+          {!desktop && (
             <div className="setting">
               <p className="setting__hint">
                 {android
@@ -285,8 +292,8 @@ export function SettingsDialog() {
                 Desktop and Android apps on GitHub
               </a>
             </div>
-          </Panel>
-        )}
+          )}
+        </Panel>
       </div>
 
       <footer className="settings__footer">

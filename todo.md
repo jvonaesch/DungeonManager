@@ -159,6 +159,7 @@ and every step has a time limit with a visible error
 ## Settings
 
 - [x] Divide the settings dialog into tabs by section (Appearance, Play, Files, App)
+- [x] App tab: *Turn off experimental features* (on by default, except in the latest preview build); gates the experimental document types, see docs/ui/Settings.md#Experimental features
 
 ## Later: Game Systems
 

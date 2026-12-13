@@ -20,6 +20,8 @@ import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { useSheetMode, useShowSource } from '../stat-sheet/sheetUi';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { useSettings } from '../settings/settingsStore';
+import { isExperimentalType, useExperimentalOff } from '../settings/experimental';
+import { useUi } from '../../app/uiStore';
 
 /**
  * Tab content for a campaign file: the Stat Sheet view for valid stat sheets, an image preview for
@@ -44,6 +46,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
   const doc = useDocuments((s) => s.docs[path]);
   const writable = useCampaign((s) => !!s.fs?.writable);
   const autosave = useSettings((s) => s.autosave);
+  const experimentalOff = useExperimentalOff();
   const mode = useSheetMode(api.id, isMarkdownPath(path));
   const showSource = useShowSource(api.id);
   const { load, setText, save } = useDocuments.getState();
@@ -166,6 +169,8 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
             onChange={(next) => setText(path, serializeDataFile(next))}
           />
         </div>
+      ) : parsed.status === 'valid' && isExperimentalType(parsed.type) && experimentalOff && !showSource ? (
+        <ExperimentalOffNotice label={dataFileLabels[parsed.type]} />
       ) : parsed.status === 'valid' && parsed.type === 'spellList' && !showSource ? (
         <div className="doc__scroll">
           <SpellListView
@@ -179,6 +184,22 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
       ) : (
         <SourceEditor path={path} type={type} writable={writable} showSource={showSource} autosave={autosave} />
       )}
+    </div>
+  );
+}
+
+/** Shown in place of an experimental document type's view while experimental features are off. */
+function ExperimentalOffNotice({ label }: { label: string }) {
+  const setSettingsOpen = useUi((s) => s.setSettingsOpen);
+  return (
+    <div className="doc__scroll">
+      <p className="text-muted tables__empty" role="note">
+        {label} files are experimental, and experimental features are turned off.{' '}
+        <button type="button" className="text-button" onClick={() => setSettingsOpen(true)}>
+          Open settings
+        </button>{' '}
+        (App tab) to turn them on, or use <em>Show JSON source</em> in the tile menu to see the file.
+      </p>
     </div>
   );
 }
