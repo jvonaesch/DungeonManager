@@ -33,6 +33,7 @@ A Random Tables file holds several **roll tables**. Each table is rolled on with
 | `table` | string? | The `id` of another table of this file this entry stands for: when a roll lands on the entry, that table is rolled on too ([[Random Tables View#Table entries]]). The link is removed (the entry keeps its text) when that table is removed or the row is copied or moved into another file. |
 | `tableFile` | string? | With `table`: the path of another tables file the table is in. Renames and moves of that file are followed; when the file is deleted the link (`tableFile` and `table`) is removed. Links survive the table being moved into another file ([[Random Tables View#Tables in other files]]). |
 | `file` | string? | A campaign file this entry stands for (path relative to the campaign root); the entry opens it when clicked. Renames and moves of the file are followed; when the file is deleted the link is removed and the entry keeps its text ([[Documents#Renames and deletions]]). |
+| `card` | string? | With `file`: the `id` of a card of that card index ([[Card Index Format]]) the entry stands for. A click opens the file and focuses the card, like a `[[Index#Card]]` link ([[Random Tables View#Card entries]]). Removed together with the file link (*Unlink file*). |
 
 Every row has the same chance. Ranges (e.g. *01–02* on a d100) are not supported yet; see the suggestion in `todo.md`.
 

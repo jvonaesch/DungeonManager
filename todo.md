@@ -101,6 +101,7 @@ and every step has a time limit with a visible error
 - [x] File type icons in the sidebar file tree, with a setting to turn them off
 - [x] Random tables icon: list lines pulled apart from the die so they no longer overlap
 - [x] Dragging a linked entry out works like dropping its file (initiative, party, tab header, other tables file: adds a link, entry stays)
+- [x] Random tables: drop cards of a card index (and spells of a spell list) onto the rows; the entry opens the file and focuses the card on click (Ctrl/Cmd+click in the background)
 - [x] Random tables: anything dropped on the middle of an unlinked entry links it (files, several files, table cards, party member sheets)
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
 - [x] Random tables: entries can link to tables in other tables files (drop a table from another file on an entry); links follow file renames and tables moved between files
@@ -257,3 +258,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 
 - Tables: render table names and row texts as inline markdown (strikethrough, links) in view mode
 - Initiative / Party: Ctrl / Cmd while dropping a row or member on another one duplicates it (e.g. three goblins)
+- Random tables / spell list: focus the spell when a random table entry linked to a spell list is clicked

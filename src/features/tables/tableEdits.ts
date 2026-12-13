@@ -120,6 +120,7 @@ export function linkRowToTable(file: Tables, tableId: string, rowId: string, ref
   if (!row) return file;
   const linked: TableRow = { ...row, text: row.text.trim() ? row.text : source.name, table: ref };
   delete linked.file;
+  delete linked.card;
   delete linked.tableFile;
   return updateTable(file, tableId, { rows: target.rows.map((r) => (r.id === rowId ? linked : r)) });
 }
@@ -157,6 +158,7 @@ export function linkRowToRemoteTable(file: Tables, tableId: string, rowId: strin
     tableFile: remote.file,
   };
   delete linked.file;
+  delete linked.card;
   return updateTable(file, tableId, { rows: target.rows.map((r) => (r.id === rowId ? linked : r)) });
 }
 
@@ -252,6 +254,51 @@ export function addFileRows(
   };
 }
 
+/** A card of a card index (or a spell of a spell list) dragged in: its file, id and name. */
+export interface CardRef {
+  file: string;
+  id: string;
+  name: string;
+  /** Whether the file can focus the card (card indexes can, spell lists only open). */
+  focus: boolean;
+}
+
+/** Reads the drag data of a card (`CARD_DRAG_TYPE`: `{ file, card }`) or of a spell (`SPELL_DRAG_TYPE`: `{ file, spell }`). */
+export function readCardRef(text: string, key: 'card' | 'spell'): CardRef | null {
+  try {
+    const parsed = JSON.parse(text) as Record<string, { id?: unknown; name?: unknown } | string | undefined>;
+    const item = parsed[key];
+    if (typeof parsed.file !== 'string' || !item || typeof item !== 'object') return null;
+    if (typeof item.id !== 'string' || typeof item.name !== 'string') return null;
+    return { file: parsed.file, id: item.id, name: item.name, focus: key === 'card' };
+  } catch {
+    return null;
+  }
+}
+
+/** A new entry that stands for a card: it links to the card's file and, when the file can focus it, to the card. */
+export function addCardRow(file: Tables, tableId: string, ref: CardRef, index?: number): Tables {
+  const target = file.tables.find((t) => t.id === tableId);
+  if (!target) return file;
+  const row: TableRow = { id: newId('row', allRowIds(file)), text: ref.name, file: ref.file };
+  if (ref.focus) row.card = ref.id;
+  const at = Math.max(0, Math.min(target.rows.length, index ?? target.rows.length));
+  return updateTable(file, tableId, { rows: [...target.rows.slice(0, at), row, ...target.rows.slice(at)] });
+}
+
+/** Links an existing entry to a card; the entry keeps its text, or gets the card's name. */
+export function linkRowToCard(file: Tables, tableId: string, rowId: string, ref: CardRef): Tables {
+  const target = file.tables.find((t) => t.id === tableId);
+  const row = target?.rows.find((r) => r.id === rowId);
+  if (!target || !row) return file;
+  const linked: TableRow = { ...row, text: row.text.trim() ? row.text : ref.name, file: ref.file };
+  delete linked.card;
+  delete linked.table;
+  delete linked.tableFile;
+  if (ref.focus) linked.card = ref.id;
+  return updateTable(file, tableId, { rows: target.rows.map((r) => (r.id === rowId ? linked : r)) });
+}
+
 export function updateRow(file: Tables, tableId: string, rowId: string, text: string): Tables {
   return {
     ...file,
@@ -269,7 +316,12 @@ export function linkRow(file: Tables, tableId: string, rowId: string, path: stri
       t.id === tableId
         ? {
             ...t,
-            rows: t.rows.map((r) => (r.id === rowId ? { ...r, text: r.text.trim() ? r.text : name, file: path } : r)),
+            rows: t.rows.map((r) => {
+              if (r.id !== rowId) return r;
+              const linked = { ...r, text: r.text.trim() ? r.text : name, file: path };
+              delete linked.card;
+              return linked;
+            }),
           }
         : t,
     ),
@@ -288,6 +340,7 @@ export function unlinkRow(file: Tables, tableId: string, rowId: string, name: st
               if (r.id !== rowId) return r;
               const rest = { ...r, text: r.text.trim() ? r.text : name };
               delete rest.file;
+              delete rest.card;
               delete rest.table;
               delete rest.tableFile;
               return rest;

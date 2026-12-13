@@ -23,6 +23,8 @@ import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
+import { CARD_DRAG_TYPE } from '../cards/cardEdits';
+import { SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
@@ -31,6 +33,10 @@ import { openTableLibrary } from '../library/libraryPicker';
 import { fromLibraryTable, useTableLibrary } from '../library/tableLibrary';
 import {
   ROW_DRAG_TYPE,
+  addCardRow,
+  linkRowToCard,
+  readCardRef,
+  type CardRef,
   TABLE_DRAG_TYPE,
   addFileRows,
   addRow,
@@ -281,6 +287,18 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     clearRoll(table.id);
     link(table.id, target.id, sheet);
   };
+  /**
+   * A card of a card index (or a spell of a spell list) dropped onto the rows: linked to a plain entry, else a new
+   * entry. Clicking the entry opens the file and focuses the card.
+   */
+  const dropCard = (table: RollTable, data: DataTransfer, place: RowPlace) => {
+    const ref = readCardDrag(data);
+    if (!ref) return;
+    clearRoll(table.id);
+    const target = 'swap' in place ? table.rows[place.swap] : undefined;
+    if (target && !target.file && !target.table) return onChange(linkRowToCard(file, table.id, target.id, ref));
+    onChange(addCardRow(file, table.id, ref, 'swap' in place ? place.swap : place.gap));
+  };
   /** A row dropped into a gap of a table: moved within this file, or moved here from another tables file. */
   const dropRow = (table: RollTable, data: DataTransfer, place: RowPlace) => {
     const dragged = readRowDrag(data.getData(ROW_DRAG_TYPE));
@@ -299,6 +317,8 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     const at = 'swap' in place ? place.swap : place.gap;
     const onto = 'swap' in place ? table.rows[place.swap] : undefined;
     const copy = droppedAsCopy(data);
+    // An entry of a card keeps its card: it is added as a copy, whatever it is dropped on.
+    if (dragged.row.file && dragged.row.card) return onChange(insertRows(file, table.id, [dragged.row], at));
     if (dragged.row.file && onto && !onto.file && !onto.table) return link(table.id, onto.id, dragged.row.file);
     // A linked entry from another file counts as dropping the linked file: it adds a link and stays where it was.
     if (dragged.row.file) return onChange(addFileRows(file, table.id, [dragged.row.file], displayName, at));
@@ -464,6 +484,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
               onDropTable={(data, zone) => drop(data, { id: table.id, zone })}
               onDropTableAsEntry={(data, place) => dropAsEntry(table, data, place)}
               onDropMember={(data, place) => dropMember(table, data, place)}
+              onDropCard={(data, place) => dropCard(table, data, place)}
               acceptsDrag={acceptsDrag}
               acceptsFiles={acceptsFiles}
               onDropFiles={(data, place) => dropFiles(table, data, place)}
@@ -534,6 +555,7 @@ function TableCard({
   onDropMember,
   acceptsDrag,
   acceptsFiles,
+  onDropCard,
   onDropFiles,
   onDropRow,
   onRowDragEnd,
@@ -567,6 +589,7 @@ function TableCard({
   onDropMember: (data: DataTransfer, place: RowPlace) => void;
   acceptsDrag: (e: DragEvent) => boolean;
   acceptsFiles: (e: DragEvent) => boolean;
+  onDropCard: (data: DataTransfer, place: RowPlace) => void;
   onDropFiles: (data: DataTransfer, place: RowPlace) => void;
   onDropRow: (data: DataTransfer, place: RowPlace) => void;
   onRowDragEnd: (rowId: string) => void;
@@ -624,6 +647,13 @@ function TableCard({
 
   /** A member card is only taken by an entry without a link (and with a sheet to link to). */
   const carriesMember = (e: DragEvent) => live && e.dataTransfer.types.includes(MEMBER_DRAG_TYPE);
+  /** Cards of a card index and spells of a spell list (a table card also carries its table and is handled as a table). */
+  const carriesCard = (e: DragEvent) => {
+    const types = e.dataTransfer.types;
+    return (
+      live && !types.includes(TABLE_DRAG_TYPE) && (types.includes(CARD_DRAG_TYPE) || types.includes(SPELL_DRAG_TYPE))
+    );
+  };
   const unlinkedAt = (e: DragEvent): RowPlace | null => {
     const place = rowDropPlace(rowRects(), e.clientY);
     const row = 'swap' in place ? table.rows[place.swap] : undefined;
@@ -710,8 +740,14 @@ function TableCard({
           setGap(placeAt(e));
           return;
         }
-        if (carriesMember(e) && overRows(e)) {
+        if ((carriesMember(e) || carriesCard(e)) && overRows(e)) {
           const place = unlinkedAt(e);
+          if (!place && carriesCard(e)) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'copy';
+            return setGap({ gap: gapAt(e.clientY) });
+          }
           if (!place) return setGap(false);
           e.preventDefault();
           e.stopPropagation();
@@ -753,6 +789,12 @@ function TableCard({
           e.preventDefault();
           e.stopPropagation();
           onDropFiles(e.dataTransfer, placeAt(e));
+          return;
+        }
+        if (carriesCard(e) && overRows(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          onDropCard(e.dataTransfer, unlinkedAt(e) ?? { gap: gapAt(e.clientY) });
           return;
         }
         if (carriesMember(e) && overRows(e)) {
@@ -919,6 +961,7 @@ function TableCard({
                     title={`Open ${row.file}`}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (row.card) useTableFocus.getState().request(row.file!, row.card);
                       useWorkspace
                         .getState()
                         .openFile(row.file!, { newTab: wantsBackgroundTab(e) ? 'background' : true });
@@ -1110,4 +1153,9 @@ function DiceWarning({
       <Icon name="alert" size={14} />
     </button>
   );
+}
+
+/** The card or spell a drag carries (`CARD_DRAG_TYPE` first), or null. */
+function readCardDrag(data: DataTransfer): CardRef | null {
+  return readCardRef(data.getData(CARD_DRAG_TYPE), 'card') ?? readCardRef(data.getData(SPELL_DRAG_TYPE), 'spell');
 }

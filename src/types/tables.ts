@@ -10,6 +10,11 @@ export const tableRowSchema = z.looseObject({
   /** A campaign file (path relative to the campaign root) this entry stands for, e.g. a stat sheet; clickable. */
   file: z.string().optional(),
   /**
+   * With `file`: the id of a card of that file (a card index) the entry stands for. A click opens the file and
+   * focuses the card, like a `[[Cards#Card]]` link.
+   */
+  card: z.string().optional(),
+  /**
    * The id of another table of the same file this entry stands for: when a roll lands on the entry, that table is
    * rolled on too.
    */
