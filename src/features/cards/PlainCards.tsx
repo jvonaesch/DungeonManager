@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
@@ -31,6 +31,10 @@ import '../../styles/party.css';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useItemLibrary } from '../library/itemLibrary';
+import { isItemSynced, resolveItem } from '../items/itemLinks';
+import { itemLinkEntries } from '../items/itemLinkMenu';
+import { describeItemSource, itemNameEditable, itemSourceOf, writeItemSource } from '../items/itemSource';
+import { useItemLookup } from '../items/useItemLookup';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, featureOfCard, itemOfCard } from './cardEdits';
 import { editEntry, endEntries, libraryEntries, type PlainCardActions } from './cardMenu';
@@ -184,7 +188,7 @@ export function FeatureCardView({
 }
 
 export function ItemCardView({
-  card,
+  card: own,
   actions,
   onChange,
   focusRef,
@@ -196,6 +200,13 @@ export function ItemCardView({
 }) {
   const { tabEdit, editing, live, path } = actions;
   const edit = tabEdit || (live && editing);
+  // A linked item shows the content of its source; editing a synced one writes the change to that source (see Item Links).
+  const lookup = useItemLookup([own]);
+  const card = useMemo(() => resolveItem(own, lookup), [own, lookup]);
+  const synced = isItemSynced(own);
+  const source = synced ? itemSourceOf(own, lookup) : undefined;
+  const fields = edit && (!synced || !!source);
+  const change = (patch: Partial<ItemCard>) => (source ? void writeItemSource(source, patch) : onChange(patch));
   const name = plainName(card.name) || 'Unnamed item';
   const library = useSaveToLibrary(itemOfCard(card), useItemLibrary);
   return (
@@ -205,32 +216,59 @@ export function ItemCardView({
       live={live}
       dragTitle="Drag to reorder, into another card index or onto a stat sheet"
       onDragStart={(e) =>
-        e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, item: itemOfCard(card) }))
+        e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, id: card.id, item: itemOfCard(card) }))
       }
-      menu={[editEntry(actions), ...endEntries(actions, 'item'), ...libraryEntries(library.items)]}
+      menu={[
+        editEntry(actions),
+        ...(live ? itemLinkEntries(own, lookup, (next) => onChange({ ...next, link: next.link })) : []),
+        ...endEntries(actions, 'item'),
+        ...libraryEntries(library.items),
+      ]}
       title={
-        edit ? (
-          <InlineField
-            path={path}
-            label="Item name"
-            value={card.name}
-            editable
-            focusRef={focusRef}
-            onChange={(next) => onChange({ name: next })}
-          />
+        fields ? (
+          !source || itemNameEditable(source) ? (
+            <InlineField
+              path={path}
+              label="Item name"
+              value={card.name}
+              editable
+              focusRef={focusRef}
+              onChange={(next) => change({ name: next })}
+            />
+          ) : (
+            <InlineMarkdown path={path} text={card.name || 'Unnamed item'} />
+          )
         ) : (
           <InlineMarkdown path={path} text={card.name || 'Unnamed item'} />
         )
       }
-      extras={<SaveToLibraryButton entry={itemOfCard(card)} library={useItemLibrary} noun="item" />}
+      extras={
+        <>
+          {own.link && (
+            <Icon
+              name="link"
+              size={12}
+              className="spell__link-icon"
+              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+            />
+          )}
+          <SaveToLibraryButton entry={itemOfCard(card)} library={useItemLibrary} noun="item" />
+        </>
+      }
     >
-      {edit ? (
+      {edit && source && (
+        <p className="spell-list__global-note" role="note">
+          This item is linked: you are editing it globally in {describeItemSource(source)}, so the change shows up in
+          every item and sheet that follows it.
+        </p>
+      )}
+      {fields ? (
         <TextField
           label={`${name} notes`}
           placeholder="Notes"
           value={card.notes ?? ''}
           editable
-          onChange={(notes) => onChange({ notes: notes || undefined })}
+          onChange={(notes) => change({ notes: notes || undefined })}
         />
       ) : (
         card.notes && (

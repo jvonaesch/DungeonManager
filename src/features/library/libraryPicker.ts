@@ -18,7 +18,7 @@ export type LibraryDialogState =
   | { mode: 'pick'; kind: 'spells'; onPick: (spell: LibrarySpell, scope: LibraryScope) => void }
   | { mode: 'pick'; kind: 'sheets'; onPick: (sheet: StatSheet) => void; title: string }
   | { mode: 'pick'; kind: 'tables'; onPick: (table: LibraryTable) => void }
-  | { mode: 'pick'; kind: 'items'; onPick: (item: LibraryItem) => void }
+  | { mode: 'pick'; kind: 'items'; onPick: (item: LibraryItem, scope: LibraryScope) => void }
   | { mode: 'manage' }
   | { mode: null };
 
@@ -44,8 +44,8 @@ export function openTableLibrary(onPick: (table: LibraryTable) => void): void {
   useLibraryPicker.setState({ mode: 'pick', kind: 'tables', onPick }, true);
 }
 
-/** Opens the library dialog to pick an item for an item card; `onPick` gets a copy. */
-export function openItemLibrary(onPick: (item: LibraryItem) => void): void {
+/** Opens the library dialog to pick an item for an item card; `onPick` gets a copy and the library it is from. */
+export function openItemLibrary(onPick: (item: LibraryItem, scope: LibraryScope) => void): void {
   useLibraryPicker.setState({ mode: 'pick', kind: 'items', onPick }, true);
 }
 

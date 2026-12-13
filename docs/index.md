@@ -83,6 +83,7 @@ flowchart LR
 - [[Drag and Drop]]: Ctrl / Cmd while dropping copies instead of moving
 - [[Spell List View]]: spell list, one card per spell, mirroring the random tables (existing files only)
 - [[Card Index View]]: card index, cards of any kind with drag and drop, library and links, mirroring the spell list and random tables
+- [[Item Links]]: linking items to the item libraries and to item cards of a card index, with update options
 - [[Spell Links]]: linking spells to the campaign library and to spell list, with update options
 - [[Markdown Fields]]: description texts (features, spells, library, SRD text) stored as markdown strings, shown rendered and edited in the live editor
 - [[Text View]]: markdown notes in a live-preview editor (CodeMirror), with `[[wikilinks]]` by file name, links from the campaign folder

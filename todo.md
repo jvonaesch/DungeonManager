@@ -53,6 +53,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Items library (campaign and global) like the feature library: save item cards to it, *Add from library > Item…*, *Items* tab in the library editor
 - [x] Edit linked spells in spell list and card index cards: the change is written to the source, with a red hint that the spell is edited globally
 - [x] The global library is the top of the hierarchy: spells link to it (`link.global`), it is listed first in menus and the library dialog, and using a global spell no longer copies it into the campaign library
+- [x] Items are linkable like spells: item cards and stat sheet items link to the global / campaign item library or to item cards (update-from-source option, editing a linked card writes to the source with the red hint, quantity never synced); dragging an item card onto a sheet links it, dragging a sheet item into a card index links the sheet item to the new card (see docs/ui/Item Links.md)
 - [ ] Table entries that stand for another table of the same card index
 
 ## Rests & Parties

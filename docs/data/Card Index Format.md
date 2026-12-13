@@ -23,7 +23,7 @@ Every card has an `id` (unique in the file; ids of all kinds share one space) an
 | `table` | `name`, `rows`, `dice`, `outOfRange` | a table of a [[Random Tables Format|Random Tables]] file |
 | `spell` | `name`, `level`, `description`, `damage`, casting details, `concentration`, `link` | a spell of a [[Spell List Format|Spell List]] file; `link` as in [[Spell Links]] |
 | `feature` | `name`, `description`, `source` | a feature of a [[Stat Sheet Format|stat sheet]] |
-| `item` | `name`, `notes`, `contents` | an equipment item of a stat sheet, **without `quantity`**: only stat sheets count items (a `quantity` in an older file is ignored and dropped when the item is copied onto a sheet or the library) |
+| `item` | `name`, `notes`, `contents`, `link` | an equipment item of a stat sheet, **without `quantity`**: only stat sheets count items (a `quantity` in an older file is ignored and dropped when the item is copied onto a sheet or the library); `link` as in [[Item Links]] |
 | `stat` | `file`, `name` | a link to a stat sheet file (like a member of a [[Party Format|party]]); `name` is the sheet's name as last seen |
 
 A `stat` card keeps no copy of the sheet: the card shows the sheet's current values. Its `file` follows renames and moves of the sheet and is removed when the sheet is deleted (the card then says so).
