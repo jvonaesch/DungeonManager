@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { CardIndexView } from './CardIndexView';
-import { CARD_DRAG_TYPE, FEATURE_DRAG_TYPE } from './cardEdits';
+import { CARD_DRAG_TYPE, FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE } from './cardEdits';
+import { takeSheetItemLink } from '../items/itemLinks';
 import { newCardIndex, type CardIndex } from '../../types/cardIndex';
 import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
 import { useDocuments } from '../documents/documentStore';
@@ -143,7 +144,7 @@ describe('CardIndexView', () => {
     choose('Item…');
     const state = useLibraryPicker.getState();
     act(() => {
-      if (state.mode === 'pick' && state.kind === 'items') state.onPick({ name: 'Torch', notes: 'Burns' });
+      if (state.mode === 'pick' && state.kind === 'items') state.onPick({ name: 'Torch', notes: 'Burns' }, 'campaign');
     });
     expect(latest?.cards.at(-1)).toMatchObject({ kind: 'item', name: 'Torch', notes: 'Burns' });
     expect(latest?.cards.at(-1)).not.toHaveProperty('quantity');
@@ -202,6 +203,34 @@ describe('CardIndexView', () => {
     fireEvent.drop(area, { dataTransfer: data });
     expect(latest?.cards.at(-1)).toMatchObject({ kind: 'feature', name: 'Rage' });
     expect(latest?.cards).toHaveLength(6);
+  });
+
+  it('copies a sheet item onto the index and remembers to link the sheet item to the new card', () => {
+    render(<Harness />);
+    const area = document.querySelector('.card-index')!;
+    const data = {
+      types: [ITEM_DRAG_TYPE],
+      getData: () =>
+        JSON.stringify({ file: 'sheets/aria.json', index: 2, item: { name: 'Torch', quantity: 3, notes: 'Hot' } }),
+      dropEffect: 'copy',
+      effectAllowed: 'copy',
+    };
+    fireEvent.dragOver(area, { dataTransfer: data });
+    fireEvent.drop(area, { dataTransfer: data });
+    const card = latest?.cards.at(-1);
+    expect(card).toMatchObject({ kind: 'item', name: 'Torch', notes: 'Hot' });
+    expect(card).not.toHaveProperty('quantity');
+    expect(takeSheetItemLink('sheets/aria.json', 2)).toEqual({
+      file: 'cards/odds.json',
+      item: (card as { id: string }).id,
+      sync: true,
+    });
+  });
+
+  it('offers the link options on an item card', () => {
+    render(<Harness />);
+    fireEvent.contextMenu(screen.getByLabelText('Rope', { selector: '[data-card-id]' }));
+    expect(items().map((i) => i.label)).toContain('Link to library item…');
   });
 
   it('opens the options plus the library entries on a right click on a feature card', () => {

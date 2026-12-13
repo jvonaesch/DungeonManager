@@ -774,6 +774,21 @@ describe('cards dropped onto a stat sheet', () => {
     expect(next.equipment?.at(-1)).toMatchObject({ name: 'Rope', quantity: 2 });
   });
 
+  it('links an item dragged from an item card to that card, keeping the sheet quantity', () => {
+    const onChange = renderSheet('view');
+    drop(screen.getByRole('region', { name: 'Equipment' }), 'application/x-dungeon-manager-item', {
+      file: 'cards/odds.json',
+      id: 'item-1',
+      item: { name: 'Rope', notes: 'Hempen' },
+    });
+    const next = onChange.mock.calls.at(-1)![0] as StatSheet;
+    expect(next.equipment?.at(-1)).toMatchObject({
+      name: 'Rope',
+      quantity: 1,
+      link: { file: 'cards/odds.json', item: 'item-1', sync: true },
+    });
+  });
+
   it('ignores its own features dragged onto itself', () => {
     const onChange = renderSheet('view');
     drop(screen.getByRole('region', { name: 'Features & Traits' }), 'application/x-dungeon-manager-feature', {

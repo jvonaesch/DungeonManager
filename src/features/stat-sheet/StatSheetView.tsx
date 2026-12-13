@@ -86,6 +86,9 @@ import {
 } from '../spell-list/spellListEdits';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, readFeatureDrag, readItemDrag, sheetItem } from '../cards/cardEdits';
+import { cardLink, isItemSynced, linkedSheetItem, resolveItem, takeSheetItemLink } from '../items/itemLinks';
+import { itemLinkEntries } from '../items/itemLinkMenu';
+import { useItemLookup } from '../items/useItemLookup';
 import { useCopyDrop } from '../cards/useCopyDrop';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';
@@ -1073,7 +1076,14 @@ function EquipmentCard({
   live: boolean;
   set: (patch: Partial<StatSheet>) => void;
 }) {
-  const items = sheet.equipment ?? [];
+  const items = useMemo(() => sheet.equipment ?? [], [sheet.equipment]);
+  const latestItems = useRef(items);
+  useEffect(() => {
+    latestItems.current = items;
+  });
+  // Items that link to a library item or an item card show the content of their source (see Item Links).
+  const itemLookup = useItemLookup(items);
+  const shown = useMemo(() => items.map((i) => resolveItem(i, itemLookup)), [items, itemLookup]);
   const currency: Currency = sheet.currency ?? { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
   const setItem = (i: number, patch: Partial<EquipmentItem>) =>
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
@@ -1082,13 +1092,23 @@ function EquipmentCard({
   /** Items dragged from a card index (or another sheet) are copied to the end of the list. */
   const itemDrop = useCopyDrop(ITEM_DRAG_TYPE, live, (text) => {
     const dragged = readItemDrag(text);
-    if (dragged && dragged.file !== path) set({ equipment: [...items, sheetItem(dragged.item)] });
+    if (!dragged || dragged.file === path) return;
+    // An item card is followed by the new item; an item of another sheet is copied with what it links to.
+    const added = dragged.id
+      ? linkedSheetItem(dragged.item, cardLink(dragged.file, dragged.id), dragged.item.quantity ?? 1)
+      : sheetItem(dragged.item);
+    set({ equipment: [...items, added] });
   });
   /** What a drag of item `i` carries, to drop it into a card index or another stat sheet (copied there). */
   const itemData = (i: number) => (e: DragEvent) => {
     itemDrop.markOwn();
-    e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, item: items[i] }));
+    e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, index: i, item: shown[i] }));
     e.dataTransfer.effectAllowed = 'copy';
+  };
+  /** Dropped into a card index, the item was copied there: it now links to that new card. */
+  const itemDragEnd = (i: number) => () => {
+    const link = takeSheetItemLink(path, i);
+    if (link) set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
   };
   /** Adds the typed name (inline markdown) as a new item; Enter in the field or the + button. */
   const addTyped = (text: string) => {
@@ -1106,6 +1126,7 @@ function EquipmentCard({
   const renamed = useRef(false);
   const itemActions = (item: EquipmentItem, i: number) => {
     const name = plainName(item.name) || 'item';
+    const synced = isItemSynced(items[i]);
     return (
       <button
         type="button"
@@ -1126,7 +1147,7 @@ function EquipmentCard({
                     },
                   ]
                 : []),
-              ...(edit
+              ...(edit || synced
                 ? []
                 : [
                     {
@@ -1138,6 +1159,9 @@ function EquipmentCard({
                       },
                     },
                   ]),
+              ...itemLinkEntries(items[i], itemLookup, (next) =>
+                set({ equipment: items.map((x, j) => (j === i ? next : x)) }),
+              ),
               { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
             ],
             `${name} actions`,
@@ -1156,11 +1180,11 @@ function EquipmentCard({
   });
 
   async function unpack(i: number) {
-    const pack = items[i];
+    const pack = shown[i];
     if (!pack) return;
     setUnpackError(null);
     if (pack.contents?.length) {
-      set({ equipment: unpackItem(items, i) });
+      set({ equipment: unpackItem(items, i, pack.contents) });
       return;
     }
     setUnpacking(plainName(pack.name));
@@ -1202,17 +1226,33 @@ function EquipmentCard({
       {items.length === 0 && !edit && <p className="text-muted sheet__empty">No items</p>}
       {items.length > 0 && (
         <ul className="items">
-          {items.map((item, i) =>
-            edit ? (
+          {shown.map((item, i) => {
+            const linked = items[i]?.link;
+            const synced = isItemSynced(items[i]);
+            return edit ? (
               <li key={i} className="item item--edit">
-                <InlineField
-                  path={path}
-                  label="Item name"
-                  value={item.name}
-                  editable
-                  focusRef={focusNew.ref(`item:${i}`)}
-                  onChange={(name) => setItem(i, { name })}
-                />
+                {synced ? (
+                  <span className="item__name">
+                    <InlineMarkdown path={path} text={item.name} />
+                  </span>
+                ) : (
+                  <InlineField
+                    path={path}
+                    label="Item name"
+                    value={item.name}
+                    editable
+                    focusRef={focusNew.ref(`item:${i}`)}
+                    onChange={(name) => setItem(i, { name })}
+                  />
+                )}
+                {linked && (
+                  <Icon
+                    name="link"
+                    size={12}
+                    className="spell__link-icon"
+                    label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+                  />
+                )}
                 <span className="attack__field">
                   <span className="text-muted">Qty</span>
                   <NumberField
@@ -1224,15 +1264,21 @@ function EquipmentCard({
                     onChange={(quantity) => setItem(i, { quantity })}
                   />
                 </span>
-                <InlineField
-                  path={path}
-                  label={`${plainName(item.name)} notes`}
-                  placeholder="Notes"
-                  value={item.notes ?? ''}
-                  editable
-                  onChange={(notes) => setItem(i, { notes: notes || undefined })}
-                  className="item__notes"
-                />
+                {synced ? (
+                  <span className="item__notes text-muted">
+                    <InlineMarkdown path={path} text={item.notes ?? ''} />
+                  </span>
+                ) : (
+                  <InlineField
+                    path={path}
+                    label={`${plainName(item.name)} notes`}
+                    placeholder="Notes"
+                    value={item.notes ?? ''}
+                    editable
+                    onChange={(notes) => setItem(i, { notes: notes || undefined })}
+                    className="item__notes"
+                  />
+                )}
                 {itemActions(item, i)}
               </li>
             ) : (
@@ -1259,10 +1305,18 @@ function EquipmentCard({
                 ) : (
                   <span
                     className="item__name"
-                    title={live ? 'Drag into a card index or another stat sheet to copy it' : undefined}
-                    {...(live ? { draggable: true, onDragStart: itemData(i) } : {})}
+                    title={live ? 'Drag into a card index or another stat sheet to copy and link it' : undefined}
+                    {...(live ? { draggable: true, onDragStart: itemData(i), onDragEnd: itemDragEnd(i) } : {})}
                   >
                     <InlineMarkdown path={path} text={item.name} />
+                    {linked && (
+                      <Icon
+                        name="link"
+                        size={12}
+                        className="spell__link-icon"
+                        label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+                      />
+                    )}
                   </span>
                 )}
                 {item.quantity !== undefined && (
@@ -1285,8 +1339,8 @@ function EquipmentCard({
                   </span>
                 )}
               </li>
-            ),
-          )}
+            );
+          })}
         </ul>
       )}
       {unpacking && (

@@ -9,7 +9,7 @@ import type {
   TableCard,
 } from '../../types/cardIndex';
 import type { SpellList } from '../../types/spellList';
-import type { EquipmentItem, Feature, Spell, StatSheet } from '../../types/statSheet';
+import type { EquipmentItem, Feature, ItemLink, Spell, StatSheet } from '../../types/statSheet';
 import type { RollTable, Tables } from '../../types/tables';
 import type { LibrarySpell } from '../library/spellLibrary';
 import { listedSpell } from '../spell-list/spellListEdits';
@@ -25,7 +25,10 @@ import { copyTable, newId } from '../tables/tableEdits';
 export const CARD_DRAG_TYPE = 'application/x-dungeon-manager-card';
 /** Drag data of a feature (JSON `{ file, feature }`): a feature of a stat sheet or a feature card. Dropped, it is copied. */
 export const FEATURE_DRAG_TYPE = 'application/x-dungeon-manager-feature';
-/** Drag data of an equipment item (JSON `{ file, item }`): an item of a stat sheet or an item card. Dropped, it is copied. */
+/**
+ * Drag data of an equipment item (JSON `{ file, item, id?, index? }`): an item of a stat sheet (`index` in its equipment,
+ * `item` as shown) or an item card (`id`). Dropped, it is copied and linked to where it came from (see Item Links).
+ */
 export const ITEM_DRAG_TYPE = 'application/x-dungeon-manager-item';
 
 const ids = (file: CardIndex) => file.cards.map((c) => c.id);
@@ -123,11 +126,16 @@ export function readFeatureDrag(text: string): { file: string; feature: Feature 
 }
 
 /** Reads the drag data of an equipment item, or null when it is not one. */
-export function readItemDrag(text: string): { file: string; item: EquipmentItem } | null {
+export function readItemDrag(text: string): { file: string; item: EquipmentItem; id?: string; index?: number } | null {
   try {
-    const data = JSON.parse(text) as { file?: unknown; item?: Partial<EquipmentItem> };
+    const data = JSON.parse(text) as { file?: unknown; item?: Partial<EquipmentItem>; id?: unknown; index?: unknown };
     if (typeof data.file !== 'string' || typeof data.item?.name !== 'string') return null;
-    return { file: data.file, item: data.item as EquipmentItem };
+    return {
+      file: data.file,
+      item: data.item as EquipmentItem,
+      ...(typeof data.id === 'string' ? { id: data.id } : {}),
+      ...(typeof data.index === 'number' ? { index: data.index } : {}),
+    };
   } catch {
     return null;
   }
@@ -157,14 +165,18 @@ export function featureCard(file: CardIndex, feature: Feature): FeatureCard {
   return { ...feature, kind: 'feature', id: newId('feature', ids(file)) };
 }
 
-/** An item card from a stat sheet item or a library item; the quantity of a stat sheet item is left behind. */
+/**
+ * An item card from a stat sheet item or a library item; the quantity of a stat sheet item is left behind. Only a link
+ * to a library stays (a link to a card index file would point at another file's card).
+ */
 export function itemCard(
   file: CardIndex,
-  item: { name: string; notes?: string; contents?: EquipmentItem['contents']; quantity?: number },
+  item: { name: string; notes?: string; contents?: EquipmentItem['contents']; quantity?: number; link?: ItemLink },
 ): ItemCard {
   const card: ItemCard = { name: item.name, kind: 'item', id: newId('item', ids(file)) };
   if (item.notes) card.notes = item.notes;
   if (item.contents) card.contents = item.contents;
+  if (item.link?.library || item.link?.global) card.link = item.link;
   return card;
 }
 

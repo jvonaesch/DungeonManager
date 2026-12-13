@@ -1,0 +1,69 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import type { CardIndex } from '../../types/cardIndex';
+import type { ParsedFile } from '../../types/dataFile';
+import type { EquipmentItem } from '../../types/statSheet';
+import { useDocuments } from '../documents/documentStore';
+import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
+import { useItemLibrary } from '../library/itemLibrary';
+import { linkedItemFiles, makeItemLookup, resolveItem, type ItemLookup } from './itemLinks';
+
+/** A card index document, or undefined for any other document. */
+function indexOf(parsed: ParsedFile | undefined): CardIndex | undefined {
+  return parsed?.status === 'valid' && parsed.type === 'cardIndex' ? (parsed.data as CardIndex) : undefined;
+}
+
+/**
+ * The data that item links point at: the card index files that `items` link to (loaded as documents, so they follow
+ * edits and outside changes, and unloaded again when no tab shows them) and the item libraries. See docs/ui/Item Links.md
+ */
+export function useItemLookup(items: readonly Pick<EquipmentItem, 'link'>[]): ItemLookup {
+  const key = linkedItemFiles(items).sort().join('\n');
+  const direct = useMemo(() => (key ? key.split('\n') : []), [key]);
+  const docs = useDocuments(useShallow((s) => direct.map((p) => s.docs[p])));
+  // Item cards may link on to cards of other files: follow those links too.
+  const chainedKey = useMemo(() => {
+    const more = docs.flatMap((d) => linkedItemFiles(indexOf(d?.parsed)?.cards.filter((c) => c.kind === 'item') ?? []));
+    return [...new Set(more.filter((p) => !direct.includes(p)))].sort().join('\n');
+  }, [docs, direct]);
+  const all = useMemo(() => [...direct, ...(chainedKey ? chainedKey.split('\n') : [])], [direct, chainedKey]);
+  const parsed = useDocuments(useShallow((s) => all.map((p) => s.docs[p])));
+  const library = useItemLibrary((s) => s.campaign);
+  const global = useItemLibrary((s) => s.global);
+
+  const missing = all.filter((_, i) => !parsed[i]).join('\n');
+  useEffect(() => {
+    if (!missing) return;
+    const { load } = useDocuments.getState();
+    for (const path of missing.split('\n')) void load(path);
+  }, [missing]);
+
+  const used = useRef(all);
+  useEffect(() => {
+    used.current = all;
+  }, [all]);
+  useEffect(
+    () => () => {
+      const shown = new Set(
+        documentPanels(useWorkspace.getState().api).map((p) => (p.params as unknown as DocumentParams).path),
+      );
+      for (const path of used.current) if (!shown.has(path)) void useDocuments.getState().unload(path);
+    },
+    [],
+  );
+
+  return useMemo(() => {
+    const files: Record<string, CardIndex | undefined> = {};
+    all.forEach((path, i) => {
+      const file = indexOf(parsed[i]?.parsed);
+      if (file) files[path] = file;
+    });
+    return makeItemLookup(files, library, global);
+  }, [all, parsed, library, global]);
+}
+
+/** `items` with the content of synced links applied. */
+export function useResolvedItems<T extends Pick<EquipmentItem, 'name' | 'link'>>(items: readonly T[]): T[] {
+  const lookup = useItemLookup(items);
+  return useMemo(() => items.map((i) => resolveItem(i, lookup)), [items, lookup]);
+}

@@ -1,0 +1,45 @@
+---
+tags: [ui]
+---
+# Item Links
+
+Back to [[index]] · Code: `src/features/items/` (`itemLinks.ts`, `itemLinkMenu.ts`, `itemSource.ts`, `useItemLookup.ts`) · Schema: `itemLinkSchema` in `src/types/statSheet.ts`
+
+Items work like the [[Spell Links|spell links]]: an item can be **linked** to another item instead of being an own copy. The link is the `link` field of an equipment item of a stat sheet ([[Stat Sheet Format]]) and of an item card of a [[Card Index View|card index]] ([[Card Index Format]]):
+
+| Field | Meaning |
+| --- | --- |
+| `global` | Name of an item in the **global item library** ([[Library]]), the top of the hierarchy. |
+| `library` | Name of an item in the **campaign item library**. |
+| `file`, `item` | Path of a card index file and the `id` of the item card in it. |
+| `sync` | `true`: the item **updates**, it shows the content of its source (`name`, `notes`, `contents`) and its own copy is ignored. Absent: it keeps its own copy and only remembers where it came from. |
+
+**The quantity is never linked.** It only exists on stat sheets and stays the sheet item's own value, whatever the source says (item cards and library items have none).
+
+## Hierarchy
+
+**Global library → campaign library → card indexes → stat sheet items.** Every level may link to any level above it: an item card to a library item, a sheet item to an item card or directly to either library. A synced item shows what its source shows, so a change of a library item reaches the cards and the sheets that follow it. Cycles are cut, and a missing source (a deleted file or card, or a global item this browser does not have) leaves the item's own copy. Using a global item does not copy it into the campaign library (it is linked directly), like spells. Links to a card index follow the file when it is renamed or moved, and are removed when it is deleted ([[Documents#Renames and deletions]]).
+
+## Link options
+
+In the `...` menu of an item (the item card, and a stat sheet item in view and edit mode):
+
+- **Link to library item…** (items without a link): pick an item from the global or campaign library; the item takes its content and updates from it.
+- **Updates from the card index / global library / campaign library** (linked items, a tick when on): switches updating off (the item keeps what it shows as its own, editable copy, the link stays) or on again.
+- **Open card index** (links to a card index): opens the file in a new tab.
+- **Unlink**: removes the link and keeps the content shown now.
+
+Linked items show a small `link` icon. On a stat sheet a synced item is read-only (its name and notes), only the quantity stays editable; *Edit* is left out of its menu. *Unpack* uses the contents of the source.
+
+## Editing a linked item
+
+On an item card of a card index a synced item **can be edited**: the change is written to the **source** (the end of its chain of synced links: the global or campaign library entry, or an item card of another file), not to the card, and a **red hint** at the top of the card says the item is edited globally and where. The name of an item that follows a library entry cannot be changed there (links find library items by name); rename it in the library. To edit only the card's own version, switch updating off in the `...` menu. Code: `itemSource.ts`.
+
+## Drag and drop
+
+- An **item card dragged onto a stat sheet's Equipment card** adds an item **linked and updating** (`file`, `item`, `sync`) with a quantity of 1.
+- A **sheet item dragged by its name into a card index** is copied there as a new card (with a link to the library only if it had one, the quantity left behind), and the sheet's item is then **linked to the new card**, updating, keeping its quantity.
+- An item dragged from one sheet to another is copied with its link.
+- Items cannot be dropped into the library dialog; save them with *Save to library* from the card menu.
+
+See [[Drag and Drop]].

@@ -52,6 +52,7 @@ import {
   tableFromMini,
   updateCard,
 } from './cardEdits';
+import { cardLink, markSheetItemLink } from '../items/itemLinks';
 import { FeatureCardView, ItemCardView, StatCardView } from './PlainCards';
 import type { PlainCardActions } from './cardMenu';
 import '../../styles/stat-sheet.css';
@@ -230,7 +231,12 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
     const feature = data.types.includes(FEATURE_DRAG_TYPE) ? readFeatureDrag(data.getData(FEATURE_DRAG_TYPE)) : null;
     if (feature) return put(addCard(current, featureCard(current, feature.feature), at));
     const item = data.types.includes(ITEM_DRAG_TYPE) ? readItemDrag(data.getData(ITEM_DRAG_TYPE)) : null;
-    if (item) return put(addCard(current, itemCard(current, item.item), at));
+    if (item) {
+      const card = itemCard(current, item.item);
+      // A sheet's item is copied here and links to the new card when the drag ends (see Item Links).
+      if (item.index !== undefined) markSheetItemLink(item.file, item.index, cardLink(path, card.id));
+      return put(addCard(current, card, at));
+    }
 
     const member = data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null;
     if (member?.member.statSheet) return void addSheets([member.member.statSheet], at);

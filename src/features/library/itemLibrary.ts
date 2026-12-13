@@ -14,7 +14,7 @@ export interface LibraryItem {
   contents?: PackContent[];
 }
 
-const librarySchema = equipmentItemSchema.omit({ quantity: true });
+const librarySchema = equipmentItemSchema.omit({ quantity: true, link: true });
 
 /** Keeps only the library fields of an item (name, notes, pack contents), without empty optional ones. */
 export function toLibraryItem(item: LibraryItem & { quantity?: number }): LibraryItem {
@@ -32,6 +32,8 @@ const config: LibraryConfig<LibraryItem> = {
   schema: librarySchema as unknown as LibraryConfig<LibraryItem>['schema'],
   normalize: toLibraryItem,
   searchText: (i) => `${i.name} ${i.notes ?? ''} ${(i.contents ?? []).map((c) => c.name).join(' ')}`,
+  // Items link to the global library directly (it is the top of the hierarchy), so using one copies nothing.
+  copyOnUse: false,
 };
 
 const helpers = libraryHelpers(config);

@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { newCardIndex, type CardIndex } from '../../types/cardIndex';
+import type { EquipmentItem } from '../../types/statSheet';
+import {
+  cardLink,
+  globalItemLink,
+  libraryItemLink,
+  linkedSheetItem,
+  makeItemLookup,
+  resolveItem,
+  setItemSync,
+  unlinkItem,
+} from './itemLinks';
+
+const index: CardIndex = {
+  ...newCardIndex('Loot'),
+  cards: [
+    { kind: 'item', id: 'i1', name: 'Rope', notes: '50 feet' },
+    { kind: 'item', id: 'i2', name: 'Torch', link: libraryItemLink('Torch (library)') },
+  ],
+};
+const lookup = makeItemLookup(
+  { 'loot.json': index },
+  [{ name: 'Torch (library)', notes: 'Library text' }],
+  [{ name: 'Lantern', notes: 'Global text' }],
+);
+
+describe('resolveItem', () => {
+  it('keeps an item that is not synced, even with a link', () => {
+    const item: EquipmentItem = { name: 'Mine', link: cardLink('loot.json', 'i1', false) };
+    expect(resolveItem(item, lookup)).toBe(item);
+  });
+
+  it('takes the content of the source but keeps its own quantity', () => {
+    const item: EquipmentItem = { name: 'Old', quantity: 3, notes: 'x', link: cardLink('loot.json', 'i1') };
+    expect(resolveItem(item, lookup)).toMatchObject({ name: 'Rope', notes: '50 feet', quantity: 3 });
+  });
+
+  it('follows the hierarchy: sheet, card index, library', () => {
+    const item: EquipmentItem = { name: 'x', quantity: 2, link: cardLink('loot.json', 'i2') };
+    expect(resolveItem(item, lookup)).toMatchObject({ name: 'Torch (library)', notes: 'Library text', quantity: 2 });
+  });
+
+  it('links to the global library and keeps the copy when the source is missing', () => {
+    const global: EquipmentItem = { name: 'x', link: globalItemLink('lantern') };
+    expect(resolveItem(global, lookup).notes).toBe('Global text');
+    const gone: EquipmentItem = { name: 'Own', link: cardLink('gone.json', 'i1') };
+    expect(resolveItem(gone, lookup)).toBe(gone);
+  });
+
+  it('drops fields the source does not have', () => {
+    const bare = makeItemLookup({ 'loot.json': { ...index, cards: [{ kind: 'item', id: 'i2', name: 'Bare' }] } }, []);
+    const item: EquipmentItem = { name: 'x', notes: 'old', link: cardLink('loot.json', 'i2') };
+    expect(resolveItem(item, bare).notes).toBeUndefined();
+  });
+});
+
+describe('switching and unlinking', () => {
+  it('switching sync off bakes the shown content, on takes the source again', () => {
+    const item: EquipmentItem = { name: 'Old', link: cardLink('loot.json', 'i1') };
+    const off = setItemSync(item, false, lookup);
+    expect(off).toMatchObject({ name: 'Rope', link: { file: 'loot.json', item: 'i1' } });
+    expect(off.link?.sync).toBeUndefined();
+    expect(setItemSync({ ...off, name: 'Changed' }, true, lookup).name).toBe('Rope');
+  });
+
+  it('unlinking keeps the shown content', () => {
+    const item: EquipmentItem = { name: 'Old', quantity: 4, link: cardLink('loot.json', 'i1') };
+    const free = unlinkItem(item, lookup);
+    expect(free).toEqual({ name: 'Rope', notes: '50 feet', quantity: 4 });
+  });
+});
+
+describe('linkedSheetItem', () => {
+  it('makes an item with the content, the link and a quantity of one', () => {
+    expect(linkedSheetItem(index.cards[0] as never, cardLink('loot.json', 'i1'))).toEqual({
+      name: 'Rope',
+      notes: '50 feet',
+      quantity: 1,
+      link: { file: 'loot.json', item: 'i1', sync: true },
+    });
+  });
+});

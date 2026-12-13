@@ -122,12 +122,32 @@ export type DeathSaves = z.infer<typeof deathSavesSchema>;
 export const packContentSchema = z.object({ name: z.string(), quantity: z.number().int().min(1) });
 export type PackContent = z.infer<typeof packContentSchema>;
 
+/**
+ * Where an item comes from, like `spellLinkSchema`: an item of the global or campaign item library (by name) or an item
+ * card of a Card Index file (`file` and the card's `item` id). The quantity is never linked: only stat sheets have it.
+ * See docs/ui/Item Links.md
+ */
+export const itemLinkSchema = z.object({
+  /** Name of an item in the campaign library. */
+  library: z.string().optional(),
+  /** Name of an item in the global library, the top of the hierarchy. */
+  global: z.string().optional(),
+  /** Path (relative to the campaign root) of a Card Index file, with the id of the item card in it. */
+  file: z.string().optional(),
+  item: z.string().optional(),
+  /** True: the item shows the content of its source (name, notes, contents). Absent: it keeps its own copy. */
+  sync: z.boolean().optional(),
+});
+export type ItemLink = z.infer<typeof itemLinkSchema>;
+
 export const equipmentItemSchema = z.looseObject({
   name: z.string(),
   quantity: z.number().int().min(0).optional(),
   notes: z.string().optional(),
   /** What an equipment pack holds; such items can be unpacked into these items. */
   contents: z.array(packContentSchema).optional(),
+  /** Set for items that are linked to a library item or to an item card of a card index. */
+  link: itemLinkSchema.optional(),
 });
 export type EquipmentItem = z.infer<typeof equipmentItemSchema>;
 

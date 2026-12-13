@@ -12,6 +12,7 @@ Wherever a drag **moves by default**, holding **Ctrl** (**Cmd** on a Mac) while 
 | Drag | Without the key | With Ctrl / Cmd |
 | --- | --- | --- |
 | Files and folders in the sidebar tree, onto a folder or the empty tree | moved | copied (named like a paste, "name copy") |
+| Item card onto a stat sheet's Equipment (added linked to the card), sheet item into a card index (copied; the sheet item then links to the new card) | copied, linked | same |
 | Card (random table, spell, feature, item, stat sheet) between card indexes | moved (the source removes it) | copied, the source keeps it |
 | Table, spell, row between tables files / spell lists / card indexes | moved | copied |
 | Card, table or row inside one file (reordering) | moved | a duplicate is added next to the card it was dropped on |
