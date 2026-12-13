@@ -7,7 +7,9 @@ import type { PackContent } from '../../types/statSheet';
 import { displayName } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
-import { useItemLibrary } from '../library/itemLibrary';
+import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { toLibraryItem, useItemLibrary, type LibraryItem } from '../library/itemLibrary';
+import type { LibraryScope } from '../library/libraryStore';
 import { LinkedName } from '../library/LinkedName';
 import { AddButton, NumberField, RemoveButton, TextField } from '../stat-sheet/fields';
 import { PortraitField } from '../stat-sheet/PortraitField';
@@ -15,7 +17,7 @@ import { usePortraitBanner } from '../stat-sheet/portraitBanner';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import { MarkdownField } from '../text/MarkdownField';
-import { isItemSynced, itemLinkSource, resolveItem } from './itemLinks';
+import { globalItemLink, isItemSynced, itemLinkSource, libraryItemLink, resolveItem } from './itemLinks';
 import { itemLinkEntries } from './itemLinkMenu';
 import { itemNameEditable, itemSourceOf, writeItemSource } from './itemSource';
 import { useItemLookup } from './useItemLookup';
@@ -70,6 +72,13 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
   // What the pack holds is the item's own list, or the source's when it is linked and synced.
   const contents = item.contents ?? [];
   const setContents = (next: PackContent[]) => change({ contents: next.length ? next : undefined });
+  const libraryEntry = useMemo(() => toLibraryItem(item), [item]);
+  // An unlinked item links itself to the library entry it was saved as (like an item card does).
+  const linkAfterSave = (scope: LibraryScope) => {
+    if (!writable || latest.current.link) return;
+    const name = libraryEntry.name;
+    onChange({ ...latest.current, link: scope === 'global' ? globalItemLink(name) : libraryItemLink(name) });
+  };
   const nameEditable = fields && (!source || itemNameEditable(source));
 
   return (
@@ -119,7 +128,16 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
               <LinkedName link={own.link}>{item.name || displayName(path)}</LinkedName>
             </h2>
           )}
-          <p className="sheet__subtitle text-muted">Item</p>
+          <p className="sheet__subtitle text-muted item-file__subtitle">
+            Item
+            {/* Saves the item to the library; works in view mode and in read-only campaigns too. */}
+            <SaveToLibraryButton<LibraryItem>
+              entry={libraryEntry}
+              library={useItemLibrary}
+              noun="item"
+              onSaved={linkAfterSave}
+            />
+          </p>
         </div>
       </header>
       <div className="item-file__body">

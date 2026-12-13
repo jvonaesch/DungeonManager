@@ -16,7 +16,7 @@ import {
   useSpellLibrary,
   type LibrarySpell,
 } from './spellLibrary';
-import { hasItem, searchItems, useItemLibrary, type LibraryItem } from './itemLibrary';
+import { hasItem, searchItems, toLibraryItem, useItemLibrary, type LibraryItem } from './itemLibrary';
 import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLibrary';
 import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
@@ -142,7 +142,7 @@ const itemAdapter: Adapter<LibraryItem> = {
   blank: { name: '' },
   meta: (i) => (i.contents?.length ? 'Pack' : ''),
   editable: true,
-  srd: false,
+  srd: true,
   copiesOnUse: false,
   usedBy: 'Item cards and stat sheets',
   preview: (i) => i.notes ?? '',
@@ -275,6 +275,12 @@ function LibraryContent({
   }
 
   async function pickFromSrd(entry: Entry) {
+    if (adapter.noun === 'item') {
+      // Items link to the global library directly, so an SRD item is used as it is: an unlinked copy.
+      onPick?.(toLibraryItem(entry as LibraryItem));
+      close();
+      return;
+    }
     const store = adapter.useStore.getState();
     // An SRD spell is in no library yet: it goes into the campaign library so that a link has something to point at.
     if (adapter.noun === 'spell' && hasCampaign && !adapter.has(store.campaign, entry.name))
@@ -291,7 +297,11 @@ function LibraryContent({
       return (
         <button type="button" className="mana-button" onClick={() => void pickFromSrd(entry)}>
           <Icon name="plus" size={14} />
-          {item.kind === 'monsters' ? 'Use this creature' : 'Add to sheet'}
+          {item.kind === 'monsters'
+            ? 'Use this creature'
+            : item.kind === 'equipment'
+              ? 'Use this item'
+              : 'Add to sheet'}
         </button>
       );
     const scopes: LibraryScope[] = hasCampaign ? ['global', 'campaign'] : ['global'];
@@ -344,7 +354,7 @@ function LibraryContent({
       {view === 'srd' ? (
         <SrdSearch
           key={kind}
-          kind={kind === 'sheets' ? 'monsters' : (kind as 'features' | 'spells')}
+          kind={kind === 'sheets' ? 'monsters' : kind === 'items' ? 'equipment' : (kind as 'features' | 'spells')}
           actions={srdActions}
         />
       ) : (

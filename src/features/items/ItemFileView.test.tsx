@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ItemFileView } from './ItemFileView';
 import { newItemFile } from '../../types/item';
+import { MenuHost } from '../../app/menu/MenuHost';
 import { useItemLibrary } from '../library/itemLibrary';
 
 describe('ItemFileView', () => {
@@ -90,5 +91,29 @@ describe('ItemFileView', () => {
       <ItemFileView path="items/a.json" item={newItemFile('A')} mode="edit" writable onChange={() => undefined} />,
     );
     expect(screen.getByRole('button', { name: 'Choose picture' })).toBeTruthy();
+  });
+
+  it('saves the item to the global library from the bookmark and links the file to it', async () => {
+    useItemLibrary.setState({ global: [], campaign: [] });
+    const save = vi.fn(async () => true);
+    useItemLibrary.setState({ save } as never);
+    const onChange = vi.fn();
+    render(
+      <>
+        <ItemFileView
+          path="items/lamp.json"
+          item={{ ...newItemFile('Lamp'), notes: 'Bright.' }}
+          mode="view"
+          writable
+          onChange={onChange}
+        />
+        <MenuHost />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Save Lamp to the library/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Save to global library/ }));
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(save).toHaveBeenCalledWith('global', { name: 'Lamp', notes: 'Bright.' });
+    expect(onChange.mock.calls[0][0].link).toEqual({ global: 'Lamp', sync: true });
   });
 });

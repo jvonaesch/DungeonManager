@@ -2,7 +2,7 @@ import { Icon } from '../../icons/Icon';
 import { openMenu } from '../../app/menu/menuStore';
 import { useSaveToLibrary } from './useSaveToLibrary';
 import type { StoreApi, UseBoundStore } from 'zustand';
-import type { LibraryState } from './libraryStore';
+import type { LibraryScope, LibraryState } from './libraryStore';
 
 /**
  * Bookmark button on a table or stat sheet: saves it to the campaign or global library of `library`.
@@ -12,12 +12,15 @@ export function SaveToLibraryButton<T extends { name: string }>({
   entry: feature,
   library,
   noun = 'feature',
+  onSaved,
 }: {
   entry: T;
   library: UseBoundStore<StoreApi<LibraryState<T>>>;
   noun?: string;
+  /** Called after saving, e.g. to link the saved entry to the library it went into. */
+  onSaved?: (scope: LibraryScope) => void;
 }) {
-  const { items, saved, note } = useSaveToLibrary(feature, library);
+  const { items, saved, note } = useSaveToLibrary(feature, library, onSaved);
   const label = `Save ${feature.name || noun} to the library`;
 
   return (
