@@ -127,13 +127,13 @@ describe('CardIndexView', () => {
     expect(latest?.cards.map((c) => c.id)).toEqual(['a', 'c', 'd', 'e']);
   });
 
-  it('has no quantity on item cards, not even in edit mode', () => {
+  it('has no quantity on item cards, not even in edit mode', async () => {
     render(<Harness />);
     expect(screen.queryByText(/×\d/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
     choose('Edit');
     expect(screen.queryByLabelText('Rope quantity')).toBeNull();
-    expect(screen.getByLabelText('Rope notes')).toBeTruthy();
+    expect(await screen.findByLabelText('Rope notes')).toBeTruthy();
   });
 
   it('offers saving an item card to the library and adding items from it', () => {
@@ -310,5 +310,25 @@ describe('CardIndexView', () => {
   it('shows an empty index with a hint', () => {
     render(<Harness initial={newCardIndex('Empty')} />);
     expect(screen.getByText(/No cards yet/)).toBeTruthy();
+  });
+});
+
+describe('linked cards', () => {
+  it('shows a linked feature card with its source name as a link and offers unlinking', async () => {
+    const { useFeatureLibrary } = await import('../library/featureLibrary');
+    useFeatureLibrary.setState({ global: [{ name: 'Rage', description: 'Library text' }], loaded: true });
+    render(
+      <Harness
+        initial={{
+          ...start,
+          cards: [{ kind: 'feature', id: 'f1', name: 'Old', description: 'x', link: { global: 'Rage', sync: true } }],
+        }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Rage' })).toBeInTheDocument();
+    expect(screen.getByText('Library text')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rage actions' }));
+    expect(items().map((i) => i.label)).toContain('Unlink');
+    useFeatureLibrary.setState({ global: [] });
   });
 });
