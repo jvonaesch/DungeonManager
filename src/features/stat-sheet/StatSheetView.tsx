@@ -1465,11 +1465,34 @@ function SpellcastingCard({
     folds.move(from, to);
     set({ spellcasting: { ...sc, spells: moveItems(sc.spells, from, to) } });
   };
-  const spellDrag = useRowReorder(sc?.spells.length ?? 0, moveSpell);
   // Spells that link to a library spell or a spell of a spell list show the content of their source (see Spell Links).
   const lookup = useSpellLookup(sc?.spells ?? NO_SPELLS);
   const shown = useMemo(() => (sc?.spells ?? NO_SPELLS).map((s) => resolveSpell(s, lookup)), [sc?.spells, lookup]);
-  /** A list spell dropped on the spells (edit mode) is added as a spell linked to it. */
+  // View mode groups the spells by level, so a spell can only be dropped onto one of the same level there.
+  const reorderSpell = (from: number, to: number) => {
+    if (!edit && shown[from]?.level !== shown[to]?.level) return;
+    moveSpell(from, to);
+  };
+  const spellDrag = useRowReorder(sc?.spells.length ?? 0, reorderSpell);
+  /** Drag handle props of spell `i`: reorders, and dragged onto a spell list it is copied there and linked to it. */
+  const spellHandle = (i: number) => {
+    const handle = spellDrag.handleProps(i);
+    return {
+      ...handle,
+      onDragStart: (e: DragEvent) => {
+        handle.onDragStart(e);
+        e.dataTransfer.setData(SHEET_SPELL_DRAG_TYPE, JSON.stringify({ file: path, index: i, spell: shown[i] }));
+        e.dataTransfer.effectAllowed = 'copyMove';
+      },
+      onDragEnd: () => {
+        handle.onDragEnd();
+        const link = takeSheetSpellLink(path, i);
+        if (link && sc)
+          set({ spellcasting: { ...sc, spells: sc.spells.map((x, j) => (j === i ? { ...x, link } : x)) } });
+      },
+    };
+  };
+  /** A list spell dropped on the spells is added as a spell linked to it. */
   const [listDrop, setListDrop] = useState(false);
   if (!sc) {
     if (!edit) return null;
@@ -1613,7 +1636,7 @@ function SpellcastingCard({
       <div
         className={`spells${listDrop ? ' spells--drop' : ''}`}
         onDragOver={(e) => {
-          if (!edit || !e.dataTransfer.types.includes(SPELL_DRAG_TYPE)) return;
+          if (!live || !e.dataTransfer.types.includes(SPELL_DRAG_TYPE)) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
           setListDrop(true);
@@ -1621,7 +1644,7 @@ function SpellcastingCard({
         onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setListDrop(false)}
         onDrop={(e: DragEvent) => {
           setListDrop(false);
-          if (!edit || !e.dataTransfer.types.includes(SPELL_DRAG_TYPE)) return;
+          if (!live || !e.dataTransfer.types.includes(SPELL_DRAG_TYPE)) return;
           e.preventDefault();
           const dragged = readSpellDrag(e.dataTransfer.getData(SPELL_DRAG_TYPE));
           if (dragged) update({ spells: [...sc.spells, spellForSheet(dragged.spell, dragged.file)] });
@@ -1632,7 +1655,7 @@ function SpellcastingCard({
             {sc.spells.map((own, i) => {
               const spell = shown[i];
               const synced = isSynced(own);
-              const handle = spellDrag.handleProps(i);
+              const handle = spellHandle(i);
               return (
                 <li
                   key={i}
@@ -1686,23 +1709,7 @@ function SpellcastingCard({
                       index={i}
                       count={sc.spells.length}
                       onMove={moveSpell}
-                      handleProps={{
-                        ...handle,
-                        // Dragged onto a spell list, the spell is added there and this one links to it.
-                        onDragStart: (e) => {
-                          handle.onDragStart(e);
-                          e.dataTransfer.setData(
-                            SHEET_SPELL_DRAG_TYPE,
-                            JSON.stringify({ file: path, index: i, spell }),
-                          );
-                          e.dataTransfer.effectAllowed = 'copyMove';
-                        },
-                        onDragEnd: () => {
-                          handle.onDragEnd();
-                          const link = takeSheetSpellLink(path, i);
-                          if (link) setSpell(i, { link });
-                        },
-                      }}
+                      handleProps={handle}
                       extraItems={spellLinkItems(own, lookup, (next) => setSpell(i, next))}
                       onRemove={() => removeSpell(i)}
                     />
@@ -1787,7 +1794,37 @@ function SpellcastingCard({
                   .map((spell, i) => ({ spell, i }))
                   .filter(({ spell }) => spell.level === level)
                   .map(({ spell, i }) => (
-                    <li key={i} className="spell">
+                    <li
+                      key={i}
+                      className={`spell${spellDrag.rowClass(i)}`}
+                      title={live ? 'Drag to reorder within the level, or onto a spell list' : undefined}
+                      {...(live ? { ...spellDrag.rowProps(i), ...spellHandle(i) } : {})}
+                      onContextMenu={(e) => {
+                        if (!live) return;
+                        e.preventDefault();
+                        // Up and down move past the neighbouring spell of the same level (the level is the group).
+                        const same = shown.flatMap((x, j) => (x.level === spell.level ? [j] : []));
+                        const at = same.indexOf(i);
+                        openMenu(
+                          { x: e.clientX, y: e.clientY },
+                          [
+                            {
+                              label: 'Move up',
+                              icon: 'chevron-up',
+                              disabled: at <= 0,
+                              onSelect: () => moveSpell(i, same[at - 1]),
+                            },
+                            {
+                              label: 'Move down',
+                              icon: 'chevron-down',
+                              disabled: at >= same.length - 1,
+                              onSelect: () => moveSpell(i, same[at + 1]),
+                            },
+                          ],
+                          `${plainName(spell.name)} options`,
+                        );
+                      }}
+                    >
                       <details open={folds.open === i}>
                         <summary
                           onClick={(e) => {

@@ -37,6 +37,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Link options on non-ad-hoc spells (updates from the source, or keeps its own copy), like the stat blocks of an initiative
 - [x] The campaign library as the top of the hierarchy: list and sheet spells can link to a campaign library spell
 - [x] Desktop app: the global library lives in the installation folder
+- [x] Stat sheet: reorder spells of the same level in view mode (drag or right-click Move up / down) and drop list spells there
 - [ ] Android app: check where the global library ends up on a real phone (no installation folder; app storage)
 
 ## Rests & Parties

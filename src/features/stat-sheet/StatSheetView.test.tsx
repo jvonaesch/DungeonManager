@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { EditorView } from '@codemirror/view';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MenuHost } from '../../app/menu/MenuHost';
+import { useMenuStore } from '../../app/menu/menuStore';
 import { StatSheetView } from './StatSheetView';
 import { parseDataFile } from '../../types/dataFile';
 import { exampleFiles } from '../campaign/example';
@@ -512,6 +513,72 @@ describe('adding rows, features and spells', () => {
     expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual([
       'Shield',
       'Bless',
+    ]);
+  });
+
+  it('reorders spells of the same level by dragging them in view mode, but not across levels', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      spellcasting: {
+        ability: 'wis',
+        slots: [],
+        spells: [
+          { name: 'Bless', level: 1 },
+          { name: 'Shield', level: 1 },
+          { name: 'Fireball', level: 3 },
+        ],
+      },
+    };
+    const onChange = renderSheet('view', sheet);
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      types: [] as string[],
+      setData: (t: string, v: string) => {
+        data.set(t, v);
+        dataTransfer.types = [...data.keys()];
+      },
+      setDragImage: () => {},
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    const row = (name: string) => screen.getByText(name).closest('li')!;
+    fireEvent.dragStart(row('Shield'), { dataTransfer });
+    fireEvent.dragOver(row('Fireball'), { dataTransfer });
+    fireEvent.drop(row('Fireball'), { dataTransfer });
+    expect(onChange).not.toHaveBeenCalled();
+    // A drop ends the drag, so the next one starts again.
+    fireEvent.dragStart(row('Shield'), { dataTransfer });
+    fireEvent.dragOver(row('Bless'), { dataTransfer });
+    fireEvent.drop(row('Bless'), { dataTransfer });
+    expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual([
+      'Shield',
+      'Bless',
+      'Fireball',
+    ]);
+  });
+
+  it('moves a spell up or down within its level from its right-click menu in view mode', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      spellcasting: {
+        ability: 'wis',
+        slots: [],
+        spells: [
+          { name: 'Bless', level: 1 },
+          { name: 'Fireball', level: 3 },
+          { name: 'Shield', level: 1 },
+        ],
+      },
+    };
+    const onChange = renderSheet('view', sheet);
+    fireEvent.contextMenu(screen.getByText('Shield').closest('li')!);
+    const items = useMenuStore.getState().open!.items as { label: string; disabled?: boolean; onSelect: () => void }[];
+    expect(items.find((i) => i.label === 'Move down')!.disabled).toBe(true);
+    act(() => items.find((i) => i.label === 'Move up')!.onSelect());
+    expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual([
+      'Shield',
+      'Bless',
+      'Fireball',
     ]);
   });
 
