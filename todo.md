@@ -59,8 +59,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Linked features, items and spells show their name as a link to the source; *Save to library* links the saved entry; same-name library entries are offered as direct link options (see docs/ui/Library Links.md)
 - [x] Item notes render full markdown; long ones fold behind an expand button that is part of the card layout
 - [x] Feature cards of a card index link like item cards (link menu, edits written to the source, name link, decoupling, save links); item card notes are full markdown, folded when long
-- [x] Stat sheet items reorder by pulling their `...` button (or Move up / down) and have *Save to library* that links the item
-- [ ] Unified cards: per card type one-line layouts on stat sheets (PR 253) and stat sheet cards looking like party view cards
+- [x] Stat sheet items reorder by pulling (the whole row's `...` button or name) or with Move up / down, like spells; features reorder by pulling in view mode too (right-click Move up / down)
+- [x] Stat sheet items have *Save to library* that links the item
+- [x] Stat sheet features and spells show a one-line description below their name (no chevron), longer ones fold; one rule for spells, features and items (see docs/ui/Stat Sheet View.md#Card layout)
+- [x] Stat cards of a card index match party members (sync link icon; linked features resolve in party, initiative and stat cards)
 
 ## Rests & Parties
 
