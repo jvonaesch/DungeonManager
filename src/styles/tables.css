@@ -427,3 +427,11 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
 .tables__row-table-jump:hover {
   color: var(--color-text);
 }
+
+/* Something dragged over the empty space of a view (not over a card): the whole view is outlined, like a party. */
+.tables--drop {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: -6px;
+  background: var(--color-mana-soft);
+  transition: background-color var(--duration) var(--ease);
+}

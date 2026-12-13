@@ -149,6 +149,19 @@ describe('CardIndexView', () => {
     expect(latest?.cards.map((c) => c.id)).toEqual(['c', 'b', 'a', 'd', 'e']);
   });
 
+  it('outlines the view while a card is dragged over empty space, and the card while over a card', () => {
+    const { container } = render(<Harness />);
+    const root = container.querySelector('.card-index')!;
+    const data = { types: [CARD_DRAG_TYPE], getData: () => '', dropEffect: 'move' };
+    fireEvent.dragOver(root, { dataTransfer: data });
+    expect(root).toHaveClass('tables--drop');
+    fireEvent.dragOver(container.querySelector('li.card-index__item')!, { dataTransfer: data });
+    expect(root).not.toHaveClass('tables--drop');
+    fireEvent.dragOver(root, { dataTransfer: data });
+    fireEvent.drop(root, { dataTransfer: data });
+    expect(root).not.toHaveClass('tables--drop');
+  });
+
   it('copies a feature of a stat sheet onto the index', () => {
     render(<Harness />);
     const area = document.querySelector('.card-index')!;

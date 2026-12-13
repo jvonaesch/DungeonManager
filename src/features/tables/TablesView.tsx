@@ -20,7 +20,7 @@ import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
-import { useDropHighlight } from '../party/useDropHighlight';
+import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
@@ -107,6 +107,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
   const live = writable;
   /** Tables switched to edit mode with their own pencil (or because a row or the table was just added). */
   const [editing, setEditing] = useState<Set<string>>(() => new Set());
+  const [dropping, setDropping] = useDropHighlight();
   const [rolled, setRolled] = useState<Record<string, Rolled>>({});
   const focus = useFocusNew();
   const root = useRef<HTMLDivElement>(null);
@@ -354,13 +355,21 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
   return (
     <div
       ref={root}
-      className={`tables sheet sheet--${tabEdit ? 'edit' : 'view'}`}
+      className={`tables sheet sheet--${tabEdit ? 'edit' : 'view'}${dropping ? ' tables--drop' : ''}`}
+      // Capture: the cards stop the event, but moving onto one must still clear the outline of the view.
+      onDragOverCapture={(e) => {
+        if (acceptsDrag(e)) setDropping(!(e.target instanceof Element && e.target.closest(OVER_CARD)));
+      }}
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'copy' ? 'copy' : 'move';
       }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
       onDrop={(e) => {
+        setDropping(false);
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         drop(e.dataTransfer);
