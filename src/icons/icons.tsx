@@ -57,6 +57,12 @@ export const icons = {
     </>
   ),
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  'close-others': (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 9.5l6 6M15 9.5l-6 6" />
+    </>
+  ),
   scissors: (
     <>
       <circle cx="6.5" cy="6.5" r="2.5" />

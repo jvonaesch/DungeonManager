@@ -197,6 +197,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                 : [
                     {
                       label: 'Close other tabs',
+                      icon: 'close-others' as const,
                       disabled: panels.length < 2,
                       onSelect: () => panels.filter((p) => p !== activePanel).forEach((p) => p.api.close()),
                     },
