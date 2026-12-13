@@ -23,6 +23,7 @@ export function InlineField({
   placeholder,
   className,
   focusRef,
+  commitOnBlur,
 }: {
   /** The file the text belongs to, so relative links resolve. */
   path?: string;
@@ -36,6 +37,8 @@ export function InlineField({
   className?: string;
   /** E.g. to focus the name of a row that was just added (see `useFocusNew`). */
   focusRef?: (handle: FocusHandle | null) => void;
+  /** Commit when the field is left too (default true); false for fields that add a row on Enter. */
+  commitOnBlur?: boolean;
 }) {
   const actions = useLinkActions(path, editable);
   if (!editable) {
@@ -58,6 +61,7 @@ export function InlineField({
           label={label}
           placeholder={placeholder ?? label}
           focusRef={focusRef}
+          commitOnBlur={commitOnBlur}
         />
       </Suspense>
     </div>

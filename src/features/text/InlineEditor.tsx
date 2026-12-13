@@ -33,6 +33,7 @@ export default function InlineEditor({
   label,
   placeholder: hint = '',
   focusRef,
+  commitOnBlur = true,
 }: {
   path: string;
   text: string;
@@ -45,12 +46,14 @@ export default function InlineEditor({
   label: string;
   placeholder?: string;
   focusRef?: (handle: FocusHandle | null) => void;
+  /** Whether leaving the field also commits (default); an "add" field commits on Enter only. */
+  commitOnBlur?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const latest = useRef({ actions, onChange, onCommit, onEscape, text, focusRef });
+  const latest = useRef({ actions, onChange, onCommit, onEscape, text, focusRef, commitOnBlur });
   useEffect(() => {
-    latest.current = { actions, onChange, onCommit, onEscape, text, focusRef };
+    latest.current = { actions, onChange, onCommit, onEscape, text, focusRef, commitOnBlur };
   });
 
   useEffect(() => {
@@ -102,7 +105,7 @@ export default function InlineEditor({
           }),
           EditorView.domEventHandlers({
             blur: (_e, v) => {
-              latest.current.onCommit?.(v.state.doc.toString());
+              if (latest.current.commitOnBlur) latest.current.onCommit?.(v.state.doc.toString());
             },
             mousedown: (e, v) => {
               const hit = linkOf(e.target);
