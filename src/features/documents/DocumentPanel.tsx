@@ -11,6 +11,8 @@ import { PartyView } from '../party/PartyView';
 import type { Party } from '../../types/party';
 import { TablesView } from '../tables/TablesView';
 import type { Tables } from '../../types/tables';
+import { SpellListsView } from '../spell-lists/SpellListsView';
+import type { SpellLists } from '../../types/spellLists';
 import type { DocumentParams } from '../workspace/workspaceStore';
 import { isImagePath, isMarkdownPath } from '../campaign/fs/paths';
 import { TextView } from '../text/TextView';
@@ -83,9 +85,11 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
                     ? 'users'
                     : type === 'tables'
                       ? 'table'
-                      : isText
-                        ? 'text'
-                        : 'file'
+                      : type === 'spellLists'
+                        ? 'wand'
+                        : isText
+                          ? 'text'
+                          : 'file'
             }
             size={16}
           />
@@ -157,6 +161,16 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
           <TablesView
             path={path}
             tables={parsed.data as Tables}
+            mode={mode}
+            writable={writable}
+            onChange={(next) => setText(path, serializeDataFile(next))}
+          />
+        </div>
+      ) : parsed.status === 'valid' && parsed.type === 'spellLists' && !showSource ? (
+        <div className="doc__scroll">
+          <SpellListsView
+            path={path}
+            lists={parsed.data as SpellLists}
             mode={mode}
             writable={writable}
             onChange={(next) => setText(path, serializeDataFile(next))}

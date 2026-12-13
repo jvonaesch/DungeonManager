@@ -3,6 +3,7 @@ import { statSheetSchema, newStatSheet } from './statSheet';
 import { initiativeSchema, newInitiative } from './initiative';
 import { newParty, partySchema } from './party';
 import { newTables, tablesSchema } from './tables';
+import { newSpellLists, spellListsSchema } from './spellLists';
 
 /**
  * Every campaign data file is JSON with a `type` discriminator and a schema `version`.
@@ -14,6 +15,7 @@ export const dataFileSchemas = {
   initiative: initiativeSchema,
   party: partySchema,
   tables: tablesSchema,
+  spellLists: spellListsSchema,
 } as const;
 
 export type DataFileType = keyof typeof dataFileSchemas;
@@ -24,6 +26,7 @@ export const dataFileLabels: Record<DataFileType, string> = {
   initiative: 'Initiative',
   party: 'Party',
   tables: 'Random Tables',
+  spellLists: 'Spell Lists',
 };
 
 /** What a new file can be: a JSON data file type, or `text` (a markdown `.md` file, see docs/ui/Text View.md). */
@@ -48,7 +51,7 @@ export function parseDataFile(text: string): ParsedFile {
   if (typeof type !== 'string' || !(type in dataFileSchemas)) {
     return {
       status: 'unknown',
-      errors: ['No known "type" field (expected "statSheet", "initiative", "party" or "tables").'],
+      errors: ['No known "type" field (expected "statSheet", "initiative", "party", "tables" or "spellLists").'],
     };
   }
   const result = dataFileSchemas[type as DataFileType].safeParse(json);
@@ -69,6 +72,8 @@ export function newDataFile(type: DataFileType, name: string): DataFile {
       return newParty(name);
     case 'tables':
       return newTables(name);
+    case 'spellLists':
+      return newSpellLists(name);
     default:
       return newInitiative(name);
   }

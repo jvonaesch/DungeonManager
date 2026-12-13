@@ -38,6 +38,9 @@ A whole stat sheet can be kept in the library as a **template**, to start new sh
 
 In the library editor, *Stat sheets* lists both libraries with kind, challenge rating or level and race. Clicking a sheet renames it; to change anything else, create a file from it, change that and save it again. There is no *New stat sheet* button. **Search the SRD** searches SRD creatures ([[SRD Import#Creatures]]): *Save to campaign library* / *Save to global library* keep the converted creature as a template (without play state, like any saved sheet); in the pick dialogs (new file, initiative) *Use this creature* picks it directly.
 
+> [!info] Experimental
+> A [[Spell Lists View|spell lists file]] holds spells outside the library; its lists take spells from the spell library with **Add spell from library** and save to it from the spell's `...` menu.
+
 ## Random tables
 
 Roll tables of a [[Random Tables View|tables file]] (weather, rumours, loot, …) can be kept in the library to use them in other tables files and, through the global library, in other campaigns. A library table keeps its **name**, its **die** (when it has one of its own, with what a roll without a row does, [[Random Tables View#Dice]]) and the **text of its rows** in roll order. File entries keep their label but not the link to the file, since that file belongs to one campaign folder.

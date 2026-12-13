@@ -12,7 +12,9 @@ import { InitiativeView } from '../initiative/InitiativeView';
 import { PartyView } from '../party/PartyView';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { TablesView } from '../tables/TablesView';
-import { findTable, parseTables } from './anchors';
+import { SpellListsView } from '../spell-lists/SpellListsView';
+import type { SpellLists } from '../../types/spellLists';
+import { findSpellTarget, findTable, parseSpellLists, parseTables } from './anchors';
 import { sectionOf, type EmbedTarget } from './embeds';
 import { asksTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
@@ -119,6 +121,29 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
           <PartyView path={file} party={parsed.data as Party} mode="view" writable={false} onChange={noop} />
         </Shell>
       );
+    case 'spellLists': {
+      const spellLists = parsed.data as SpellLists;
+      // A file with a single list is shown as that list's tile, like `![[Spells#List]]`.
+      const onlyList = !heading && spellLists.lists.length === 1 ? spellLists.lists[0] : null;
+      if (onlyList) return <ListPreview file={file} lists={{ ...spellLists, lists: [onlyList] }} onOpen={onOpen} />;
+      if (heading) {
+        const found = findSpellTarget(parseSpellLists(doc.text) ?? spellLists, heading);
+        if (!found)
+          return (
+            <Shell title={spellLists.name || file} type={type} onOpen={onOpen}>
+              <p className="embed__missing">{`List or spell "${heading}" not found in ${spellLists.name}`}</p>
+            </Shell>
+          );
+        // One spell is shown alone in a card of its list's name; a list as the whole card.
+        const list = found.spell ? { ...found.list, spells: [found.spell] } : found.list;
+        return <ListPreview file={file} lists={{ ...spellLists, lists: [list] }} onOpen={onOpen} />;
+      }
+      return (
+        <Shell title={spellLists.name} type={type} onOpen={onOpen}>
+          <SpellListsView path={file} lists={spellLists} mode="view" writable={false} onChange={noop} />
+        </Shell>
+      );
+    }
     case 'tables': {
       const tables = parsed.data as Tables;
       // A file with a single table is shown as that table's tile, like `![[Tables#Table]]`.
@@ -157,6 +182,20 @@ function CardPreview({ file, tables, onOpen }: { file: string; tables: Tables; o
         onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen(e)}
       >
         {card}
+      </div>
+    </div>
+  );
+}
+
+/** One spell list (or one spell in a card of its list) of a Spell Lists file, drawn as a card of the spell lists view. */
+function ListPreview({ file, lists, onOpen }: { file: string; lists: SpellLists; onOpen: (e: Press) => void }) {
+  return (
+    <div className="embed__panel embed__panel--card">
+      <div
+        className="embed__body embed__body--card"
+        onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen(e)}
+      >
+        <SpellListsView path={file} lists={lists} mode="view" writable={false} onChange={noop} bare />
       </div>
     </div>
   );

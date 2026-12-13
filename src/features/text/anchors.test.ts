@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { listRenames, renameAnchorLinks, renamedAnchors, tableNames } from './anchors';
+import {
+  anchorsOf,
+  findSpellTarget,
+  listRenames,
+  parseSpellLists,
+  renameAnchorLinks,
+  renamedAnchors,
+  tableNames,
+} from './anchors';
 
 const tables = (...names: [string, string][]) =>
   JSON.stringify({
@@ -65,5 +73,35 @@ describe('renameAnchorLinks', () => {
     expect(
       renameAnchorLinks('[[Goblin#Old name]]', { ...change('Index.md', 'notes/Goblin.md'), to: 'a|b' }),
     ).toBeNull();
+  });
+});
+
+describe('spell lists anchors', () => {
+  const file = (names: [string, string]) =>
+    JSON.stringify({
+      type: 'spellLists',
+      version: 1,
+      name: 'S',
+      lists: [{ id: 'a', name: names[0], spells: [{ id: 's1', name: names[1], level: 1 }] }],
+    });
+
+  it('offers the names of lists and spells after the #', () => {
+    expect(anchorsOf('Spells.json', file(['Wizard', 'Shield']))).toEqual(['Wizard', 'Shield']);
+  });
+
+  it('finds a list or a spell by name, ignoring letter case', () => {
+    const parsed = parseSpellLists(file(['Wizard', 'Shield']))!;
+    expect(findSpellTarget(parsed, 'wizard')?.spell).toBeUndefined();
+    expect(findSpellTarget(parsed, 'shield')?.spell?.id).toBe('s1');
+    expect(findSpellTarget(parsed, 'Nothing')).toBeNull();
+  });
+
+  it('sees a renamed list or spell', () => {
+    expect(renamedAnchors('Spells.json', file(['Wizard', 'Shield']), file(['Mage', 'Shield']))).toEqual([
+      ['Wizard', 'Mage'],
+    ]);
+    expect(renamedAnchors('Spells.json', file(['Wizard', 'Shield']), file(['Wizard', 'Absorb']))).toEqual([
+      ['Shield', 'Absorb'],
+    ]);
   });
 });

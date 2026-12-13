@@ -1,0 +1,20 @@
+/* Spell lists view (experimental): see docs/ui/Spell Lists View.md. Cards come from tables.css. */
+.spell-lists__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.spell-lists__spells {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spell-lists__level {
+  margin-inline-start: auto;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.spell-lists__adds {
+  margin-top: 4px;
+}
