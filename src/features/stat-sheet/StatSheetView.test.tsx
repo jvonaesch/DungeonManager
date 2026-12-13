@@ -923,3 +923,56 @@ describe('items of a stat sheet: order and library', () => {
     useItemLibrary.setState({ global: [] });
   });
 });
+
+describe('reordering by pulling', () => {
+  const dataTransfer = () => {
+    const data: Record<string, string> = {};
+    return {
+      effectAllowed: 'uninitialized',
+      dropEffect: 'none',
+      setData: (type: string, value: string) => (data[type] = value),
+      getData: (type: string) => data[type] ?? '',
+      setDragImage: () => undefined,
+      get types() {
+        return Object.keys(data);
+      },
+    };
+  };
+
+  it('moves an item by dragging its button onto another item; the drag allows moving', () => {
+    const sheet = {
+      ...aria,
+      equipment: [
+        { name: 'Rope', quantity: 1 },
+        { name: 'Torch', quantity: 1 },
+      ],
+    };
+    const onChange = renderSheet('view', sheet);
+    const dt = dataTransfer();
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Torch actions' }), { dataTransfer: dt });
+    expect(dt.effectAllowed).toBe('copyMove');
+    const target = screen.getByText('Rope').closest('li')!;
+    fireEvent.dragOver(target, { dataTransfer: dt });
+    fireEvent.drop(target, { dataTransfer: dt });
+    expect(onChange.mock.lastCall![0].equipment.map((i: { name: string }) => i.name)).toEqual(['Torch', 'Rope']);
+  });
+
+  it('moves a feature by dragging its row in view mode, and offers Move up / down on right-click', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      features: [
+        { name: 'Darkvision', description: 'See.\n\nFar.' },
+        { name: 'Lucky', description: 'Reroll.\n\nOnce.' },
+      ],
+    };
+    const onChange = renderSheet('view', sheet);
+    const dt = dataTransfer();
+    fireEvent.dragStart(screen.getByText('Lucky').closest('summary')!, { dataTransfer: dt });
+    const target = screen.getByText('Darkvision').closest('li')!;
+    fireEvent.dragOver(target, { dataTransfer: dt });
+    fireEvent.drop(target, { dataTransfer: dt });
+    expect(onChange.mock.lastCall![0].features.map((f: { name: string }) => f.name)).toEqual(['Lucky', 'Darkvision']);
+    fireEvent.contextMenu(screen.getByText('Darkvision').closest('li')!);
+    expect(screen.getByRole('menuitem', { name: 'Move down' })).toBeInTheDocument();
+  });
+});
