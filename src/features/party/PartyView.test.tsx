@@ -13,6 +13,7 @@ import { serializeDataFile } from '../../types/dataFile';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 import { adHocMember, MEMBER_DRAG_TYPE } from './partyMembers';
+import { isSubmenu, useMenuStore } from '../../app/menu/menuStore';
 
 const ARIA = 'characters/aria-windrunner.json';
 const MIRA = 'characters/mira.json';
@@ -295,5 +296,22 @@ describe('PartyView notes', () => {
     useSettings.setState({ showNotes: false });
     render(<Harness initial={{ ...partyOf(ARIA), notes: 'Meet at the inn' }} />);
     expect(screen.queryByRole('button', { name: 'Enlarge notes' })).toBeNull();
+  });
+});
+
+describe('right-click on a member card', () => {
+  it('opens the card options, and the library entries for a linked sheet', async () => {
+    useMenuStore.setState({ open: null });
+    render(<Harness initial={partyOf(ARIA, MIRA)} />);
+    const card = await screen.findByRole('listitem', { name: 'Mira' });
+    await within(card).findByLabelText('Mira current hit points');
+    fireEvent.contextMenu(card);
+    const labels = useMenuStore
+      .getState()
+      .open!.items.flatMap((i) => (i === 'separator' ? [] : isSubmenu(i) ? [i.label] : [i.label]));
+    expect(labels).toEqual(
+      expect.arrayContaining(['Edit', 'Open stat sheet', 'Move up', 'Move down', 'Remove from party']),
+    );
+    expect(labels.some((l) => /global library/.test(l))).toBe(true);
   });
 });

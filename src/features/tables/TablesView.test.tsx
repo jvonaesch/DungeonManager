@@ -600,3 +600,24 @@ describe('TablesView', () => {
     expect(screen.getByRole('button', { name: 'Aria' })).toBeInTheDocument();
   });
 });
+
+describe('right-click on a table card', () => {
+  it('opens the options of the ... button plus the library entries', () => {
+    render(<Harness initial={weather} />);
+    fireEvent.contextMenu(screen.getByRole('listitem', { name: 'Weather' }));
+    const labels = menuEntries().flatMap((i) => (i === 'separator' ? [] : [i.label]));
+    expect(labels).toEqual(expect.arrayContaining(['Edit', 'Remove table']));
+    expect(labels.some((l) => /global library/.test(l))).toBe(true);
+    // Same options as the button.
+    openCardMenu();
+    expect(menuEntries().flatMap((i) => (i === 'separator' ? [] : [i.label]))).toEqual(['Edit', 'Remove table']);
+  });
+
+  it('leaves a row to its own menu', () => {
+    render(<Harness initial={weather} />);
+    fireEvent.contextMenu(rowsOf('Weather')[1]);
+    const labels = menuEntries().flatMap((i) => (i === 'separator' ? [] : [i.label]));
+    expect(labels).toContain('Add row before');
+    expect(labels.some((l) => /library/.test(l))).toBe(false);
+  });
+});

@@ -45,6 +45,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Card index doctype holding random table, spell, feature, item and stat sheet cards, with drag and drop between card indexes, tables files, spell lists and stat sheets, library pickers, markdown links and embeds (`[[Index#Card]]`, `![[Index#Card]]`), an edit/remove menu per card and spell links into the index
 - [x] Features and items of stat sheets can be dragged into card indexes, and feature and item cards onto stat sheets (copied)
+- [x] Right-click on a card (random table, spell, feature, item, stat sheet, party member) opens the `...` menu options plus the library entries
 - [ ] Items library (campaign and global) like the feature library, so item cards can be saved to and added from it
 - [ ] Table entries that stand for another table of the same card index
 
