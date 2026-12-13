@@ -5,6 +5,9 @@ import { CardIndexView } from './CardIndexView';
 import { CARD_DRAG_TYPE, FEATURE_DRAG_TYPE } from './cardEdits';
 import { newCardIndex, type CardIndex } from '../../types/cardIndex';
 import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
+import { useDocuments } from '../documents/documentStore';
+import { newStatSheet } from '../../types/statSheet';
+import { parseDataFile, serializeDataFile } from '../../types/dataFile';
 import { useLibraryPicker } from '../library/libraryPicker';
 
 const start: CardIndex = {
@@ -185,6 +188,40 @@ describe('CardIndexView', () => {
     expect(labels.some((l) => /global library/.test(l))).toBe(true);
     fireEvent.contextMenu(screen.getByLabelText('Rope', { selector: '[data-card-id]' }));
     expect(items().map((i) => i.label)).toContain('Remove item');
+  });
+
+  it('offers short and long rests on a stat card and applies them to its sheet', () => {
+    const sheet = {
+      ...newStatSheet('Goblin'),
+      hitPoints: { current: 3, max: 7, temp: 0 },
+      resources: [{ key: 'k', name: 'Ki', max: 2, used: 2, recharge: 'short' as const }],
+    };
+    const text = serializeDataFile(sheet);
+    useDocuments.setState({
+      docs: {
+        'creatures/goblin.json': {
+          text,
+          parsed: parseDataFile(text),
+          lastModified: 0,
+          dirty: false,
+          saving: false,
+          error: null,
+          conflict: false,
+        },
+      },
+    });
+    render(<Harness />);
+    fireEvent.contextMenu(screen.getByLabelText('Goblin', { selector: '[data-card-id]' }));
+    expect(items().map((i) => i.label)).toEqual(expect.arrayContaining(['Short rest', 'Long rest']));
+    choose('Short rest');
+    const after = (): { resources: { used: number }[]; hitPoints: { current: number } } =>
+      JSON.parse(useDocuments.getState().docs['creatures/goblin.json']!.text);
+    expect(after().resources[0].used).toBe(0);
+    expect(after().hitPoints.current).toBe(3);
+    fireEvent.contextMenu(screen.getByLabelText('Goblin', { selector: '[data-card-id]' }));
+    choose('Long rest');
+    expect(after().hitPoints.current).toBe(7);
+    useDocuments.setState({ docs: {} });
   });
 
   it('shows an empty index with a hint', () => {
