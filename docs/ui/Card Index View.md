@@ -13,7 +13,7 @@ All kinds are *cards*: one frame with a draggable head (title, options menu), th
 
 | Kind | Body | Head extras |
 | --- | --- | --- |
-| Random table | The table card of the [[Random Tables View]]: roll button, rows, die, row menus. A table that is moved into a *Random Tables* file keeps its links. | save to library |
+| Random table | The table card of the [[Random Tables View]]: roll button, rows, die, row menus. A table that is moved into a *Random Tables* file keeps its links. Every card that is moved into another card index (or a table card into a tables file) takes the `[[Index#Card]]` links to it, in texts and in table entries, with it. | save to library |
 | Spell | The spell card of the [[Spell List View]]: roll button, casting details, markdown description; [[Spell Links]] to the library and from stat sheets. | save to library |
 | Feature | Source and the markdown description ([[Markdown Fields]]), as on a stat sheet. | save to library (feature library) |
 | Item | Notes and the contents of a pack. **No quantity**: items are counted only on stat sheets, so an item dragged in leaves its quantity behind and one dragged onto a sheet arrives with a quantity of 1. | save to library (item library), [[Item Links]] to the libraries and from stat sheets |
