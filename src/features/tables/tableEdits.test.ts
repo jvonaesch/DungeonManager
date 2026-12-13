@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { newTables, type RollTable, type Tables } from '../../types/tables';
 import {
   addFileRows,
+  addCardRow,
+  linkRowToCard,
+  readCardRef,
+  unlinkRow,
   addRow,
   addTableRow,
   leadsTo,
@@ -334,5 +338,36 @@ describe('tables moved into another file', () => {
   it('keeps entries that link to a same-named table of another file when a table is removed', () => {
     const f = fileOf(table('t1'), { ...table('q'), rows: [{ id: 'r', text: 'l', table: 't1', tableFile: 'c.json' }] });
     expect(removeTable(f, 't1').tables[0].rows[0].table).toBe('t1');
+  });
+});
+
+describe('entries that stand for cards', () => {
+  const ref = { file: 'cards/odds.json', id: 'spell-1', name: 'Fireball', focus: true };
+
+  it('reads card and spell drags and ignores anything else', () => {
+    const card = JSON.stringify({ file: 'cards/odds.json', card: { id: 'spell-1', name: 'Fireball' } });
+    expect(readCardRef(card, 'card')).toEqual(ref);
+    expect(readCardRef(JSON.stringify({ file: 'l.json', spell: { id: 's', name: 'Bolt' } }), 'spell')).toEqual({
+      file: 'l.json',
+      id: 's',
+      name: 'Bolt',
+      focus: false,
+    });
+    expect(readCardRef(card, 'spell')).toBeNull();
+    expect(readCardRef('{', 'card')).toBeNull();
+  });
+
+  it('adds an entry with the file and card, or links a plain entry and unlinks it again', () => {
+    const file = fileOf(table('a', ['x', '']));
+    const added = addCardRow(file, 'a', ref, 1);
+    expect(added.tables[0].rows[1]).toMatchObject({ text: 'Fireball', file: 'cards/odds.json', card: 'spell-1' });
+    const linked = linkRowToCard(file, 'a', 'a-1', ref);
+    expect(linked.tables[0].rows[1]).toMatchObject({ text: 'Fireball', file: 'cards/odds.json', card: 'spell-1' });
+    const plain = unlinkRow(linked, 'a', 'a-1', 'Fireball').tables[0].rows[1];
+    expect(plain.file).toBeUndefined();
+    expect(plain.card).toBeUndefined();
+    // A file link replaces the card link; a spell list entry links the file only.
+    expect(linkRow(linked, 'a', 'a-1', 'other.md', 'Other').tables[0].rows[1].card).toBeUndefined();
+    expect(addCardRow(file, 'a', { ...ref, focus: false }).tables[0].rows[2].card).toBeUndefined();
   });
 });

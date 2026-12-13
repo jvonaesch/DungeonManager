@@ -409,6 +409,27 @@ describe('TablesView', () => {
     expect(takeRowMovedOut('tables/other.json', 'x1')).toBe(true);
   });
 
+  it('adds a dropped card as an entry that focuses the card when clicked', () => {
+    const openFile = vi.fn();
+    useWorkspace.setState({ openFile } as never);
+    render(<Harness initial={weather} />);
+    const card = JSON.stringify({ file: 'cards/odds.json', card: { id: 'feature-1', name: 'Darkvision' } });
+    const types = ['application/x-dungeon-manager-card'];
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    dragAt('drop', rowsOf('Loot')[0], { types, getData: () => card }, 29);
+    expect(latest!.tables[1].rows[1]).toMatchObject({ text: 'Darkvision', file: 'cards/odds.json', card: 'feature-1' });
+    fireEvent.click(
+      within(screen.getByRole('listitem', { name: 'Loot' })).getByRole('button', { name: 'Darkvision' }),
+      {
+        ctrlKey: true,
+      },
+    );
+    expect(useTableFocus.getState().pending['cards/odds.json']).toBe('feature-1');
+    expect(openFile).toHaveBeenCalledWith('cards/odds.json', { newTab: 'background' });
+  });
+
   it('copies a row from another tables file instead of moving it when dropped with Ctrl / Cmd', () => {
     render(<Harness initial={weather} />);
     const other = JSON.stringify({ file: 'tables/other.json', table: 'x', row: { id: 'x2', text: 'Gold' } });
