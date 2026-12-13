@@ -107,7 +107,7 @@ export default function LiveEditor({
                 [
                   {
                     label: 'Insert table',
-                    icon: 'table',
+                    icon: 'grid',
                     onSelect: () => {
                       const c = insertTableChange(v.state.doc.toString(), pos);
                       v.dispatch({
