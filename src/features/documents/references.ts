@@ -4,7 +4,7 @@ import { basename, displayName, isInside, isMarkdownPath, rebasePath } from '../
 import type { CampaignFs, TreeNode } from '../campaign/fs/types';
 import { onDocumentSaved, useDocuments } from './documentStore';
 import type { TableMove } from '../tables/tableEdits';
-import { loadRemoteTable } from '../tables/remoteTable';
+import { loadTableName } from '../tables/remoteTable';
 import { sameHeading } from '../text/markdown';
 import { isLinkable, renameAnchorLinks, renamedAnchors } from '../text/anchors';
 import { listFiles, resolveWikiTarget, wikiInsertFor } from '../text/links';
@@ -180,24 +180,39 @@ export function removeReferences(fs: CampaignFs, removed: string[]): Promise<num
 }
 
 /**
- * After a table was moved into another tables file: the links to it by name (`[[Old doc#Table]]`, in texts and in the
- * entries of tables, which are markdown too) are pointed at the file it went into. Entries of the file it left that
- * link to it as `[[#Table]]` are changed by that file's view (`removeMovedTable()`). Returns how many files changed.
+ * After a table was moved into another tables file or a card index: the links to it by name (`[[Old doc#Table]]`, in
+ * texts and in the entries of tables, which are markdown too) are pointed at the file it went into. Entries of the
+ * file it left that link to it as `[[#Table]]` are changed by that file's view (`removeMovedTable()`) or here.
+ * Returns how many files changed.
  */
 export async function updateTableLinks(fs: CampaignFs, move: TableMove): Promise<number> {
-  const moved = await loadRemoteTable(move.to.file, move.to.id);
+  const name = await loadTableName(move.to.file, move.to.id);
+  return name ? updateMovedCardLinks(fs, { from: move.from.file, to: move.to.file, name }) : 0;
+}
+
+/**
+ * After a card or table called `name` moved from the file `from` into the file `to` (cards of a card index, tables of
+ * a tables file, in any combination): the links to it by name (`[[From#Name]]`, also `[[#Name]]` in `from` itself) in
+ * the texts and in the inline fields and table entries of the data files are pointed at `to`. Returns how many files
+ * changed.
+ */
+export async function updateMovedCardLinks(
+  fs: CampaignFs,
+  move: { from: string; to: string; name: string },
+): Promise<number> {
+  const { from, to: target, name } = move;
+  if (!name || !isLinkable(name) || from === target) return 0;
   const files = listFiles(await fs.readTree());
-  const name = moved?.table.name.trim() ?? '';
-  if (!name || !isLinkable(name)) return 0;
   return rewriteAll(fs, null, (text, notePath) => {
-    const to = wikiInsertFor(move.to.file, files, notePath);
-    return retargetTableWikiLinks(text, { notePath, files, from: move.from.file, to, name });
+    const to = wikiInsertFor(target, files, notePath);
+    return retargetTableWikiLinks(text, { notePath, files, from, to, name });
   });
 }
 
 /**
- * `text` with the `[[Doc#name]]` links to the table `name` of the tables file `from` pointed at the file written as
- * `to` (a `[[...]]` name that resolves to the new file), or null when none changes.
+ * `text` with the `[[Doc#name]]` links to the table or card `name` of the file `from` (`[[#name]]` when the text is
+ * in `from`) pointed at the file written as `to` (a `[[...]]` name that resolves to the new file), or null when none
+ * changes.
  */
 export function retargetTableWikiLinks(
   text: string,
@@ -208,8 +223,9 @@ export function retargetTableWikiLinks(
   const next = text.replace(
     /(!?\[\[)([^\]|#\n]*)#([^\]|\n]*)([^\]\n]*\]\])/g,
     (all, open: string, target: string, anchor: string, rest: string) => {
-      if (!target.trim() || resolveWikiTarget(target, files, notePath) !== from || !sameHeading(anchor, name))
-        return all;
+      // `[[#Name]]` in the file the card left now points at the file it went into.
+      const here = target.trim() ? resolveWikiTarget(target, files, notePath) : notePath;
+      if (here !== from || !sameHeading(anchor, name)) return all;
       changed = true;
       return `${open}${to}#${anchor}${rest}`;
     },

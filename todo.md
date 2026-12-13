@@ -136,6 +136,7 @@ and every step has a time limit with a visible error
 - [x] Text (experimental branch `dev/experimental-codemirror-editor`): live-preview editor (CodeMirror 6) with styled markdown, hidden symbols away from the cursor, callout boxes (foldable), inline pictures and tables, and `[[` / `[[Note#` autocomplete
 - [x] Text: tables of a Random Tables file are linkable with `#` (`[[Loot#Treasure hoard]]`), with `[[Loot#` completion and focus on the table when followed
 - [x] Text: links to headings and tables follow renames of the heading or table (after saving) and tables moved into another tables file; files renamed or moved were followed already
+- [x] Random tables: markdown entries follow renamed and moved files, cards and tables again, also cards moved between card indexes and tables moved into card indexes
 - [x] Text: `![[Doc]]`, `![[Doc#Heading]]` and `![[Tables#Table]]` show a small preview panel of any text, stat sheet, initiative, party or tables file, or a table with a roll button
 - [x] Sheet notes use the live editor (`MarkdownNotes`): stored as a markdown string, plain text still works, view mode renders it
 - [x] Sheet notes are always shown and editable (also in view mode) and can be enlarged into a popup (`Popup`)
