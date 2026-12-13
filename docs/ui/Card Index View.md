@@ -33,6 +33,10 @@ Below the cards: **Add card** (a menu: *Random table*, *Spell*, *Feature*, *Item
 
 Every card has a pencil (*Edit* / *Done editing*) and a `...` menu: *Edit*, *Move up*, *Move down*, *Remove …*; a feature also has *Save to campaign library* / *Save to global library*, a spell the [[Spell Links|link options]], a stat card *Open stat sheet*. The tab's Edit mode puts every card into edit mode.
 
+## Right-click
+
+A right-click on any card opens the options of its `...` button **plus the library entries** (*Save to campaign library* / *Save to global library*, or *Update in …* when the name is already there), at the pointer. This works the same on the cards of the [[Random Tables View]] and the [[Spell List View]] (rows of a table and text fields keep their own menus), and on the member cards of a [[Party View]]: *Edit*, *Open stat sheet*, *Move up / down*, *Remove from party*, and for a member linked to a stat sheet *Save to … library* (the stat sheet goes to the [[Library#Stat sheets|stat sheet library]]). Cards without a library (items, stat cards) show their options only. Read-only tiles open no menu.
+
 ## Moving, copying and dragging
 
 Drag a card by its head. The drop target decides the effect:

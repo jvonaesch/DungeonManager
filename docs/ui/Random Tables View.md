@@ -63,6 +63,7 @@ Stored as `dice` and `outOfRange` on the table ([[Random Tables Format#Table]]).
 - **Long text keeps its lines**: an edited name or row is a text area that wraps exactly like the text, so nothing re-flows when editing starts (Enter ends it, pasted line breaks become spaces; `multiline` on `TitleField`).
 - **Removing**: in edit mode each row has a small **×** that floats over the right end of the row (it doesn't take any width, so text doesn't re-wrap when edit mode starts). *Remove row* in a row's right-click menu ([[#Adding rows]]) and *Remove table* in a table head's right-click menu and the **... menu button** at the right end of the table head (it also holds *Remove table*; it asks first when the table has rows) work in both modes. There are no move arrows: rows and tables are reordered by dragging.
 - Each card has one **... menu button** in its head with *Edit* (puts just that table into edit mode; the entry then reads *Done editing*) and *Remove table*. While the tab is in edit mode, *Edit* is left out. The tab's Edit/View toggle ([[Canvas and Tiles#Tile menu]]) puts every table into edit mode at once.
+- **Right-click** on a card (not on a row or in a text field; rows keep their own menu) opens the same options as the `...` button, followed by the **library entries** (*Save to campaign library* / *Save to global library*, or *Update in …*), like the bookmark button. The same goes for the cards of the [[Spell List View]], the [[Card Index View]] and the member cards of a [[Party View]] (see [[Card Index View#Right-click]]).
 
 ## Adding rows
 
