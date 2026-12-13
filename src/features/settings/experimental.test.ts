@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { experimentalOff, experimentalOffNow, isExperimentalType } from './experimental';
+import { experimentalEnabled, experimentalEnabledNow, isExperimentalType } from './experimental';
 import { defaultSettings, useSettings } from './settingsStore';
 
 afterEach(() => {
@@ -9,19 +9,19 @@ afterEach(() => {
 
 describe('experimental features', () => {
   it('are off by default, except in the latest build', () => {
-    expect(experimentalOff(null, false)).toBe(true);
-    expect(experimentalOff(null, true)).toBe(false);
+    expect(experimentalEnabled(null, false)).toBe(false);
+    expect(experimentalEnabled(null, true)).toBe(true);
   });
 
   it('follow an explicit choice in every build', () => {
-    expect(experimentalOff(false, false)).toBe(false);
-    expect(experimentalOff(true, true)).toBe(true);
+    expect(experimentalEnabled(true, false)).toBe(true);
+    expect(experimentalEnabled(false, true)).toBe(false);
   });
 
   it('read the setting', () => {
-    expect(experimentalOffNow()).toBe(true);
-    useSettings.getState().update({ disableExperimental: false });
-    expect(experimentalOffNow()).toBe(false);
+    expect(experimentalEnabledNow()).toBe(false);
+    useSettings.getState().update({ enableExperimental: true });
+    expect(experimentalEnabledNow()).toBe(true);
   });
 
   it('know the experimental document types', () => {

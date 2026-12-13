@@ -1,4 +1,4 @@
-import { experimentalOffNow } from '../settings/experimental';
+import { experimentalEnabledNow } from '../settings/experimental';
 import type { MenuEntry } from '../../app/menu/menuStore';
 import { findNode, useCampaign } from './campaignStore';
 import { topLevel } from './selection';
@@ -80,7 +80,7 @@ export function newFileMenu(parent?: string): MenuEntry[] {
     { label: 'New Initiative', icon: 'hourglass', onSelect: () => startCreate('initiative', parent) },
     { label: 'New Party', icon: 'users', onSelect: () => startCreate('party', parent) },
     { label: 'New Random Tables', icon: 'table', onSelect: () => startCreate('tables', parent) },
-    ...(experimentalOffNow()
+    ...(!experimentalEnabledNow()
       ? []
       : [
           {

@@ -95,14 +95,14 @@ describe('App section', () => {
 });
 
 describe('experimental features setting', () => {
-  it('is on by default, can be turned off, and hides the experimental new-file buttons', () => {
+  it('is off by default, can be enabled, and shows the experimental new-file buttons', () => {
     useUi.setState({ settingsOpen: true });
     render(<App />);
     expect(screen.queryByRole('button', { name: 'New spell list (experimental)' })).toBeNull();
-    const toggle = screen.getByLabelText('Turn off experimental features', { selector: 'input' });
-    expect(toggle).toBeChecked();
+    const toggle = screen.getByLabelText('Enable experimental features', { selector: 'input' });
+    expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
-    expect(useSettings.getState().disableExperimental).toBe(false);
+    expect(useSettings.getState().enableExperimental).toBe(true);
     expect(screen.getByRole('button', { name: 'New spell list (experimental)' })).toBeInTheDocument();
   });
 });
