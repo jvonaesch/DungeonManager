@@ -271,7 +271,7 @@ export function SettingsDialog() {
         <Panel id="app" current={current}>
           <Toggle
             label="Enable experimental features"
-            hint="Shows the experimental document types (the spell list and the card index) in the new-file buttons and menus. While off, their files show a notice instead of their view. On by default only in the latest preview build."
+            hint="Turns on features that are still being tried out. There are none at the moment; new experiments will show up here. On by default only in the latest preview build."
             checked={experimentalEnabled}
             onChange={(enableExperimental) => settings.update({ enableExperimental })}
           />

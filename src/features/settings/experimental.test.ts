@@ -25,7 +25,9 @@ describe('experimental features', () => {
   });
 
   it('know the experimental document types', () => {
-    expect(isExperimentalType('spellList')).toBe(true);
+    // The spell list and the card index are core now.
+    expect(isExperimentalType('spellList')).toBe(false);
+    expect(isExperimentalType('cardIndex')).toBe(false);
     expect(isExperimentalType('tables')).toBe(false);
     expect(isExperimentalType(null)).toBe(false);
   });

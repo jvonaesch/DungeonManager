@@ -9,6 +9,7 @@ import {
   featureOfCard,
   itemCard,
   itemOfCard,
+  sheetItem,
   miniSpells,
   miniTables,
   moveCard,
@@ -66,7 +67,10 @@ describe('cards from other data', () => {
     expect(feature).toMatchObject({ kind: 'feature', name: 'Rage' });
     expect(featureOfCard(feature)).toEqual({ name: 'Rage', description: 'Angry.', source: 'Barbarian' });
     const item = itemCard(base, { name: 'Torch', quantity: 3, notes: 'Burns 1 hour' });
-    expect(itemOfCard(item)).toEqual({ name: 'Torch', quantity: 3, notes: 'Burns 1 hour' });
+    // Item cards have no quantity: it only exists on stat sheets.
+    expect(item).not.toHaveProperty('quantity');
+    expect(itemOfCard(item)).toEqual({ name: 'Torch', notes: 'Burns 1 hour' });
+    expect(sheetItem(itemOfCard(item))).toEqual({ name: 'Torch', quantity: 1, notes: 'Burns 1 hour' });
     expect(ids(addCard(addCard(base, feature), item))).not.toContain(undefined);
   });
 

@@ -3,8 +3,9 @@ import type { Spell, SpellLink } from '../../types/statSheet';
 import type { ListedSpell, SpellList } from '../../types/spellList';
 
 /**
- * Spell links: a spell can stand for a spell of the campaign library or of a spell list. The links form a hierarchy
- * (library, then spell list, then the spells of a character): a spell with `link.sync` shows the content of its
+ * Spell links: a spell can stand for a spell of the global library, of the campaign library or of a spell list (or
+ * card index). The links form a hierarchy (global library, then campaign library, then the spell lists, then the
+ * spells of a character): a spell with `link.sync` shows the content of its
  * source, which may itself be linked on. These functions are plain data code; `useSpellLookup.ts` supplies the data.
  * See docs/ui/Spell Links.md
  */
@@ -14,6 +15,8 @@ export const LINKED_FIELDS = ['name', 'level', 'description', 'damage', ...SPELL
 
 /** Looks up what a link points at; undefined when it is missing (or not loaded yet). */
 export interface SpellLookup {
+  /** A spell of the global library (the top of the hierarchy). */
+  global: (name: string) => LibrarySpell | undefined;
   library: (name: string) => LibrarySpell | undefined;
   list: (file: string, id: string) => ListedSpell | undefined;
 }
@@ -23,13 +26,18 @@ const key = (name: string) => name.trim().toLocaleLowerCase();
 /** The spell a link points at, without following its own link. */
 export function linkSource(link: SpellLink, lookup: SpellLookup): (LibrarySpell | ListedSpell) | undefined {
   if (link.file && link.spell) return lookup.list(link.file, link.spell);
+  if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);
   return undefined;
 }
 
 /** A string that stands for what a link points at, to tell links apart (and to detect cycles). */
 export const linkKey = (link: SpellLink) =>
-  link.file && link.spell ? `${link.file}\n${link.spell}` : `lib\n${key(link.library ?? '')}`;
+  link.file && link.spell
+    ? `${link.file}\n${link.spell}`
+    : link.global
+      ? `global\n${key(link.global)}`
+      : `lib\n${key(link.library ?? '')}`;
 
 /** `spell` with the content of its source: its own fields stay when it is not synced or the source is missing. */
 export function resolveSpell<T extends Pick<Spell, 'name' | 'level' | 'link'>>(
@@ -66,6 +74,13 @@ export const listLink = (file: string, spell: string, sync = true): SpellLink =>
 /** A link to a spell of the campaign library. */
 export const libraryLink = (name: string, sync = true): SpellLink => ({ library: name, ...(sync ? { sync } : {}) });
 
+/** A link to a spell of the global library. */
+export const globalLink = (name: string, sync = true): SpellLink => ({ global: name, ...(sync ? { sync } : {}) });
+
+/** What a link points at, for messages: `global library`, `campaign library` or `spell list`. */
+export const linkWhere = (link: SpellLink) =>
+  link.global ? 'global library' : link.file ? 'spell list' : 'campaign library';
+
 /** `spell` linked to a source (see `resolveSpell`); a synced link takes over the source's content right away. */
 export function withLink<T extends Pick<Spell, 'name' | 'level' | 'link'>>(
   spell: T,
@@ -100,8 +115,10 @@ export function unlinkSpell<T extends Pick<Spell, 'name' | 'level' | 'link'>>(sp
 export function makeLookup(
   files: Record<string, SpellList | undefined>,
   library: readonly LibrarySpell[],
+  global: readonly LibrarySpell[] = [],
 ): SpellLookup {
   return {
+    global: (name) => global.find((s) => key(s.name) === key(name)),
     library: (name) => library.find((s) => key(s.name) === key(name)),
     list: (file, id) => files[file]?.spells.find((s) => s.id === id),
   };

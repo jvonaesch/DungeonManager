@@ -2,7 +2,15 @@ import type { MenuEntry } from '../../app/menu/menuStore';
 import type { Spell } from '../../types/statSheet';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { openSpellLibrary } from '../library/libraryPicker';
-import { LINKED_FIELDS, libraryLink, setSync, unlinkSpell, type SpellLookup } from './spellLinks';
+import {
+  LINKED_FIELDS,
+  globalLink,
+  libraryLink,
+  linkWhere,
+  setSync,
+  unlinkSpell,
+  type SpellLookup,
+} from './spellLinks';
 
 /** The linked content of a library spell, as the fields of a spell. */
 function contentOf(entry: Record<string, unknown>): Partial<Spell> {
@@ -26,14 +34,15 @@ export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>
         label: 'Link to library spell…',
         icon: 'link',
         onSelect: () =>
-          openSpellLibrary((entry) => {
-            // Used after picking: the entry is in the campaign library by now, the link follows it by name.
+          openSpellLibrary((entry, scope) => {
+            // The link follows the spell by name, in the library it was picked from (the global one is the top).
             const base = Object.fromEntries(LINKED_FIELDS.map((f) => [f, undefined]));
-            apply({ ...spell, ...base, ...contentOf(entry), link: libraryLink(entry.name) } as T);
+            const link = scope === 'global' ? globalLink(entry.name) : libraryLink(entry.name);
+            apply({ ...spell, ...base, ...contentOf(entry), link } as T);
           }),
       },
     ];
-  const where = link.file ? 'spell list' : 'library';
+  const where = linkWhere(link);
   return [
     {
       label: link.sync ? `Updates from the ${where}` : `Keeps its own copy (${where} link)`,

@@ -100,7 +100,7 @@ In view mode each feature is a collapsed row with a chevron, its name and source
 
 ### Dragging cards
 
-Features and equipment items are cards of a [[Card Index View|card index]] too. **Drop** a feature card on the *Features & Traits* card (or an item card on *Equipment*) of a stat sheet in view or edit mode and a **copy** is added at the end; the card stays in the index. The other way round, drag a feature by its name (view mode) or its `...` button (edit mode), or an item by its name (view mode), into a card index to copy it there. A sheet ignores its own drags (those reorder, see below). Spells are linked, see [[Spell Links]].
+Features and equipment items are cards of a [[Card Index View|card index]] too. **Drop** a feature card on the *Features & Traits* card (or an item card on *Equipment*) of a stat sheet in view or edit mode and a **copy** is added at the end (an item with a quantity of 1: item cards have no quantity); the card stays in the index. The other way round, drag a feature by its name (view mode) or its `...` button (edit mode), or an item by its name (view mode), into a card index to copy it there. A sheet ignores its own drags (those reorder, see below). Spells are linked, see [[Spell Links]].
 
 ### Reordering features and spells
 

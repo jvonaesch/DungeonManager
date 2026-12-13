@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Shows a [[Card Index Format|Card Index]] file · Code: `src/features/cards/` (`CardIndexView.tsx`, `PlainCards.tsx`, `cardEdits.ts`, `cardMenu.ts`, `useCopyDrop.ts`) · Styles: `src/styles/card-index.css`, `src/styles/tables.css`
 
-**Experimental** (hidden unless [[Settings#Experimental features|experimental features are enabled]]; such files show a notice instead). The tab view of card index files: **the whole file is one list, and each entry is a card of any kind**: a [[Random Tables View|random table]], a [[Spell List View|spell]], a feature, an item or a stat sheet. It is built like the [[Spell List View]] and the [[Random Tables View]]: columns, drag and drop, one pencil and one `...` menu per card, and the library at the top of the storage hierarchy. Create a file with the toolbar's **New card index** button (`cards` icon, [[Window Layout#Toolbar]]) or **New Card Index** in the sidebar's new-file menu.
+The tab view of card index files: **the whole file is one list, and each entry is a card of any kind**: a [[Random Tables View|random table]], a [[Spell List View|spell]], a feature, an item or a stat sheet. It is built like the [[Spell List View]] and the [[Random Tables View]]: columns, drag and drop, one pencil and one `...` menu per card, and the library at the top of the storage hierarchy. Create a file with the toolbar's **New card index** button (`cards` icon, [[Window Layout#Toolbar]]) or **New Card Index** in the sidebar's new-file menu.
 
 ## Card kinds
 
@@ -16,7 +16,7 @@ All kinds are *cards*: one frame with a draggable head (title, options menu), th
 | Random table | The table card of the [[Random Tables View]]: roll button, rows, die, row menus. A table that is moved into a *Random Tables* file keeps its links. | save to library |
 | Spell | The spell card of the [[Spell List View]]: roll button, casting details, markdown description; [[Spell Links]] to the library and from stat sheets. | save to library |
 | Feature | Source and the markdown description ([[Markdown Fields]]), as on a stat sheet. | save to library (feature library) |
-| Item | Quantity and notes, and the contents of a pack. | |
+| Item | Notes and the contents of a pack. **No quantity**: items are counted only on stat sheets, so an item dragged in leaves its quantity behind and one dragged onto a sheet arrives with a quantity of 1. | save to library (item library) |
 | Stat sheet | The stat block of a campaign stat sheet, drawn like a member of a [[Party View|party]]: portrait, name (opens the sheet), armor class, summary line, hit points and the button bar (status effects, concentration, spells, features, resources). HP, conditions, concentration and resource use are written to the stat sheet. | |
 
 How a card is drawn: the table and spell cards are rendered by their own views, each inside a one-card file (`miniTables()`, `miniSpells()` in `cardEdits.ts`); an edit of the card is written back into the index (`tableFromMini()`, `spellFromMini()`), and a card that leaves its mini file (removed, or moved into a tables or spell list file) is removed from the index.
@@ -27,15 +27,15 @@ The same CSS columns as the [[Spell List View#Layout]]: at least 300 px wide, ev
 
 ## Adding
 
-Below the cards: **Add card** (a menu: *Random table*, *Spell*, *Feature*, *Item*; the new feature or item opens for typing) and **Add from library** (*Random table…*, *Spell…*, *Feature…*, from the pickers of the [[Library]]; the chosen entry is copied into the index). Stat sheets are added by **dragging** them in (see below). Items have no library yet.
+Below the cards: **Add card** (a menu: *Random table*, *Spell*, *Feature*, *Item*; the new feature or item opens for typing) and **Add from library** (*Random table…*, *Spell…*, *Feature…*, *Item…*, from the pickers of the [[Library]]; the chosen entry is copied into the index). Stat sheets are added by **dragging** them in (see below).
 
 ## The `...` menu and the pencil
 
-Every card has a pencil (*Edit* / *Done editing*) and a `...` menu: *Edit*, *Move up*, *Move down*, *Remove …*; a feature also has *Save to campaign library* / *Save to global library*, a spell the [[Spell Links|link options]], a stat card *Open stat sheet*, *Short rest* and *Long rest* (the same effects as the [[Stat Sheet View#Rests|rests of the stat sheet]], written to its file; a note under the summary says what came back). The tab's Edit mode puts every card into edit mode.
+Every card has a pencil (*Edit* / *Done editing*) and a `...` menu: *Edit*, *Move up*, *Move down*, *Remove …*; a feature or an item also has *Save to global library* / *Save to campaign library* (the global library, the top of the hierarchy, comes first), a spell the [[Spell Links|link options]], a stat card *Open stat sheet*, *Short rest* and *Long rest* (the same effects as the [[Stat Sheet View#Rests|rests of the stat sheet]], written to its file; a note under the summary says what came back). The tab's Edit mode puts every card into edit mode.
 
 ## Right-click
 
-A right-click on any card opens the options of its `...` button **plus the library entries** (*Save to campaign library* / *Save to global library*, or *Update in …* when the name is already there), at the pointer. This works the same on the cards of the [[Random Tables View]] and the [[Spell List View]] (rows of a table and text fields keep their own menus), and on the member cards of a [[Party View]]: *Edit*, *Open stat sheet*, *Move up / down*, *Remove from party*, and for a member linked to a stat sheet *Save to … library* (the stat sheet goes to the [[Library#Stat sheets|stat sheet library]]). Cards without a library (items, stat cards) show their options only. Read-only tiles open no menu.
+A right-click on any card opens the options of its `...` button **plus the library entries** (*Save to campaign library* / *Save to global library*, or *Update in …* when the name is already there), at the pointer. This works the same on the cards of the [[Random Tables View]] and the [[Spell List View]] (rows of a table and text fields keep their own menus), and on the member cards of a [[Party View]]: *Edit*, *Open stat sheet*, *Move up / down*, *Remove from party*, and for a member linked to a stat sheet *Save to … library* (the stat sheet goes to the [[Library#Stat sheets|stat sheet library]]). Stat cards have no library and show their options only. Read-only tiles open no menu.
 
 ## Moving, copying and dragging
 

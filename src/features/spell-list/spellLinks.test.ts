@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { newSpellList, type SpellList } from '../../types/spellList';
 import type { Spell } from '../../types/statSheet';
-import { libraryLink, listLink, makeLookup, resolveSpell, setSync, unlinkSpell, withLink } from './spellLinks';
+import {
+  globalLink,
+  libraryLink,
+  listLink,
+  makeLookup,
+  resolveSpell,
+  setSync,
+  unlinkSpell,
+  withLink,
+} from './spellLinks';
 import { spellForSheet } from './spellListEdits';
 
 const file: SpellList = {
@@ -71,5 +80,37 @@ describe('moving spells between lists and sheets', () => {
     const spell = spellForSheet({ id: 's1', name: 'Fire Bolt', level: 0 }, 'spells.json');
     expect(spell).toMatchObject({ name: 'Fire Bolt', link: { file: 'spells.json', spell: 's1', sync: true } });
     expect('id' in spell).toBe(false);
+  });
+});
+
+describe('global library', () => {
+  const global = [{ name: 'Shield', level: 1, description: 'Global text' }];
+  const withGlobal = makeLookup(
+    { 'spells.json': file },
+    [{ name: 'Shield', level: 1, description: 'Campaign text' }],
+    global,
+  );
+
+  it('is the top of the hierarchy: a global link shows the global spell, not the campaign one of the same name', () => {
+    const fromGlobal = resolveSpell({ name: 'Mine', level: 5, link: globalLink('Shield') } as Spell, withGlobal);
+    expect(fromGlobal.description).toBe('Global text');
+    const fromCampaign = resolveSpell({ name: 'Mine', level: 5, link: libraryLink('Shield') } as Spell, withGlobal);
+    expect(fromCampaign.description).toBe('Campaign text');
+  });
+
+  it('chains through a list spell that links to the global library', () => {
+    const list: SpellList = {
+      ...newSpellList('L'),
+      spells: [{ id: 'g', name: 'G', level: 1, link: globalLink('Shield') }],
+    };
+    const lookup = makeLookup({ 'l.json': list }, [], global);
+    expect(resolveSpell({ name: 'S', level: 1, link: listLink('l.json', 'g') } as Spell, lookup).description).toBe(
+      'Global text',
+    );
+  });
+
+  it('keeps its own copy when the global spell is missing', () => {
+    const spell: Spell = { name: 'Mine', level: 2, link: globalLink('Gone') };
+    expect(resolveSpell(spell, withGlobal)).toBe(spell);
   });
 });

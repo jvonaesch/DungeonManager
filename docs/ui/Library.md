@@ -5,16 +5,16 @@ tags: [ui, data]
 
 Back to [[index]] · Code: `src/features/library/` · Styles: `src/styles/library.css` · Used by the [[Stat Sheet View]] and the [[Random Tables View]] · SRD search: [[SRD Import]]
 
-Features and traits (Darkvision, Rage, Pack Tactics, …) and spells (Fireball, Shield, …) often appear on many stat sheets, and the same creatures (a goblin, a bandit captain) appear in many encounters. The library keeps them for re-use, so they are typed (or imported from the SRD) once. There is a library for **features**, one for **spells**, one for whole **stat sheets** ([[#Stat sheets]]) and one for **random tables** ([[#Random tables]]); they work the same way.
+Features and traits (Darkvision, Rage, Pack Tactics, …) and spells (Fireball, Shield, …) often appear on many stat sheets, and the same creatures (a goblin, a bandit captain) appear in many encounters. The library keeps them for re-use, so they are typed (or imported from the SRD) once. There is a library for **features**, one for **spells**, one for whole **stat sheets** ([[#Stat sheets]]) and one for **random tables** ([[#Random tables]]) and one for **items** ([[#Items]]); they work the same way.
 
 ## Two libraries per kind
 
 | Library | Where it is kept | Shared by |
 | --- | --- | --- |
-| **Campaign library** | `.dungeon-manager/feature-library.json`, `.dungeon-manager/spell-library.json`, `.dungeon-manager/sheet-library.json` and `.dungeon-manager/table-library.json` in the campaign folder (see [[Campaign Vault]]), so it travels with the campaign | All sheets of this campaign |
-| **Global library** | This browser (`localStorage`, keys `dm-feature-library`, `dm-spell-library`, `dm-sheet-library` and `dm-table-library`) | All campaigns opened in this browser or [[Desktop App]] |
+| **Campaign library** | `.dungeon-manager/feature-library.json`, `.dungeon-manager/spell-library.json`, `.dungeon-manager/sheet-library.json` and `.dungeon-manager/table-library.json` and `.dungeon-manager/item-library.json` in the campaign folder (see [[Campaign Vault]]), so it travels with the campaign | All sheets of this campaign |
+| **Global library** | This browser (`localStorage`, keys `dm-feature-library`, `dm-spell-library`, `dm-sheet-library`, `dm-table-library` and `dm-item-library`) | All campaigns opened in this browser or [[Desktop App]] |
 
-Using a feature or spell from the global library copies it into the campaign library first (unless the campaign already has an entry with that name, which then wins), so a campaign folder has every library entry it uses, also on another device. Stat sheets and random tables are not copied: the new file, the initiative participants or the tables file hold everything they need. Read-only snapshots keep their campaign library in `localStorage` (`dm-feature-library:<folder name>`, `dm-spell-library:<folder name>`), like the [[Dice Roller#Common rolls|common rolls]].
+**The global library is the top of the hierarchy**, the campaign library comes second, and every other file (spell lists, card indexes, stat sheets) below them; in lists and menus the global library is shown first. Using a *feature* from the global library copies it into the campaign library first (unless the campaign already has an entry with that name, which then wins), so a campaign folder has every feature it uses, also on another device. **Spells** are not copied: a spell [[Spell Links|links]] to the global library directly (`link.global`), and a link to a global spell needs that library, so on another device it keeps the spell's own copy until the library has it. Stat sheets, random tables and items are not copied: the new file, the initiative participants or the tables file hold everything they need. Read-only snapshots keep their campaign library in `localStorage` (`dm-feature-library:<folder name>`, `dm-spell-library:<folder name>`), like the [[Dice Roller#Common rolls|common rolls]].
 
 ## Using it on a stat sheet
 
@@ -38,8 +38,15 @@ A whole stat sheet can be kept in the library as a **template**, to start new sh
 
 In the library editor, *Stat sheets* lists both libraries with kind, challenge rating or level and race. Clicking a sheet renames it; to change anything else, create a file from it, change that and save it again. There is no *New stat sheet* button. **Search the SRD** searches SRD creatures ([[SRD Import#Creatures]]): *Save to campaign library* / *Save to global library* keep the converted creature as a template (without play state, like any saved sheet); in the pick dialogs (new file, initiative) *Use this creature* picks it directly.
 
-> [!info] Experimental
-> A [[Card Index View|card index]] takes spells, features and random tables from the libraries the same way. A [[Spell List View|spell list file]] holds spells outside the library; it takes spells from the spell library with **Add from library**, and spells can be [[Spell Links|linked]] to a campaign library spell.
+A [[Card Index View|card index]] takes spells, features, random tables and items from the libraries the same way. A [[Spell List View|spell list file]] holds spells outside the library; it takes spells from the spell library with **Add from library**, and spells can be [[Spell Links|linked]] to a global or campaign library spell.
+
+## Items
+
+Items (a rope, a lantern, an equipment pack) can be kept in the library to make **item cards** ([[Card Index View]]). A library item keeps its **name**, **notes** and the **contents** of a pack, but **no quantity**: only stat sheets count items.
+
+- **Saving**: the bookmark in the head of an item card, or *Save to global library* / *Save to campaign library* in its menu or right-click menu.
+- **Using**: **Add from library > Item…** at the bottom of a card index copies the item into the index as a card.
+- **Editing**: in the library editor, *Items* lists both libraries; **New item** adds one (name and notes), clicking an item edits it. There is no SRD search for items (use the sheet's SRD equipment search, [[SRD Import]]).
 
 ## Random tables
 
@@ -51,7 +58,7 @@ Roll tables of a [[Random Tables View|tables file]] (weather, rumours, loot, …
 
 ## Editing the libraries
 
-The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* / *Stat sheets* / *Random tables* at the top switch the kind, *Saved* / *Search the SRD* the view.
+The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* / *Stat sheets* / *Random tables* / *Items* at the top switch the kind, *Saved* / *Search the SRD* the view.
 
 - **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9, damage or healing dice such as `8d6`, the casting details and a *Concentration* checkbox).
 - Clicking an entry opens it in an inline editor; *Save* writes it back (renames included), *Cancel* discards. Names must stay unique in each library.

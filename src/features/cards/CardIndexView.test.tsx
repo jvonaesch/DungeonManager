@@ -14,7 +14,7 @@ const start: CardIndex = {
   ...newCardIndex('Odds and ends'),
   cards: [
     { kind: 'feature', id: 'a', name: 'Darkvision', description: 'See in the dark.', source: 'Elf' },
-    { kind: 'item', id: 'b', name: 'Rope', quantity: 2, notes: 'Hempen' },
+    { kind: 'item', id: 'b', name: 'Rope', notes: 'Hempen' },
     { kind: 'spell', id: 'c', name: 'Shield', level: 1, description: 'A barrier of force.' },
     {
       kind: 'table',
@@ -66,7 +66,7 @@ beforeEach(() => {
 describe('CardIndexView', () => {
   it('shows a card of every kind', () => {
     render(<Harness />);
-    expect(screen.getByText('5 cards · experimental')).toBeTruthy();
+    expect(screen.getByText('5 cards')).toBeTruthy();
     expect(screen.getByText('Darkvision')).toBeTruthy();
     expect(screen.getByText('See in the dark.')).toBeTruthy();
     expect(screen.getByText('Rope')).toBeTruthy();
@@ -123,6 +123,30 @@ describe('CardIndexView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
     choose('Remove item');
     expect(latest?.cards.map((c) => c.id)).toEqual(['a', 'c', 'd', 'e']);
+  });
+
+  it('has no quantity on item cards, not even in edit mode', () => {
+    render(<Harness />);
+    expect(screen.queryByText(/×\d/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
+    choose('Edit');
+    expect(screen.queryByLabelText('Rope quantity')).toBeNull();
+    expect(screen.getByLabelText('Rope notes')).toBeTruthy();
+  });
+
+  it('offers saving an item card to the library and adding items from it', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
+    expect(items().some((i) => /global library/.test(i.label))).toBe(true);
+    useMenuStore.setState({ open: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
+    choose('Item…');
+    const state = useLibraryPicker.getState();
+    act(() => {
+      if (state.mode === 'pick' && state.kind === 'items') state.onPick({ name: 'Torch', notes: 'Burns' });
+    });
+    expect(latest?.cards.at(-1)).toMatchObject({ kind: 'item', name: 'Torch', notes: 'Burns' });
+    expect(latest?.cards.at(-1)).not.toHaveProperty('quantity');
   });
 
   it('removes a spell card or a table card through its own view', () => {

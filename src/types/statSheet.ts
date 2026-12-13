@@ -44,6 +44,8 @@ export type AbilityKey = z.infer<typeof abilityKeySchema>;
 export const spellLinkSchema = z.object({
   /** Name of a spell in the campaign library. */
   library: z.string().optional(),
+  /** Name of a spell in the global library, the top of the hierarchy (kept in this browser or app, shared by all campaigns). */
+  global: z.string().optional(),
   /** Path (relative to the campaign root) of a Spell List file, with the id of the spell in it. */
   file: z.string().optional(),
   spell: z.string().optional(),

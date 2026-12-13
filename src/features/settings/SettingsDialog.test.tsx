@@ -95,15 +95,17 @@ describe('App section', () => {
 });
 
 describe('experimental features setting', () => {
-  it('is off by default, can be enabled, and shows the experimental new-file buttons', () => {
+  it('is off by default and can be enabled; the card index button is always there, tables and spell lists are not offered', () => {
     useUi.setState({ settingsOpen: true });
     render(<App />);
-    expect(screen.queryByRole('button', { name: 'New spell list (experimental)' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'New card index' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New random tables' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New spell list' })).toBeNull();
     const toggle = screen.getByLabelText('Enable experimental features', { selector: 'input' });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     expect(useSettings.getState().enableExperimental).toBe(true);
-    expect(screen.getByRole('button', { name: 'New spell list (experimental)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New card index' })).toBeInTheDocument();
   });
 });
 

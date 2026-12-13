@@ -68,8 +68,8 @@ flowchart LR
 - [[Initiative Format]]
 - [[Party Format]]
 - [[Random Tables Format]]
-- [[Spell List Format]]: experimental spell list files, one card per spell
-- [[Card Index Format]]: experimental card index files, one list of cards of any kind (tables, spells, features, items, stat sheets)
+- [[Spell List Format]]: spell list files, one card per spell (no longer offered when creating files)
+- [[Card Index Format]]: card index files, one list of cards of any kind (tables, spells, features, items, stat sheets)
 
 ### User interface
 - [[Window Layout]]
@@ -81,8 +81,8 @@ flowchart LR
 - [[Party View]]: a group of stat sheets with their resources and group rests
 - [[Random Tables View]]: roll tables rolled with 1d*n* or a die of their own
 - [[Drag and Drop]]: Ctrl / Cmd while dropping copies instead of moving
-- [[Spell List View]]: experimental spell list, one card per spell, mirroring the random tables
-- [[Card Index View]]: experimental card index, cards of any kind with drag and drop, library and links, mirroring the spell list and random tables
+- [[Spell List View]]: spell list, one card per spell, mirroring the random tables (existing files only)
+- [[Card Index View]]: card index, cards of any kind with drag and drop, library and links, mirroring the spell list and random tables
 - [[Spell Links]]: linking spells to the campaign library and to spell list, with update options
 - [[Markdown Fields]]: description texts (features, spells, library, SRD text) stored as markdown strings, shown rendered and edited in the live editor
 - [[Text View]]: markdown notes in a live-preview editor (CodeMirror), with `[[wikilinks]]` by file name, links from the campaign folder
