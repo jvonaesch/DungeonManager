@@ -50,3 +50,30 @@ export function useSaveToLibrary<T extends { name: string }>(
   const note = saved ? (saved === 'global' ? 'Saved to global library' : 'Saved to campaign library') : '';
   return { items, saved, note };
 }
+
+/**
+ * Save-to-library menu entries without a hook, for menus built when they open (the item menu of a stat sheet).
+ * `onSaved` runs after a successful save;
+ */
+export function saveToLibraryEntries<T extends { name: string }>(
+  entry: T,
+  library: UseBoundStore<StoreApi<LibraryState<T>>>,
+  onSaved?: (scope: LibraryScope) => void,
+): MenuEntry[] {
+  const { campaign, global } = library.getState();
+  const hasCampaign = !!useCampaign.getState().fs;
+  const disabled = !entry.name.trim();
+  const label = (scope: LibraryScope) => {
+    const exists = (scope === 'global' ? global : campaign).some((e) => key(e.name) === key(entry.name));
+    return `${exists ? 'Update in' : 'Save to'} ${scope === 'global' ? 'global library' : 'campaign library'}`;
+  };
+  const save = async (scope: LibraryScope) => {
+    if (await library.getState().save(scope, entry)) onSaved?.(scope);
+  };
+  return [
+    { label: label('global'), icon: 'book', disabled, onSelect: () => void save('global') },
+    ...(hasCampaign
+      ? [{ label: label('campaign'), icon: 'bookmark' as const, disabled, onSelect: () => void save('campaign') }]
+      : []),
+  ];
+}

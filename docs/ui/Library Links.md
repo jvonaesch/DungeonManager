@@ -22,7 +22,7 @@ and for a linked entry: whether it **updates from its source**, **Open card inde
 
 ## Saving to a library links
 
-*Save to global library* / *Save to campaign library* on a feature or spell of a stat sheet (edit mode, `...` menu) also **links** the entry to what it saved (updating from it). An entry that already has a link keeps it. Features and items link to the global library directly, so picking a global entry copies nothing into the campaign library.
+*Save to global library* / *Save to campaign library* on a feature, spell or item of a stat sheet (`...` menu) also **links** the entry to what it saved (updating from it). An entry that already has a link keeps it. Features and items link to the global library directly, so picking a global entry copies nothing into the campaign library.
 
 ## Source gone: decoupled
 

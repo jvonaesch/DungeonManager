@@ -891,3 +891,35 @@ describe('linked cards of a stat sheet', () => {
     });
   });
 });
+
+describe('items of a stat sheet: order and library', () => {
+  const sheet = {
+    ...aria,
+    equipment: [
+      { name: 'Rope', quantity: 1 },
+      { name: 'Torch', quantity: 2 },
+    ],
+  };
+
+  it('moves an item down from its menu', () => {
+    const onChange = renderSheet('view', sheet);
+    fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move down' }));
+    expect(onChange.mock.lastCall![0].equipment.map((i: { name: string }) => i.name)).toEqual(['Torch', 'Rope']);
+  });
+
+  it('saves an item to the global library and links it, without its quantity', async () => {
+    const { useItemLibrary } = await import('../library/itemLibrary');
+    useItemLibrary.setState({ global: [] });
+    const onChange = renderSheet('view', sheet);
+    fireEvent.click(screen.getByRole('button', { name: 'Torch actions' }));
+    await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to global library' })));
+    expect(useItemLibrary.getState().global).toEqual([{ name: 'Torch' }]);
+    expect(onChange.mock.lastCall![0].equipment[1]).toEqual({
+      name: 'Torch',
+      quantity: 2,
+      link: { global: 'Torch', sync: true },
+    });
+    useItemLibrary.setState({ global: [] });
+  });
+});

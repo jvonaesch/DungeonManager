@@ -101,13 +101,16 @@ import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, readFeatureDrag, readItemDrag, sheetItem } from '../cards/cardEdits';
 import {
   cardLink,
+  globalItemLink,
   isItemSynced,
+  libraryItemLink,
   itemLinkSource,
   linkedSheetItem,
   resolveItem,
   takeSheetItemLink,
 } from '../items/itemLinks';
-import { useItemLibrary } from '../library/itemLibrary';
+import { toLibraryItem, useItemLibrary } from '../library/itemLibrary';
+import { saveToLibraryEntries } from '../library/useSaveToLibrary';
 import { itemLinkEntries } from '../items/itemLinkMenu';
 import { useItemLookup } from '../items/useItemLookup';
 import { useCopyDrop } from '../cards/useCopyDrop';
@@ -1218,6 +1221,9 @@ function EquipmentCard({
   const setItem = (i: number, patch: Partial<EquipmentItem>) =>
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
   const [unpacking, setUnpacking] = useState<string | null>(null);
+  /** Items are reordered by pulling the `...` button onto another item, or with Move up / down (Ctrl / Cmd copies). */
+  const moveItem = (from: number, to: number) => set({ equipment: moveItems(items, from, to) });
+  const itemDrag = useRowReorder(items.length, moveItem, (from, to) => set({ equipment: copyItem(items, from, to) }));
   const [newItem, setNewItem] = useState('');
   /** Items dragged from a card index (or another sheet) are copied to the end of the list. */
   const itemDrop = useCopyDrop(ITEM_DRAG_TYPE, live, (text) => {
@@ -1260,9 +1266,23 @@ function EquipmentCard({
     return (
       <button
         type="button"
-        className="icon-button icon-button--small"
-        title={`${name} actions`}
+        className="icon-button icon-button--small row-menu"
+        title={`${name} actions (drag to reorder)`}
         aria-haspopup="menu"
+        {...(live
+          ? {
+              ...itemDrag.handleProps(i),
+              onDragStart: (e: DragEvent) => {
+                itemDrag.handleProps(i).onDragStart(e);
+                itemData(i)(e);
+              },
+              onDragEnd: (e: DragEvent) => {
+                itemDrag.handleProps(i).onDragEnd();
+                itemDragEnd(i)();
+                void e;
+              },
+            }
+          : {})}
         onClick={(e) =>
           openMenu(
             e.currentTarget,
@@ -1292,6 +1312,20 @@ function EquipmentCard({
               ...itemLinkEntries(items[i], itemLookup, (next) =>
                 set({ equipment: items.map((x, j) => (j === i ? next : x)) }),
               ),
+              ...saveToLibraryEntries(toLibraryItem(item), useItemLibrary, (scope) => {
+                if (items[i]?.link) return;
+                const link = scope === 'global' ? globalItemLink(item.name.trim()) : libraryItemLink(item.name.trim());
+                set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
+              }),
+              'separator' as const,
+              { label: 'Move up', icon: 'chevron-up' as const, disabled: i === 0, onSelect: () => moveItem(i, i - 1) },
+              {
+                label: 'Move down',
+                icon: 'chevron-down' as const,
+                disabled: i === items.length - 1,
+                onSelect: () => moveItem(i, i + 1),
+              },
+              'separator' as const,
               { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
             ],
             `${name} actions`,
@@ -1360,7 +1394,7 @@ function EquipmentCard({
             const linked = items[i]?.link;
             const synced = isItemSynced(items[i]);
             return edit ? (
-              <li key={i} className="item item--edit">
+              <li key={i} className={`item item--edit${itemDrag.rowClass(i)}`} {...itemDrag.rowProps(i)}>
                 {synced ? (
                   <span className="item__name">
                     <LinkedName link={linked}>{plainName(item.name)}</LinkedName>
@@ -1412,7 +1446,11 @@ function EquipmentCard({
                 </div>
               </li>
             ) : (
-              <li key={i} className={live ? 'item item--live' : 'item'}>
+              <li
+                key={i}
+                className={`${live ? 'item item--live' : 'item'}${itemDrag.rowClass(i)}`}
+                {...(live ? itemDrag.rowProps(i) : {})}
+              >
                 {renaming === i ? (
                   <InlineField
                     path={path}

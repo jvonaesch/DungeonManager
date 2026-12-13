@@ -58,7 +58,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Features are linkable like spells and items (global / campaign library, feature cards; update-from-source, same-name link options, decoupled when the source is gone); *Add from library* links instead of copying (see docs/ui/Feature Links.md)
 - [x] Linked features, items and spells show their name as a link to the source; *Save to library* links the saved entry; same-name library entries are offered as direct link options (see docs/ui/Library Links.md)
 - [x] Item notes render full markdown; long ones fold behind an expand button that is part of the card layout
-- [ ] Unified cards, next PRs: reorder items by pulling, expand/collapse for items, per card type one-line layouts on stat sheets, stat sheet cards looking exactly like party view cards, link menu on feature cards of a card index, item *Save to library* on stat sheets
+- [x] Stat sheet items reorder by pulling their `...` button (or Move up / down) and have *Save to library* that links the item
+- [ ] Unified cards, next PRs: per card type one-line layouts on stat sheets, stat sheet cards looking exactly like party view cards, link menu on feature cards of a card index
 
 ## Rests & Parties
 
