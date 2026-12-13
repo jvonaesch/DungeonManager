@@ -1,4 +1,5 @@
 import { tablesSchema, type RollTable, type Tables } from '../../types/tables';
+import { cardIndexSchema, type Card, type CardIndex } from '../../types/cardIndex';
 import { spellListSchema, type ListedSpell, type SpellList } from '../../types/spellList';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { headingsOf, parseMarkdown, sameHeading } from './markdown';
@@ -51,10 +52,37 @@ export function spellListNames(text: string): string[] {
     .filter((n) => n && !seen.has(n) && !!seen.add(n));
 }
 
+/** The Card Index file in `text`, or null when it is not one. */
+export function parseCardIndex(text: string): CardIndex | null {
+  try {
+    const parsed = cardIndexSchema.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Names of the cards of a Card Index file (any kind), without duplicates or empty names. */
+export function cardNames(text: string): string[] {
+  const seen = new Set<string>();
+  return (parseCardIndex(text)?.cards ?? [])
+    .map((c) => c.name.trim())
+    .filter((n) => n && !seen.has(n) && !!seen.add(n));
+}
+
+/** The card a link names (letter case and punctuation are ignored, like headings). */
+export function findCard(file: CardIndex, name: string): Card | null {
+  const wanted = name.trim();
+  return (
+    file.cards.find((c) => c.name.trim() === wanted) ?? file.cards.find((c) => sameHeading(c.name, wanted)) ?? null
+  );
+}
+
 /** What a link to `path` can name after `#`: headings of a text, table names of a Random Tables file, list and spell names of Spell List. */
 export function anchorsOf(path: string, text: string): string[] {
   if (/\.(md|markdown)$/i.test(path)) return headingTexts(text);
-  if (/\.json$/i.test(path)) return parseSpellList(text) ? spellListNames(text) : tableNames(text);
+  if (/\.json$/i.test(path))
+    return parseCardIndex(text) ? cardNames(text) : parseSpellList(text) ? spellListNames(text) : tableNames(text);
   return [];
 }
 
@@ -101,6 +129,14 @@ export function listRenames(before: string[], after: string[]): [string, string]
 export function renamedAnchors(path: string, before: string, after: string): [string, string][] {
   if (/\.(md|markdown)$/i.test(path)) return listRenames(headingTexts(before), headingTexts(after));
   if (!/\.json$/i.test(path)) return [];
+  const [oldCards, newCards] = [parseCardIndex(before), parseCardIndex(after)];
+  if (oldCards && newCards)
+    return newCards.cards.flatMap((card) => {
+      const [from, to] = [oldCards.cards.find((c) => c.id === card.id)?.name.trim(), card.name.trim()];
+      return from && to && from !== to && !newCards.cards.some((c) => c.name.trim() === from)
+        ? [[from, to] as [string, string]]
+        : [];
+    });
   const [oldList, newList] = [parseSpellList(before), parseSpellList(after)];
   if (oldList && newList)
     return newList.spells.flatMap((spell) => {

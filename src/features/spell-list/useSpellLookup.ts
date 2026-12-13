@@ -1,11 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { SpellList } from '../../types/spellList';
+import type { CardIndex } from '../../types/cardIndex';
+import { asSpellList } from '../cards/cardEdits';
+import type { ParsedFile } from '../../types/dataFile';
 import type { Spell } from '../../types/statSheet';
 import { useDocuments } from '../documents/documentStore';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
 import { useSpellLibrary } from '../library/spellLibrary';
 import { linkedFiles, makeLookup, resolveSpell, type SpellLookup } from './spellLinks';
+
+/** The spells of a document as a spell list: a Spell List file, or the spell cards of a Card Index file. */
+function spellListOf(parsed: ParsedFile | undefined): SpellList | undefined {
+  if (parsed?.status !== 'valid') return undefined;
+  if (parsed.type === 'spellList') return parsed.data as SpellList;
+  if (parsed.type === 'cardIndex') return asSpellList(parsed.data as CardIndex);
+  return undefined;
+}
 
 /**
  * The data that spell links point at: the Spell List files that `spells` link to (loaded as documents, like the stat
@@ -19,11 +30,7 @@ export function useSpellLookup(spells: readonly Pick<Spell, 'link'>[]): SpellLoo
   const direct = useMemo(() => (key ? key.split('\n') : []), [key]);
   const docs = useDocuments(useShallow((s) => direct.map((p) => s.docs[p])));
   const chained = useMemo(() => {
-    const more = docs.flatMap((d) =>
-      d?.parsed.status === 'valid' && d.parsed.type === 'spellList'
-        ? linkedFiles((d.parsed.data as SpellList).spells)
-        : [],
-    );
+    const more = docs.flatMap((d) => linkedFiles(spellListOf(d?.parsed)?.spells ?? []));
     return [...new Set(more.filter((p) => !direct.includes(p)))].sort();
   }, [docs, direct]);
   const chainedKey = chained.join('\n');
@@ -55,8 +62,8 @@ export function useSpellLookup(spells: readonly Pick<Spell, 'link'>[]): SpellLoo
   return useMemo(() => {
     const files: Record<string, SpellList | undefined> = {};
     all.forEach((path, i) => {
-      const doc = parsed[i];
-      if (doc?.parsed.status === 'valid' && doc.parsed.type === 'spellList') files[path] = doc.parsed.data as SpellList;
+      const list = spellListOf(parsed[i]?.parsed);
+      if (list) files[path] = list;
     });
     return makeLookup(files, library);
   }, [all, parsed, library]);

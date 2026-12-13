@@ -1,0 +1,210 @@
+import type {
+  Card,
+  CardIndex,
+  CardKind,
+  FeatureCard,
+  ItemCard,
+  SpellCard,
+  StatCard,
+  TableCard,
+} from '../../types/cardIndex';
+import type { SpellList } from '../../types/spellList';
+import type { EquipmentItem, Feature, Spell, StatSheet } from '../../types/statSheet';
+import type { RollTable, Tables } from '../../types/tables';
+import type { LibrarySpell } from '../library/spellLibrary';
+import { listedSpell } from '../spell-list/spellListEdits';
+import { copyTable, newId } from '../tables/tableEdits';
+
+/**
+ * Changes to a card index file: adding, converting, moving and removing cards of any kind. Every function returns a new
+ * file and leaves the old one alone. Mirrors tables/tableEdits.ts and spell-list/spellListEdits.ts.
+ * See docs/ui/Card Index View.md
+ */
+
+/** Drag data of a card of a card index (JSON `{ file, card }`), for reordering and moving it into other card indexes. */
+export const CARD_DRAG_TYPE = 'application/x-dungeon-manager-card';
+/** Drag data of a feature (JSON `{ file, feature }`): a feature of a stat sheet or a feature card. Dropped, it is copied. */
+export const FEATURE_DRAG_TYPE = 'application/x-dungeon-manager-feature';
+/** Drag data of an equipment item (JSON `{ file, item }`): an item of a stat sheet or an item card. Dropped, it is copied. */
+export const ITEM_DRAG_TYPE = 'application/x-dungeon-manager-item';
+
+const ids = (file: CardIndex) => file.cards.map((c) => c.id);
+
+/** Cards of one kind, typed. */
+export function cardsOf<K extends CardKind>(file: CardIndex, kind: K): Extract<Card, { kind: K }>[] {
+  return file.cards.filter((c): c is Extract<Card, { kind: K }> => c.kind === kind);
+}
+
+/** A card id for `kind` that no card of the file has yet. */
+export const freshId = (file: CardIndex, kind: CardKind) => newId(kind, ids(file));
+
+/** A blank card of a kind. Stat cards need a sheet: use `statCard`. */
+export function newCard(file: CardIndex, kind: Exclude<CardKind, 'stat'>): Card {
+  const id = newId(kind, ids(file));
+  switch (kind) {
+    case 'table':
+      return { kind, id, name: '', rows: [] };
+    case 'spell':
+      return { kind, id, name: '', level: 1 };
+    case 'feature':
+      return { kind, id, name: '', description: '' };
+    case 'item':
+      return { kind, id, name: '', quantity: 1 };
+  }
+}
+
+export function addCard(file: CardIndex, card: Card, index?: number): CardIndex {
+  const at = Math.max(0, Math.min(file.cards.length, index ?? file.cards.length));
+  return { ...file, cards: [...file.cards.slice(0, at), card, ...file.cards.slice(at)] };
+}
+
+export function updateCard(file: CardIndex, id: string, patch: Partial<Card>): CardIndex {
+  return { ...file, cards: file.cards.map((c) => (c.id === id ? ({ ...c, ...patch } as Card) : c)) };
+}
+
+/** Replaces a card (same id) with another version of it. */
+export function replaceCard(file: CardIndex, card: Card): CardIndex {
+  return { ...file, cards: file.cards.map((c) => (c.id === card.id ? card : c)) };
+}
+
+export function removeCard(file: CardIndex, id: string): CardIndex {
+  return { ...file, cards: file.cards.filter((c) => c.id !== id) };
+}
+
+/** Moves a card to `index` (in the list without it), clamped. */
+export function moveCard(file: CardIndex, id: string, index: number): CardIndex {
+  const card = file.cards.find((c) => c.id === id);
+  if (!card) return file;
+  const rest = file.cards.filter((c) => c.id !== id);
+  const at = Math.max(0, Math.min(rest.length, index));
+  return { ...file, cards: [...rest.slice(0, at), card, ...rest.slice(at)] };
+}
+
+/** Moves a dragged card before or after another card of the same file. */
+export function dropCard(file: CardIndex, id: string, onto: string, after: boolean): CardIndex {
+  if (id === onto) return file;
+  const rest = file.cards.filter((c) => c.id !== id);
+  const target = rest.findIndex((c) => c.id === onto);
+  if (target < 0) return file;
+  return moveCard(file, id, target + (after ? 1 : 0));
+}
+
+/** Swaps two cards (a card dropped onto the middle of another card). */
+export function swapCards(file: CardIndex, a: string, b: string): CardIndex {
+  const i = file.cards.findIndex((c) => c.id === a);
+  const j = file.cards.findIndex((c) => c.id === b);
+  if (i < 0 || j < 0 || i === j) return file;
+  const cards = [...file.cards];
+  [cards[i], cards[j]] = [cards[j], cards[i]];
+  return { ...file, cards };
+}
+
+/** Reads the drag data of a card, or null when it is not one. */
+export function readCardDrag(text: string): { file: string; card: Card } | null {
+  try {
+    const data = JSON.parse(text) as { file?: unknown; card?: Partial<Card> };
+    if (typeof data.file !== 'string' || !data.card) return null;
+    if (typeof data.card.id !== 'string' || typeof data.card.kind !== 'string') return null;
+    return { file: data.file, card: data.card as Card };
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the drag data of a feature, or null when it is not one. */
+export function readFeatureDrag(text: string): { file: string; feature: Feature } | null {
+  try {
+    const data = JSON.parse(text) as { file?: unknown; feature?: Partial<Feature> };
+    if (typeof data.file !== 'string' || typeof data.feature?.name !== 'string') return null;
+    return { file: data.file, feature: { ...data.feature, description: data.feature.description ?? '' } as Feature };
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the drag data of an equipment item, or null when it is not one. */
+export function readItemDrag(text: string): { file: string; item: EquipmentItem } | null {
+  try {
+    const data = JSON.parse(text) as { file?: unknown; item?: Partial<EquipmentItem> };
+    if (typeof data.file !== 'string' || typeof data.item?.name !== 'string') return null;
+    return { file: data.file, item: data.item as EquipmentItem };
+  } catch {
+    return null;
+  }
+}
+
+/** Drops the card-only fields (`id`, `kind`) of a card to get what a stat sheet stores. */
+const content = <T extends { id: string; kind: string }>(card: T) => {
+  const { id: _id, kind: _kind, ...rest } = card;
+  void _id;
+  void _kind;
+  return rest;
+};
+
+/** A feature of a stat sheet from a feature card. */
+export const featureOfCard = (card: FeatureCard): Feature => content(card) as Feature;
+/** An equipment item of a stat sheet from an item card. */
+export const itemOfCard = (card: ItemCard): EquipmentItem => content(card) as EquipmentItem;
+
+export function featureCard(file: CardIndex, feature: Feature): FeatureCard {
+  return { ...feature, kind: 'feature', id: newId('feature', ids(file)) };
+}
+
+export function itemCard(file: CardIndex, item: EquipmentItem): ItemCard {
+  return { ...item, kind: 'item', id: newId('item', ids(file)) };
+}
+
+/** A stat card for a stat sheet of the campaign. */
+export function statCard(file: CardIndex, path: string, sheet: Pick<StatSheet, 'name'>): StatCard {
+  return { kind: 'stat', id: newId('stat', ids(file)), file: path, name: sheet.name.trim() };
+}
+
+/** A spell from a library, another file or a stat sheet as a card of `file`: fresh id, no `prepared`, only a library link. */
+export function spellCard(file: CardIndex, spell: LibrarySpell | SpellCard | Spell): SpellCard {
+  return { ...listedSpell(asSpellList(file), spell), kind: 'spell', id: newId('spell', ids(file)) };
+}
+
+/** The table of a table card, as a table of a Random Tables file (without `kind`). */
+export const tableOfCard = (card: TableCard): RollTable => card as unknown as RollTable;
+
+/** A table from a tables file or the library as a card of `file`, with fresh row ids. */
+export function tableCard(file: CardIndex, table: RollTable, from?: { path: string; into: string }): TableCard {
+  const copy = copyTable(asTables(file), table, from);
+  return { ...copy, kind: 'table', id: newId('table', ids(file)) };
+}
+
+/** A one-table file around a table card: the card is drawn and edited by the Random Tables view. */
+export function miniTables(card: TableCard, name = ''): Tables {
+  return { type: 'tables', version: 1, name, tables: [card as unknown as RollTable] };
+}
+
+/** The card after an edit of its mini file; `null` when the table left the file (it was moved into another one). */
+export function tableFromMini(mini: Tables, card: TableCard): TableCard | null {
+  const table = mini.tables[0];
+  return table ? ({ ...card, ...table, kind: 'table', id: card.id } as TableCard) : null;
+}
+
+/** A one-spell file around a spell card, drawn and edited by the Spell List view. */
+export function miniSpells(card: SpellCard, name = ''): SpellList {
+  return { type: 'spellList', version: 1, name, spells: [card] };
+}
+
+export function spellFromMini(mini: SpellList, card: SpellCard): SpellCard | null {
+  const spell = mini.spells[0];
+  return spell ? ({ ...card, ...spell, kind: 'spell', id: card.id } as SpellCard) : null;
+}
+
+/** The spells of a card index as a Spell List file, so spell links can point at a card index (see spell-list/useSpellLookup.ts). */
+export function asSpellList(file: CardIndex): SpellList {
+  return { type: 'spellList', version: 1, name: file.name, spells: cardsOf(file, 'spell') };
+}
+
+/** The tables of a card index as a Random Tables file, for helpers that look at the tables of a file. */
+export function asTables(file: CardIndex): Tables {
+  return { type: 'tables', version: 1, name: file.name, tables: cardsOf(file, 'table').map(tableOfCard) };
+}
+
+/** What a card is called: its name, or `fallback` while it has none. */
+export function cardName(card: Card, fallback = 'Untitled card'): string {
+  return card.name.trim() || fallback;
+}

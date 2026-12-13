@@ -745,3 +745,41 @@ describe('StatSheetView notes', () => {
     expect(await screen.findByRole('button', { name: 'Close Notes', hidden: true })).toBeInTheDocument();
   });
 });
+
+describe('cards dropped onto a stat sheet', () => {
+  const drop = (target: Element, type: string, payload: unknown) => {
+    const data = { types: [type], getData: () => JSON.stringify(payload), dropEffect: 'copy' };
+    fireEvent.dragOver(target, { dataTransfer: data });
+    fireEvent.drop(target, { dataTransfer: data });
+  };
+
+  it('copies a feature card to the end of the features', () => {
+    const onChange = renderSheet('view');
+    drop(screen.getByRole('region', { name: 'Features & Traits' }), 'application/x-dungeon-manager-feature', {
+      file: 'cards/odds.json',
+      feature: { name: 'Rage', description: 'Angry.' },
+    });
+    const next = onChange.mock.calls.at(-1)![0] as StatSheet;
+    expect(next.features.at(-1)).toMatchObject({ name: 'Rage', description: 'Angry.' });
+    expect(next.features).toHaveLength(aria.features.length + 1);
+  });
+
+  it('copies an item card to the end of the equipment', () => {
+    const onChange = renderSheet('view');
+    drop(screen.getByRole('region', { name: 'Equipment' }), 'application/x-dungeon-manager-item', {
+      file: 'cards/odds.json',
+      item: { name: 'Rope', quantity: 2 },
+    });
+    const next = onChange.mock.calls.at(-1)![0] as StatSheet;
+    expect(next.equipment?.at(-1)).toMatchObject({ name: 'Rope', quantity: 2 });
+  });
+
+  it('ignores its own features dragged onto itself', () => {
+    const onChange = renderSheet('view');
+    drop(screen.getByRole('region', { name: 'Features & Traits' }), 'application/x-dungeon-manager-feature', {
+      file: 'characters/aria-windrunner.json',
+      feature: { name: 'Rage', description: '' },
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

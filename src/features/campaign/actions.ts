@@ -14,7 +14,7 @@ import { openSrdCreatures } from '../srd/creaturePicker';
 
 /** Shared file actions for the sidebar buttons, the context menu and keyboard shortcuts. */
 export function startCreate(
-  kind: 'folder' | 'statSheet' | 'initiative' | 'party' | 'tables' | 'spellList' | 'text',
+  kind: 'folder' | 'statSheet' | 'initiative' | 'party' | 'tables' | 'spellList' | 'cardIndex' | 'text',
   parent = useCampaign.getState().currentFolder(),
   template?: StatSheet,
 ) {
@@ -87,6 +87,11 @@ export function newFileMenu(parent?: string): MenuEntry[] {
             label: 'New Spell List (experimental)',
             icon: 'scroll' as const,
             onSelect: () => startCreate('spellList', parent),
+          },
+          {
+            label: 'New Card Index (experimental)',
+            icon: 'cards' as const,
+            onSelect: () => startCreate('cardIndex', parent),
           },
         ]),
     { label: 'New Text', icon: 'text', onSelect: () => startCreate('text', parent) },

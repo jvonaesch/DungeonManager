@@ -44,6 +44,7 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 | `party` | [[Party Format]] | [[Party View]] |
 | `tables` | [[Random Tables Format]] | [[Random Tables View]] |
 | `spellList` | [[Spell List Format]] | [[Spell List View]] (experimental) |
+| `cardIndex` | [[Card Index Format]] | [[Card Index View]] (experimental) |
 
 ## Adding a new type
 

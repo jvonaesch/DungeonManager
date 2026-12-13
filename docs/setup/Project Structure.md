@@ -75,6 +75,7 @@ DungeonManager/
 | `src/features/initiative` | [[Initiative View]], [[Initiative Format]] |
 | `src/features/dice` | [[Dice Roller]] |
 | `src/features/text` | [[Text View]] |
+| `src/features/cards` | [[Card Index View]], [[Card Index Format]] |
 | `src/features/settings` | [[Settings]], [[Visual Style]] |
 | `src/app/uiStore.ts` | [[Window Layout#UI state]] |
 | `src/app/pwa` | [[PWA and Release]], [[Desktop App]] (`desktop.ts`) |

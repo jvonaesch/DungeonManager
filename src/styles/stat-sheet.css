@@ -1304,3 +1304,9 @@ button.spell__conc:hover {
 .row--drop-after::after {
   bottom: -3px;
 }
+
+/* A card (features, equipment) that a feature or item card is dragged over. */
+.card--drop {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: 2px;
+}

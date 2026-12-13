@@ -1,0 +1,465 @@
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { Icon } from '../../icons/Icon';
+import type { Card, CardIndex, CardKind } from '../../types/cardIndex';
+import type { RollTable } from '../../types/tables';
+import type { SheetMode } from '../settings/settingsStore';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
+import { displayName } from '../campaign/fs/paths';
+import { DRAG_PATHS_TYPE, DRAG_TYPE, draggedPaths } from '../campaign/actions';
+import { TitleField } from '../documents/TitleField';
+import { useNameField } from '../documents/namedFiles';
+import { useDocuments } from '../documents/documentStore';
+import { dropZone, isAfter, type DropZone } from '../party/dropZone';
+import { useDropHighlight } from '../party/useDropHighlight';
+import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
+import { useFocusNew } from '../stat-sheet/useFocusNew';
+import { TablesView } from '../tables/TablesView';
+import { SpellListView } from '../spell-list/SpellListView';
+import { useTableFocus } from '../tables/tableFocus';
+import { TABLE_DRAG_TYPE, ROW_DRAG_TYPE, markTableMovedOut, readTableDrag } from '../tables/tableEdits';
+import {
+  SHEET_SPELL_DRAG_TYPE,
+  SPELL_DRAG_TYPE,
+  markSheetSpellLink,
+  markSpellMovedOut,
+  readSheetSpellDrag,
+  readSpellDrag,
+} from '../spell-list/spellListEdits';
+import { openFeatureLibrary, openSpellLibrary, openTableLibrary } from '../library/libraryPicker';
+import {
+  CARD_DRAG_TYPE,
+  FEATURE_DRAG_TYPE,
+  ITEM_DRAG_TYPE,
+  addCard,
+  freshId,
+  dropCard,
+  featureCard,
+  itemCard,
+  miniSpells,
+  miniTables,
+  moveCard,
+  newCard,
+  readCardDrag,
+  readFeatureDrag,
+  readItemDrag,
+  removeCard,
+  replaceCard,
+  spellCard,
+  spellFromMini,
+  statCard,
+  swapCards,
+  tableCard,
+  tableFromMini,
+  updateCard,
+} from './cardEdits';
+import { FeatureCardView, ItemCardView, StatCardView } from './PlainCards';
+import type { PlainCardActions } from './cardMenu';
+import '../../styles/stat-sheet.css';
+import '../../styles/tables.css';
+import '../../styles/spell-list.css';
+import '../../styles/card-index.css';
+
+/**
+ * The view of a card index file (experimental): the whole file is one list of cards of any kind (random tables,
+ * spells, features, items, stat sheets), laid out in columns like the Random Tables and Spell List views. Cards are
+ * reordered by dragging their head, moved into other card indexes, and dragged between card index, stat sheets,
+ * tables files and spell lists. See docs/ui/Card Index View.md
+ */
+export interface CardIndexViewProps {
+  path: string;
+  index: CardIndex;
+  mode: SheetMode;
+  writable: boolean;
+  onChange: (next: CardIndex) => void;
+  /** Only the cards, without the file's heading and the add buttons (a preview of one card in a text). */
+  bare?: boolean;
+}
+
+/** Drag types a card accepts besides the cards of a card index (and what they become). */
+const FOREIGN_TYPES = [
+  TABLE_DRAG_TYPE,
+  SPELL_DRAG_TYPE,
+  SHEET_SPELL_DRAG_TYPE,
+  FEATURE_DRAG_TYPE,
+  ITEM_DRAG_TYPE,
+  DRAG_TYPE,
+  DRAG_PATHS_TYPE,
+  MEMBER_DRAG_TYPE,
+];
+
+/** Cards of a card index that were dropped into another card index: the one they came from removes them on drag end. */
+const movedOut = new Set<string>();
+
+export function CardIndexView({ path, index: file, mode, writable, onChange, bare = false }: CardIndexViewProps) {
+  const tabEdit = writable && mode === 'edit';
+  const live = writable;
+  /** Cards switched to edit mode with their own pencil (or because they were just added). */
+  const [editing, setEditing] = useState<Set<string>>(() => new Set());
+  const focus = useFocusNew();
+  const nameField = useNameField(path);
+  const root = useRef<HTMLDivElement>(null);
+  // Library picks and file loads are async, so they add to the file as it is by then.
+  const latest = useRef(file);
+  useEffect(() => {
+    latest.current = file;
+  }, [file]);
+
+  const setEditingOf = (id: string, on: boolean) =>
+    setEditing((all) => {
+      const next = new Set(all);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  // A card that was asked for (by a link `[[Index#Card]]`) is shown once it is on screen.
+  const asked = useTableFocus((s) => s.pending[path]);
+  useEffect(() => {
+    if (asked === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const id = useTableFocus.getState().take(path);
+      const el = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-card-id]') ?? []).find(
+        (e) => e.dataset.cardId === id,
+      );
+      if (!el) return;
+      el.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      el.classList.remove('tables__card--shown');
+      void el.offsetWidth;
+      el.classList.add('tables__card--shown');
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [asked, path, file.cards.length]);
+
+  const put = (next: CardIndex) => onChange(next);
+  const addNew = (kind: Exclude<CardKind, 'stat'>) => {
+    const card = newCard(latest.current, kind);
+    focus.request(`card:${card.id}`);
+    if (kind === 'feature' || kind === 'item') setEditingOf(card.id, true);
+    put(addCard(latest.current, card));
+  };
+  const addFromLibrary = (kind: 'table' | 'spell' | 'feature') => {
+    const add = (card: Card) => put(addCard(latest.current, card));
+    if (kind === 'table') openTableLibrary((entry) => add(tableCard(latest.current, entry as never)));
+    else if (kind === 'spell') openSpellLibrary((entry) => add(spellCard(latest.current, entry)));
+    else openFeatureLibrary((entry) => add(featureCard(latest.current, entry)));
+  };
+
+  const acceptsDrag = (e: DragEvent | { dataTransfer: DataTransfer }) => {
+    if (!live) return false;
+    const types = e.dataTransfer.types;
+    // Rows of a table (which also carry their file) belong to the table that shows them.
+    if (types.includes(ROW_DRAG_TYPE)) return false;
+    return types.includes(CARD_DRAG_TYPE) || FOREIGN_TYPES.some((t) => types.includes(t));
+  };
+
+  /** Adds stat cards for stat sheets of the campaign (files dragged from the sidebar, or a party member's sheet). */
+  const addSheets = async (paths: string[], at?: number) => {
+    let next = latest.current;
+    const docs = useDocuments.getState();
+    let position = at;
+    for (const p of paths) {
+      if (next.cards.some((c) => c.kind === 'stat' && c.file === p)) continue;
+      await docs.load(p);
+      const doc = useDocuments.getState().docs[p];
+      if (doc?.parsed.status !== 'valid' || doc.parsed.type !== 'statSheet') continue;
+      next = addCard(next, statCard(next, p, doc.parsed.data as { name: string }), position);
+      if (position !== undefined) position += 1;
+    }
+    if (next !== latest.current) put(next);
+  };
+
+  /** Where the dropped card goes: before or after `onto` (an edge), or at the end. Returns the index to insert at. */
+  const slot = (onto?: { id: string; zone: DropZone }) => {
+    if (!onto) return undefined;
+    const at = latest.current.cards.findIndex((c) => c.id === onto.id);
+    return at < 0 ? undefined : at + (onto.zone !== 'swap' && isAfter(onto.zone) ? 1 : 0);
+  };
+
+  /** Something dropped on a card (swap in the middle, before / after at the edges) or on the empty space (at the end). */
+  const drop = (data: DataTransfer, onto?: { id: string; zone: DropZone }) => {
+    const current = latest.current;
+    const at = slot(onto);
+
+    const card = data.types.includes(CARD_DRAG_TYPE) ? readCardDrag(data.getData(CARD_DRAG_TYPE)) : null;
+    if (card) {
+      if (card.file === path) {
+        if (!onto) return put(moveCard(current, card.card.id, current.cards.length));
+        if (onto.zone === 'swap') return put(swapCards(current, card.card.id, onto.id));
+        return put(dropCard(current, card.card.id, onto.id, isAfter(onto.zone)));
+      }
+      // From another card index: moved, not copied (the other index removes it when the drag ends).
+      const dragged = card.card;
+      const copy: Card =
+        dragged.kind === 'table'
+          ? tableCard(current, dragged as unknown as RollTable)
+          : { ...dragged, id: freshId(current, dragged.kind) };
+      movedOut.add(`${card.file}\n${card.card.id}`);
+      return put(addCard(current, copy, at));
+    }
+
+    const table = data.types.includes(TABLE_DRAG_TYPE) ? readTableDrag(data.getData(TABLE_DRAG_TYPE)) : null;
+    if (table) {
+      const copy = tableCard(current, table.table, { path: table.file, into: path });
+      markTableMovedOut({ from: { file: table.file, id: table.table.id }, to: { file: path, id: copy.id } });
+      return put(addCard(current, copy, at));
+    }
+
+    const sheetSpell = data.types.includes(SHEET_SPELL_DRAG_TYPE)
+      ? readSheetSpellDrag(data.getData(SHEET_SPELL_DRAG_TYPE))
+      : null;
+    if (sheetSpell) {
+      const spell = spellCard(current, sheetSpell.spell);
+      markSheetSpellLink(sheetSpell.file, sheetSpell.index, { file: path, spell: spell.id, sync: true });
+      return put(addCard(current, spell, at));
+    }
+    const spell = data.types.includes(SPELL_DRAG_TYPE) ? readSpellDrag(data.getData(SPELL_DRAG_TYPE)) : null;
+    if (spell) {
+      const copy = spellCard(current, spell.spell as never);
+      const keep = spell.spell.link?.file ? { ...copy, link: spell.spell.link } : copy;
+      markSpellMovedOut(spell.file, spell.spell.id);
+      return put(addCard(current, keep, at));
+    }
+
+    const feature = data.types.includes(FEATURE_DRAG_TYPE) ? readFeatureDrag(data.getData(FEATURE_DRAG_TYPE)) : null;
+    if (feature) return put(addCard(current, featureCard(current, feature.feature), at));
+    const item = data.types.includes(ITEM_DRAG_TYPE) ? readItemDrag(data.getData(ITEM_DRAG_TYPE)) : null;
+    if (item) return put(addCard(current, itemCard(current, item.item), at));
+
+    const member = data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null;
+    if (member?.member.statSheet) return void addSheets([member.member.statSheet], at);
+    const paths = draggedPaths(data).filter((p) => p !== path && p.toLowerCase().endsWith('.json'));
+    if (paths.length) void addSheets(paths, at);
+  };
+
+  const cards = file.cards;
+  const addMenu = (e: { currentTarget: HTMLElement }) => {
+    const items: MenuEntry[] = [
+      { label: 'Random table', icon: 'table', onSelect: () => addNew('table') },
+      { label: 'Spell', icon: 'scroll', onSelect: () => addNew('spell') },
+      { label: 'Feature', icon: 'quill', onSelect: () => addNew('feature') },
+      { label: 'Item', icon: 'sword', onSelect: () => addNew('item') },
+    ];
+    openMenu(e.currentTarget, items, 'Add card');
+  };
+  const libraryMenu = (e: { currentTarget: HTMLElement }) =>
+    openMenu(
+      e.currentTarget,
+      [
+        { label: 'Random table…', icon: 'table', onSelect: () => addFromLibrary('table') },
+        { label: 'Spell…', icon: 'scroll', onSelect: () => addFromLibrary('spell') },
+        { label: 'Feature…', icon: 'quill', onSelect: () => addFromLibrary('feature') },
+      ],
+      'Add card from library',
+    );
+
+  return (
+    <div
+      ref={root}
+      className={`tables card-index sheet sheet--${tabEdit ? 'edit' : 'view'}`}
+      onDragOver={(e) => {
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'copy' ? 'copy' : 'move';
+      }}
+      onDrop={(e) => {
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        drop(e.dataTransfer);
+      }}
+    >
+      {!bare && (
+        <header className="tables__top">
+          <div>
+            <TitleField
+              label="Card index name"
+              value={file.name}
+              fallback={displayName(path)}
+              editable={live}
+              {...nameField}
+              onChange={(name) => onChange({ ...file, name })}
+              className="sheet__name"
+            />
+            <p className="sheet__subtitle text-muted">
+              {cards.length === 1 ? '1 card' : `${cards.length} cards`} · experimental
+            </p>
+          </div>
+        </header>
+      )}
+
+      {cards.length === 0 ? (
+        <p className="text-muted tables__empty">
+          No cards yet.{live ? ' Add one with the buttons below, or drag cards and stat sheets here.' : ''}
+        </p>
+      ) : (
+        <ul className="tables__list card-index__list">
+          {cards.map((card, i) => (
+            <CardItem
+              key={card.id}
+              card={card}
+              path={path}
+              index={i}
+              count={cards.length}
+              tabEdit={tabEdit}
+              editing={editing.has(card.id)}
+              live={live}
+              focus={focus}
+              acceptsDrag={acceptsDrag}
+              onToggleEdit={() => setEditingOf(card.id, !editing.has(card.id))}
+              onReplace={(next) => put(next ? replaceCard(latest.current, next) : removeCard(latest.current, card.id))}
+              onPatch={(patch) => put(updateCard(latest.current, card.id, patch))}
+              onRemove={() => put(removeCard(latest.current, card.id))}
+              onMove={(by) => put(moveCard(latest.current, card.id, i + by))}
+              onDrop={(data, zone) => drop(data, { id: card.id, zone })}
+              onDragEnd={() => {
+                if (movedOut.delete(`${path}\n${card.id}`)) put(removeCard(latest.current, card.id));
+              }}
+            />
+          ))}
+        </ul>
+      )}
+
+      {live && !bare && (
+        <div className="tables__adds">
+          <button type="button" className="secondary-button" aria-haspopup="menu" onClick={addMenu}>
+            <Icon name="plus" size={16} />
+            Add card
+          </button>
+          <button type="button" className="secondary-button" aria-haspopup="menu" onClick={libraryMenu}>
+            <Icon name="book" size={16} />
+            Add from library
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CardItem({
+  card,
+  path,
+  index,
+  count,
+  tabEdit,
+  editing,
+  live,
+  focus,
+  acceptsDrag,
+  onToggleEdit,
+  onReplace,
+  onPatch,
+  onRemove,
+  onMove,
+  onDrop,
+  onDragEnd,
+}: {
+  card: Card;
+  path: string;
+  index: number;
+  count: number;
+  tabEdit: boolean;
+  editing: boolean;
+  live: boolean;
+  focus: ReturnType<typeof useFocusNew>;
+  acceptsDrag: (e: DragEvent) => boolean;
+  onToggleEdit: () => void;
+  /** The card after an edit by its view, or null when it left the file (removed, or moved into another file). */
+  onReplace: (next: Card | null) => void;
+  onPatch: (patch: Partial<Card>) => void;
+  onRemove: () => void;
+  onMove: (by: -1 | 1) => void;
+  onDrop: (data: DataTransfer, zone: DropZone) => void;
+  onDragEnd: () => void;
+}) {
+  const [target, setTarget] = useDropHighlight<DropZone>();
+  const actions: PlainCardActions = {
+    tabEdit,
+    editing,
+    live,
+    path,
+    onToggleEdit,
+    onRemove,
+    onMove,
+    first: index === 0,
+    last: index === count - 1,
+  };
+  // Table cards keep files dropped onto their rows for themselves (entries are linked to them).
+  const takes = (e: DragEvent) =>
+    acceptsDrag(e) && !(card.kind === 'table' && !e.dataTransfer.types.includes(CARD_DRAG_TYPE) && isFileDrag(e));
+
+  return (
+    <li
+      className={`card-index__item${target ? ` card-index__item--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
+      data-card-kind={card.kind}
+      onDragStartCapture={(e) => {
+        // Only the head of a card drags the card (rows of a table drag themselves).
+        if (!live || !(e.target instanceof Element) || !e.target.matches('.tables__card-head')) return;
+        e.dataTransfer.setData(CARD_DRAG_TYPE, JSON.stringify({ file: path, card }));
+        e.dataTransfer.effectAllowed = 'copyMove';
+      }}
+      onDragEndCapture={(e) => {
+        if (e.target instanceof Element && e.target.matches('.tables__card-head')) onDragEnd();
+      }}
+      onDragOverCapture={(e) => {
+        if (!takes(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = e.dataTransfer.types.includes(CARD_DRAG_TYPE) ? 'move' : 'copy';
+        setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(false);
+      }}
+      onDropCapture={(e) => {
+        setTarget(false);
+        if (!takes(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onDrop(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
+      }}
+    >
+      {card.kind === 'table' && (
+        <TablesView
+          path={path}
+          tables={miniTables(card)}
+          mode={tabEdit ? 'edit' : 'view'}
+          writable={live}
+          bare
+          onChange={(next) => onReplace(tableFromMini(next, card))}
+        />
+      )}
+      {card.kind === 'spell' && (
+        <SpellListView
+          path={path}
+          lists={miniSpells(card)}
+          mode={tabEdit ? 'edit' : 'view'}
+          writable={live}
+          bare
+          onChange={(next) => onReplace(spellFromMini(next, card))}
+        />
+      )}
+      {card.kind === 'feature' && (
+        <FeatureCardView
+          card={card}
+          actions={actions}
+          focusRef={focus.ref(`card:${card.id}`)}
+          onChange={(patch) => onPatch(patch)}
+        />
+      )}
+      {card.kind === 'item' && (
+        <ItemCardView
+          card={card}
+          actions={actions}
+          focusRef={focus.ref(`card:${card.id}`)}
+          onChange={(patch) => onPatch(patch)}
+        />
+      )}
+      {card.kind === 'stat' && <StatCardView card={card} actions={actions} />}
+    </li>
+  );
+}
+
+/** Whether something from the sidebar or a party member is dragged (anything that stands for files). */
+function isFileDrag(e: DragEvent): boolean {
+  const types = e.dataTransfer.types;
+  return types.includes(DRAG_TYPE) || types.includes(DRAG_PATHS_TYPE) || types.includes(MEMBER_DRAG_TYPE);
+}

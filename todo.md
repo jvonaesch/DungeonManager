@@ -40,6 +40,13 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Stat sheet: reorder spells of the same level in view mode (drag or right-click Move up / down) and drop list spells there
 - [ ] Android app: check where the global library ends up on a real phone (no installation folder; app storage)
 
+## Card Index (experimental)
+
+- [x] Card index doctype holding random table, spell, feature, item and stat sheet cards, with drag and drop between card indexes, tables files, spell lists and stat sheets, library pickers, markdown links and embeds (`[[Index#Card]]`, `![[Index#Card]]`), an edit/remove menu per card and spell links into the index
+- [x] Features and items of stat sheets can be dragged into card indexes, and feature and item cards onto stat sheets (copied)
+- [ ] Items library (campaign and global) like the feature library, so item cards can be saved to and added from it
+- [ ] Table entries that stand for another table of the same card index
+
 ## Rests & Parties
 
 
@@ -239,3 +246,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
 - [ ] Spell list: copy a spell as markdown from its menu, and sort a list by level or name
 - [ ] Spell links: a *Link to spell list…* picker on stat sheet spells (today by dragging a card)
+- [ ] Card index: filter and sort the cards by kind or name, and a search box
+- [ ] Card index: stat cards with live values from an initiative (e.g. dragging a stat card into an initiative adds it directly)

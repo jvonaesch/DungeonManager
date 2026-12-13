@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   anchorsOf,
+  cardNames,
+  findCard,
   findSpell,
+  parseCardIndex,
   listRenames,
   parseSpellList,
   renameAnchorLinks,
@@ -92,5 +95,41 @@ describe('spell list anchors', () => {
 
   it('sees a renamed spell', () => {
     expect(renamedAnchors('Spells.json', file('Shield'), file('Absorb'))).toEqual([['Shield', 'Absorb']]);
+  });
+});
+
+describe('card index anchors', () => {
+  const file = (...cards: [string, string, string][]) =>
+    JSON.stringify({
+      type: 'cardIndex',
+      version: 1,
+      name: 'C',
+      cards: cards.map(([kind, id, name]) => ({
+        kind,
+        id,
+        name,
+        ...(kind === 'table' ? { rows: [] } : {}),
+        ...(kind === 'spell' ? { level: 1 } : {}),
+        ...(kind === 'feature' ? { description: '' } : {}),
+      })),
+    });
+
+  it('offers the names of cards of every kind after the #', () => {
+    expect(
+      anchorsOf('Cards.json', file(['feature', 'a', 'Rage'], ['table', 'b', 'Loot'], ['spell', 'c', 'Shield'])),
+    ).toEqual(['Rage', 'Loot', 'Shield']);
+    expect(cardNames(file(['item', 'a', 'Rope'], ['item', 'b', 'Rope']))).toEqual(['Rope']);
+  });
+
+  it('finds a card by name, ignoring letter case', () => {
+    const parsed = parseCardIndex(file(['feature', 'a', 'Rage']))!;
+    expect(findCard(parsed, 'rage')?.id).toBe('a');
+    expect(findCard(parsed, 'Nothing')).toBeNull();
+  });
+
+  it('sees a renamed card', () => {
+    expect(renamedAnchors('Cards.json', file(['item', 'a', 'Rope']), file(['item', 'a', 'Hemp rope']))).toEqual([
+      ['Rope', 'Hemp rope'],
+    ]);
   });
 });
