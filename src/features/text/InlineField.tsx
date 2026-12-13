@@ -18,6 +18,7 @@ export function InlineField({
   editable,
   onChange,
   onCommit,
+  onEnter,
   onEscape,
   label,
   placeholder,
@@ -31,6 +32,8 @@ export function InlineField({
   editable: boolean;
   onChange?: (value: string) => void;
   onCommit?: (value: string) => void;
+  /** Enter pressed, instead of `onCommit`, which then only runs when the field is left. */
+  onEnter?: (value: string) => void;
   onEscape?: () => void;
   label: string;
   placeholder?: string;
@@ -57,6 +60,7 @@ export function InlineField({
           actions={actions}
           onChange={onChange ?? (() => undefined)}
           onCommit={onCommit}
+          onEnter={onEnter}
           onEscape={onEscape}
           label={label}
           placeholder={placeholder ?? label}

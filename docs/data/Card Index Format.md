@@ -43,4 +43,4 @@ A `stat` card keeps no copy of the sheet: the card shows the sheet's current val
 }
 ```
 
-Table entries that stand for **another table of the same file** (`table` without `tableFile`) are not supported inside a card index, because a card is drawn as a one-table file; entries linking to a table in a *Random Tables* file (`tableFile`) and to campaign files work as usual.
+Entries that link to **another table of the same file** (`[[#Table]]`) are not supported inside a card index, because a card is drawn as a one-table file; entries linking to a table in a *Random Tables* file (`[[File#Table]]`), to cards of an index and to campaign files work as usual. Older table cards with link fields are migrated when they are opened ([[Random Tables Format#Older files]]); links to other tables of the same index in them become plain text.

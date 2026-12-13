@@ -42,7 +42,15 @@ export function useLinkActions(path: string, writable: boolean): LinkActions {
       files,
       writable,
       open: (target, heading, newTab) => {
-        if (!target) return useTextUi.getState().scrollTo(path, heading);
+        if (!target) {
+          // `[[#Table]]` in a tables file (an entry of one of its tables): the table is shown and flashes.
+          if (/\.json$/i.test(path))
+            void loadTablesFile(path).then((file) => {
+              const table = file && findTable(file, heading);
+              if (table) useTableFocus.getState().request(path, table.id);
+            });
+          return useTextUi.getState().scrollTo(path, heading);
+        }
         useWorkspace.getState().openFile(target, ...(newTab === undefined ? [] : [{ newTab }]));
         if (/\.(md|markdown)$/i.test(target)) useTextUi.getState().scrollTo(target, heading);
         // `[[Tables#Table name]]` and `[[Cards#Card name]]`: the card is shown and flashes, like a click on a linked entry.

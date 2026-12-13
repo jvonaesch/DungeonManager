@@ -112,6 +112,7 @@ and every step has a time limit with a visible error
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
 - [x] Random tables: entries can link to tables in other tables files (drop a table from another file on an entry); links follow file renames and tables moved between files
 - [x] Random tables: clicking a linked table (name or icon) activates or opens its tab and scrolls to, focuses and flashes the card, also in other files
+- [x] Random tables: entries are inline markdown (live-preview editor when clicked, rendered otherwise); an entry that is one link (`[[Goblin]]`, `[[Cards#Fireball|Fireball]]`, `[[#Table]]`) stands for its file, card or table with the icon as before; dropping files, cards and tables creates such entries; old `file` / `card` / `table` / `tableFile` fields are migrated to links when a file is opened
 - [x] Random tables: trash button in the table head; a table dragged into another tables file is moved, not copied
 - [x] Any die per table in edit mode (e.g. 2d6, 1d100): the first row is the lowest roll, rolls without a row are rolled again (or land on the nearest row), and a (!) warns in edit mode when die and rows don't match
 - [x] Right-click a table entry without a file to create a stat sheet (blank or from the SRD), initiative or party for it and link it
@@ -264,6 +265,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 
 ## Suggested
 
-- Tables: render table names and row texts as inline markdown (strikethrough, links) in view mode
+- Tables: render table names as inline markdown (strikethrough, links) too
+- Random tables: put the caret where an entry was clicked when its editor opens (it starts at the beginning now)
+- Random tables: when a linked file is deleted, turn its entries into plain text instead of leaving a missing link
 - Initiative / Party: Ctrl / Cmd while dropping a row or member on another one duplicates it (e.g. three goblins)
 - Random tables / spell list: focus the spell when a random table entry linked to a spell list is clicked

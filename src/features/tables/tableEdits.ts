@@ -1,4 +1,6 @@
 import type { RollTable, TableRow, Tables } from '../../types/tables';
+import { sameHeading } from '../text/markdown';
+import { plainLabel, qualifyLink, rowLinkOf, wikiText } from './rowLink';
 
 /**
  * Changes to a random tables file: adding, moving and removing tables and rows, and which row a roll
@@ -37,34 +39,35 @@ export function addTable(file: Tables, table: RollTable = newTable(file)): Table
   return { ...file, tables: [...file.tables, table] };
 }
 
-/** A copy of a table from another file, with fresh ids so they stay unique in this one. */
-/** `row` without its link to another table (ids of other files mean nothing here). */
-function withoutTableLink(row: TableRow): TableRow {
+/** `row` without the fields old files linked with (they are links in the text now, see `migrateTables`). */
+function withoutLegacyLinks(row: TableRow): TableRow {
   const rest = { ...row };
+  delete rest.file;
+  delete rest.card;
   delete rest.table;
   delete rest.tableFile;
   return rest;
 }
 
-export function copyTable(file: Tables, table: RollTable, from?: { path: string; into: string }): RollTable {
+/**
+ * A copy of a table with fresh ids so they stay unique in `file`. Moved from one tables file into another (`from`),
+ * its entries that link to tables of the file it left (`[[#Table]]`) now link into it (`from.ref` is the name that
+ * finds that file; without it they become plain text).
+ */
+export function copyTable(
+  file: Tables,
+  table: RollTable,
+  from?: { path: string; into: string; ref?: string },
+): RollTable {
   const taken = allRowIds(file);
-  // Moved from one tables file into another (`from`), its links to tables stay valid: they point into the file it came
-  // from (or into this one) instead of being dropped.
-  const keepLink = (r: TableRow): TableRow => {
-    if (!r.table || !from) return withoutTableLink(r);
-    const at = r.tableFile ?? from.path;
-    const rest = { ...r };
-    if (at === from.into) delete rest.tableFile;
-    else rest.tableFile = at;
-    return rest;
-  };
   return {
     ...table,
     id: newTable(file).id,
     rows: table.rows.map((r) => {
       const id = newId('row', taken);
       taken.push(id);
-      return { ...keepLink(r), id };
+      const text = from ? qualifyLink(r.text, from.ref ?? null) : r.text;
+      return { ...withoutLegacyLinks(r), text, id };
     }),
   };
 }
@@ -73,93 +76,34 @@ export function updateTable(file: Tables, id: string, patch: Partial<RollTable>)
   return { ...file, tables: file.tables.map((t) => (t.id === id ? { ...t, ...patch } : t)) };
 }
 
-/** Removes a table; entries that stood for it stay as plain entries. */
+/** The entries of `file` that link to the table `name` of the file itself (`[[#name]]`), changed by `change`. */
+function mapTableLinks(file: Tables, name: string, change: (text: string, label: string) => string): Tables {
+  if (!name.trim()) return file;
+  let changed = false;
+  const tables = file.tables.map((t) => {
+    if (!t.rows.some((r) => isLinkTo(r.text, name))) return t;
+    changed = true;
+    return {
+      ...t,
+      rows: t.rows.map((r) => {
+        const link = isLinkTo(r.text, name) ? rowLinkOf(r.text) : null;
+        return link ? { ...r, text: change(r.text, link.label) } : r;
+      }),
+    };
+  });
+  return changed ? { ...file, tables } : file;
+}
+
+const isLinkTo = (text: string, name: string) => {
+  const link = rowLinkOf(text);
+  return !!link && !link.target && sameHeading(link.heading, name);
+};
+
+/** Removes a table; entries that stood for it (`[[#Table]]`) stay as plain entries with their label. */
 export function removeTable(file: Tables, id: string): Tables {
-  return {
-    ...file,
-    tables: file.tables
-      .filter((t) => t.id !== id)
-      .map((t) =>
-        t.rows.some((r) => r.table === id && !r.tableFile)
-          ? { ...t, rows: t.rows.map((r) => (r.table === id && !r.tableFile ? withoutTableLink(r) : r)) }
-          : t,
-      ),
-  };
-}
-
-/** Whether rolling on `from` can lead to a roll on `to` through entries that stand for tables (or `from` is `to`). */
-export function leadsTo(file: Tables, from: string, to: string, seen: string[] = []): boolean {
-  if (from === to) return true;
-  if (seen.includes(from)) return false;
-  const table = file.tables.find((t) => t.id === from);
-  return !!table?.rows.some((r) => r.table && !r.tableFile && leadsTo(file, r.table, to, [...seen, from]));
-}
-
-/**
- * Adds an entry that stands for the table `ref` to the table `tableId` (at `index` or at the bottom), named after it.
- * Nothing changes when that would roll a table on itself, directly or through other tables.
- */
-export function addTableRow(file: Tables, tableId: string, ref: string, index?: number): Tables {
-  const target = file.tables.find((t) => t.id === tableId);
-  const source = file.tables.find((t) => t.id === ref);
-  if (!target || !source || leadsTo(file, ref, tableId)) return file;
-  const row: TableRow = { id: newId('row', allRowIds(file)), text: source.name, table: ref };
-  const at = Math.max(0, Math.min(target.rows.length, index ?? target.rows.length));
-  return updateTable(file, tableId, { rows: [...target.rows.slice(0, at), row, ...target.rows.slice(at)] });
-}
-
-/**
- * Links an existing entry to the table `ref` (a table dropped onto the entry); the entry keeps its text, or gets the
- * table's name if it had none. Nothing changes when that would roll a table on itself, directly or through others.
- */
-export function linkRowToTable(file: Tables, tableId: string, rowId: string, ref: string): Tables {
-  const source = file.tables.find((t) => t.id === ref);
-  const target = file.tables.find((t) => t.id === tableId);
-  if (!source || !target || leadsTo(file, ref, tableId)) return file;
-  const row = target.rows.find((r) => r.id === rowId);
-  if (!row) return file;
-  const linked: TableRow = { ...row, text: row.text.trim() ? row.text : source.name, table: ref };
-  delete linked.file;
-  delete linked.card;
-  delete linked.tableFile;
-  return updateTable(file, tableId, { rows: target.rows.map((r) => (r.id === rowId ? linked : r)) });
-}
-
-/** A table in another tables file: its file's path, its id there and its name (for the entry's text). */
-export interface RemoteTable {
-  file: string;
-  id: string;
-  name: string;
-}
-
-/** A new entry that stands for a table of another tables file (no cycle check: such entries are never rolled on by themselves). */
-export function addRemoteTableRow(file: Tables, tableId: string, remote: RemoteTable, index?: number): Tables {
-  const target = file.tables.find((t) => t.id === tableId);
-  if (!target) return file;
-  const row: TableRow = {
-    id: newId('row', allRowIds(file)),
-    text: remote.name,
-    table: remote.id,
-    tableFile: remote.file,
-  };
-  const at = Math.max(0, Math.min(target.rows.length, index ?? target.rows.length));
-  return updateTable(file, tableId, { rows: [...target.rows.slice(0, at), row, ...target.rows.slice(at)] });
-}
-
-/** Links an existing entry to a table of another tables file; the entry keeps its text, or gets the table's name. */
-export function linkRowToRemoteTable(file: Tables, tableId: string, rowId: string, remote: RemoteTable): Tables {
-  const target = file.tables.find((t) => t.id === tableId);
-  const row = target?.rows.find((r) => r.id === rowId);
-  if (!target || !row) return file;
-  const linked: TableRow = {
-    ...row,
-    text: row.text.trim() ? row.text : remote.name,
-    table: remote.id,
-    tableFile: remote.file,
-  };
-  delete linked.file;
-  delete linked.card;
-  return updateTable(file, tableId, { rows: target.rows.map((r) => (r.id === rowId ? linked : r)) });
+  const gone = file.tables.find((t) => t.id === id);
+  const rest = { ...file, tables: file.tables.filter((t) => t.id !== id) };
+  return gone ? mapTableLinks(rest, gone.name, (_text, label) => plainLabel(label)) : rest;
 }
 
 /** Where a table went when it was moved into another tables file. */
@@ -169,32 +113,16 @@ export interface TableMove {
 }
 
 /**
- * `file` (stored at `path`) with every entry that stands for the moved table pointed at its new place, or null when
- * none does. An entry of the file the table went into links to it plainly (no `tableFile`).
+ * The file a table was moved out of, without that table; its entries that linked to it (`[[#Table]]`) now link to where
+ * it went (`ref` is the name that finds the file it went into; without it they become plain entries).
  */
-export function retargetTableLinks(file: Tables, path: string, move: TableMove): Tables | null {
-  let changed = false;
-  const tables = file.tables.map((t) => {
-    if (!t.rows.some((r) => r.table === move.from.id && (r.tableFile ?? path) === move.from.file)) return t;
-    changed = true;
-    return {
-      ...t,
-      rows: t.rows.map((r) => {
-        if (r.table !== move.from.id || (r.tableFile ?? path) !== move.from.file) return r;
-        const next: TableRow = { ...r, table: move.to.id };
-        if (move.to.file === path) delete next.tableFile;
-        else next.tableFile = move.to.file;
-        return next;
-      }),
-    };
-  });
-  return changed ? { ...file, tables } : null;
-}
-
-/** The file a table was moved out of, without that table; its entries now link to where it went. */
-export function removeMovedTable(file: Tables, path: string, move: TableMove): Tables {
-  const retargeted = retargetTableLinks(file, path, move) ?? file;
-  return { ...retargeted, tables: retargeted.tables.filter((t) => t.id !== move.from.id) };
+export function removeMovedTable(file: Tables, move: TableMove, ref?: string): Tables {
+  const gone = file.tables.find((t) => t.id === move.from.id);
+  const rest = { ...file, tables: file.tables.filter((t) => t.id !== move.from.id) };
+  if (!gone) return rest;
+  return mapTableLinks(rest, gone.name, (_text, label) =>
+    ref ? wikiText(ref, gone.name.trim(), label) : plainLabel(label),
+  );
 }
 
 /** Moves a table to `index` (in the list without it), clamped to the list. */
@@ -230,19 +158,13 @@ export function addRow(file: Tables, tableId: string, index: number): { file: Ta
   return { file: next, rowId };
 }
 
-/** Appends one entry per dropped file (named after it) to a table, at `index` or at the bottom. */
-export function addFileRows(
-  file: Tables,
-  tableId: string,
-  paths: string[],
-  name: (path: string) => string,
-  index?: number,
-): Tables {
+/** Adds entries with these texts to a table, at `index` or at the bottom. */
+export function addRowTexts(file: Tables, tableId: string, texts: string[], index?: number): Tables {
   const taken = allRowIds(file);
-  const rows = paths.map((path): TableRow => {
+  const rows = texts.map((text): TableRow => {
     const id = newId('row', taken);
     taken.push(id);
-    return { id, text: name(path), file: path };
+    return { id, text };
   });
   return {
     ...file,
@@ -276,29 +198,6 @@ export function readCardRef(text: string, key: 'card' | 'spell'): CardRef | null
   }
 }
 
-/** A new entry that stands for a card: it links to the card's file and, when the file can focus it, to the card. */
-export function addCardRow(file: Tables, tableId: string, ref: CardRef, index?: number): Tables {
-  const target = file.tables.find((t) => t.id === tableId);
-  if (!target) return file;
-  const row: TableRow = { id: newId('row', allRowIds(file)), text: ref.name, file: ref.file };
-  if (ref.focus) row.card = ref.id;
-  const at = Math.max(0, Math.min(target.rows.length, index ?? target.rows.length));
-  return updateTable(file, tableId, { rows: [...target.rows.slice(0, at), row, ...target.rows.slice(at)] });
-}
-
-/** Links an existing entry to a card; the entry keeps its text, or gets the card's name. */
-export function linkRowToCard(file: Tables, tableId: string, rowId: string, ref: CardRef): Tables {
-  const target = file.tables.find((t) => t.id === tableId);
-  const row = target?.rows.find((r) => r.id === rowId);
-  if (!target || !row) return file;
-  const linked: TableRow = { ...row, text: row.text.trim() ? row.text : ref.name, file: ref.file };
-  delete linked.card;
-  delete linked.table;
-  delete linked.tableFile;
-  if (ref.focus) linked.card = ref.id;
-  return updateTable(file, tableId, { rows: target.rows.map((r) => (r.id === rowId ? linked : r)) });
-}
-
 export function updateRow(file: Tables, tableId: string, rowId: string, text: string): Tables {
   return {
     ...file,
@@ -308,27 +207,7 @@ export function updateRow(file: Tables, tableId: string, rowId: string, text: st
   };
 }
 
-/** Links an entry to a file; an empty entry gets the file's name as its text. */
-export function linkRow(file: Tables, tableId: string, rowId: string, path: string, name: string): Tables {
-  return {
-    ...file,
-    tables: file.tables.map((t) =>
-      t.id === tableId
-        ? {
-            ...t,
-            rows: t.rows.map((r) => {
-              if (r.id !== rowId) return r;
-              const linked = { ...r, text: r.text.trim() ? r.text : name, file: path };
-              delete linked.card;
-              return linked;
-            }),
-          }
-        : t,
-    ),
-  };
-}
-
-/** Removes the link of an entry (to a file or to a table); an entry without text keeps the name as text. */
+/** Turns a link entry into plain text: its label (or `name` when it has none). Plain entries stay as they are. */
 export function unlinkRow(file: Tables, tableId: string, rowId: string, name: string): Tables {
   return {
     ...file,
@@ -337,13 +216,8 @@ export function unlinkRow(file: Tables, tableId: string, rowId: string, name: st
         ? {
             ...t,
             rows: t.rows.map((r) => {
-              if (r.id !== rowId) return r;
-              const rest = { ...r, text: r.text.trim() ? r.text : name };
-              delete rest.file;
-              delete rest.card;
-              delete rest.table;
-              delete rest.tableFile;
-              return rest;
+              const link = r.id === rowId ? rowLinkOf(r.text) : null;
+              return link ? { ...r, text: plainLabel(link.label) || name } : r;
             }),
           }
         : t,
@@ -441,13 +315,22 @@ export function swapRows(file: Tables, a: string, b: string): Tables {
   };
 }
 
-/** Inserts rows from another file at `index` of a table, with fresh ids where theirs are already taken here. */
-export function insertRows(file: Tables, tableId: string, rows: TableRow[], index: number): Tables {
+/**
+ * Inserts rows at `index` of a table, with fresh ids where theirs are already taken here. Rows from another file
+ * (`from`: the name that finds it, or null when unknown) keep their links, except to tables of that file itself.
+ */
+export function insertRows(
+  file: Tables,
+  tableId: string,
+  rows: TableRow[],
+  index: number,
+  from?: string | null,
+): Tables {
   const taken = allRowIds(file);
   const added = rows.map((r) => {
     const id = taken.includes(r.id) ? newId('row', taken) : r.id;
     taken.push(id);
-    return { ...withoutTableLink(r), id };
+    return { ...withoutLegacyLinks(r), text: from === undefined ? r.text : qualifyLink(r.text, from), id };
   });
   return {
     ...file,

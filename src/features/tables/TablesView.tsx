@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import type { RollTable, Tables } from '../../types/tables';
@@ -12,13 +12,18 @@ import { useCampaign } from '../campaign/campaignStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
-import { loadRemoteTable } from './remoteTable';
+import { loadTablesFile } from './remoteTable';
 import { useTableFocus } from './tableFocus';
 import { updateTableLinks } from '../documents/references';
-import { useWorkspace, wantsBackgroundTab } from '../workspace/workspaceStore';
+import { useWorkspace } from '../workspace/workspaceStore';
 import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
+import { InlineField } from '../text/InlineField';
+import { InlineMarkdown } from '../text/TextView';
+import { findTable } from '../text/anchors';
+import { listFiles, wikiInsertFor } from '../text/links';
+import type { DataFileType } from '../../types/dataFile';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
@@ -33,44 +38,48 @@ import { openTableLibrary } from '../library/libraryPicker';
 import { fromLibraryTable, useTableLibrary } from '../library/tableLibrary';
 import {
   ROW_DRAG_TYPE,
-  addCardRow,
-  linkRowToCard,
-  readCardRef,
-  type CardRef,
-  TABLE_DRAG_TYPE,
-  addFileRows,
   addRow,
+  addRowTexts,
   addTable,
-  addTableRow,
   copyTable,
   dropTable,
   insertRows,
   markRowMovedOut,
-  addRemoteTableRow,
-  linkRowToRemoteTable,
   markTableMovedOut,
-  removeMovedTable,
-  takeTableMovedOut,
-  linkRow,
-  linkRowToTable,
-  unlinkRow,
   moveRow,
   moveTable,
   newTable,
   placeRow,
+  readCardRef,
   readRowDrag,
   readTableDrag,
+  removeMovedTable,
   removeRow,
   removeTable,
   rowDropIndex,
   rowDropPlace,
-  type RowPlace,
   swapRows,
   swapTables,
   takeRowMovedOut,
+  takeTableMovedOut,
+  unlinkRow,
   updateRow,
   updateTable,
+  TABLE_DRAG_TYPE,
+  type CardRef,
+  type RowPlace,
 } from './tableEdits';
+import { hasLegacyLinks, loadLegacyNames, migrateTables, type LegacyNames } from './legacyLinks';
+import {
+  fileLinkText,
+  isLinked,
+  plainLabel,
+  qualifyLink,
+  relabel,
+  resolveRowLink,
+  rowLinkOf,
+  sameFileTableText,
+} from './rowLink';
 import '../../styles/stat-sheet.css';
 import '../../styles/tables.css';
 
@@ -109,7 +118,32 @@ interface Rolled {
   index: number;
 }
 
-export function TablesView({ path, tables: file, mode, writable, onChange, bare = false }: TablesViewProps) {
+export function TablesView({ path, tables: stored, mode, writable, onChange, bare = false }: TablesViewProps) {
+  const tree = useCampaign((s) => s.tree);
+  const files = useMemo(() => listFiles(tree), [tree]);
+  // Files from before entries were markdown link with fields; their links are written into the texts (and saved).
+  const legacy = hasLegacyLinks(stored);
+  const [legacyNames, setLegacyNames] = useState<LegacyNames | null>(null);
+  useEffect(() => {
+    if (!legacy) return;
+    let stale = false;
+    void loadLegacyNames(stored).then((names) => !stale && setLegacyNames(names));
+    return () => {
+      stale = true;
+    };
+    // The names are read once per file that has old links.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legacy, path]);
+  const file = useMemo(
+    () => (legacy ? migrateTables(stored, path, files, legacyNames ?? new Map()) : stored),
+    [stored, legacy, path, files, legacyNames],
+  );
+  useEffect(() => {
+    if (legacy && legacyNames && writable) onChange(file);
+    // Saved once the names are known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legacy, legacyNames, writable]);
+
   const tabEdit = writable && mode === 'edit';
   const live = writable;
   /** Tables switched to edit mode with their own pencil (or because a row or the table was just added). */
@@ -128,8 +162,18 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
   useEffect(() => {
     latest.current = file;
   }, [file]);
-  const link = (tableId: string, rowId: string, linked: string) =>
-    onChange(linkRow(latest.current, tableId, rowId, linked, displayName(linked)));
+  /** The text of an entry linking to `target` (and to the card or table `heading` of it), with the campaign as it is now. */
+  const linkText = (target: string, heading: string, label: string) =>
+    fileLinkText(target, heading, label, listFiles(useCampaign.getState().tree), path);
+  /** The name that finds the file `other` from this one, for links that leave it. */
+  const refTo = (other: string) => wikiInsertFor(other, listFiles(useCampaign.getState().tree), path);
+  /** Makes an existing entry a link: its text becomes the label, an empty entry shows `fallback`. */
+  const linkEntry = (tableId: string, rowId: string, make: (label: string) => string) => {
+    const row = latest.current.tables.find((t) => t.id === tableId)?.rows.find((r) => r.id === rowId);
+    if (row) onChange(updateRow(latest.current, tableId, rowId, make(plainLabel(row.text))));
+  };
+  const link = (tableId: string, rowId: string, linked: string, heading = '') =>
+    linkEntry(tableId, rowId, (label) => linkText(linked, heading, label || heading || displayName(linked)));
 
   /**
    * Creates a stat sheet, initiative or party next to the tables file, named after the entry, links the entry to
@@ -142,7 +186,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
       openSrdCreatures({ target: 'file', parent: folder, onCreated: (created) => link(table.id, rowId, created) });
       return;
     }
-    const text = table.rows.find((r) => r.id === rowId)?.text.trim();
+    const text = plainLabel(table.rows.find((r) => r.id === rowId)?.text ?? '');
     const name = text || `New ${dataFileLabels[kind]}`;
     const created = await useCampaign.getState().createFileWith(folder, name, newDataFile(kind, name));
     if (!created) return;
@@ -221,19 +265,16 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
   }, [asked, path, file.tables.length]);
 
   /**
-   * Shows the table an entry stands for: its tab is activated (opened when it is another file) and the card is
-   * centered and focused. From the entry's table icon (`rollIt`) it is rolled on too.
+   * Shows the table an entry links to (`[[Doc#Table]]`, or `[[#Table]]` in this file): its tab is activated (opened
+   * when it is another file) and the card is centered and focused. From the entry's table icon (`rollIt`) it is rolled
+   * on too.
    */
-  const jumpToTable = (id: string, rollIt: boolean, other?: string) => {
-    const target = other ?? path;
-    useTableFocus.getState().request(target, id);
+  const showLinked = async (target: string, heading: string, rollIt: boolean) => {
+    const other = target === path ? latest.current : await loadTablesFile(target);
+    const table = other && findTable(other, heading);
+    if (table) useTableFocus.getState().request(target, table.id);
     useWorkspace.getState().openFile(target, { newTab: true });
-    if (!rollIt) return;
-    if (other) void loadRemoteTable(other, id).then((found) => found && roll(found.table, found.title));
-    else {
-      const table = latest.current.tables.find((t) => t.id === id);
-      if (table) roll(table);
-    }
+    if (table && rollIt) roll(table, other.name.trim() || (target === path ? title : target));
   };
 
   const insertRow = (table: RollTable, index: number) => {
@@ -268,22 +309,22 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     const paths = draggedPaths(data).filter((p) => p !== path);
     if (!paths.length) return;
     clearRoll(table.id);
-    // Dropped onto an entry that has no file yet, the file is linked to that entry instead of added as a new one.
+    const texts = paths.map((p) => linkText(p, '', displayName(p)));
+    // Dropped onto an entry that is no link yet, the file is linked to that entry instead of added as a new one.
     const target = 'swap' in place ? table.rows[place.swap] : undefined;
-    if (target && !target.file && !target.table) {
+    if (target && !isLinked(target.text)) {
       // Several files: the first is linked to the entry, the others follow it as new entries.
-      const linked = linkRow(file, table.id, target.id, paths[0], displayName(paths[0]));
-      const rest = paths.slice(1);
-      const at = 'swap' in place ? place.swap + 1 : 0;
-      return onChange(rest.length ? addFileRows(linked, table.id, rest, displayName, at) : linked);
+      const linked = updateRow(file, table.id, target.id, relabel(texts[0], target.text));
+      const rest = texts.slice(1);
+      return onChange(rest.length ? addRowTexts(linked, table.id, rest, 'swap' in place ? place.swap + 1 : 0) : linked);
     }
-    onChange(addFileRows(file, table.id, paths, displayName, 'swap' in place ? place.swap : place.gap));
+    onChange(addRowTexts(file, table.id, texts, 'swap' in place ? place.swap : place.gap));
   };
   /** A party member card dropped onto an entry without a link: the entry is linked to the member's stat sheet. */
   const dropMember = (table: RollTable, data: DataTransfer, place: RowPlace) => {
     const sheet = readMemberDrag(data.getData(MEMBER_DRAG_TYPE))?.member.statSheet;
     const target = 'swap' in place ? table.rows[place.swap] : undefined;
-    if (!sheet || !target || target.file || target.table) return;
+    if (!sheet || !target || isLinked(target.text)) return;
     clearRoll(table.id);
     link(table.id, target.id, sheet);
   };
@@ -295,9 +336,12 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     const ref = readCardDrag(data);
     if (!ref) return;
     clearRoll(table.id);
+    const heading = ref.focus ? ref.name : '';
     const target = 'swap' in place ? table.rows[place.swap] : undefined;
-    if (target && !target.file && !target.table) return onChange(linkRowToCard(file, table.id, target.id, ref));
-    onChange(addCardRow(file, table.id, ref, 'swap' in place ? place.swap : place.gap));
+    if (target && !isLinked(target.text)) return link(table.id, target.id, ref.file, heading);
+    onChange(
+      addRowTexts(file, table.id, [linkText(ref.file, heading, ref.name)], 'swap' in place ? place.swap : place.gap),
+    );
   };
   /** A row dropped into a gap of a table: moved within this file, or moved here from another tables file. */
   const dropRow = (table: RollTable, data: DataTransfer, place: RowPlace) => {
@@ -317,13 +361,15 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     const at = 'swap' in place ? place.swap : place.gap;
     const onto = 'swap' in place ? table.rows[place.swap] : undefined;
     const copy = droppedAsCopy(data);
-    // An entry of a card keeps its card: it is added as a copy, whatever it is dropped on.
-    if (dragged.row.file && dragged.row.card) return onChange(insertRows(file, table.id, [dragged.row], at));
-    if (dragged.row.file && onto && !onto.file && !onto.table) return link(table.id, onto.id, dragged.row.file);
-    // A linked entry from another file counts as dropping the linked file: it adds a link and stays where it was.
-    if (dragged.row.file) return onChange(addFileRows(file, table.id, [dragged.row.file], displayName, at));
+    const from = refTo(dragged.file);
+    // A linked entry from another file is copied: the link works from anywhere, and the entry stays where it was.
+    if (isLinked(dragged.row.text)) {
+      const text = qualifyLink(dragged.row.text, from);
+      if (onto && !isLinked(onto.text)) return onChange(updateRow(file, table.id, onto.id, relabel(text, onto.text)));
+      return onChange(insertRows(file, table.id, [dragged.row], at, from));
+    }
     // From another file there is nothing to swap with, so the row goes in front of the one it was dropped on.
-    onChange(insertRows(file, table.id, [dragged.row], at));
+    onChange(insertRows(file, table.id, [dragged.row], at, from));
     // The file it came from removes it when the drag ends (not when Ctrl / Cmd asked for a copy).
     if (!copy) markRowMovedOut(dragged.file, dragged.row.id);
   };
@@ -338,9 +384,9 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     const move = takeTableMovedOut(path, tableId);
     if (!move) return;
     clearRoll(tableId);
-    onChange(removeMovedTable(latest.current, path, move));
+    onChange(removeMovedTable(latest.current, move, refTo(move.to.file)));
     const fs = useCampaign.getState().fs;
-    if (fs) void updateTableLinks(fs, move, path);
+    if (fs) void updateTableLinks(fs, move);
   };
   /**
    * A card dropped on the rows of another card of this file becomes an entry of it that is rolled on with it. From
@@ -350,22 +396,21 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
     if (!dragged) return;
     clearRoll(table.id);
-    // From another file the table stays where it is and the entry links to it there.
-    if (dragged.file !== path) {
-      const remote = { file: dragged.file, id: dragged.table.id, name: dragged.table.name };
-      if ('swap' in place) return onChange(linkRowToRemoteTable(file, table.id, table.rows[place.swap].id, remote));
-      return onChange(addRemoteTableRow(file, table.id, remote, place.gap));
-    }
+    const onto = 'swap' in place ? table.rows[place.swap] : undefined;
+    const name = dragged.table.name.trim();
+    // From another file the table stays where it is and the entry links to it there; in this file it is `[[#Table]]`.
+    const make = (label: string) =>
+      dragged.file !== path ? linkText(dragged.file, name, label || name) : sameFileTableText(name, label || name);
     // Dropped onto an entry that is not linked yet, the table is linked to that entry instead of added as a new one.
-    if ('swap' in place) return onChange(linkRowToTable(file, table.id, table.rows[place.swap].id, dragged.table.id));
-    onChange(addTableRow(file, table.id, dragged.table.id, place.gap));
+    if (onto && !isLinked(onto.text)) return onChange(updateRow(file, table.id, onto.id, make(plainLabel(onto.text))));
+    onChange(addRowTexts(file, table.id, [make(name)], 'swap' in place ? place.swap : place.gap));
   };
   /** A card dropped on a card: swap (middle) or before / after it (edges); from another file it is copied in. */
   const drop = (data: DataTransfer, onto?: { id: string; zone: DropZone }) => {
     const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
     if (!dragged) return;
     if (dragged.file !== path) {
-      const copy = copyTable(file, dragged.table, { path: dragged.file, into: path });
+      const copy = copyTable(file, dragged.table, { path: dragged.file, into: path, ref: refTo(dragged.file) });
       const added = addTable(file, copy);
       // The file it came from removes it when the drag ends, so the table is moved, not copied; entries that
       // stood for it follow it.
@@ -442,8 +487,10 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
               editing={editing.has(table.id)}
               live={live}
               rolled={rolled[table.id]}
-              onJumpTable={jumpToTable}
+              files={files}
+              onShowLinked={(target, heading, rollIt) => void showLinked(target, heading, rollIt)}
               focusRef={focus.ref}
+              requestFocus={focus.request}
               fresh={fresh}
               onSettled={(id) => setFresh((now) => (now === id ? null : now))}
               onToggleEdit={() => setEditingOf(table.id, !editing.has(table.id))}
@@ -477,9 +524,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
                 onChange(removeRow(file, table.id, rowId));
               }}
               onUnlinkRow={(rowId) => {
-                const row = table.rows.find((r) => r.id === rowId);
-                if (row?.file || row?.table)
-                  onChange(unlinkRow(file, table.id, rowId, row.file ? displayName(row.file) : ''));
+                onChange(unlinkRow(file, table.id, rowId, ''));
               }}
               onDropTable={(data, zone) => drop(data, { id: table.id, zone })}
               onDropTableAsEntry={(data, place) => dropAsEntry(table, data, place)}
@@ -512,9 +557,42 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
   );
 }
 
-/** The icon of a linked entry's file type at the right end of its row (under the remove × in edit mode). */
-function RowFileIcon({ path }: { path: string }) {
-  const type = useFileType(path);
+/**
+ * What a linked entry stands for, at the right end of its row (under the remove × in edit mode): the icon of the
+ * file's type, or for a table of a tables file a table icon that shows and rolls that table. Nothing for plain
+ * entries and for links to files that don't exist.
+ */
+function RowTarget({
+  text,
+  path,
+  files,
+  onShow,
+}: {
+  text: string;
+  path: string;
+  files: string[];
+  onShow: (target: string, heading: string, rollIt: boolean) => void;
+}) {
+  const link = useMemo(() => rowLinkOf(text), [text]);
+  const target = link ? resolveRowLink(link, files, path) : null;
+  const type = useFileType(target ?? undefined);
+  if (!link || !target) return null;
+  if (link.heading && type === 'tables')
+    return (
+      <button
+        type="button"
+        className="tables__row-file-icon tables__row-table-jump"
+        title="Show and roll this table"
+        onClick={() => onShow(target, link.heading, true)}
+      >
+        <Icon name="table" size={14} label="Show and roll the table of this entry" />
+      </button>
+    );
+  return <RowFileIcon path={target} type={type} />;
+}
+
+/** The icon of a linked entry's file type; the tooltip names it. */
+function RowFileIcon({ path, type }: { path: string; type: DataFileType | null | undefined }) {
   return (
     <span className="tables__row-file-icon" title={isMarkdownPath(path) ? 'Text' : fileTypeLabel(type)}>
       <Icon name={isMarkdownPath(path) ? 'text' : fileTypeIcon(type)} size={14} />
@@ -534,8 +612,10 @@ function TableCard({
   editing,
   live,
   rolled,
-  onJumpTable,
+  files,
+  onShowLinked,
   focusRef,
+  requestFocus,
   fresh,
   onSettled,
   onToggleEdit,
@@ -567,9 +647,11 @@ function TableCard({
   editing: boolean;
   live: boolean;
   rolled?: Rolled;
-  /** Scrolls the card of the table an entry stands for into the middle of the tab, and rolls on it if asked. */
-  onJumpTable: (id: string, rollIt: boolean, file?: string) => void;
-  focusRef: (key: string) => (el: HTMLInputElement | null) => void;
+  files: string[];
+  /** Shows the table (or card) an entry links to: opens the file, and rolls on the table if asked. */
+  onShowLinked: (target: string, heading: string, rollIt: boolean) => void;
+  focusRef: (key: string) => (el: { focus: () => void } | null) => void;
+  requestFocus: (key: string) => void;
   fresh: string | null;
   onSettled: (id: string) => void;
   onToggleEdit: () => void;
@@ -603,9 +685,12 @@ function TableCard({
   const [gap, setGap] = useDropHighlight<RowPlace>();
   /** A name or row is being typed in: its element is not draggable meanwhile, so text can be selected with the mouse. */
   const [naming, setNaming] = useState(false);
-  const [typing, setTyping] = useState<string | null>(null);
-  /** A file entry whose label is being edited in view mode (opened by clicking next to the link). */
-  const [linkEdit, setLinkEdit] = useState<string | null>(null);
+  /** The entry being typed in (its editor is open); the others show their markdown. */
+  const [active, setActive] = useState<string | null>(null);
+  /** The text an entry had when typing in it started, for Escape. */
+  const original = useRef<Record<string, string>>({});
+  /** A pointer is pressed on an entry's text: the focus it gives must not open the editor (it would end a drag). */
+  const pointer = useRef(false);
   const rowList = useRef<HTMLOListElement>(null);
   /** This card is the one being dragged: it can't become an entry of itself. */
   const draggingSelf = useRef(false);
@@ -642,7 +727,7 @@ function TableCard({
     if (carriesRow(e)) return rowDropPlace(rowRects(), e.clientY);
     const place = rowDropPlace(rowRects(), e.clientY);
     const row = 'swap' in place ? table.rows[place.swap] : undefined;
-    return row && !row.file && !row.table ? place : { gap: gapAt(e.clientY) };
+    return row && !isLinked(row.text) ? place : { gap: gapAt(e.clientY) };
   };
 
   /** A member card is only taken by an entry without a link (and with a sheet to link to). */
@@ -657,7 +742,18 @@ function TableCard({
   const unlinkedAt = (e: DragEvent): RowPlace | null => {
     const place = rowDropPlace(rowRects(), e.clientY);
     const row = 'swap' in place ? table.rows[place.swap] : undefined;
-    return row && !row.file && !row.table ? place : null;
+    return row && !isLinked(row.text) ? place : null;
+  };
+
+  const startTyping = (row: { id: string; text: string }) => {
+    if (!live) return;
+    original.current[row.id] = row.text;
+    requestFocus(row.id);
+    setActive(row.id);
+  };
+  const stopTyping = (id: string) => {
+    setActive((now) => (now === id ? null : now));
+    onSettled(id);
   };
 
   const rowMenu = (e: { preventDefault: () => void; clientX: number; clientY: number }, i: number) => {
@@ -670,7 +766,7 @@ function TableCard({
         { label: 'Add row after', icon: 'row-add-after', onSelect: () => onInsertRow(i + 1) },
         'separator',
         // Entries without a file can get a new one, linked right away.
-        ...(table.rows[i].file || table.rows[i].table
+        ...(isLinked(table.rows[i].text)
           ? []
           : [
               {
@@ -684,10 +780,10 @@ function TableCard({
               },
               'separator' as const,
             ]),
-        ...(table.rows[i].file || table.rows[i].table
+        ...(isLinked(table.rows[i].text)
           ? [
               {
-                label: table.rows[i].file ? 'Unlink file' : 'Unlink table',
+                label: 'Remove link',
                 icon: 'link' as const,
                 onSelect: () => onUnlinkRow(table.rows[i].id),
               },
@@ -905,122 +1001,111 @@ function TableCard({
         </p>
       ) : (
         <ol ref={rowList} className="tables__rows" aria-label={`Rows of ${name}`}>
-          {table.rows.map((row, i) => (
-            <li
-              key={row.id}
-              className={`tables__row${rolled?.index === i ? ' tables__row--rolled' : ''}${dropClass(i)}`}
-              aria-current={rolled?.index === i ? 'true' : undefined}
-              onContextMenu={(e) => rowMenu(e, i)}
-              draggable={live && typing !== row.id}
-              onFocus={(e) => isTextField(e.target) && setTyping(row.id)}
-              onBlur={() => setTyping(null)}
-              title={
-                row.file
-                  ? `${row.file} · drag to reorder, into another table or into an initiative or party`
-                  : live
-                    ? 'Drag to reorder or into another table'
-                    : undefined
-              }
-              onDragStart={(e) => {
-                if (live)
-                  e.dataTransfer.setData(ROW_DRAG_TYPE, JSON.stringify({ file: filePath, table: table.id, row }));
-                if (row.file) e.dataTransfer.setData(DRAG_TYPE, row.file);
-                // File entries stay "copy" so a sidebar folder never moves the file they stand for.
-                e.dataTransfer.effectAllowed = row.file ? 'copy' : 'move';
-              }}
-              onDragEnd={() => onRowDragEnd(row.id)}
-            >
-              {edit && i > 0 && (
-                <RowGap
-                  label={`Add a row between rows ${first + i - 1} and ${first + i}`}
-                  onAdd={() => onInsertRow(i)}
-                />
-              )}
-              <span className="tables__row-number num-value">{first + i}</span>
-              {row.table && !row.file && !edit && linkEdit !== row.id ? (
-                // Like a linked file: a click on the name shows the table; a click to its right edits the label.
-                <span className="tables__row-text tables__row-linkcell" onClick={() => live && setLinkEdit(row.id)}>
-                  <button
-                    type="button"
-                    className="tables__row-link"
-                    title={row.tableFile ? `Open ${row.tableFile}` : 'Show this table'}
+          {table.rows.map((row, i) => {
+            const link = rowLinkOf(row.text);
+            const typingHere = live && (active === row.id || fresh === row.id);
+            return (
+              <li
+                key={row.id}
+                className={`tables__row${rolled?.index === i ? ' tables__row--rolled' : ''}${dropClass(i)}`}
+                aria-current={rolled?.index === i ? 'true' : undefined}
+                onContextMenu={(e) => rowMenu(e, i)}
+                draggable={live && !typingHere}
+                title={
+                  link
+                    ? 'Drag to reorder, into another table or into an initiative or party'
+                    : live
+                      ? 'Drag to reorder or into another table'
+                      : undefined
+                }
+                onDragStart={(e) => {
+                  pointer.current = false;
+                  const target = link?.target ? resolveRowLink(link, files, filePath) : null;
+                  if (live)
+                    e.dataTransfer.setData(ROW_DRAG_TYPE, JSON.stringify({ file: filePath, table: table.id, row }));
+                  if (target) e.dataTransfer.setData(DRAG_TYPE, target);
+                  // Entries that link to a file stay "copy" so a sidebar folder never moves the file they stand for.
+                  e.dataTransfer.effectAllowed = target ? 'copy' : 'move';
+                }}
+                onDragEnd={() => {
+                  pointer.current = false;
+                  onRowDragEnd(row.id);
+                }}
+              >
+                {edit && i > 0 && (
+                  <RowGap
+                    label={`Add a row between rows ${first + i - 1} and ${first + i}`}
+                    onAdd={() => onInsertRow(i)}
+                  />
+                )}
+                <span className="tables__row-number num-value">{first + i}</span>
+                {typingHere ? (
+                  // The entry is markdown: the one-line live editor, where links open with Ctrl / Cmd and `[[` completes.
+                  <InlineField
+                    path={filePath}
+                    value={row.text}
+                    editable
+                    label={`Row ${first + i}`}
+                    placeholder="(empty)"
+                    focusRef={focusRef(row.id)}
+                    onChange={(text) => onRowText(row.id, text)}
+                    onCommit={() => stopTyping(row.id)}
+                    // Enter adds the next row right below, so a whole table can be typed in one go (edit mode).
+                    onEnter={() => {
+                      stopTyping(row.id);
+                      if (edit) onInsertRow(i + 1);
+                    }}
+                    onEscape={() => {
+                      onRowText(row.id, original.current[row.id] ?? '');
+                      stopTyping(row.id);
+                    }}
+                    className="tables__row-text tables__row-field"
+                  />
+                ) : (
+                  // Rendered markdown; a link opens its target (Ctrl / Cmd: in a background tab), the space around
+                  // the text (or Tab, or Enter) opens the editor.
+                  <span
+                    className={`tables__row-text tables__row-view${link ? ' tables__row-link' : ''}`}
+                    tabIndex={live ? 0 : undefined}
+                    onMouseDown={() => (pointer.current = true)}
+                    onFocus={(e) => {
+                      if (e.target === e.currentTarget && !pointer.current) startTyping(row);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && e.key === 'Enter') {
+                        e.preventDefault();
+                        startTyping(row);
+                      }
+                    }}
                     onClick={(e) => {
-                      e.stopPropagation();
-                      onJumpTable(row.table!, false, row.tableFile);
+                      pointer.current = false;
+                      if (!(e.target instanceof Element && e.target.closest('a'))) startTyping(row);
                     }}
                   >
-                    {row.text || '(table)'}
-                  </button>
-                </span>
-              ) : row.file && !edit && linkEdit !== row.id ? (
-                // A click on the link opens the file; a click on the space to its right edits the label.
-                <span className="tables__row-text tables__row-linkcell" onClick={() => live && setLinkEdit(row.id)}>
+                    {row.text.trim() ? (
+                      <InlineMarkdown path={filePath} text={row.text} />
+                    ) : (
+                      <span className="text-muted">(empty)</span>
+                    )}
+                  </span>
+                )}
+                {!edit && <RowTarget text={row.text} path={filePath} files={files} onShow={onShowLinked} />}
+                {edit && (
                   <button
                     type="button"
-                    className="tables__row-link"
-                    title={`Open ${row.file}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (row.card) useTableFocus.getState().request(row.file!, row.card);
-                      useWorkspace
-                        .getState()
-                        .openFile(row.file!, { newTab: wantsBackgroundTab(e) ? 'background' : true });
-                    }}
+                    className="icon-button icon-button--small tables__row-remove"
+                    title="Remove row"
+                    onClick={() => onRemoveRow(row.id)}
                   >
-                    {row.text || displayName(row.file)}
+                    <Icon name="close" size={12} label={`Remove row ${first + i}`} />
                   </button>
-                </span>
-              ) : live ? (
-                // Click the text to edit it where it is written, like a document title. Entries that stand for a file
-                // look like links: a click on the text opens the file in view mode and edits the label in edit mode.
-                <TitleField
-                  as="span"
-                  multiline
-                  label={`Row ${first + i}`}
-                  value={row.text}
-                  fallback={row.file ? displayName(row.file) : row.table ? '(table)' : '(empty)'}
-                  editable
-                  startEditing={fresh === row.id || linkEdit === row.id}
-                  inputRef={linkEdit === row.id ? (el) => el?.focus() : focusRef(row.id)}
-                  onChange={(text) => onRowText(row.id, text)}
-                  onCommit={() => {
-                    setTyping(null);
-                    setLinkEdit(null);
-                    onSettled(row.id);
-                  }}
-                  // Enter adds the next row right below, so a whole table can be typed in one go (edit mode).
-                  onEnter={() => edit && onInsertRow(i + 1)}
-                  className={`tables__row-text${row.file || row.table ? ' tables__row-link' : ''}`}
-                />
-              ) : (
-                <span className="tables__row-text">{row.text || <span className="text-muted">(empty)</span>}</span>
-              )}
-              {row.file && !edit && <RowFileIcon path={row.file} />}
-              {row.table && !row.file && !edit && (
-                <button
-                  type="button"
-                  className="tables__row-file-icon tables__row-table-jump"
-                  title="Show and roll this table"
-                  onClick={() => onJumpTable(row.table!, true, row.tableFile)}
-                >
-                  <Icon name="table" size={14} label="Show and roll the table of this entry" />
-                </button>
-              )}
-              {edit && (
-                <button
-                  type="button"
-                  className="icon-button icon-button--small tables__row-remove"
-                  title="Remove row"
-                  onClick={() => onRemoveRow(row.id)}
-                >
-                  <Icon name="close" size={12} label={`Remove row ${first + i}`} />
-                </button>
-              )}
-              {edit && i === sides - 1 && (
-                <RowGap bottom label={`Add a row to ${name}`} onAdd={() => onInsertRow(sides)} />
-              )}
-            </li>
-          ))}
+                )}
+                {edit && i === sides - 1 && (
+                  <RowGap bottom label={`Add a row to ${name}`} onAdd={() => onInsertRow(sides)} />
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
 

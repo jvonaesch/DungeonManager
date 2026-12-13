@@ -29,15 +29,17 @@ A Random Tables file holds several **roll tables**. Each table is rolled on with
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Unique in the file (keeps the row's place while editing). |
-| `text` | string | The entry; for a file entry its label (the file name when added). |
-| `table` | string? | The `id` of another table of this file this entry stands for: when a roll lands on the entry, that table is rolled on too ([[Random Tables View#Table entries]]). The link is removed (the entry keeps its text) when that table is removed or the row is copied or moved into another file. |
-| `tableFile` | string? | With `table`: the path of another tables file the table is in. Renames and moves of that file are followed; when the file is deleted the link (`tableFile` and `table`) is removed. Links survive the table being moved into another file ([[Random Tables View#Tables in other files]]). |
-| `file` | string? | A campaign file this entry stands for (path relative to the campaign root); the entry opens it when clicked. Renames and moves of the file are followed; when the file is deleted the link is removed and the entry keeps its text ([[Documents#Renames and deletions]]). |
-| `card` | string? | With `file`: the `id` of a card of that card index ([[Card Index Format]]) the entry stands for. A click opens the file and focuses the card, like a `[[Index#Card]]` link ([[Random Tables View#Card entries]]). Removed together with the file link (*Unlink file*). |
+| `text` | string | The entry, as **inline markdown** ([[Markdown Fields#Inline fields]]). An entry whose whole text is a single link to a file of the campaign (`[[Goblin]]`, `[[Goblin|the boss]]`, `[the boss](creatures/goblin.json)`) *is* a link: it opens that file, and with `#` the card or table in it (`[[Cards#Fireball|Fireball]]`, `[[Other tables#Weather]]`, and `[[#Weather]]` for a table of this file). Clicking it opens or shows the target, its table icon rolls it ([[Random Tables View#File entries]]). Renames and moves of files, cards and tables are followed like links in texts ([[Documents#Renames and deletions]]). |
+
+Older files linked entries with the four fields `file`, `card`, `table` and `tableFile` instead; see [[#Older files]].
 
 Every row has the same chance. Ranges (e.g. *01–02* on a d100) are not supported yet; see the suggestion in `todo.md`.
 
 The last roll and its highlighted row are not saved: they belong to the open tab ([[Random Tables View#Rolling]]).
+
+## Older files
+
+Before entries were markdown, a row linked with fields: `file` (a campaign file), `card` (with `file`: the id of a card of that card index), `table` (the id of a table of this file, or with `tableFile` of another tables file) and `tableFile`. When such a file is opened its rows are **migrated**: each link is written into the row's `text` as a link (`[[File|label]]`, `[[Cards#Card name|label]]`, `[[#Table name|label]]`, `[[Other file#Table name|label]]`; the names of cards and of tables in other files are read from those files) and the fields are removed, and the file is saved if the campaign is writable (`migrateTables()` in `legacyLinks.ts`, tested in `legacyLinks.test.ts`). A link whose card or table is gone keeps the file link, or the plain label. The fields stay in the schema (`tableRowSchema`) only so that old files can be read.
 
 ## Example
 
@@ -53,14 +55,24 @@ The last roll and its highlighted row are not saved: they belong to the open tab
       "rows": [
         { "id": "w1", "text": "Clear skies and a warm breeze" },
         { "id": "w2", "text": "Light drizzle; the road turns to mud by evening" },
-        { "id": "w3", "text": "Thick morning fog that lifts around noon" }
+        { "id": "w3", "text": "Thick morning fog that lifts around noon" },
+        { "id": "w4", "text": "A **storm** breaks" },
+        { "id": "w5", "text": "[[#Storm effects|Storm brewing: roll on the storm table]]" }
+      ]
+    },
+    {
+      "id": "storm",
+      "name": "Storm effects",
+      "rows": [
+        { "id": "s1", "text": "Lightning strikes the tallest tree" },
+        { "id": "s2", "text": "Hail the size of fists" }
       ]
     }
   ]
 }
 ```
 
-The example campaign has a longer version as `tables/random-tables.json`.
+In the example, the last weather row is a link to the second table (a linked entry). The example campaign has a longer version as `tables/random-tables.json`.
 
 ## Related
 - [[Random Tables View]]

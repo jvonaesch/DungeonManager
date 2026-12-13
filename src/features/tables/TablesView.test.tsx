@@ -11,6 +11,8 @@ import { useTableFocus } from './tableFocus';
 import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useCreaturePicker } from '../srd/creaturePicker';
+import { useDocuments } from '../documents/documentStore';
+import { EditorView } from '@codemirror/view';
 
 const weather: Tables = {
   ...newTables('Random Tables'),
@@ -61,9 +63,30 @@ function dragAt(type: 'dragOver' | 'drop', el: Element, dataTransfer: unknown, c
   fireEvent(el, event);
 }
 
+/** Puts files into the campaign tree, so links to them resolve. */
+const setFiles = (paths: string[]) =>
+  useCampaign.setState({
+    tree: paths.map((path) => ({ kind: 'file', name: path.split('/').pop()!, path, lastModified: 0 })),
+  } as never);
+/** Makes a tables file readable like an open document (for links that look up a table by its name). */
+const setDoc = (path: string, file: Tables) =>
+  useDocuments.setState({
+    docs: { [path]: { text: JSON.stringify(file), parsed: { status: 'valid', type: file.type, data: file } } },
+  } as never);
+
+/** Types into the open editor of a row (a one-line live-preview editor), replacing its text. */
+async function typeInRow(label: string, text: string) {
+  const box = await screen.findByRole('textbox', { name: label });
+  const view = EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
+  act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
+  return view;
+}
+
 beforeEach(() => {
   latest = undefined;
   useMenuStore.setState({ open: null });
+  useCampaign.setState({ tree: [] } as never);
+  useDocuments.setState({ docs: {} } as never);
 });
 
 describe('TablesView', () => {
@@ -107,12 +130,10 @@ describe('TablesView', () => {
     );
     dragAt('drop', screen.getByRole('list', { name: 'Rows of Weather' }), data, 999);
     expect(latest!.tables).toHaveLength(2);
-    expect(latest!.tables.find((t) => t.id === 'weather')!.rows.at(-1)).toEqual(
-      expect.objectContaining({ text: 'Loot', table: 'loot' }),
-    );
+    expect(latest!.tables.find((t) => t.id === 'weather')!.rows.at(-1)!.text).toBe('[[#Loot|Loot]]');
   });
 
-  it('does not roll a table an entry stands for on its own; its name shows that table and its icon shows and rolls it', async () => {
+  it('does not roll a table an entry links to on its own; its name shows that table and its icon shows and rolls it', async () => {
     const callbacks: { label?: string; onResult?: ResultCallback }[] = [];
     useRoller.setState({
       openRoller: (_d?: DiceRoll, label?: string, onResult?: ResultCallback) => {
@@ -124,11 +145,13 @@ describe('TablesView', () => {
       tables: [
         {
           ...weather.tables[0],
-          rows: [weather.tables[0].rows[0], { id: 'w2', text: 'Loot', table: 'loot' }, weather.tables[0].rows[2]],
+          rows: [weather.tables[0].rows[0], { id: 'w2', text: '[[#Loot|Loot]]' }, weather.tables[0].rows[2]],
         },
         { ...weather.tables[1], rows: [...weather.tables[1].rows, { id: 'l2', text: 'Silver' }] },
       ],
     };
+    setFiles(['tables/random.json']);
+    setDoc('tables/random.json', linked);
     vi.useFakeTimers();
     render(<Harness initial={linked} />);
     fireEvent.click(screen.getByRole('button', { name: '1d3' }));
@@ -141,8 +164,8 @@ describe('TablesView', () => {
     expect(rowsOf('Loot')[0]).not.toHaveClass('tables__row--rolled');
     const scroll = vi.fn();
     screen.getByRole('listitem', { name: 'Loot' }).scrollIntoView = scroll;
-    // The entry's name is a link that only shows the table.
-    fireEvent.click(within(rowsOf('Weather')[1]).getByRole('button', { name: 'Loot' }));
+    // The entry's text is a link that only shows the table.
+    fireEvent.click(within(rowsOf('Weather')[1]).getByRole('link', { name: 'Loot' }));
     await waitFor(() => expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' })));
     expect(screen.getByRole('listitem', { name: 'Loot' })).toHaveFocus();
     expect(callbacks).toHaveLength(1);
@@ -155,25 +178,23 @@ describe('TablesView', () => {
     expect(callbacks).toHaveLength(2);
     expect(callbacks[1].label).toBe('Random Tables · Loot');
   });
-
-  it('opens the file of a table in another tables file and asks for that table to be shown', () => {
+  it('opens the file of a table in another tables file and asks for that table to be shown', async () => {
     const openFile = vi.fn();
     useWorkspace.setState({ openFile } as never);
+    setFiles(['tables/other.json']);
+    setDoc('tables/other.json', {
+      ...newTables('Other'),
+      tables: [{ id: 'treasure', name: 'Treasure', rows: [] }],
+    });
     const remote: Tables = {
       ...weather,
-      tables: [
-        {
-          ...weather.tables[0],
-          rows: [{ id: 'w1', text: 'Far loot', table: 'treasure', tableFile: 'tables/other.json' }],
-        },
-      ],
+      tables: [{ ...weather.tables[0], rows: [{ id: 'w1', text: '[[other#Treasure|Far loot]]' }] }],
     };
     render(<Harness initial={remote} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Far loot' }));
-    expect(openFile).toHaveBeenCalledWith('tables/other.json', { newTab: true });
-    expect(useTableFocus.getState().pending['tables/other.json']).toBe('treasure');
+    fireEvent.click(screen.getByRole('link', { name: 'Far loot' }));
+    expect(openFile).toHaveBeenCalledWith('tables/other.json', expect.anything());
+    await waitFor(() => expect(useTableFocus.getState().pending['tables/other.json']).toBe('treasure'));
   });
-
   it('shows a requested table once the view of its file has it', async () => {
     render(<Harness initial={weather} />);
     const scroll = vi.fn();
@@ -183,7 +204,7 @@ describe('TablesView', () => {
     expect(useTableFocus.getState().pending['tables/random.json']).toBeUndefined();
   });
 
-  it('switches only one table to edit mode with its pencil', () => {
+  it('switches only one table to edit mode with its pencil', async () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByLabelText('Die of Weather')).toBeNull();
     openCardMenu();
@@ -194,7 +215,7 @@ describe('TablesView', () => {
     expect(within(card).queryByRole('button', { name: '1d3' })).toBeNull();
     expect(screen.queryByLabelText('Die of Loot')).toBeNull();
     fireEvent.click(within(card).getByText('Rain'));
-    fireEvent.change(within(card).getByLabelText('Row 2'), { target: { value: 'Storm' } });
+    await typeInRow('Row 2', 'Storm');
     expect(latest!.tables[0].rows[1].text).toBe('Storm');
   });
 
@@ -206,30 +227,27 @@ describe('TablesView', () => {
     expect(screen.getByRole('button', { name: 'Add a row to Weather' })).toBeInTheDocument();
   });
 
-  it('turns files dropped on a table into clickable entries, not on the file name', () => {
+  it('turns files dropped on a table into link entries, not on the file name', () => {
+    setFiles(['characters/aria.json']);
     render(<Harness initial={weather} />);
     const types = ['application/x-dungeon-manager-path'];
     const data = { types, getData: () => 'characters/aria.json', dropEffect: 'none' };
     fireEvent.drop(screen.getByRole('heading', { name: 'Random Tables' }), { dataTransfer: data });
     expect(latest).toBeUndefined();
     dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), data, 99);
-    expect(latest!.tables[1].rows.map((r) => [r.text, r.file])).toEqual([
-      ['Copper', undefined],
-      ['aria', 'characters/aria.json'],
-    ]);
-    const link = within(screen.getByRole('listitem', { name: 'Loot' })).getByRole('button', { name: 'aria' });
+    expect(latest!.tables[1].rows.map((r) => r.text)).toEqual(['Copper', '[[aria]]']);
+    const link = within(screen.getByRole('listitem', { name: 'Loot' })).getByRole('link', { name: 'aria' });
     expect(link.closest('li')).toHaveAttribute('draggable', 'true');
   });
-
-  it('adds rows at the bottom with the hover plus and before / after a row from its menu', () => {
+  it('adds rows at the bottom with the hover plus and before / after a row from its menu', async () => {
     render(<Harness initial={weather} />);
     openCardMenu();
     menuItem('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Add a row to Weather' }));
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Rain', 'Fog', '']);
     // The new row opens the table for editing and gets the focus.
-    expect(screen.getByLabelText('Row 4')).toHaveFocus();
-    fireEvent.change(screen.getByLabelText('Row 4'), { target: { value: 'Snow' } });
+    const view = await typeInRow('Row 4', 'Snow');
+    expect(view.hasFocus).toBe(true);
 
     fireEvent.contextMenu(rowsOf('Weather')[1]);
     menuItem('Add row before');
@@ -255,7 +273,7 @@ describe('TablesView', () => {
     expect(newFile && isSubmenu(newFile)).toBe(true);
     await act(async () => findItem('New Initiative').onSelect());
     expect(createFileWith).toHaveBeenCalledWith('tables', 'Rain', expect.objectContaining({ type: 'initiative' }));
-    expect(latest!.tables[0].rows[1]).toMatchObject({ text: 'Rain', file: 'tables/Rain.json' });
+    expect(latest!.tables[0].rows[1].text).toBe('[[tables/Rain.json|Rain]]');
     expect(openFile).toHaveBeenCalledWith('tables/Rain.json', { newTab: true });
 
     // A linked entry has no such section; the SRD option links the stat sheet once the dialog created it.
@@ -267,7 +285,7 @@ describe('TablesView', () => {
     const request = useCreaturePicker.getState().request;
     expect(request).toMatchObject({ target: 'file', parent: 'tables' });
     act(() => (request as { onCreated: (path: string) => void }).onCreated('tables/Goblin.json'));
-    expect(latest!.tables[0].rows[2]).toMatchObject({ text: 'Fog', file: 'tables/Goblin.json' });
+    expect(latest!.tables[0].rows[2].text).toBe('[[tables/Goblin.json|Fog]]');
   });
 
   it('adds new tables at the bottom', () => {
@@ -338,14 +356,14 @@ describe('TablesView', () => {
     vi.useRealTimers();
   });
 
-  it('adds a row on the edge between two rows in edit mode', () => {
+  it('adds a row on the edge between two rows in edit mode', async () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByRole('button', { name: 'Add a row between rows 1 and 2' })).toBeNull();
     openCardMenu();
     menuItem('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Add a row between rows 1 and 2' }));
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', '', 'Rain', 'Fog']);
-    expect(screen.getByLabelText('Row 2')).toHaveFocus();
+    expect((await typeInRow('Row 2', '')).hasFocus).toBe(true);
   });
 
   it('moves rows into gaps and swaps them when dropped on the middle of another row', () => {
@@ -409,9 +427,11 @@ describe('TablesView', () => {
     expect(takeRowMovedOut('tables/other.json', 'x1')).toBe(true);
   });
 
-  it('adds a dropped card as an entry that focuses the card when clicked', () => {
+  it('adds a dropped card as a link entry that focuses the card when clicked', async () => {
     const openFile = vi.fn();
     useWorkspace.setState({ openFile } as never);
+    setFiles(['cards/odds.json']);
+    setDoc('cards/odds.json', { type: 'cardIndex', version: 1, name: 'Odds', cards: [] } as never);
     render(<Harness initial={weather} />);
     const card = JSON.stringify({ file: 'cards/odds.json', card: { id: 'feature-1', name: 'Darkvision' } });
     const types = ['application/x-dungeon-manager-card'];
@@ -419,17 +439,12 @@ describe('TablesView', () => {
       Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
     );
     dragAt('drop', rowsOf('Loot')[0], { types, getData: () => card }, 29);
-    expect(latest!.tables[1].rows[1]).toMatchObject({ text: 'Darkvision', file: 'cards/odds.json', card: 'feature-1' });
-    fireEvent.click(
-      within(screen.getByRole('listitem', { name: 'Loot' })).getByRole('button', { name: 'Darkvision' }),
-      {
-        ctrlKey: true,
-      },
-    );
-    expect(useTableFocus.getState().pending['cards/odds.json']).toBe('feature-1');
+    expect(latest!.tables[1].rows[1].text).toBe('[[odds#Darkvision|Darkvision]]');
+    fireEvent.click(within(screen.getByRole('listitem', { name: 'Loot' })).getByRole('link', { name: 'Darkvision' }), {
+      ctrlKey: true,
+    });
     expect(openFile).toHaveBeenCalledWith('cards/odds.json', { newTab: 'background' });
   });
-
   it('copies a row from another tables file instead of moving it when dropped with Ctrl / Cmd', () => {
     render(<Harness initial={weather} />);
     const other = JSON.stringify({ file: 'tables/other.json', table: 'x', row: { id: 'x2', text: 'Gold' } });
@@ -457,36 +472,38 @@ describe('TablesView', () => {
   });
 
   it('drops a linked entry from another tables file as a link and keeps it there', () => {
+    setFiles(['characters/aria.json', 'tables/other.json']);
     render(<Harness initial={weather} />);
     const other = JSON.stringify({
       file: 'tables/other.json',
       table: 'x',
-      row: { id: 'x2', text: '', file: 'characters/aria.json' },
+      row: { id: 'x2', text: '[[aria]]' },
     });
     const types = ['application/x-dungeon-manager-table-row'];
     dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), { types, getData: () => other }, 99);
-    const rows = latest!.tables[1].rows;
-    expect(rows.map((r) => r.file)).toEqual([undefined, 'characters/aria.json']);
+    expect(latest!.tables[1].rows.map((r) => r.text)).toEqual(['Copper', '[[aria]]']);
     expect(takeRowMovedOut('tables/other.json', 'x2')).toBe(false);
+    // A link to a table of the file it came from names that file now.
+    const local = JSON.stringify({ file: 'tables/other.json', table: 'x', row: { id: 'x3', text: '[[#Bees|bees]]' } });
+    dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), { types, getData: () => local }, 99);
+    expect(latest!.tables[1].rows.at(-1)!.text).toBe('[[other#Bees|bees]]');
   });
-
-  it('links a file dropped onto a plain entry and offers to unlink it', () => {
+  it('links a file dropped onto a plain entry and offers to remove the link', () => {
+    setFiles(['characters/aria.json']);
     render(<Harness initial={weather} />);
-    const rows = rowsOf('Weather');
     rowsOf('Loot').forEach((row) =>
       Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
     );
     const types = ['application/x-dungeon-manager-path'];
     const data = { types, getData: () => 'characters/aria.json' };
-    expect(rows).toHaveLength(3);
     dragAt('drop', screen.getByRole('listitem', { name: 'Loot' }), data, 15);
     expect(latest!.tables[1].rows).toHaveLength(1);
-    expect(latest!.tables[1].rows[0].file).toBe('characters/aria.json');
+    // The entry keeps its text as the label.
+    expect(latest!.tables[1].rows[0].text).toBe('[[aria|Copper]]');
     fireEvent.contextMenu(rowsOf('Loot')[0]);
-    act(() => findItem('Unlink file').onSelect());
-    expect(latest!.tables[1].rows[0].file).toBeUndefined();
+    act(() => findItem('Remove link').onSelect());
+    expect(latest!.tables[1].rows[0].text).toBe('Copper');
   });
-
   it('links a table dropped onto the middle of a plain entry to that entry', () => {
     render(<Harness initial={weather} />);
     rowsOf('Loot').forEach((row) =>
@@ -498,10 +515,10 @@ describe('TablesView', () => {
     const data = { types: ['application/x-dungeon-manager-table'], getData: () => dragged };
     dragAt('drop', rowsOf('Loot')[0], data, 15);
     expect(latest!.tables[1].rows).toHaveLength(1);
-    expect(latest!.tables[1].rows[0]).toMatchObject({ text: 'Copper', table: weather.tables[0].id });
+    expect(latest!.tables[1].rows[0].text).toBe('[[#Weather|Copper]]');
   });
-
   it('links the stat sheet of a party member dropped onto a plain entry', () => {
+    setFiles(['characters/aria.json']);
     render(<Harness initial={weather} />);
     rowsOf('Loot').forEach((row) =>
       Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
@@ -520,7 +537,7 @@ describe('TablesView', () => {
     const data = { types: ['application/x-dungeon-manager-party-member'], getData: () => member };
     dragAt('drop', rowsOf('Loot')[0], data, 15);
     expect(latest!.tables[1].rows).toHaveLength(1);
-    expect(latest!.tables[1].rows[0].file).toBe('characters/aria.json');
+    expect(latest!.tables[1].rows[0].text).toBe('[[aria|Copper]]');
   });
 
   it('unlinks a table entry again', () => {
@@ -533,12 +550,11 @@ describe('TablesView', () => {
     const dragged = JSON.stringify({ file: 'tables/random.json', table: weather.tables[0] });
     const data = { types: ['application/x-dungeon-manager-table'], getData: () => dragged };
     dragAt('drop', rowsOf('Loot')[0], data, 28);
-    expect(latest!.tables[1].rows[1].table).toBe(weather.tables[0].id);
+    expect(latest!.tables[1].rows[1].text).toBe('[[#Weather|Weather]]');
     fireEvent.contextMenu(rowsOf('Loot')[1]);
-    act(() => findItem('Unlink table').onSelect());
-    expect(latest!.tables[1].rows[1].table).toBeUndefined();
+    act(() => findItem('Remove link').onSelect());
+    expect(latest!.tables[1].rows[1].text).toBe('Weather');
   });
-
   it('removes a row from its file once it was dropped into another tables file', () => {
     render(<Harness initial={weather} />);
     const row = rowsOf('Weather')[0];
@@ -547,7 +563,7 @@ describe('TablesView', () => {
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Rain', 'Fog']);
   });
 
-  it('renames a table and edits a row by clicking its text in view mode', () => {
+  it('renames a table and edits a row by clicking its text in view mode', async () => {
     render(<Harness initial={weather} />);
     fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Weather' }));
     const name = screen.getByLabelText('Table name');
@@ -557,16 +573,31 @@ describe('TablesView', () => {
     expect(screen.queryByLabelText('Table name')).toBeNull();
 
     fireEvent.click(rowsOf('Skies')[1].querySelector('.tables__row-text')!);
-    const row = screen.getByLabelText('Row 2');
+    const view = await typeInRow('Row 2', 'Storm');
     expect(rowsOf('Skies')[1]).toHaveAttribute('draggable', 'false');
-    fireEvent.change(row, { target: { value: 'Storm' } });
     expect(latest!.tables[0].rows[1].text).toBe('Storm');
     // Escape restores the text the row had before; the row can be dragged again afterwards.
-    fireEvent.keyDown(row, { key: 'Escape' });
+    fireEvent.keyDown(view.contentDOM, { key: 'Escape' });
     expect(latest!.tables[0].rows[1].text).toBe('Rain');
     expect(rowsOf('Skies')[1]).toHaveAttribute('draggable', 'true');
   });
 
+  it('writes entries as markdown: rendered when not typed in, a live editor when clicked', async () => {
+    const md: Tables = {
+      ...weather,
+      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'A **bold** and *soft* entry' }] }],
+    };
+    render(<Harness initial={md} />);
+    expect(screen.getByText('bold').tagName).toBe('STRONG');
+    expect(screen.getByText('soft').tagName).toBe('EM');
+    fireEvent.click(document.querySelector('.tables__row-view')!);
+    const view = await typeInRow('Row 1', 'Now ~~struck~~');
+    expect(latest!.tables[0].rows[0].text).toBe('Now ~~struck~~');
+    // Enter ends the edit (in edit mode it adds the next row).
+    fireEvent.keyDown(view.contentDOM, { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Row 1' })).toBeNull());
+    expect(screen.getByText('struck').tagName).toBe('DEL');
+  });
   it('has remove-row buttons in edit mode only', () => {
     render(<Harness initial={weather} />);
     expect(screen.queryByRole('button', { name: 'Remove row 2' })).toBeNull();
@@ -576,42 +607,47 @@ describe('TablesView', () => {
     expect(latest!.tables[0].rows.map((r) => r.text)).toEqual(['Sun', 'Fog']);
   });
 
-  it('opens a file entry on click in view mode and edits its label in edit mode', () => {
-    const linked: Tables = {
-      ...weather,
-      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'Aria', file: 'characters/aria.json' }] }],
-    };
-    const { unmount } = render(<Harness initial={linked} />);
-    expect(screen.getByRole('button', { name: 'Aria' })).toBeInTheDocument();
-    unmount();
-    render(<Harness initial={linked} mode="edit" />);
-    expect(screen.queryByRole('button', { name: 'Aria' })).toBeNull();
-    fireEvent.click(screen.getByText('Aria'));
-    fireEvent.change(screen.getByLabelText('Row 1'), { target: { value: 'Aria Windrunner' } });
-    expect(latest!.tables[0].rows[0]).toMatchObject({ text: 'Aria Windrunner', file: 'characters/aria.json' });
-  });
-
-  it('opens a link on click and edits its label when the space next to it is clicked in view mode', () => {
+  it('opens a link entry on click in both modes and edits it by clicking next to the link', async () => {
     const openFile = vi.fn();
     useWorkspace.setState({ openFile } as never);
+    setFiles(['characters/aria.json']);
     const linked: Tables = {
       ...weather,
-      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'Aria', file: 'characters/aria.json' }] }],
+      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: '[[aria|Aria]]' }] }],
+    };
+    const { unmount } = render(<Harness initial={linked} />);
+    fireEvent.click(screen.getByRole('link', { name: 'Aria' }));
+    expect(openFile).toHaveBeenCalledWith('characters/aria.json', expect.anything());
+    // The link only opens; the editor stays closed.
+    expect(screen.queryByRole('textbox', { name: 'Row 1' })).toBeNull();
+    // A click on the space next to the link edits the entry's text, link and all.
+    fireEvent.click(rowsOf('T')[0].querySelector('.tables__row-view')!);
+    await typeInRow('Row 1', '[[aria|Aria Windrunner]]');
+    expect(latest!.tables[0].rows[0].text).toBe('[[aria|Aria Windrunner]]');
+    unmount();
+    render(<Harness initial={linked} mode="edit" />);
+    openFile.mockClear();
+    fireEvent.click(screen.getByRole('link', { name: 'Aria' }));
+    expect(openFile).toHaveBeenCalledWith('characters/aria.json', expect.anything());
+  });
+  it('keeps the link when the label is edited, and the entry is no link any more once it is more than one', async () => {
+    setFiles(['characters/aria.json']);
+    const linked: Tables = {
+      ...weather,
+      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: '[[aria|Aria]]' }] }],
     };
     render(<Harness initial={linked} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Aria' }));
-    expect(openFile).toHaveBeenCalledWith('characters/aria.json', { newTab: true });
-    expect(screen.queryByLabelText('Row 1')).toBeNull();
-    fireEvent.click(rowsOf('T')[0].querySelector('.tables__row-linkcell')!);
-    const label = screen.getByLabelText('Row 1');
-    expect(label).toHaveFocus();
-    fireEvent.change(label, { target: { value: 'Aria W.' } });
-    expect(latest!.tables[0].rows[0]).toMatchObject({ text: 'Aria W.', file: 'characters/aria.json' });
-    fireEvent.keyDown(label, { key: 'Enter' });
-    expect(screen.getByRole('button', { name: 'Aria W.' })).toBeInTheDocument();
+    expect(rowsOf('T')[0].querySelector('.tables__row-file-icon')).not.toBeNull();
+    fireEvent.click(rowsOf('T')[0].querySelector('.tables__row-view')!);
+    const view = await typeInRow('Row 1', 'a hero: [[aria|Aria]]');
+    fireEvent.keyDown(view.contentDOM, { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Row 1' })).toBeNull());
+    // More than the link: a plain entry that contains a link, so it has no file icon and drops like any text.
+    expect(rowsOf('T')[0].querySelector('.tables__row-file-icon')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Aria' })).toBeInTheDocument();
   });
-
   it('shows the file type of a linked entry on the right and uses table icons in the row menu', () => {
+    setFiles(['characters/aria.json']);
     const linked: Tables = {
       ...weather,
       tables: [
@@ -619,7 +655,7 @@ describe('TablesView', () => {
           id: 't',
           name: 'T',
           rows: [
-            { id: 'r', text: 'Aria', file: 'characters/aria.json' },
+            { id: 'r', text: '[[aria]]' },
             { id: 'p', text: 'Plain' },
           ],
         },
@@ -637,14 +673,29 @@ describe('TablesView', () => {
     expect(items.find((i) => i.label === 'Add row before')?.icon).toBe('row-add-before');
     expect(items.find((i) => i.label === 'Add row after')?.icon).toBe('row-add-after');
   });
-
-  it('keeps file entries as links in view mode', () => {
-    const linked: Tables = {
+  it('migrates old entries that linked with fields into markdown links and saves them', async () => {
+    setFiles(['characters/aria.json']);
+    const old = {
       ...weather,
-      tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: 'Aria', file: 'characters/aria.json' }] }],
-    };
-    render(<Harness initial={linked} />);
-    expect(screen.getByRole('button', { name: 'Aria' })).toBeInTheDocument();
+      tables: [
+        {
+          id: 't',
+          name: 'T',
+          rows: [
+            { id: 'r', text: 'Aria', file: 'characters/aria.json' },
+            { id: 's', text: 'Weather', table: 'weather' },
+          ],
+        },
+        weather.tables[0],
+      ],
+    } as Tables;
+    render(<Harness initial={old} />);
+    await waitFor(() => expect(latest).toBeDefined());
+    expect(latest!.tables[0].rows).toEqual([
+      { id: 'r', text: '[[aria|Aria]]' },
+      { id: 's', text: '[[#Weather|Weather]]' },
+    ]);
+    expect(screen.getByRole('link', { name: 'Aria' })).toBeInTheDocument();
   });
 });
 

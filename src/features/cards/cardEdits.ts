@@ -194,7 +194,11 @@ export function spellCard(file: CardIndex, spell: LibrarySpell | SpellCard | Spe
 export const tableOfCard = (card: TableCard): RollTable => card as unknown as RollTable;
 
 /** A table from a tables file or the library as a card of `file`, with fresh row ids. */
-export function tableCard(file: CardIndex, table: RollTable, from?: { path: string; into: string }): TableCard {
+export function tableCard(
+  file: CardIndex,
+  table: RollTable,
+  from?: { path: string; into: string; ref?: string },
+): TableCard {
   const copy = copyTable(asTables(file), table, from);
   return { ...copy, kind: 'table', id: newId('table', ids(file)) };
 }

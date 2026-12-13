@@ -3,8 +3,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { basename, displayName, isInside, isMarkdownPath, rebasePath } from '../campaign/fs/paths';
 import type { CampaignFs, TreeNode } from '../campaign/fs/types';
 import { onDocumentSaved, useDocuments } from './documentStore';
-import { tablesSchema, type Tables } from '../../types/tables';
-import { retargetTableLinks, type TableMove } from '../tables/tableEdits';
+import type { TableMove } from '../tables/tableEdits';
 import { loadRemoteTable } from '../tables/remoteTable';
 import { sameHeading } from '../text/markdown';
 import { isLinkable, renameAnchorLinks, renamedAnchors } from '../text/anchors';
@@ -181,28 +180,19 @@ export function removeReferences(fs: CampaignFs, removed: string[]): Promise<num
 }
 
 /**
- * After a table was moved into another tables file: points the entries of every tables file of the campaign that
- * stood for it at its new place, so links between tables survive the move. `skip` (the file the table left, which
- * the view changes itself) is left alone. Returns how many files changed.
+ * After a table was moved into another tables file: the links to it by name (`[[Old doc#Table]]`, in texts and in the
+ * entries of tables, which are markdown too) are pointed at the file it went into. Entries of the file it left that
+ * link to it as `[[#Table]]` are changed by that file's view (`removeMovedTable()`). Returns how many files changed.
  */
-export async function updateTableLinks(fs: CampaignFs, move: TableMove, skip?: string): Promise<number> {
+export async function updateTableLinks(fs: CampaignFs, move: TableMove): Promise<number> {
   const moved = await loadRemoteTable(move.to.file, move.to.id);
   const files = listFiles(await fs.readTree());
   const name = moved?.table.name.trim() ?? '';
-  return rewriteAll(
-    fs,
-    (data, path) => {
-      if (path === skip || !tablesSchema.safeParse(data).success) return null;
-      return retargetTableLinks(data as Tables, path, move);
-    },
-    // Texts that link to the table by name (`[[Old doc#Table]]`) follow it into the other file.
-    name && isLinkable(name)
-      ? (text, notePath) => {
-          const to = wikiInsertFor(move.to.file, files, notePath);
-          return retargetTableWikiLinks(text, { notePath, files, from: move.from.file, to, name });
-        }
-      : undefined,
-  );
+  if (!name || !isLinkable(name)) return 0;
+  return rewriteAll(fs, null, (text, notePath) => {
+    const to = wikiInsertFor(move.to.file, files, notePath);
+    return retargetTableWikiLinks(text, { notePath, files, from: move.from.file, to, name });
+  });
 }
 
 /**

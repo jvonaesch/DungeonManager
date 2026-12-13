@@ -29,6 +29,7 @@ export default function InlineEditor({
   actions,
   onChange,
   onCommit,
+  onEnter,
   onEscape,
   label,
   placeholder: hint = '',
@@ -41,6 +42,8 @@ export default function InlineEditor({
   onChange: (text: string) => void;
   /** Enter pressed or the field left, with its text. */
   onCommit?: (text: string) => void;
+  /** Enter pressed: instead of `onCommit` when given (blur still commits), e.g. to add the next row of a list. */
+  onEnter?: (text: string) => void;
   /** Escape pressed. */
   onEscape?: () => void;
   label: string;
@@ -51,9 +54,9 @@ export default function InlineEditor({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const latest = useRef({ actions, onChange, onCommit, onEscape, text, focusRef, commitOnBlur });
+  const latest = useRef({ actions, onChange, onCommit, onEnter, onEscape, text, focusRef, commitOnBlur });
   useEffect(() => {
-    latest.current = { actions, onChange, onCommit, onEscape, text, focusRef, commitOnBlur };
+    latest.current = { actions, onChange, onCommit, onEnter, onEscape, text, focusRef, commitOnBlur };
   });
 
   useEffect(() => {
@@ -75,7 +78,8 @@ export default function InlineEditor({
             {
               key: 'Enter',
               run: (v) => {
-                latest.current.onCommit?.(v.state.doc.toString());
+                const { onEnter: enter, onCommit: commit } = latest.current;
+                (enter ?? commit)?.(v.state.doc.toString());
                 return true;
               },
             },
