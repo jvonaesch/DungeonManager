@@ -256,6 +256,12 @@ export const icons = {
       <path d="M15.25 13.25h.01M18.25 16.25h.01" />
     </>
   ),
+  grid: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M3 10h18M3 15h18M9.5 4v16" />
+    </>
+  ),
   'row-add-before': (
     <>
       <path d="M12 3v5.5M9.25 5.75h5.5" />

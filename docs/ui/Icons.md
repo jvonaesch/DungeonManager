@@ -63,6 +63,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]), the item menu on the stat sheet Equipment card |
 | `text` | Toolbar **New text** button, the *New Text* menu entry, the tab header and the sidebar icon of markdown notes ([[Text View]]) |
 | `table` | A list with a little die: a full first line, two short lines on the left, and the die at the right, clear of the lines. Toolbar **New random tables** button and the tab header of random tables files ([[Random Tables View]]) |
+| `grid` | A classic table (rounded frame, two rows, one column line): *Insert table* in the text editor's right-click menu ([[Text View#Tables]]); `table` is only for random tables |
 | `row-add-before`, `row-add-after` | *Add row before* / *Add row after* in a row's menu in the [[Random Tables View]] (rows with a plus above or below) |
 | `column-add-before`, `column-add-after`, `row-remove`, `column-remove` | *Insert* and *Delete* entries of the markdown table menu in the live editor ([[Text View#Tables]]; the row icons above are shared) |
 | `align-default`, `align-left`, `align-center`, `align-right` | *Align column* in the same menu (four text lines) |

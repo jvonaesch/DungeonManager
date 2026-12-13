@@ -159,7 +159,64 @@ export default function LiveEditor({
           EditorView.domEventHandlers({
             blur: () => latest.current.onBlur?.(),
             // The context menu offers a markdown table (and the clipboard, which it replaces); Shift keeps the browser's.
-            contextmenu: openTextMenu,
+            contextmenu: (e, v) => {
+              if (e.shiftKey) return false;
+              e.preventDefault();
+              const pos = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
+              const sel = v.state.selection.main;
+              const clip = navigator.clipboard;
+              openMenu(
+                { x: e.clientX, y: e.clientY },
+                [
+                  {
+                    label: 'Insert table',
+                    icon: 'grid',
+                    onSelect: () => {
+                      const c = insertTableChange(v.state.doc.toString(), pos);
+                      v.dispatch({
+                        changes: { from: c.from, to: c.to, insert: c.insert },
+                        selection: { anchor: c.cursor },
+                        scrollIntoView: true,
+                      });
+                      // The table is drawn (the cursor is below it): start in its first header cell.
+                      focusTableCell(v, c.tableFrom, -1, 0);
+                    },
+                  },
+                  'separator',
+                  {
+                    label: 'Cut',
+                    icon: 'scissors',
+                    disabled: sel.empty,
+                    onSelect: () => {
+                      void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
+                      v.dispatch({ changes: sel, selection: { anchor: sel.from } });
+                      v.focus();
+                    },
+                  },
+                  {
+                    label: 'Copy',
+                    icon: 'copy',
+                    disabled: sel.empty,
+                    onSelect: () => {
+                      void clip?.writeText(v.state.sliceDoc(sel.from, sel.to));
+                      v.focus();
+                    },
+                  },
+                  {
+                    label: 'Paste',
+                    icon: 'paste',
+                    onSelect: () => {
+                      void clip?.readText().then((t) => {
+                        v.dispatch(v.state.replaceSelection(t));
+                        v.focus();
+                      });
+                    },
+                  },
+                ],
+                'Text actions',
+              );
+              return true;
+            },
             // A link the cursor is not in opens at once (also by touch); in the link being edited it takes Ctrl or Cmd.
             mousedown: (e, v) => {
               const rollEl = (e.target as Element | null)?.closest?.<HTMLElement>('[data-roll]');
