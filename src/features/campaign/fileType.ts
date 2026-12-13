@@ -18,6 +18,8 @@ export function fileTypeIcon(type: DataFileType | null | undefined): IconName {
       return 'users';
     case 'tables':
       return 'table';
+    case 'spellLists':
+      return 'wand';
     default:
       return 'file';
   }

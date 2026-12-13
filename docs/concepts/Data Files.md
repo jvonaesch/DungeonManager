@@ -13,7 +13,7 @@ Every data file is a JSON object with two required fields:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `type` | `"statSheet"` \| `"initiative"` \| `"party"` \| `"tables"` | Which data file type this is; decides which view opens it. |
+| `type` | `"statSheet"` \| `"initiative"` \| `"party"` \| `"tables"` \| `"spellLists"` | Which data file type this is; decides which view opens it. |
 | `version` | number | Schema version of that type, for future migrations. Currently `1`. |
 
 - File extension: `.json`. The sidebar hides the extension.
@@ -43,6 +43,7 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 | `initiative` | [[Initiative Format]] | [[Initiative View]] |
 | `party` | [[Party Format]] | [[Party View]] |
 | `tables` | [[Random Tables Format]] | [[Random Tables View]] |
+| `spellLists` | [[Spell Lists Format]] | [[Spell Lists View]] (experimental) |
 
 ## Adding a new type
 

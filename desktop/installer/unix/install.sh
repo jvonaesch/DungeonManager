@@ -98,6 +98,11 @@ for entry in "$SOURCE"/* "$SOURCE"/.[!.]*; do
   if [ "$OS" = mac ]; then ditto "$entry" "$STAGING/$(basename "$entry")"; else cp -a "$entry" "$STAGING/"; fi
 done
 echo "$VERSION" >"$STAGING/version.txt"
+# The global library lives in the installation folder: carry it over to the new version.
+if [ -d "$DIR/library" ]; then
+  rm -rf "$STAGING/library"
+  cp -a "$DIR/library" "$STAGING/library"
+fi
 rm -rf "$DIR"
 mv "$STAGING" "$DIR"
 trap - EXIT

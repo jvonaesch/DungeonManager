@@ -3,10 +3,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useCampaign } from '../campaign/campaignStore';
 import type { CampaignFs } from '../campaign/fs/types';
+import { globalJsonStorage } from './globalStorage';
 
 /**
  * Shared machinery of the libraries (features, spells, stat sheets): each kind has a campaign library (a file in the
- * campaign folder) and a global library kept in this browser. Using a global entry copies it into the
+ * campaign folder) and a global library kept in this browser (in the desktop app: in a file in the installation folder). Using a global entry copies it into the
  * campaign library. See docs/ui/Library.md
  */
 export type LibraryScope = 'campaign' | 'global';
@@ -198,7 +199,7 @@ export function createLibraryStore<T extends { name: string }>(config: LibraryCo
         };
       },
       // Only the global library is kept in this browser; the campaign library lives in the campaign folder.
-      { name: config.storageName, version: 1, partialize: (s) => ({ global: s.global }) },
+      { name: config.storageName, version: 1, storage: globalJsonStorage(), partialize: (s) => ({ global: s.global }) },
     ),
   );
 

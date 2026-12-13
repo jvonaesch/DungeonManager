@@ -1,0 +1,34 @@
+---
+tags: [ui]
+---
+# Spell Links
+
+Back to [[index]] · Code: `src/features/spell-lists/` (`spellLinks.ts`, `spellLinkMenu.ts`, `useSpellLookup.ts`) · Schema: `spellLinkSchema` in `src/types/statSheet.ts`
+
+**Experimental.** A spell can be **linked** to another spell instead of being ad hoc, much like a participant of an [[Initiative View|initiative]] is linked to a stat sheet with *sync* on or off. The link is the `link` field of a spell, on stat sheet spells ([[Stat Sheet Format]]) and on the cards of a [[Spell Lists View|spell list]]:
+
+| Field | Meaning |
+| --- | --- |
+| `library` | Name of a spell in the **campaign library** ([[Library]]). |
+| `file`, `spell` | Path of a spell list file and the `id` of the spell in it. |
+| `sync` | `true`: the spell **updates**, it shows the content of its source (name, level, damage, casting details, concentration, description) and its own copy is ignored. Absent: it keeps its own copy and only remembers where it came from. |
+
+## Hierarchy
+
+**Campaign library → spell list → character spell.** A list spell may link to a library spell, a stat sheet spell to a list spell or directly to a library spell. A synced spell shows what its source shows, so a change of a library spell reaches the lists and the sheets that follow it. Cycles are cut and a missing source (a deleted file or spell) leaves the spell's own copy. The global library is not linked to: using a global spell copies it into the campaign library first ([[Library]]), and the link points there.
+
+## Link options
+
+In the `...` menu of a spell (stat sheet in edit mode, spell list card):
+
+- **Link to library spell…** (spells without a link): pick a spell, the spell takes its content and updates from it.
+- **Updates from the spell list / library** (linked spells, a tick when on): switches updating off (the spell keeps what it shows as its own, editable copy, the link stays) or on again (the source's content replaces the copy).
+- **Open spell list** (links to a list): opens the list file in a new tab.
+- **Unlink**: removes the link and keeps the content shown now.
+
+Linked spells show a small `link` icon. A synced spell is read-only in edit mode. The initiative and party spell lists show the linked content too. Links to a spell list file follow the file when it is renamed or moved ([[Documents#Renames and deletions]]).
+
+## Pulling spells between lists and sheets
+
+- A spell card dragged from a spell list onto the Spellcasting card of a sheet (edit mode) adds the spell **linked and updating** (`file`, `spell`, `sync`).
+- A spell of a sheet dragged by its `...` button onto a spell list is **copied into the list** (a new card; only a link to the library is kept) and the sheet's spell is **linked to the new card**, updating.

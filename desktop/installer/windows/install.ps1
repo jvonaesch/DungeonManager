@@ -65,6 +65,9 @@ try {
     Copy-Item -Destination $staging -Recurse -Force
   Set-Content -LiteralPath (Join-Path $staging 'version.txt') -Value $Version -Encoding ascii
 
+  # The global library lives in the installation folder: carry it over to the new version.
+  $library = Join-Path $InstallDir 'library'
+  if ($existing -and (Test-Path -LiteralPath $library)) { Copy-Item -LiteralPath $library -Destination $staging -Recurse -Force }
   if ($existing) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
   New-Item -ItemType Directory -Path (Split-Path $InstallDir) -Force | Out-Null
   Move-Item -LiteralPath $staging -Destination $InstallDir

@@ -1,0 +1,471 @@
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Icon } from '../../icons/Icon';
+import type { ListedSpell, SpellLists } from '../../types/spellLists';
+import type { SheetMode } from '../settings/settingsStore';
+import { openMenu } from '../../app/menu/menuStore';
+import { displayName } from '../campaign/fs/paths';
+import { TitleField } from '../documents/TitleField';
+import { useNameField } from '../documents/namedFiles';
+import { dropZone, isAfter, type DropZone } from '../party/dropZone';
+import { useDropHighlight } from '../party/useDropHighlight';
+import { useFocusNew } from '../stat-sheet/useFocusNew';
+import { NumberField, RollableNotation, TextField } from '../stat-sheet/fields';
+import { plainName } from '../stat-sheet/equipment';
+import { parseNotation } from '../dice/notation';
+import { MarkdownField } from '../text/MarkdownField';
+import { InlineField } from '../text/InlineField';
+import { InlineMarkdown } from '../text/TextView';
+import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import { openSpellLibrary } from '../library/libraryPicker';
+import {
+  SPELL_DETAIL_KEYS,
+  SPELL_DETAIL_LABELS,
+  spellDetailRows,
+  spellLevelLabel,
+  useSpellLibrary,
+  type LibrarySpell,
+} from '../library/spellLibrary';
+import { useSpellLookup } from './useSpellLookup';
+import { isSynced, resolveSpell } from './spellLinks';
+import { spellLinkItems } from './spellLinkMenu';
+import {
+  SHEET_SPELL_DRAG_TYPE,
+  SPELL_DRAG_TYPE,
+  addSpell,
+  dropSpell,
+  listedSpell,
+  markSpellMovedOut,
+  moveSpell,
+  newSpell,
+  readSheetSpellDrag,
+  readSpellDrag,
+  removeSpell,
+  swapSpells,
+  takeSpellMovedOut,
+  markSheetSpellLink,
+  updateSpell,
+} from './spellListEdits';
+import '../../styles/stat-sheet.css';
+import '../../styles/tables.css';
+import '../../styles/spell-lists.css';
+
+/**
+ * The view of a spell list file (experimental): the whole file is one list, and each spell is a card, like the tables of
+ * a Random Tables file. Each card has its own pencil for edit mode; spells are added as new ones or from the spell
+ * library, reordered by dragging a card by its head, and moved into other spell list files (or onto stat sheets, which
+ * then link to them). See docs/ui/Spell Lists View.md
+ */
+export interface SpellListsViewProps {
+  path: string;
+  lists: SpellLists;
+  mode: SheetMode;
+  writable: boolean;
+  onChange: (next: SpellLists) => void;
+  /** Only the cards, without the file's heading and the add buttons (a preview of one spell in a text). */
+  bare?: boolean;
+}
+
+export function SpellListsView({ path, lists: file, mode, writable, onChange, bare = false }: SpellListsViewProps) {
+  const tabEdit = writable && mode === 'edit';
+  const live = writable;
+  /** Spells switched to edit mode with their own pencil (or because they were just added). */
+  const [editing, setEditing] = useState<Set<string>>(() => new Set());
+  const focus = useFocusNew();
+  const nameField = useNameField(path);
+  // Adding from the library is async, so it adds to the file as it is by then.
+  const latest = useRef(file);
+  useEffect(() => {
+    latest.current = file;
+  }, [file]);
+  const lookup = useSpellLookup(file.spells);
+  const shown = useMemo(() => file.spells.map((s) => resolveSpell(s, lookup)), [file.spells, lookup]);
+
+  const setEditingOf = (id: string, on: boolean) =>
+    setEditing((all) => {
+      const next = new Set(all);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const addNew = () => {
+    const spell = newSpell(file);
+    focus.request(`spell:${spell.id}`);
+    setEditingOf(spell.id, true);
+    onChange(addSpell(file, spell));
+  };
+  const addFromLibrary = () =>
+    openSpellLibrary((entry: LibrarySpell) => {
+      const spell = listedSpell(latest.current, entry);
+      onChange(addSpell(latest.current, spell));
+    });
+
+  const carriesSheetSpell = (e: DragEvent) => live && e.dataTransfer.types.includes(SHEET_SPELL_DRAG_TYPE);
+  const acceptsDrag = (e: DragEvent) =>
+    live && (e.dataTransfer.types.includes(SPELL_DRAG_TYPE) || e.dataTransfer.types.includes(SHEET_SPELL_DRAG_TYPE));
+
+  /** A card dropped on a card: swap (middle) or before / after it (edges); from another file or a stat sheet it is added. */
+  const drop = (data: DataTransfer, onto?: { id: string; zone: DropZone }) => {
+    const fromSheet = readSheetSpellDrag(data.getData(SHEET_SPELL_DRAG_TYPE));
+    const dragged = readSpellDrag(data.getData(SPELL_DRAG_TYPE));
+    if (fromSheet) {
+      // The sheet's spell is copied here and links to the new card when the drag ends.
+      const spell = listedSpell(file, fromSheet.spell);
+      markSheetSpellLink(fromSheet.file, fromSheet.index, { file: path, spell: spell.id, sync: true });
+      const added = addSpell(file, spell);
+      return onChange(onto ? dropSpell(added, spell.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)) : added);
+    }
+    if (!dragged) return;
+    if (dragged.file !== path) {
+      // The file it came from removes it when the drag ends, so the spell is moved, not copied.
+      const copy = listedSpell(file, dragged.spell);
+      const keep = dragged.spell.link?.file ? { ...copy, link: dragged.spell.link } : copy;
+      markSpellMovedOut(dragged.file, dragged.spell.id);
+      const added = addSpell(file, keep);
+      return onChange(onto ? dropSpell(added, copy.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)) : added);
+    }
+    if (!onto) return onChange(moveSpell(file, dragged.spell.id, file.spells.length));
+    if (onto.zone === 'swap') return onChange(swapSpells(file, dragged.spell.id, onto.id));
+    onChange(dropSpell(file, dragged.spell.id, onto.id, isAfter(onto.zone)));
+  };
+
+  return (
+    <div
+      className={`tables spell-lists sheet sheet--${tabEdit ? 'edit' : 'view'}`}
+      onDragOver={(e) => {
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = carriesSheetSpell(e) ? 'copy' : 'move';
+      }}
+      onDrop={(e) => {
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        drop(e.dataTransfer);
+      }}
+    >
+      {!bare && (
+        <header className="tables__top">
+          <div>
+            <TitleField
+              label="Spell list name"
+              value={file.name}
+              fallback={displayName(path)}
+              editable={live}
+              {...nameField}
+              onChange={(name) => onChange({ ...file, name })}
+              className="sheet__name"
+            />
+            <p className="sheet__subtitle text-muted">
+              {file.spells.length === 1 ? '1 spell' : `${file.spells.length} spells`} · experimental
+            </p>
+          </div>
+        </header>
+      )}
+
+      {file.spells.length === 0 ? (
+        <p className="text-muted tables__empty">No spells yet.{live ? ' Add one with the buttons below.' : ''}</p>
+      ) : (
+        <ul className="tables__list spell-lists__list">
+          {file.spells.map((own, i) => (
+            <SpellCard
+              key={own.id}
+              own={own}
+              spell={shown[i]}
+              lookup={lookup}
+              filePath={path}
+              tabEdit={tabEdit}
+              editing={editing.has(own.id)}
+              live={live}
+              focus={focus}
+              index={i}
+              count={file.spells.length}
+              onToggleEdit={() => setEditingOf(own.id, !editing.has(own.id))}
+              onChange={(patch) => onChange(updateSpell(file, own.id, patch))}
+              onMove={(by) => onChange(moveSpell(file, own.id, i + by))}
+              onRemove={() => onChange(removeSpell(file, own.id))}
+              acceptsDrag={acceptsDrag}
+              carriesSheetSpell={carriesSheetSpell}
+              onDrop={(data, zone) => drop(data, { id: own.id, zone })}
+              onDragEnd={() => {
+                if (takeSpellMovedOut(path, own.id)) onChange(removeSpell(latest.current, own.id));
+              }}
+            />
+          ))}
+        </ul>
+      )}
+
+      {live && !bare && (
+        <div className="tables__adds">
+          <button type="button" className="secondary-button" onClick={addNew}>
+            <Icon name="plus" size={16} />
+            Add spell
+          </button>
+          <button type="button" className="secondary-button" onClick={addFromLibrary}>
+            <Icon name="book" size={16} />
+            Add from library
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function isTextField(el: EventTarget): boolean {
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+}
+
+function SpellCard({
+  own,
+  spell,
+  lookup,
+  filePath,
+  tabEdit,
+  editing,
+  live,
+  focus,
+  index,
+  count,
+  onToggleEdit,
+  onChange,
+  onMove,
+  onRemove,
+  acceptsDrag,
+  carriesSheetSpell,
+  onDrop,
+  onDragEnd,
+}: {
+  /** The spell as stored in the file, and as shown (the content of its source when it is linked and updates). */
+  own: ListedSpell;
+  spell: ListedSpell;
+  lookup: ReturnType<typeof useSpellLookup>;
+  filePath: string;
+  tabEdit: boolean;
+  editing: boolean;
+  live: boolean;
+  focus: ReturnType<typeof useFocusNew>;
+  index: number;
+  count: number;
+  onToggleEdit: () => void;
+  onChange: (patch: Partial<ListedSpell>) => void;
+  onMove: (by: -1 | 1) => void;
+  onRemove: () => void;
+  acceptsDrag: (e: DragEvent) => boolean;
+  carriesSheetSpell: (e: DragEvent) => boolean;
+  onDrop: (data: DataTransfer, zone: DropZone) => void;
+  onDragEnd: () => void;
+}) {
+  const edit = tabEdit || (live && editing);
+  const synced = isSynced(own);
+  const [target, setTarget] = useDropHighlight<DropZone>();
+  const [naming, setNaming] = useState(false);
+  const name = plainName(spell.name).trim() || 'Untitled spell';
+  const details = spellDetailRows(spell);
+  const draggingSelf = useRef(false);
+
+  return (
+    <li
+      className={`card tables__card spell-lists__card${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
+      aria-label={name}
+      data-spell-id={own.id}
+      tabIndex={-1}
+      onDragOver={(e) => {
+        if (!acceptsDrag(e) || draggingSelf.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = carriesSheetSpell(e) ? 'copy' : 'move';
+        setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(false);
+      }}
+      onDrop={(e) => {
+        setTarget(false);
+        if (!acceptsDrag(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onDrop(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
+      }}
+    >
+      <header
+        className="tables__card-head"
+        draggable={live && !naming}
+        onFocus={(e) => isTextField(e.target) && setNaming(true)}
+        onBlur={() => setNaming(false)}
+        title={live ? 'Drag to reorder, into another spell list or onto a stat sheet' : undefined}
+        onDragStart={(e) => {
+          draggingSelf.current = true;
+          e.dataTransfer.setData(SPELL_DRAG_TYPE, JSON.stringify({ file: filePath, spell: own }));
+          e.dataTransfer.effectAllowed = 'copyMove';
+        }}
+        onDragEnd={() => {
+          draggingSelf.current = false;
+          onDragEnd();
+        }}
+      >
+        {edit && !synced ? (
+          <InlineField
+            path={filePath}
+            label="Spell name"
+            className="card__title tables__name"
+            value={spell.name}
+            editable
+            focusRef={focus.ref(`spell:${own.id}`)}
+            onChange={(next) => onChange({ name: next })}
+          />
+        ) : live && !synced ? (
+          <TitleField
+            as="h3"
+            label="Spell name"
+            value={own.name}
+            fallback={name}
+            editable
+            multiline
+            onChange={(next) => onChange({ name: next })}
+            onCommit={() => setNaming(false)}
+            className="card__title tables__name"
+          />
+        ) : (
+          <h3 className="card__title tables__name">
+            <InlineMarkdown path={filePath} text={spell.name} />
+          </h3>
+        )}
+        {own.link && (
+          <Icon
+            name="link"
+            size={12}
+            className="spell__link-icon"
+            label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+          />
+        )}
+        {edit && !synced ? (
+          <span className="attack__field">
+            <span className="text-muted">Level</span>
+            <NumberField
+              label={`${name} level`}
+              value={spell.level}
+              min={0}
+              max={9}
+              editable
+              onChange={(level) => onChange({ level })}
+            />
+          </span>
+        ) : (
+          <span className="text-muted spell-lists__level">{spellLevelLabel(spell.level)}</span>
+        )}
+        <SaveToLibraryButton<LibrarySpell> entry={spell} library={useSpellLibrary} noun="spell" />
+        {live && (
+          <button
+            type="button"
+            className="icon-button icon-button--small tables__more"
+            title="Spell options"
+            aria-haspopup="menu"
+            onClick={(e) =>
+              openMenu(
+                e.currentTarget,
+                [
+                  ...(tabEdit
+                    ? []
+                    : [
+                        {
+                          label: editing ? 'Done editing' : 'Edit',
+                          icon: editing ? ('check' as const) : ('pencil' as const),
+                          onSelect: onToggleEdit,
+                        },
+                      ]),
+                  ...spellLinkItems(own, lookup, (next) => onChange({ ...next, link: next.link })),
+                  'separator' as const,
+                  { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
+                  {
+                    label: 'Move down',
+                    icon: 'chevron-down' as const,
+                    disabled: index === count - 1,
+                    onSelect: () => onMove(1),
+                  },
+                  'separator' as const,
+                  { label: 'Remove spell', icon: 'trash' as const, danger: true, onSelect: onRemove },
+                ],
+                `${name} options`,
+              )
+            }
+          >
+            <Icon name="more" size={14} label={`${name} actions`} />
+          </button>
+        )}
+      </header>
+
+      {edit && !synced ? (
+        <>
+          <div className="spell__details-edit">
+            <TextField
+              label={`${name} damage`}
+              placeholder="Roll, e.g. 8d6"
+              value={spell.damage ?? ''}
+              invalid={!!spell.damage && !parseNotation(spell.damage).ok}
+              editable
+              onChange={(damage) => onChange({ damage: damage || undefined })}
+              className="sheet__short-input"
+            />
+            {SPELL_DETAIL_KEYS.map((key) => (
+              <TextField
+                key={key}
+                label={`${name} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
+                placeholder={SPELL_DETAIL_LABELS[key]}
+                value={spell[key] ?? ''}
+                editable
+                onChange={(value) => onChange({ [key]: value || undefined })}
+              />
+            ))}
+            <label className="sheet__inline">
+              <input
+                type="checkbox"
+                checked={!!spell.concentration}
+                onChange={(e) => onChange({ concentration: e.target.checked || undefined })}
+              />
+              Concentration
+            </label>
+          </div>
+          <MarkdownField
+            path={filePath}
+            label={`${name} description`}
+            placeholder="Description (markdown)"
+            value={spell.description ?? ''}
+            editable
+            compact
+            onChange={(description) => onChange({ description: description || undefined })}
+          />
+        </>
+      ) : (
+        <>
+          {spell.damage && (
+            <p className="spell-lists__roll">
+              <RollableNotation notation={spell.damage} label={name} name={spell.name} />
+            </p>
+          )}
+          {details.length > 0 && (
+            <dl className="spell__details">
+              {details.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <MarkdownField
+            path={filePath}
+            label={`${name} description`}
+            value={spell.description ?? ''}
+            editable={false}
+            empty="No description"
+            compact
+          />
+          {edit && synced && (
+            <p className="text-muted spell__linked-note">
+              Updates from its source. Switch that off in the spell&apos;s menu to edit a copy.
+            </p>
+          )}
+        </>
+      )}
+    </li>
+  );
+}

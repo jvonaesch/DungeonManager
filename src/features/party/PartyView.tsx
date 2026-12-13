@@ -1,3 +1,5 @@
+import { useResolvedSpells } from '../spell-lists/useSpellLookup';
+import type { Spell } from '../../types/statSheet';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { serializeDataFile } from '../../types/dataFile';
@@ -58,6 +60,8 @@ import '../../styles/party.css';
  * resources, with group rests. Stat sheets, parties and members of other parties dragged here join the party; members
  * can be dragged into initiatives and other parties, and onto each other to swap or between each other to move. See docs/ui/Party View.md
  */
+const NO_SPELLS: Spell[] = [];
+
 export interface PartyViewProps {
   path: string;
   party: Party;
@@ -300,7 +304,8 @@ function MemberCard({
   const armorClass = sheet ? sheet.armorClass : member.armorClass;
   // A concentration line while concentrating (it starts from the spell list in the button bar). Spell slots and
   // custom resources are in the resource panel behind the bolt.
-  const spells = sheet?.spellcasting?.spells ?? [];
+  // Linked spells show the content of their spell list or library spell.
+  const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
 
   return (
     <li

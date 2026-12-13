@@ -68,6 +68,7 @@ flowchart LR
 - [[Initiative Format]]
 - [[Party Format]]
 - [[Random Tables Format]]
+- [[Spell Lists Format]]: experimental spell list files, one card per spell
 
 ### User interface
 - [[Window Layout]]
@@ -78,6 +79,8 @@ flowchart LR
 - [[Initiative View]]
 - [[Party View]]: a group of stat sheets with their resources and group rests
 - [[Random Tables View]]: roll tables rolled with 1d*n* or a die of their own
+- [[Spell Lists View]]: experimental spell lists, one card per spell, mirroring the random tables
+- [[Spell Links]]: linking spells to the campaign library and to spell lists, with update options
 - [[Markdown Fields]]: description texts (features, spells, library, SRD text) stored as markdown strings, shown rendered and edited in the live editor
 - [[Text View]]: markdown notes in a live-preview editor (CodeMirror), with `[[wikilinks]]` by file name, links from the campaign folder
 - [[Status Effect Durations]]: rounds left of status effects on sheets, parties and initiatives

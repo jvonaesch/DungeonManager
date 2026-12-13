@@ -62,3 +62,12 @@ describe('parseDataFile', () => {
     expect(wrong.status === 'invalid' && wrong.errors.join()).toContain('xp');
   });
 });
+
+describe('spell lists', () => {
+  it('are a data file type that can be created and read back', () => {
+    const created = newDataFile('spellLists', 'Spells');
+    const parsed = parseDataFile(serializeDataFile(created));
+    expect(parsed.status).toBe('valid');
+    expect(parsed.status === 'valid' && parsed.type).toBe('spellLists');
+  });
+});

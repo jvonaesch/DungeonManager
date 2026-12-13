@@ -35,6 +35,26 @@ export type Feature = z.infer<typeof featureSchema>;
 export const abilityKeySchema = abilitiesSchema.keyof();
 export type AbilityKey = z.infer<typeof abilityKeySchema>;
 
+/**
+ * Where a spell comes from, for spells that are not ad hoc: a spell of the campaign library (`library`, by name) or a
+ * spell of a Spell Lists file (`file` and the spell's `spell` id). Library, spell list and character spell form a
+ * hierarchy: a list spell may link to the library, a sheet spell to a list spell or to the library.
+ * See docs/ui/Spell Links.md
+ */
+export const spellLinkSchema = z.object({
+  /** Name of a spell in the campaign library. */
+  library: z.string().optional(),
+  /** Path (relative to the campaign root) of a Spell Lists file, with the id of the spell in it. */
+  file: z.string().optional(),
+  spell: z.string().optional(),
+  /**
+   * True: the spell shows the content of its source and follows changes of it (the fields of the spell itself are
+   * ignored). Absent or false: the spell keeps its own copy and only remembers where it came from.
+   */
+  sync: z.boolean().optional(),
+});
+export type SpellLink = z.infer<typeof spellLinkSchema>;
+
 export const spellSchema = z.looseObject({
   name: z.string(),
   /** 0 = cantrip, 1–9 = spell level. */
@@ -55,6 +75,8 @@ export const spellSchema = z.looseObject({
   duration: z.string().optional(),
   /** Needs concentration; the view can mark the sheet as concentrating on it. */
   concentration: z.boolean().optional(),
+  /** Set for spells that are linked to a library spell or to a spell of a spell list. */
+  link: spellLinkSchema.optional(),
 });
 export type Spell = z.infer<typeof spellSchema>;
 

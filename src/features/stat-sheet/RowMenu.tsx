@@ -4,6 +4,7 @@ import { openMenu } from '../../app/menu/menuStore';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import type { useRowReorder } from './useRowReorder';
 import type { LibraryState } from '../library/libraryStore';
+import type { MenuEntry } from '../../app/menu/menuStore';
 
 /**
  * The "..." button of a feature or spell row in edit mode: a menu with save to library, move up / down and remove.
@@ -19,6 +20,7 @@ export function RowMenu<T extends { name: string }>({
   onMove,
   onRemove,
   handleProps,
+  extraItems = [],
 }: {
   entry: T;
   noun: 'feature' | 'spell';
@@ -28,6 +30,8 @@ export function RowMenu<T extends { name: string }>({
   onMove: (from: number, to: number) => void;
   onRemove: () => void;
   handleProps: ReturnType<ReturnType<typeof useRowReorder>['handleProps']>;
+  /** Entries between the library entries and the move entries (e.g. the link options of a spell). */
+  extraItems?: MenuEntry[];
 }) {
   const { items, saved, note } = useSaveToLibrary(entry, library);
   const name = entry.name || noun;
@@ -44,6 +48,7 @@ export function RowMenu<T extends { name: string }>({
             e.currentTarget,
             [
               ...items,
+              ...(extraItems.length ? (['separator', ...extraItems] as MenuEntry[]) : []),
               'separator',
               { label: 'Move up', icon: 'chevron-up', disabled: index === 0, onSelect: () => onMove(index, index - 1) },
               {
