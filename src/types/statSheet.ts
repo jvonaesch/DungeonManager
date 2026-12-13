@@ -37,14 +37,14 @@ export type AbilityKey = z.infer<typeof abilityKeySchema>;
 
 /**
  * Where a spell comes from, for spells that are not ad hoc: a spell of the campaign library (`library`, by name) or a
- * spell of a Spell Lists file (`file` and the spell's `spell` id). Library, spell list and character spell form a
+ * spell of a Spell List file (`file` and the spell's `spell` id). Library, spell list and character spell form a
  * hierarchy: a list spell may link to the library, a sheet spell to a list spell or to the library.
  * See docs/ui/Spell Links.md
  */
 export const spellLinkSchema = z.object({
   /** Name of a spell in the campaign library. */
   library: z.string().optional(),
-  /** Path (relative to the campaign root) of a Spell Lists file, with the id of the spell in it. */
+  /** Path (relative to the campaign root) of a Spell List file, with the id of the spell in it. */
   file: z.string().optional(),
   spell: z.string().optional(),
   /**

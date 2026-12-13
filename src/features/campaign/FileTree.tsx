@@ -235,7 +235,7 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
                 : edit.kind === 'tables'
                   ? 'table'
                   : edit.kind === 'spellLists'
-                    ? 'wand'
+                    ? 'scroll'
                     : edit.kind === 'text'
                       ? 'text'
                       : 'hourglass'
@@ -269,7 +269,7 @@ function NameInput({
   /** Submit the initial value as it is (a name proposed for a new file); otherwise unchanged means cancel. */
   submitUnchanged?: boolean;
   placeholder?: string;
-  icon?: 'folder-plus' | 'user' | 'users' | 'hourglass' | 'table' | 'wand' | 'text';
+  icon?: 'folder-plus' | 'user' | 'users' | 'hourglass' | 'table' | 'scroll' | 'text';
   onSubmit: (name: string) => Promise<boolean>;
 }) {
   const ref = useRef<HTMLInputElement>(null);

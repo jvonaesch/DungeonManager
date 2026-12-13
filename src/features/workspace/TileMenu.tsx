@@ -69,7 +69,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                   : viewType === 'tables'
                     ? 'Tables mode'
                     : viewType === 'spellLists'
-                      ? 'Spell lists mode'
+                      ? 'Spell list mode'
                       : 'Sheet mode'
           }
         >
@@ -173,7 +173,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                             : viewType === 'tables'
                               ? 'Show tables'
                               : viewType === 'spellLists'
-                                ? 'Show spell lists'
+                                ? 'Show spell list'
                                 : 'Show sheet'
                         : 'Show JSON source',
                       icon: showSource
@@ -184,7 +184,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                             : viewType === 'tables'
                               ? ('table' as const)
                               : viewType === 'spellLists'
-                                ? ('wand' as const)
+                                ? ('scroll' as const)
                                 : ('user' as const)
                         : ('braces' as const),
                       onSelect: () => useSheetUi.getState().toggleSource(panelId),

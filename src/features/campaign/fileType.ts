@@ -19,7 +19,7 @@ export function fileTypeIcon(type: DataFileType | null | undefined): IconName {
     case 'tables':
       return 'table';
     case 'spellLists':
-      return 'wand';
+      return 'scroll';
     default:
       return 'file';
   }

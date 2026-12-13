@@ -23,7 +23,7 @@ export const DEFAULT_NAMES: Record<QuickKind, string> = {
   statSheet: 'New stat sheet',
   party: 'New party',
   tables: 'New random tables',
-  spellLists: 'New spell lists',
+  spellLists: 'New spell list',
   text: 'New text',
 };
 

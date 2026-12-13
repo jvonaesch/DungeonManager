@@ -14,7 +14,7 @@ A *Dungeons & Dragons* companion app for the table: stat sheets, initiative trac
 - **Stat sheets** for characters and creatures, with an edit mode, a play-time view mode and portraits: saves, skills, equipment with unpackable packs, collapsible features, attacks, spell slots and spells with their casting details, custom resources such as ki points, death saves and inspiration. Press *Concentrate* on a spell to concentrate on it; *Short rest* and *Long rest* buttons restore what recharges.
 - **Initiative tracker** for encounters: turn order, HP with damage and healing, status effects with durations, concentration saves, and characters kept in sync with their stat sheets while creature copies (Goblin 1, Goblin 2) track their own HP.
 - **Parties**: a panel listing stat sheets with their HP, spell slots and resources, with group rests. Drop a whole party into an initiative.
-- **Spell Lists** (experimental): one card per spell, mirroring the random tables, next to the spell library; spells can be linked from stat sheets.
+- **Spell List** (experimental): one card per spell, mirroring the random tables, next to the spell library; spells can be linked from stat sheets.
 - **Random Tables**: roll tables as cards; each is rolled with a die that has as many sides as the table has rows (or a die of its own), and the result is highlighted.
 - **Text notes**: markdown files in the campaign folder, rendered with Obsidian-style `[[links]]` by file name and links relative to the campaign folder; raw HTML is never run.
 - **Clickable rolls** with a dice popup: typed notation, mixed dice, advantage and disadvantage, keep highest or lowest, `x` for the previous bonus, per-campaign common rolls and a roll history.

@@ -56,7 +56,7 @@ export function resolveSpell<T extends Pick<Spell, 'name' | 'level' | 'link'>>(
 /** Whether the link is set and keeps the spell up to date. */
 export const isSynced = (spell: Pick<Spell, 'link'>) => !!spell.link?.sync;
 
-/** A link to a spell of a spell lists file. */
+/** A link to a spell of a spell list file. */
 export const listLink = (file: string, spell: string, sync = true): SpellLink => ({
   file,
   spell,
@@ -96,7 +96,7 @@ export function unlinkSpell<T extends Pick<Spell, 'name' | 'level' | 'link'>>(sp
   return baked;
 }
 
-/** A lookup over a spell lists file by path and the campaign library. */
+/** A lookup over a spell list file by path and the campaign library. */
 export function makeLookup(
   files: Record<string, SpellLists | undefined>,
   library: readonly LibrarySpell[],
@@ -107,7 +107,7 @@ export function makeLookup(
   };
 }
 
-/** Paths of the spell lists files the links of `spells` point at. */
+/** Paths of the spell list files the links of `spells` point at. */
 export function linkedFiles(spells: readonly Pick<Spell, 'link'>[]): string[] {
   return [...new Set(spells.flatMap((s) => (s.link?.file && s.link.spell ? [s.link.file] : [])))];
 }

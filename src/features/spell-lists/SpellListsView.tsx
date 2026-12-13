@@ -53,7 +53,7 @@ import '../../styles/spell-lists.css';
  * The view of a spell list file (experimental): the whole file is one list, and each spell is a card, like the tables of
  * a Random Tables file. Each card has its own pencil for edit mode; spells are added as new ones or from the spell
  * library, reordered by dragging a card by its head, and moved into other spell list files (or onto stat sheets, which
- * then link to them). See docs/ui/Spell Lists View.md
+ * then link to them). See docs/ui/Spell List View.md
  */
 export interface SpellListsViewProps {
   path: string;
