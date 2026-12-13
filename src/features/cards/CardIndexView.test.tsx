@@ -178,6 +178,35 @@ describe('CardIndexView', () => {
     expect(latest?.cards.map((c) => c.id)).toEqual(['c', 'b', 'a', 'd', 'e']);
   });
 
+  it('gives a card dropped on the rows of a table to the table, not to the card swap', () => {
+    render(<Harness />);
+    const rows = screen.getByRole('list', { name: 'Rows of Loot' });
+    const data = {
+      types: [CARD_DRAG_TYPE],
+      getData: () => JSON.stringify({ file: 'cards/odds.json', card: start.cards[1] }),
+      dropEffect: 'move',
+    };
+    fireEvent.dragOver(rows, { dataTransfer: data, clientX: 10, clientY: 10 });
+    expect(document.querySelector('.card-index__item--target')).toBeNull();
+    fireEvent.drop(rows, { dataTransfer: data, clientX: 10, clientY: 10 });
+    // The card is not swapped with the table: the table got an entry for it (or ignored it), the order is unchanged.
+    expect(latest?.cards.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(latest?.cards.find((c) => c.id === 'd')).not.toEqual(start.cards[3]);
+  });
+
+  it('still swaps a card dropped on the head of a table card', () => {
+    render(<Harness />);
+    const head = document.querySelector('li[data-card-kind="table"] .tables__card-head')!;
+    const data = {
+      types: [CARD_DRAG_TYPE],
+      getData: () => JSON.stringify({ file: 'cards/odds.json', card: start.cards[1] }),
+      dropEffect: 'move',
+    };
+    fireEvent.dragOver(head, { dataTransfer: data, clientX: 10, clientY: 10 });
+    fireEvent.drop(head, { dataTransfer: data, clientX: 10, clientY: 10 });
+    expect(latest?.cards.map((c) => c.id)).toEqual(['a', 'd', 'c', 'b', 'e']);
+  });
+
   it('outlines the view while a card is dragged over empty space, and the card while over a card', () => {
     const { container } = render(<Harness />);
     const root = container.querySelector('.card-index')!;

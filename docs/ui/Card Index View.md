@@ -41,6 +41,7 @@ A right-click on any card opens the options of its `...` button **plus the libra
 
 Drag a card by its head. The drop target decides the effect:
 
+- **Onto the rows of a table card**: the table takes the drop (a link entry or a new entry, see [[Random Tables View]]) before the card swap does; the card swap only applies over the head, border and gaps of a table card (`takes()` in `CardIndexView.tsx`).
 - **Onto another card of the index**: the middle swaps the two cards, near an edge the card goes before or after (like the [[Spell List View#Moving]]). Dropped on the empty space it goes to the end; while something is dragged over the empty space the whole view is outlined with the blue (mana) dashed frame, like a [[Party View|party]] (the same in the [[Random Tables View]] and the [[Spell List View]]).
 - **Into another card index file** (a second tile): the card is **moved** (the source removes it when the drag ends).
 - **Into a *Random Tables* file or a *Spell List* file**: table and spell cards move there, exactly as between those files ([[Random Tables View]], [[Spell List View#Moving]]). Tables and spells dragged from those files into an index become cards; a sheet spell dragged in is copied and the sheet's spell linked to the new card ([[Spell Links]]).
