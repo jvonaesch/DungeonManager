@@ -74,16 +74,16 @@ import {
   useSpellLibrary,
 } from '../library/spellLibrary';
 import { useSheetLibrary } from '../library/sheetLibrary';
-import { useSpellLookup } from '../spell-lists/useSpellLookup';
-import { isSynced, resolveSpell } from '../spell-lists/spellLinks';
-import { spellLinkItems } from '../spell-lists/spellLinkMenu';
+import { useSpellLookup } from '../spell-list/useSpellLookup';
+import { isSynced, resolveSpell } from '../spell-list/spellLinks';
+import { spellLinkItems } from '../spell-list/spellLinkMenu';
 import {
   SHEET_SPELL_DRAG_TYPE,
   SPELL_DRAG_TYPE,
   readSpellDrag,
   spellForSheet,
   takeSheetSpellLink,
-} from '../spell-lists/spellListEdits';
+} from '../spell-list/spellListEdits';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';

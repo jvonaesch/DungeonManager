@@ -1,11 +1,11 @@
 /* Spell list view (experimental): see docs/ui/Spell List View.md. Cards come from tables.css. */
-.spell-lists__level {
+.spell-list__level {
   margin-inline-start: auto;
   font-size: 0.85em;
   white-space: nowrap;
 }
 
-.spell-lists__roll {
+.spell-list__roll {
   margin: 0;
 }
 

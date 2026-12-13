@@ -3,9 +3,9 @@ tags: [data]
 ---
 # Spell List Format
 
-Back to [[index]] · Part of [[Data Files]] · Code: `src/types/spellLists.ts` · Shown in [[Spell List View]]
+Back to [[index]] · Part of [[Data Files]] · Code: `src/types/spellList.ts` · Shown in [[Spell List View]]
 
-**Experimental.** A Spell List file is **one list of spells** (a wizard's spells, a ritual book, the spells of a cult), shown as one card per spell. It mirrors the [[Random Tables Format]] (file, then cards) and does **not** replace the [[Library#Spells|spell library]]. `type` is `"spellLists"`, `version` is `1`.
+**Experimental.** A Spell List file is **one list of spells** (a wizard's spells, a ritual book, the spells of a cult), shown as one card per spell. It mirrors the [[Random Tables Format]] (file, then cards) and does **not** replace the [[Library#Spells|spell library]]. `type` is `"spellList"`, `version` is `1`.
 
 ## Fields
 
@@ -20,7 +20,7 @@ The fields of a spell of a [[Stat Sheet Format|stat sheet]] (`name`, `level` 0 t
 
 ```json
 {
-  "type": "spellLists",
+  "type": "spellList",
   "version": 1,
   "name": "Wizard spells",
   "spells": [{ "id": "spell-d4e5f6", "name": "Fire Bolt", "level": 0, "damage": "1d10", "school": "Evocation" }]

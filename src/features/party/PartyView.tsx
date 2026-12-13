@@ -1,4 +1,4 @@
-import { useResolvedSpells } from '../spell-lists/useSpellLookup';
+import { useResolvedSpells } from '../spell-list/useSpellLookup';
 import type { Spell } from '../../types/statSheet';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';

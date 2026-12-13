@@ -68,7 +68,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                   ? 'Party mode'
                   : viewType === 'tables'
                     ? 'Tables mode'
-                    : viewType === 'spellLists'
+                    : viewType === 'spellList'
                       ? 'Spell list mode'
                       : 'Sheet mode'
           }
@@ -92,7 +92,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                         ? 'Edit mode: add, remove and reorder members'
                         : viewType === 'tables'
                           ? 'Edit mode: every table at once (each table also has its own pencil)'
-                          : viewType === 'spellLists'
+                          : viewType === 'spellList'
                             ? 'Edit mode: every list at once (each list also has its own pencil)'
                             : 'Edit mode: change everything'
                     : viewType === 'initiative'
@@ -101,7 +101,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                         ? 'View mode: resources and rests'
                         : viewType === 'tables'
                           ? 'View mode: roll on the tables'
-                          : viewType === 'spellLists'
+                          : viewType === 'spellList'
                             ? 'View mode: read the spells'
                             : 'View mode: only live values (HP, XP, conditions)'
               }
@@ -172,7 +172,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                             ? 'Show party'
                             : viewType === 'tables'
                               ? 'Show tables'
-                              : viewType === 'spellLists'
+                              : viewType === 'spellList'
                                 ? 'Show spell list'
                                 : 'Show sheet'
                         : 'Show JSON source',
@@ -183,7 +183,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                             ? ('users' as const)
                             : viewType === 'tables'
                               ? ('table' as const)
-                              : viewType === 'spellLists'
+                              : viewType === 'spellList'
                                 ? ('scroll' as const)
                                 : ('user' as const)
                         : ('braces' as const),

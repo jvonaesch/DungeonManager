@@ -1,24 +1,24 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { SpellListsView } from './SpellListsView';
-import { newSpellLists, type SpellLists } from '../../types/spellLists';
+import { SpellListView } from './SpellListView';
+import { newSpellList, type SpellList } from '../../types/spellList';
 import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
 import { useLibraryPicker } from '../library/libraryPicker';
 
-const wizard: SpellLists = {
-  ...newSpellLists('Wizard spells'),
+const wizard: SpellList = {
+  ...newSpellList('Wizard spells'),
   spells: [
     { id: 's1', name: 'Fire Bolt', level: 0, damage: '1d10', school: 'Evocation' },
     { id: 's2', name: 'Shield', level: 1, description: 'A barrier of force.' },
   ],
 };
 
-let latest: SpellLists | undefined;
-function Harness({ initial, mode = 'view' }: { initial: SpellLists; mode?: 'view' | 'edit' }) {
+let latest: SpellList | undefined;
+function Harness({ initial, mode = 'view' }: { initial: SpellList; mode?: 'view' | 'edit' }) {
   const [file, setFile] = useState(initial);
   return (
-    <SpellListsView
+    <SpellListView
       path="spells/wizard.json"
       lists={file}
       mode={mode}
@@ -42,7 +42,7 @@ beforeEach(() => {
   useLibraryPicker.setState({ mode: null }, true);
 });
 
-describe('SpellListsView', () => {
+describe('SpellListView', () => {
   it('shows each spell as a card, with a roll button for its damage', () => {
     render(<Harness initial={wizard} />);
     const card = screen.getByRole('listitem', { name: 'Fire Bolt' });

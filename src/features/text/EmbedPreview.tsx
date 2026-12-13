@@ -12,9 +12,9 @@ import { InitiativeView } from '../initiative/InitiativeView';
 import { PartyView } from '../party/PartyView';
 import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { TablesView } from '../tables/TablesView';
-import { SpellListsView } from '../spell-lists/SpellListsView';
-import type { SpellLists } from '../../types/spellLists';
-import { findSpell, findTable, parseSpellLists, parseTables } from './anchors';
+import { SpellListView } from '../spell-list/SpellListView';
+import type { SpellList } from '../../types/spellList';
+import { findSpell, findTable, parseSpellList, parseTables } from './anchors';
 import { sectionOf, type EmbedTarget } from './embeds';
 import { asksTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
@@ -121,13 +121,13 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
           <PartyView path={file} party={parsed.data as Party} mode="view" writable={false} onChange={noop} />
         </Shell>
       );
-    case 'spellLists': {
-      const spellList = parsed.data as SpellLists;
+    case 'spellList': {
+      const spellList = parsed.data as SpellList;
       // A file with a single spell is shown as that spell's tile, like `![[Spells#Spell]]`.
       const only = !heading && spellList.spells.length === 1 ? spellList.spells[0] : null;
       if (only) return <SpellPreview file={file} lists={{ ...spellList, spells: [only] }} onOpen={onOpen} />;
       if (heading) {
-        const spell = findSpell(parseSpellLists(doc.text) ?? spellList, heading);
+        const spell = findSpell(parseSpellList(doc.text) ?? spellList, heading);
         if (!spell)
           return (
             <Shell title={spellList.name || file} type={type} onOpen={onOpen}>
@@ -138,7 +138,7 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
       }
       return (
         <Shell title={spellList.name} type={type} onOpen={onOpen}>
-          <SpellListsView path={file} lists={spellList} mode="view" writable={false} onChange={noop} />
+          <SpellListView path={file} lists={spellList} mode="view" writable={false} onChange={noop} />
         </Shell>
       );
     }
@@ -186,14 +186,14 @@ function CardPreview({ file, tables, onOpen }: { file: string; tables: Tables; o
 }
 
 /** One spell of a Spell List file, drawn as a card of the spell list view (view mode, nothing editable). */
-function SpellPreview({ file, lists, onOpen }: { file: string; lists: SpellLists; onOpen: (e: Press) => void }) {
+function SpellPreview({ file, lists, onOpen }: { file: string; lists: SpellList; onOpen: (e: Press) => void }) {
   return (
     <div className="embed__panel embed__panel--card">
       <div
         className="embed__body embed__body--card"
         onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen(e)}
       >
-        <SpellListsView path={file} lists={lists} mode="view" writable={false} onChange={noop} bare />
+        <SpellListView path={file} lists={lists} mode="view" writable={false} onChange={noop} bare />
       </div>
     </div>
   );
