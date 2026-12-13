@@ -23,7 +23,7 @@ export function fileTypeIcon(type: DataFileType | null | undefined): IconName {
     case 'cardIndex':
       return 'cards';
     case 'item':
-      return 'bag';
+      return 'chest';
     default:
       return 'file';
   }

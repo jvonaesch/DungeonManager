@@ -77,7 +77,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
 | `cards` | Card index files: toolbar **New card index** button, tab header, sidebar ([[Card Index View]]); a centred card with the edges of two more cards peeking out behind it on both sides (mirror-symmetrical) |
-| `bag` | Item files: toolbar **New item** button, tab header, sidebar, *Open item file* ([[Item View]]); a satchel with a handle loop and a strap line |
+| `chest` | Item files: toolbar **New item** button, tab header, sidebar, *Open item file* ([[Item View]]); a treasure chest: a rounded lid, a body with two straps and a lock |
 | `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]), and the icon of spell list files: toolbar **New spell list** button, tab header, sidebar ([[Spell List View]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |
 | `book`, `bookmark` | Toolbar **Library** button, *Add from library* and *Save to library* on stat sheet features and spells, copying entries between the libraries, saving SRD results ([[Library]], [[SRD Import]]) |
 

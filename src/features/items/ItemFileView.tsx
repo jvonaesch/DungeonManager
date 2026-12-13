@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { openMenu } from '../../app/menu/menuStore';
+import { useUi } from '../../app/uiStore';
 import { Icon } from '../../icons/Icon';
 import type { ItemFile } from '../../types/item';
-import { openMenu } from '../../app/menu/menuStore';
+import type { PackContent } from '../../types/statSheet';
 import { displayName } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { useItemLibrary } from '../library/itemLibrary';
 import { LinkedName } from '../library/LinkedName';
+import { AddButton, NumberField, RemoveButton, TextField } from '../stat-sheet/fields';
+import { PortraitField } from '../stat-sheet/PortraitField';
+import { usePortraitBanner } from '../stat-sheet/portraitBanner';
+import { openSrdEquipment } from '../srd/equipmentPicker';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import { CollapsibleMarkdown } from '../text/CollapsibleMarkdown';
 import { MarkdownField } from '../text/MarkdownField';
@@ -25,7 +31,8 @@ interface ItemFileViewProps {
 }
 
 /**
- * The view of an item file (`type: item`): the item's name, notes (markdown) and pack contents. Like an item card it can
+ * The view of an item file (`type: item`): the link options on top, then the picture and name, the description (the
+ * main body, markdown) and the pack contents. Like an item card it can
  * link to a library item, an item card or another item file; a synced item shows what its source shows, and editing it
  * writes the change to that source. Stat sheet items and item cards link to this file. See docs/ui/Item View.md
  */
@@ -56,18 +63,51 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
     writable,
     () => change({ link: undefined }),
   );
-  const menu = (e: { currentTarget: HTMLElement }) =>
-    openMenu(
-      e.currentTarget,
-      itemLinkEntries(own, lookup, (next) => onChange({ ...next, link: next.link } as ItemFile)),
-      'Item options',
-    );
+  const linkEntries = writable
+    ? itemLinkEntries(own, lookup, (next) => onChange({ ...next, link: next.link } as ItemFile))
+    : [];
+  const phone = useUi((s) => s.phone);
+  const topRef = useRef<HTMLElement>(null);
+  usePortraitBanner(topRef, phone);
+  // What the pack holds is the item's own list, or the source's when it is linked and synced.
+  const contents = item.contents ?? [];
+  const setContents = (next: PackContent[]) => change({ contents: next.length ? next : undefined });
   const nameEditable = fields && (!source || itemNameEditable(source));
 
   return (
-    <div className="tables card-index sheet sheet--view">
-      <header className="tables__top">
-        <div>
+    <div className="tables card-index sheet sheet--view item-file">
+      {linkEntries.length > 0 && (
+        <div className="item-file__links" role="group" aria-label="Item links">
+          {linkEntries.map((entry, i) =>
+            entry === 'separator' ? null : (
+              <button
+                key={i}
+                type="button"
+                className="text-button item-file__link"
+                disabled={entry.disabled}
+                onClick={(e) =>
+                  'submenu' in entry ? openMenu(e.currentTarget, entry.submenu, entry.label) : entry.onSelect()
+                }
+              >
+                {entry.icon && <Icon name={entry.icon} size={14} />}
+                {entry.label}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+      <header className="sheet__top item-file__top" ref={topRef}>
+        {(own.picture || edit) && (
+          <PortraitField
+            path={path}
+            name={item.name || displayName(path)}
+            image={own.picture}
+            editable={edit}
+            onChange={(picture) => onChange({ ...latest.current, picture } as ItemFile)}
+            noun="picture"
+          />
+        )}
+        <div className="sheet__identity">
           {nameEditable || !own.link ? (
             <TitleField
               label="Item name"
@@ -85,17 +125,6 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
           )}
           <p className="sheet__subtitle text-muted">Item</p>
         </div>
-        {writable && (
-          <button
-            type="button"
-            className="icon-button icon-button--small"
-            title="Item options (link to a library item, update from the source)"
-            aria-label="Item options"
-            onClick={menu}
-          >
-            {own.link ? <Icon name="link" size={16} /> : <Icon name="more" size={16} />}
-          </button>
-        )}
       </header>
       {edit && source && (
         <p className="spell-list__global-note" role="note">
@@ -103,26 +132,79 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
           every item and sheet that follows it.
         </p>
       )}
-      {fields ? (
-        <MarkdownField
-          path={path}
-          label="Item notes"
-          placeholder="Notes (markdown)"
-          value={item.notes ?? ''}
-          editable
-          onChange={(notes) => change({ notes: notes || undefined })}
-        />
-      ) : (
-        item.notes && <CollapsibleMarkdown path={path} label="Item notes" value={item.notes} />
-      )}
-      {item.contents && item.contents.length > 0 && (
-        <ul className="card-index__contents text-muted">
-          {item.contents.map((c, i) => (
-            <li key={i}>
-              {c.quantity} × {c.name}
-            </li>
-          ))}
-        </ul>
+      <div className="item-file__body">
+        {fields ? (
+          <MarkdownField
+            path={path}
+            label="Item description"
+            placeholder="Description (markdown)"
+            value={item.notes ?? ''}
+            editable
+            onChange={(notes) => change({ notes: notes || undefined })}
+          />
+        ) : (
+          item.notes && <CollapsibleMarkdown path={path} label="Item description" value={item.notes} />
+        )}
+      </div>
+      {(contents.length > 0 || fields) && (
+        <section className="item-file__pack" aria-label="Pack contents">
+          <h3 className="item-file__pack-title">Pack contents</h3>
+          {fields ? (
+            <>
+              <ul className="item-file__pack-list">
+                {contents.map((c, i) => (
+                  <li key={i} className="item-file__pack-row">
+                    <NumberField
+                      label={`Quantity of ${c.name || 'item'}`}
+                      value={c.quantity}
+                      min={1}
+                      editable
+                      onChange={(quantity) => setContents(contents.map((x, j) => (j === i ? { ...x, quantity } : x)))}
+                    />
+                    <span aria-hidden="true">×</span>
+                    <TextField
+                      label={`Name of pack item ${i + 1}`}
+                      value={c.name}
+                      editable
+                      className="item-file__pack-name"
+                      onChange={(name) => setContents(contents.map((x, j) => (j === i ? { ...x, name } : x)))}
+                    />
+                    <RemoveButton
+                      label={`Remove ${c.name || 'item'} from the pack`}
+                      onClick={() => setContents(contents.filter((_, j) => j !== i))}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <div className="item-file__pack-add">
+                <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
+                <button
+                  type="button"
+                  className="text-button sheet__add"
+                  onClick={() =>
+                    openSrdEquipment((picked) =>
+                      setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
+                    )
+                  }
+                >
+                  <Icon name="book" size={14} />
+                  Add from SRD
+                </button>
+              </div>
+              <p className="text-muted item-file__pack-hint">
+                A pack can be unpacked on a stat sheet: it is replaced by these items.
+              </p>
+            </>
+          ) : (
+            <ul className="card-index__contents text-muted">
+              {contents.map((c, i) => (
+                <li key={i}>
+                  {c.quantity} × {c.name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </div>
   );

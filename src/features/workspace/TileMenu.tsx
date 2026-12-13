@@ -28,7 +28,8 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
   const writable = useCampaign((s) => !!s.fs?.writable);
   /** The phone layout shows one tab only, so there is nothing to split or close besides the tab itself. */
   const phone = useUi((s) => s.phone);
-  const mode = useSheetMode(panelId, isText);
+  // Texts and item files open in edit mode.
+  const mode = useSheetMode(panelId, isText || viewType === 'item');
   const showSource = useShowSource(panelId);
   /** JSON data actions are hidden unless Settings → *Show JSON data options* is on. */
   const jsonOptions = useSettings((s) => s.showJsonOptions);
@@ -204,7 +205,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                                 : viewType === 'cardIndex'
                                   ? ('cards' as const)
                                   : viewType === 'item'
-                                    ? ('bag' as const)
+                                    ? ('chest' as const)
                                     : ('user' as const)
                         : ('braces' as const),
                       onSelect: () => useSheetUi.getState().toggleSource(panelId),

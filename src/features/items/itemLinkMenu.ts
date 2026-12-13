@@ -52,7 +52,7 @@ export function itemLinkEntries<T extends Linkable>(
     },
     {
       label: link.file ? (link.item ? 'Open card index' : 'Open item file') : 'Open library',
-      icon: link.file ? (link.item ? ('cards' as const) : ('bag' as const)) : ('book' as const),
+      icon: link.file ? (link.item ? ('cards' as const) : ('chest' as const)) : ('book' as const),
       onSelect: () => openLinkSource(link),
     },
     { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkItem(item, lookup)) },

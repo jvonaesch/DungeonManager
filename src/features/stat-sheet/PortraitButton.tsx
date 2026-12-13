@@ -17,6 +17,7 @@ export function PortraitButton({
   onClick,
   title,
   label,
+  noun = 'portrait',
   children,
 }: {
   name: string;
@@ -26,6 +27,8 @@ export function PortraitButton({
   onClick?: () => void;
   title?: string;
   label?: string;
+  /** What the image is called in labels: a stat sheet's portrait or an item's picture. */
+  noun?: 'portrait' | 'picture';
   /** Extra content on top, e.g. the "choose image" overlay. */
   children?: ReactNode;
 }) {
@@ -34,14 +37,14 @@ export function PortraitButton({
   const [enlarged, setEnlarged] = useState(false);
   const shown = url && failed !== url ? url : null;
   const initial = portraitInitial(name);
-  const alt = `Portrait of ${name || 'unnamed'}`;
+  const alt = `${noun === 'portrait' ? 'Portrait' : 'Picture'} of ${name || 'unnamed'}`;
   return (
     <>
       <button
         type="button"
         className={`portrait portrait--button${className ? ` ${className}` : ''}`}
-        title={title ?? 'Enlarge portrait'}
-        aria-label={label ?? `Enlarge portrait of ${name || 'unnamed'}`}
+        title={title ?? `Enlarge ${noun}`}
+        aria-label={label ?? `Enlarge ${noun} of ${name || 'unnamed'}`}
         onClick={onClick ?? (() => setEnlarged(true))}
       >
         {shown ? (

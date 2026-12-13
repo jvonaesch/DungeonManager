@@ -7,7 +7,7 @@ describe('fileType', () => {
     expect(fileTypeIcon('initiative')).toBe('sword');
     expect(fileTypeIcon('party')).toBe('users');
     expect(fileTypeIcon('tables')).toBe('table');
-    expect(fileTypeIcon('item')).toBe('bag');
+    expect(fileTypeIcon('item')).toBe('chest');
     expect(fileTypeIcon(null)).toBe('file');
     expect(fileTypeIcon(undefined)).toBe('file');
     expect(fileTypeLabel('statSheet')).toBe('Stat Sheet');

@@ -13,7 +13,8 @@ An **Item** file is one item of the campaign: a sword, a rope, an explorer's pac
 | --- | --- | --- |
 | `name` | string | Inline markdown like other item names. |
 | `notes` | string? | The description, full markdown. |
-| `contents` | `{ name, quantity }[]`? | What an equipment pack holds. |
+| `contents` | `{ name, quantity }[]`? | What an equipment pack holds; a stat sheet item linking to the file can be unpacked into these. |
+| `picture` | string? | Path of an image in the campaign folder (stored under `portraits/` like a stat sheet's `portrait`); not part of what links copy. |
 | `link` | `ItemLink`? | The item file itself can follow a library item, an item card or another item file ([[Item Links]]). |
 
 ```json
