@@ -53,6 +53,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Rests & Parties
 
+- [x] Short rest / Long rest in the right-click and `...` menu of stat cards in a card index
 
 
 ## Dice Roller

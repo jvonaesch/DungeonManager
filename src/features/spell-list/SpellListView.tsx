@@ -8,7 +8,7 @@ import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
-import { useDropHighlight } from '../party/useDropHighlight';
+import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { NumberField, RollableNotation, TextField } from '../stat-sheet/fields';
 import { plainName } from '../stat-sheet/equipment';

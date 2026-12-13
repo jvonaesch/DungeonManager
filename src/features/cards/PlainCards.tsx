@@ -1,4 +1,6 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
+import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
+import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
 import type { FeatureCard, ItemCard, StatCard } from '../../types/cardIndex';
 import type { StatSheet } from '../../types/statSheet';
@@ -293,6 +295,13 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
   const open = (e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }) =>
     file && useWorkspace.getState().openFile(file, { newTab: asksTab(e) });
   const onLive = (values: Partial<LiveValues>) => file && sheet && writeLiveValues(file, sheet, values);
+  const [restNote, setRestNote] = useTimedNote();
+  const rest = (kind: RestKind) => {
+    if (!file || !sheet) return;
+    const result = restSheet(sheet, kind);
+    if (result.sheet !== sheet) useDocuments.getState().setText(file, serializeDataFile(result.sheet));
+    setRestNote(restMessage(kind, result.restored));
+  };
   return (
     <PlainCard
       cardId={card.id}
@@ -307,6 +316,9 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
         file
           ? { label: 'Open stat sheet', icon: 'user', onSelect: () => open({ ctrlKey: false, shiftKey: false }) }
           : null,
+        file && sheet ? 'separator' : null,
+        file && sheet ? { label: REST_LABELS.short, icon: 'hourglass', onSelect: () => rest('short') } : null,
+        file && sheet ? { label: REST_LABELS.long, icon: 'moon', onSelect: () => rest('long') } : null,
         ...endEntries(actions, 'stat card'),
       ]}
       title={
@@ -342,6 +354,11 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
       ) : (
         <>
           <p className="text-muted party__summary">{sheetSummary(sheet)}</p>
+          {restNote && (
+            <p className="sheet__rest-note text-muted" role="status">
+              {restNote}
+            </p>
+          )}
           <HitPointsBlock
             name={name}
             hp={sheet.hitPoints}
