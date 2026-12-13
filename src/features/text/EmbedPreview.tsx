@@ -17,6 +17,8 @@ import type { SpellList } from '../../types/spellList';
 import { findCard, findSpell, findTable, parseCardIndex, parseSpellList, parseTables } from './anchors';
 import { CardIndexView } from '../cards/CardIndexView';
 import type { CardIndex } from '../../types/cardIndex';
+import type { ItemFile } from '../../types/item';
+import { ItemFileView } from '../items/ItemFileView';
 import { sectionOf, type EmbedTarget } from './embeds';
 import { asksTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
@@ -144,6 +146,12 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
         </Shell>
       );
     }
+    case 'item':
+      return (
+        <Shell title={(parsed.data as ItemFile).name} type={type} onOpen={onOpen}>
+          <ItemFileView path={file} item={parsed.data as ItemFile} mode="view" writable={false} onChange={noop} />
+        </Shell>
+      );
     case 'cardIndex': {
       const cards = parsed.data as CardIndex;
       // A file with a single card is shown as that card's tile, like `![[Cards#Card]]`.

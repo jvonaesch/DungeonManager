@@ -61,7 +61,8 @@ import {
   tableFromMini,
   updateCard,
 } from './cardEdits';
-import { cardLink, markSheetItemLink } from '../items/itemLinks';
+import { cardLink, itemFileLink, markSheetItemLink } from '../items/itemLinks';
+import type { ItemFile } from '../../types/item';
 import { FeatureCardView, ItemCardView, StatCardView } from './PlainCards';
 import type { PlainCardActions } from './cardMenu';
 import '../../styles/stat-sheet.css';
@@ -165,17 +166,24 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
     return types.includes(CARD_DRAG_TYPE) || FOREIGN_TYPES.some((t) => types.includes(t));
   };
 
-  /** Adds stat cards for stat sheets of the campaign (files dragged from the sidebar, or a party member's sheet). */
+  /**
+   * Adds stat cards for stat sheets of the campaign (files dragged from the sidebar, or a party member's sheet) and
+   * item cards linked to dragged item files (see Item Links).
+   */
   const addSheets = async (paths: string[], at?: number) => {
     let next = latest.current;
     const docs = useDocuments.getState();
     let position = at;
     for (const p of paths) {
-      if (next.cards.some((c) => c.kind === 'stat' && c.file === p)) continue;
       await docs.load(p);
       const doc = useDocuments.getState().docs[p];
-      if (doc?.parsed.status !== 'valid' || doc.parsed.type !== 'statSheet') continue;
-      next = addCard(next, statCard(next, p, doc.parsed.data as { name: string }), position);
+      if (doc?.parsed.status !== 'valid') continue;
+      if (doc.parsed.type === 'item') {
+        next = addCard(next, itemCard(next, { ...(doc.parsed.data as ItemFile), link: itemFileLink(p) }), position);
+      } else if (doc.parsed.type === 'statSheet') {
+        if (next.cards.some((c) => c.kind === 'stat' && c.file === p)) continue;
+        next = addCard(next, statCard(next, p, doc.parsed.data as { name: string }), position);
+      } else continue;
       if (position !== undefined) position += 1;
     }
     if (next !== latest.current) put(next);

@@ -176,7 +176,8 @@ export function itemCard(
   const card: ItemCard = { name: item.name, kind: 'item', id: newId('item', ids(file)) };
   if (item.notes) card.notes = item.notes;
   if (item.contents) card.contents = item.contents;
-  if (item.link?.library || item.link?.global) card.link = item.link;
+  // A link to a library item or an item file is kept; a link to a card of an index only stays with its sheet item.
+  if (item.link?.library || item.link?.global || (item.link?.file && !item.link.item)) card.link = item.link;
   return card;
 }
 

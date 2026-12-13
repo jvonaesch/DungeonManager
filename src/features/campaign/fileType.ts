@@ -22,6 +22,8 @@ export function fileTypeIcon(type: DataFileType | null | undefined): IconName {
       return 'scroll';
     case 'cardIndex':
       return 'cards';
+    case 'item':
+      return 'bag';
     default:
       return 'file';
   }

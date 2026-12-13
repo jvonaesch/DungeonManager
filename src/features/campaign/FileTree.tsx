@@ -247,9 +247,11 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
                     ? 'scroll'
                     : edit.kind === 'cardIndex'
                       ? 'cards'
-                      : edit.kind === 'text'
-                        ? 'text'
-                        : 'sword'
+                      : edit.kind === 'item'
+                        ? 'bag'
+                        : edit.kind === 'text'
+                          ? 'text'
+                          : 'sword'
         }
         onSubmit={async (name) => {
           const c = useCampaign.getState();
@@ -280,7 +282,7 @@ function NameInput({
   /** Submit the initial value as it is (a name proposed for a new file); otherwise unchanged means cancel. */
   submitUnchanged?: boolean;
   placeholder?: string;
-  icon?: 'folder-plus' | 'user' | 'users' | 'sword' | 'table' | 'scroll' | 'cards' | 'text';
+  icon?: 'folder-plus' | 'user' | 'users' | 'sword' | 'table' | 'scroll' | 'cards' | 'bag' | 'text';
   onSubmit: (name: string) => Promise<boolean>;
 }) {
   const ref = useRef<HTMLInputElement>(null);

@@ -356,3 +356,39 @@ describe('stat cards like party members', () => {
     useDocuments.setState({ docs: {} } as never);
   });
 });
+
+describe('item files dropped into a card index', () => {
+  it('become item cards that follow the file', async () => {
+    const { newItemFile } = await import('../../types/item');
+    const { DRAG_TYPE } = await import('../campaign/actions');
+    const file = { ...newItemFile('Lantern'), notes: 'Burns for six hours.' };
+    const text = serializeDataFile(file);
+    useDocuments.setState({
+      docs: {
+        'items/lantern.json': {
+          text,
+          parsed: parseDataFile(text),
+          lastModified: 0,
+          dirty: false,
+          saving: false,
+          error: null,
+          conflict: false,
+        },
+      },
+    } as never);
+    latest = undefined;
+    const { container } = render(<Harness />);
+    const data = { types: [DRAG_TYPE], getData: () => 'items/lantern.json', dropEffect: 'copy' };
+    await act(async () => {
+      fireEvent.drop(container.firstElementChild!, { dataTransfer: data });
+    });
+    const card = latest!.cards.at(-1)!;
+    expect(card).toMatchObject({
+      kind: 'item',
+      name: 'Lantern',
+      notes: 'Burns for six hours.',
+      link: { file: 'items/lantern.json', sync: true },
+    });
+    useDocuments.setState({ docs: {} } as never);
+  });
+});
