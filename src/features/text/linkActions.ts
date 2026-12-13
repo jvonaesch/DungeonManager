@@ -4,9 +4,7 @@ import { useSettings } from '../settings/settingsStore';
 import { useWorkspace, wantsBackgroundTab, wantsNewTab, type TabOpen } from '../workspace/workspaceStore';
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { useTextUi } from './textUi';
-import { useTableFocus } from '../tables/tableFocus';
-import { loadCardIndexFile, loadTablesFile } from '../tables/remoteTable';
-import { findCard, findTable } from './anchors';
+import { focusAnchor } from '../tables/focusAnchor';
 
 /**
  * What following a link does, shared by the rendered text and the live editor: opening a file (and scrolling to a
@@ -43,26 +41,14 @@ export function useLinkActions(path: string, writable: boolean): LinkActions {
       writable,
       open: (target, heading, newTab) => {
         if (!target) {
-          // `[[#Table]]` in a tables file (an entry of one of its tables): the table is shown and flashes.
-          if (/\.json$/i.test(path))
-            void loadTablesFile(path).then((file) => {
-              const table = file && findTable(file, heading);
-              if (table) useTableFocus.getState().request(path, table.id);
-            });
+          // `[[#Card]]` in a data file (an entry of one of its tables): the card is shown and flashes.
+          if (/\.json$/i.test(path)) void focusAnchor(path, heading);
           return useTextUi.getState().scrollTo(path, heading);
         }
         useWorkspace.getState().openFile(target, ...(newTab === undefined ? [] : [{ newTab }]));
         if (/\.(md|markdown)$/i.test(target)) useTextUi.getState().scrollTo(target, heading);
-        // `[[Tables#Table name]]` and `[[Cards#Card name]]`: the card is shown and flashes, like a click on a linked entry.
-        else if (heading && /\.json$/i.test(target))
-          void loadCardIndexFile(target).then((cards) => {
-            const card = cards && findCard(cards, heading);
-            if (card) return useTableFocus.getState().request(target, card.id);
-            return loadTablesFile(target).then((file) => {
-              const table = file && findTable(file, heading);
-              if (table) useTableFocus.getState().request(target, table.id);
-            });
-          });
+        // `[[Tables#Table name]]`, `[[Cards#Card name]]`, `[[Spells#Spell]]`: the card is shown and flashes.
+        else if (heading && /\.json$/i.test(target)) void focusAnchor(target, heading);
       },
       create: (target) => {
         const note = newNotePath(target, path);

@@ -29,3 +29,5 @@ Like [[Random Tables View|moving tables]]:
 ## In texts
 
 `![[Wizard spells]]` shows the whole file in view mode, `![[Wizard spells#Fire Bolt]]` one spell as a card; a file with only one spell is shown like that card. `[[Wizard spells#Fire Bolt]]` links and the `#` completion take spell names; renaming a spell updates the links (see [[Text View#Embeds]]).
+
+Following a `[[Wizard spells#Fire Bolt|Fire Bolt]]` link scrolls to the spell's card and lets it flash ([[Text View#Links]]).

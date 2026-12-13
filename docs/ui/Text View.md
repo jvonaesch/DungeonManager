@@ -90,6 +90,8 @@ All links are resolved against the campaign's file tree (`links.ts`).
 | `![alt](maps/town.png)` | A picture from the campaign folder. |
 | `[text](#Heading)` | A heading of the same text. |
 
+**Card links** (`[[Cards#Torch|Torch]]`): every link the app writes to a card of a data file (dropped cards, table entries, the `#` completion) is aliased with `|`, so only the card's name shows. Following one, anywhere (texts, table entries, stat sheets, cards), opens the file and scrolls to the card, which flashes briefly; this works for the cards of a [[Card Index View|Card Index]], the spells of a [[Spell List View|Spell List]] and the tables of a [[Random Tables View|Random Tables]] file (`focusAnchor()` in `focusAnchor.ts`). Links without alias keep working.
+
 Links can point at any file: notes open as texts, JSON files in their own views ([[Stat Sheet View]], [[Initiative View]] …), images as previews.
 
 **Which file does a name mean?** An exact path match first, then notes before data files before other files, then a file in the same folder as the text, then the shortest path, then alphabetical order.
