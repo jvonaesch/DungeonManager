@@ -189,7 +189,7 @@ The **Notes** card is by default the very last element of the sheet, in view and
 
 ## Card layout
 
-Spells, features and items share one rule in view mode (`cardLayout.ts`). Each type defines **one line as its head**: a spell its name, link mark, roll and *Concentrate* buttons; a feature its name, source and link mark; an item its name, link mark, quantity and `...` button. The description goes **below** the head when it is **one short line** (up to 120 characters, no line break; a feature or spell then has no chevron and nothing to fold); otherwise it **folds**: spells and features open with the head's chevron (one at a time), items fold their notes behind a chevron row that shows the first line. A spell with casting details (school, range…) always folds, since the details belong to the unfolded part. See [[Library Links#Long descriptions]].
+In view mode **spells and features always fold**: the head's chevron opens the description (one at a time), however short it is. Only **items** may show their notes inline: a note that **renders on a single line** (one block, measured in the browser against the card's width, never by counting characters) is shown whole right under the name; one that wraps or has several lines folds behind a chevron row that shows the first line, and opening it renders the full markdown (lists, tables, headings; a wide table scrolls sideways). See [[Library Links#Long descriptions]].
 
 ## Reordering features, items and spells
 

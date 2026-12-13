@@ -62,7 +62,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Feature cards of a card index link like item cards (link menu, edits written to the source, name link, decoupling, save links); item card notes are full markdown, folded when long
 - [x] Stat sheet items reorder by pulling (the whole row's `...` button or name) or with Move up / down, like spells; features reorder by pulling in view mode too (right-click Move up / down)
 - [x] Stat sheet items have *Save to library* that links the item
-- [x] Stat sheet features and spells show a one-line description below their name (no chevron), longer ones fold; one rule for spells, features and items (see docs/ui/Stat Sheet View.md#Card layout)
+- [x] Item cards of a card index can be enlarged into a popup
+- [x] Only items show a one-line note inline, and only when it renders on one line (measured); spells and features always fold behind their chevron (see docs/ui/Stat Sheet View.md#Card layout)
 - [x] Stat cards of a card index match party members (sync link icon; linked features resolve in party, initiative and stat cards)
 
 ## Rests & Parties
@@ -276,6 +277,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 
 ## Suggested
 
+- Cards: an Enlarge popup for spell, random table, feature and stat cards of a card index too (only item cards have one)
 - Tables: render table names as inline markdown (strikethrough, links) too
 - Random tables: put the caret where an entry was clicked when its editor opens (it starts at the beginning now)
 - Random tables: when a linked file is deleted, turn its entries into plain text instead of leaving a missing link

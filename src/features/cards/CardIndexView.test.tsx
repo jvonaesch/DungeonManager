@@ -127,6 +127,13 @@ describe('CardIndexView', () => {
     expect(latest?.cards.map((c) => c.id)).toEqual(['a', 'c', 'd', 'e']);
   });
 
+  it('enlarges an item card into a popup with its notes', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge Rope' }));
+    const popup = document.querySelector<HTMLElement>('dialog[aria-label="Rope"]')!;
+    expect(within(popup).getByText('Hempen')).toBeInTheDocument();
+  });
+
   it('has no quantity on item cards, not even in edit mode', async () => {
     render(<Harness />);
     expect(screen.queryByText(/×\d/)).toBeNull();

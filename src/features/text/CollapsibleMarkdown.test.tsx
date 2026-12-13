@@ -1,13 +1,44 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { CollapsibleMarkdown, firstLine, isLongDescription, isOneLiner } from './CollapsibleMarkdown';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CollapsibleMarkdown, firstLine, isMultiLine } from './CollapsibleMarkdown';
 
 describe('long descriptions', () => {
-  it('tells one short line from anything longer', () => {
-    expect(isOneLiner('A short line')).toBe(true);
-    expect(isOneLiner('')).toBe(false);
-    expect(isLongDescription('one\ntwo')).toBe(true);
-    expect(isLongDescription('x'.repeat(200))).toBe(true);
+  afterEach(() => vi.restoreAllMocks());
+
+  /** jsdom has no layout: fake a block that is `height` px tall with a 20 px line height. */
+  const layout = (height: number) => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ height } as DOMRect);
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (key === 'lineHeight') return '20px';
+          const value = Reflect.get(target, key) as unknown;
+          return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
+        },
+      });
+    });
+  };
+
+  it('tells a text of several lines from a single line', () => {
+    expect(isMultiLine('one\ntwo')).toBe(true);
+    expect(isMultiLine('  one line  ')).toBe(false);
+  });
+
+  it('shows a line that renders on one line whole, however many characters it has', () => {
+    layout(20);
+    render(<CollapsibleMarkdown label="Rope notes" value={'x'.repeat(300)} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('folds a single line that wraps in its card, and keeps the whole text for expanding', () => {
+    layout(60);
+    render(<CollapsibleMarkdown label="Rope notes" value="A line that is too long for the card" />);
+    const button = screen.getByRole('button', { name: 'Expand Rope notes' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Collapse Rope notes' })).toBeInTheDocument();
   });
 
   it('shows a short line whole, without an expand button', () => {

@@ -139,3 +139,12 @@
   flex: none;
   width: 100%;
 }
+
+.card-index__enlarge {
+  flex: none;
+}
+
+/* The body of a card shown large in a popup. */
+.card-index__large {
+  min-width: min(60ch, 100%);
+}
