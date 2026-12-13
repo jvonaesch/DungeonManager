@@ -442,6 +442,7 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
 /* The description is the page: the editor is tall, so a click (or right click) in the area is in the text. */
 .item-file__body {
   min-width: 0;
+  min-height: 45vh;
 }
 
 .item-file__body .text__editor {

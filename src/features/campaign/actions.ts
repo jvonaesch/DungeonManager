@@ -98,8 +98,8 @@ export function selectionMenu(paths: string[]): MenuEntry[] {
  */
 export function addFromLibraryMenu(parent?: string): MenuEntry[] {
   return [
-    { label: 'Item from library…', icon: 'bag', onSelect: () => startCreateItemFromLibrary(parent) },
-    { label: 'Item from SRD…', icon: 'bag', onSelect: () => createItemFromSrd(parent) },
+    { label: 'Item from library…', icon: 'chest', onSelect: () => startCreateItemFromLibrary(parent) },
+    { label: 'Item from SRD…', icon: 'chest', onSelect: () => createItemFromSrd(parent) },
     { label: 'Stat Sheet from library…', icon: 'user', onSelect: () => startCreateFromLibrary(parent) },
     {
       label: 'Stat Sheet from SRD…',
