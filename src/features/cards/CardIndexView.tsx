@@ -426,8 +426,12 @@ function CardItem({
     last: index === count - 1,
   };
   // Table cards keep files dropped onto their rows for themselves (entries are linked to them).
+  // Over the rows of a table card, what the table takes (rows, cards, spells, tables, party members, files: as a link
+  // entry or a new entry) has priority over swapping or moving cards; only the head, border and gaps swap.
   const takes = (e: DragEvent) =>
-    acceptsDrag(e) && !(card.kind === 'table' && !e.dataTransfer.types.includes(CARD_DRAG_TYPE) && isFileDrag(e));
+    acceptsDrag(e) &&
+    !(card.kind === 'table' && isFileDrag(e) && !e.dataTransfer.types.includes(CARD_DRAG_TYPE)) &&
+    !(card.kind === 'table' && overTableRows(e) && tableTakes(e.dataTransfer.types));
 
   return (
     <li
@@ -499,6 +503,16 @@ function CardItem({
       {card.kind === 'stat' && <StatCardView card={card} actions={actions} />}
     </li>
   );
+}
+
+/** The pointer is over the rows of a table card (not its head, border or the gaps between cards). */
+function overTableRows(e: DragEvent): boolean {
+  return e.target instanceof Element && !!e.target.closest('.tables__rows, .tables__empty-rows');
+}
+
+/** Whether a table card takes the drag over its rows itself (see `TablesView`). */
+function tableTakes(types: readonly string[]): boolean {
+  return [ROW_DRAG_TYPE, TABLE_DRAG_TYPE, CARD_DRAG_TYPE, SPELL_DRAG_TYPE].some((t) => types.includes(t));
 }
 
 /** Whether something from the sidebar or a party member is dragged (anything that stands for files). */
