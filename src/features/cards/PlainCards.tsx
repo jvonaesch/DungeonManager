@@ -13,7 +13,6 @@ import { InlineField } from '../text/InlineField';
 import type { FocusHandle } from '../text/InlineEditor';
 import { InlineMarkdown } from '../text/TextView';
 import { MarkdownField } from '../text/MarkdownField';
-import { TextField } from '../stat-sheet/fields';
 import { plainName } from '../stat-sheet/equipment';
 import { serializeDataFile } from '../../types/dataFile';
 import type { Participant } from '../../types/initiative';
@@ -30,8 +29,26 @@ import '../../styles/initiative.css';
 import '../../styles/party.css';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { useFeatureLibrary } from '../library/featureLibrary';
+import { useFeatureLookup } from '../features/useFeatureLookup';
+import {
+  featureLinkSource,
+  globalFeatureLink,
+  isFeatureSynced,
+  libraryFeatureLink,
+  resolveFeature,
+} from '../features/featureLinks';
+import { featureLinkEntries } from '../features/featureLinkMenu';
+import {
+  describeFeatureSource,
+  featureNameEditable,
+  featureSourceOf,
+  writeFeatureSource,
+} from '../features/featureSource';
+import { LinkedName } from '../library/LinkedName';
+import { useDecoupleMissing } from '../library/useDecoupleMissing';
+import { CollapsibleMarkdown } from '../text/CollapsibleMarkdown';
 import { useItemLibrary } from '../library/itemLibrary';
-import { isItemSynced, resolveItem } from '../items/itemLinks';
+import { globalItemLink, isItemSynced, itemLinkSource, libraryItemLink, resolveItem } from '../items/itemLinks';
 import { itemLinkEntries } from '../items/itemLinkMenu';
 import { describeItemSource, itemNameEditable, itemSourceOf, writeItemSource } from '../items/itemSource';
 import { useItemLookup } from '../items/useItemLookup';
@@ -110,7 +127,7 @@ function PlainCard({ name, live, menu, dragTitle, onDragStart, extras, title, ch
 }
 
 export function FeatureCardView({
-  card,
+  card: own,
   actions,
   onChange,
   focusRef,
@@ -122,8 +139,27 @@ export function FeatureCardView({
 }) {
   const { tabEdit, editing, live, path } = actions;
   const edit = tabEdit || (live && editing);
+  // A linked feature shows the content of its source; editing a synced one writes the change to that source (see Feature Links).
+  const lookup = useFeatureLookup([own]);
+  const card = useMemo(() => resolveFeature(own, lookup), [own, lookup]);
+  const synced = isFeatureSynced(own);
+  const source = synced ? featureSourceOf(own, lookup) : undefined;
+  const fields = edit && (!synced || !!source);
+  const change = (patch: Partial<FeatureCard>) => (source ? void writeFeatureSource(source, patch) : onChange(patch));
   const name = plainName(card.name) || 'Unnamed feature';
-  const library = useSaveToLibrary(featureOfCard(card), useFeatureLibrary);
+  const campaignLoaded = useFeatureLibrary((s) => s.loaded);
+  // A feature whose source is gone keeps its content and loses the link.
+  useDecoupleMissing(
+    [own],
+    (link) => featureLinkSource(link, lookup),
+    campaignLoaded,
+    live,
+    () => onChange({ link: undefined }),
+  );
+  const library = useSaveToLibrary(featureOfCard(card), useFeatureLibrary, (scope) => {
+    if (own.link) return;
+    onChange({ link: scope === 'global' ? globalFeatureLink(card.name.trim()) : libraryFeatureLink(card.name.trim()) });
+  });
   return (
     <PlainCard
       cardId={card.id}
@@ -133,20 +169,29 @@ export function FeatureCardView({
       onDragStart={(e) =>
         e.dataTransfer.setData(FEATURE_DRAG_TYPE, JSON.stringify({ file: path, feature: featureOfCard(card) }))
       }
-      menu={[editEntry(actions), ...endEntries(actions, 'feature'), ...libraryEntries(library.items)]}
+      menu={[
+        editEntry(actions),
+        ...(live ? featureLinkEntries(own, lookup, (next) => onChange({ ...next, link: next.link })) : []),
+        ...endEntries(actions, 'feature'),
+        ...libraryEntries(library.items),
+      ]}
       title={
-        edit ? (
+        fields && (!source || featureNameEditable(source)) ? (
           <InlineField
             path={path}
             label="Feature name"
             value={card.name}
             editable
             focusRef={focusRef}
-            onChange={(next) => onChange({ name: next })}
+            onChange={(next) => change({ name: next })}
           />
         ) : (
           <>
-            <InlineMarkdown path={path} text={card.name || 'Unnamed feature'} />
+            {own.link ? (
+              <LinkedName link={own.link}>{name}</LinkedName>
+            ) : (
+              <InlineMarkdown path={path} text={card.name || 'Unnamed feature'} />
+            )}
             {card.source && (
               <span className="text-muted card-index__source">
                 {' · '}
@@ -158,30 +203,44 @@ export function FeatureCardView({
       }
       extras={
         <>
-          {edit && (
+          {fields && (
             <InlineField
               path={path}
               label="Feature source"
               placeholder="Source"
               value={card.source ?? ''}
               editable
-              onChange={(source) => onChange({ source: source || undefined })}
+              onChange={(next) => change({ source: next || undefined })}
               className="feature__source-input"
+            />
+          )}
+          {own.link && (
+            <Icon
+              name="link"
+              size={12}
+              className="spell__link-icon"
+              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
             />
           )}
           <SaveToLibraryButton entry={featureOfCard(card)} library={useFeatureLibrary} noun="feature" />
         </>
       }
     >
+      {edit && source && (
+        <p className="spell-list__global-note" role="note">
+          This feature is linked: you are editing it globally in {describeFeatureSource(source)}, so the change shows up
+          in every feature and sheet that follows it.
+        </p>
+      )}
       <MarkdownField
         path={path}
         label={`${name} description`}
         placeholder="Description (markdown)"
         value={card.description}
-        editable={edit}
+        editable={fields}
         empty="No description"
         compact
-        onChange={(description) => onChange({ description })}
+        onChange={(description) => change({ description })}
       />
     </PlainCard>
   );
@@ -208,7 +267,19 @@ export function ItemCardView({
   const fields = edit && (!synced || !!source);
   const change = (patch: Partial<ItemCard>) => (source ? void writeItemSource(source, patch) : onChange(patch));
   const name = plainName(card.name) || 'Unnamed item';
-  const library = useSaveToLibrary(itemOfCard(card), useItemLibrary);
+  const campaignItemsLoaded = useItemLibrary((s) => s.loaded);
+  // An item whose source is gone keeps its content and loses the link.
+  useDecoupleMissing(
+    [own],
+    (link) => itemLinkSource(link, lookup),
+    campaignItemsLoaded,
+    live,
+    () => onChange({ link: undefined }),
+  );
+  const library = useSaveToLibrary(itemOfCard(card), useItemLibrary, (scope) => {
+    if (own.link) return;
+    onChange({ link: scope === 'global' ? globalItemLink(card.name.trim()) : libraryItemLink(card.name.trim()) });
+  });
   return (
     <PlainCard
       cardId={card.id}
@@ -236,8 +307,10 @@ export function ItemCardView({
               onChange={(next) => change({ name: next })}
             />
           ) : (
-            <InlineMarkdown path={path} text={card.name || 'Unnamed item'} />
+            <LinkedName link={own.link}>{name}</LinkedName>
           )
+        ) : own.link ? (
+          <LinkedName link={own.link}>{name}</LinkedName>
         ) : (
           <InlineMarkdown path={path} text={card.name || 'Unnamed item'} />
         )
@@ -263,19 +336,17 @@ export function ItemCardView({
         </p>
       )}
       {fields ? (
-        <TextField
+        <MarkdownField
+          path={path}
           label={`${name} notes`}
-          placeholder="Notes"
+          placeholder="Notes (markdown)"
           value={card.notes ?? ''}
           editable
+          compact
           onChange={(notes) => change({ notes: notes || undefined })}
         />
       ) : (
-        card.notes && (
-          <p className="card-index__notes">
-            <InlineMarkdown path={path} text={card.notes} />
-          </p>
-        )
+        card.notes && <CollapsibleMarkdown path={path} label={`${name} notes`} value={card.notes} />
       )}
       {card.contents && card.contents.length > 0 && (
         <ul className="card-index__contents text-muted">
