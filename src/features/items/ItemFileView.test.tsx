@@ -21,7 +21,8 @@ describe('ItemFileView', () => {
     );
     expect(screen.getByText('Explorer pack')).toBeTruthy();
     expect(screen.getByText('Everything for the road.')).toBeTruthy();
-    expect(screen.getByText(/1 × Rope/)).toBeTruthy();
+    expect(screen.getByText('Rope')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Add item/ })).toBeNull();
   });
 
   it('shows the description of the item it follows', () => {
@@ -51,6 +52,7 @@ describe('ItemFileView', () => {
     );
     const links = screen.getByRole('group', { name: 'Item links' });
     expect(links.textContent).toContain('Link to library item');
+    expect(links.querySelector('button')?.hasAttribute('disabled')).toBe(true);
     expect(links.compareDocumentPosition(screen.getByText('Lamp')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -78,11 +80,11 @@ describe('ItemFileView', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.not.objectContaining({ contents: expect.anything() }));
   });
 
-  it('offers a picture in edit mode only when there is none in view mode', () => {
+  it('offers a picture to choose only in edit mode', () => {
     const { unmount } = render(
       <ItemFileView path="items/a.json" item={newItemFile('A')} mode="view" writable onChange={() => undefined} />,
     );
-    expect(screen.queryByRole('button', { name: /picture/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Choose picture' })).toBeNull();
     unmount();
     render(
       <ItemFileView path="items/a.json" item={newItemFile('A')} mode="edit" writable onChange={() => undefined} />,

@@ -14,11 +14,10 @@ import { PortraitField } from '../stat-sheet/PortraitField';
 import { usePortraitBanner } from '../stat-sheet/portraitBanner';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
-import { CollapsibleMarkdown } from '../text/CollapsibleMarkdown';
 import { MarkdownField } from '../text/MarkdownField';
 import { isItemSynced, itemLinkSource, resolveItem } from './itemLinks';
 import { itemLinkEntries } from './itemLinkMenu';
-import { describeItemSource, itemNameEditable, itemSourceOf, writeItemSource } from './itemSource';
+import { itemNameEditable, itemSourceOf, writeItemSource } from './itemSource';
 import { useItemLookup } from './useItemLookup';
 import '../../styles/tables.css';
 
@@ -63,9 +62,8 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
     writable,
     () => change({ link: undefined }),
   );
-  const linkEntries = writable
-    ? itemLinkEntries(own, lookup, (next) => onChange({ ...next, link: next.link } as ItemFile))
-    : [];
+  // The link row is shown in view mode too, so both modes look the same; its buttons only work in edit mode.
+  const linkEntries = itemLinkEntries(own, lookup, (next) => onChange({ ...next, link: next.link } as ItemFile));
   const phone = useUi((s) => s.phone);
   const topRef = useRef<HTMLElement>(null);
   usePortraitBanner(topRef, phone);
@@ -84,7 +82,7 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
                 key={i}
                 type="button"
                 className="text-button item-file__link"
-                disabled={entry.disabled}
+                disabled={entry.disabled || !edit}
                 onClick={(e) =>
                   'submenu' in entry ? openMenu(e.currentTarget, entry.submenu, entry.label) : entry.onSelect()
                 }
@@ -97,16 +95,14 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
         </div>
       )}
       <header className="sheet__top item-file__top" ref={topRef}>
-        {(own.picture || edit) && (
-          <PortraitField
-            path={path}
-            name={item.name || displayName(path)}
-            image={own.picture}
-            editable={edit}
-            onChange={(picture) => onChange({ ...latest.current, picture } as ItemFile)}
-            noun="picture"
-          />
-        )}
+        <PortraitField
+          path={path}
+          name={item.name || displayName(path)}
+          image={own.picture}
+          editable={edit}
+          onChange={(picture) => onChange({ ...latest.current, picture } as ItemFile)}
+          noun="picture"
+        />
         <div className="sheet__identity">
           {nameEditable || !own.link ? (
             <TitleField
@@ -126,86 +122,68 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
           <p className="sheet__subtitle text-muted">Item</p>
         </div>
       </header>
-      {edit && source && (
-        <p className="spell-list__global-note" role="note">
-          This item is linked: you are editing it globally in {describeItemSource(source)}, so the change shows up in
-          every item and sheet that follows it.
-        </p>
-      )}
       <div className="item-file__body">
-        {fields ? (
-          <MarkdownField
-            path={path}
-            label="Item description"
-            placeholder="Description (markdown)"
-            value={item.notes ?? ''}
-            editable
-            onChange={(notes) => change({ notes: notes || undefined })}
-          />
-        ) : (
-          item.notes && <CollapsibleMarkdown path={path} label="Item description" value={item.notes} />
-        )}
+        <MarkdownField
+          path={path}
+          label="Item description"
+          placeholder="Description (markdown)"
+          value={item.notes ?? ''}
+          editable={fields}
+          onChange={(notes) => change({ notes: notes || undefined })}
+        />
       </div>
-      {(contents.length > 0 || fields) && (
-        <section className="item-file__pack" aria-label="Pack contents">
-          <h3 className="item-file__pack-title">Pack contents</h3>
-          {fields ? (
-            <>
-              <ul className="item-file__pack-list">
-                {contents.map((c, i) => (
-                  <li key={i} className="item-file__pack-row">
-                    <NumberField
-                      label={`Quantity of ${c.name || 'item'}`}
-                      value={c.quantity}
-                      min={1}
-                      editable
-                      onChange={(quantity) => setContents(contents.map((x, j) => (j === i ? { ...x, quantity } : x)))}
-                    />
-                    <span aria-hidden="true">×</span>
-                    <TextField
-                      label={`Name of pack item ${i + 1}`}
-                      value={c.name}
-                      editable
-                      className="item-file__pack-name"
-                      onChange={(name) => setContents(contents.map((x, j) => (j === i ? { ...x, name } : x)))}
-                    />
-                    <RemoveButton
-                      label={`Remove ${c.name || 'item'} from the pack`}
-                      onClick={() => setContents(contents.filter((_, j) => j !== i))}
-                    />
-                  </li>
-                ))}
-              </ul>
-              <div className="item-file__pack-add">
-                <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
-                <button
-                  type="button"
-                  className="text-button sheet__add"
-                  onClick={() =>
-                    openSrdEquipment((picked) =>
-                      setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
-                    )
-                  }
-                >
-                  <Icon name="book" size={14} />
-                  Add from SRD
-                </button>
-              </div>
-              <p className="text-muted item-file__pack-hint">
-                A pack can be unpacked on a stat sheet: it is replaced by these items.
-              </p>
-            </>
-          ) : (
-            <ul className="card-index__contents text-muted">
-              {contents.map((c, i) => (
-                <li key={i}>
-                  {c.quantity} × {c.name}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      <section className="item-file__pack" aria-label="Pack contents">
+        <h3 className="item-file__pack-title">Pack contents</h3>
+        <ul className="item-file__pack-list">
+          {contents.map((c, i) => (
+            <li key={i} className="item-file__pack-row">
+              <NumberField
+                label={`Quantity of ${c.name || 'item'}`}
+                value={c.quantity}
+                min={1}
+                editable={fields}
+                onChange={(quantity) => setContents(contents.map((x, j) => (j === i ? { ...x, quantity } : x)))}
+              />
+              <span aria-hidden="true">×</span>
+              <TextField
+                label={`Name of pack item ${i + 1}`}
+                value={c.name}
+                editable={fields}
+                className="item-file__pack-name"
+                onChange={(name) => setContents(contents.map((x, j) => (j === i ? { ...x, name } : x)))}
+              />
+              {fields && (
+                <RemoveButton
+                  label={`Remove ${c.name || 'item'} from the pack`}
+                  onClick={() => setContents(contents.filter((_, j) => j !== i))}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+        {fields && (
+          <>
+            <div className="item-file__pack-add">
+              <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
+              <button
+                type="button"
+                className="text-button sheet__add"
+                onClick={() =>
+                  openSrdEquipment((picked) =>
+                    setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
+                  )
+                }
+              >
+                <Icon name="book" size={14} />
+                Add from SRD
+              </button>
+            </div>
+            <p className="text-muted item-file__pack-hint">
+              A pack can be unpacked on a stat sheet: it is replaced by these items.
+            </p>
+          </>
+        )}
+      </section>
     </div>
   );
 }
