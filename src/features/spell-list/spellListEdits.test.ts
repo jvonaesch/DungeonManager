@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newSpellLists, type SpellLists } from '../../types/spellLists';
+import { newSpellList, type SpellList } from '../../types/spellList';
 import {
   addSpell,
   dropSpell,
@@ -14,15 +14,15 @@ import {
   updateSpell,
 } from './spellListEdits';
 
-const file: SpellLists = {
-  ...newSpellLists('Wizard'),
+const file: SpellList = {
+  ...newSpellList('Wizard'),
   spells: [
     { id: 's1', name: 'Fire Bolt', level: 0 },
     { id: 's2', name: 'Shield', level: 1 },
     { id: 's3', name: 'Fireball', level: 3 },
   ],
 };
-const names = (f: SpellLists) => f.spells.map((s) => s.name);
+const names = (f: SpellList) => f.spells.map((s) => s.name);
 
 describe('spell list edits', () => {
   it('adds an empty spell with a unique id, at the end or at an index', () => {

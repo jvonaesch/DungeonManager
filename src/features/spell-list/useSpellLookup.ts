@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { SpellLists } from '../../types/spellLists';
+import type { SpellList } from '../../types/spellList';
 import type { Spell } from '../../types/statSheet';
 import { useDocuments } from '../documents/documentStore';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
@@ -20,8 +20,8 @@ export function useSpellLookup(spells: readonly Pick<Spell, 'link'>[]): SpellLoo
   const docs = useDocuments(useShallow((s) => direct.map((p) => s.docs[p])));
   const chained = useMemo(() => {
     const more = docs.flatMap((d) =>
-      d?.parsed.status === 'valid' && d.parsed.type === 'spellLists'
-        ? linkedFiles((d.parsed.data as SpellLists).spells)
+      d?.parsed.status === 'valid' && d.parsed.type === 'spellList'
+        ? linkedFiles((d.parsed.data as SpellList).spells)
         : [],
     );
     return [...new Set(more.filter((p) => !direct.includes(p)))].sort();
@@ -53,11 +53,10 @@ export function useSpellLookup(spells: readonly Pick<Spell, 'link'>[]): SpellLoo
   );
 
   return useMemo(() => {
-    const files: Record<string, SpellLists | undefined> = {};
+    const files: Record<string, SpellList | undefined> = {};
     all.forEach((path, i) => {
       const doc = parsed[i];
-      if (doc?.parsed.status === 'valid' && doc.parsed.type === 'spellLists')
-        files[path] = doc.parsed.data as SpellLists;
+      if (doc?.parsed.status === 'valid' && doc.parsed.type === 'spellList') files[path] = doc.parsed.data as SpellList;
     });
     return makeLookup(files, library);
   }, [all, parsed, library]);

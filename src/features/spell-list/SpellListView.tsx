@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
-import type { ListedSpell, SpellLists } from '../../types/spellLists';
+import type { ListedSpell, SpellList } from '../../types/spellList';
 import type { SheetMode } from '../settings/settingsStore';
 import { openMenu } from '../../app/menu/menuStore';
 import { displayName } from '../campaign/fs/paths';
@@ -47,7 +47,7 @@ import {
 } from './spellListEdits';
 import '../../styles/stat-sheet.css';
 import '../../styles/tables.css';
-import '../../styles/spell-lists.css';
+import '../../styles/spell-list.css';
 
 /**
  * The view of a spell list file (experimental): the whole file is one list, and each spell is a card, like the tables of
@@ -55,17 +55,17 @@ import '../../styles/spell-lists.css';
  * library, reordered by dragging a card by its head, and moved into other spell list files (or onto stat sheets, which
  * then link to them). See docs/ui/Spell List View.md
  */
-export interface SpellListsViewProps {
+export interface SpellListViewProps {
   path: string;
-  lists: SpellLists;
+  lists: SpellList;
   mode: SheetMode;
   writable: boolean;
-  onChange: (next: SpellLists) => void;
+  onChange: (next: SpellList) => void;
   /** Only the cards, without the file's heading and the add buttons (a preview of one spell in a text). */
   bare?: boolean;
 }
 
-export function SpellListsView({ path, lists: file, mode, writable, onChange, bare = false }: SpellListsViewProps) {
+export function SpellListView({ path, lists: file, mode, writable, onChange, bare = false }: SpellListViewProps) {
   const tabEdit = writable && mode === 'edit';
   const live = writable;
   /** Spells switched to edit mode with their own pencil (or because they were just added). */
@@ -131,7 +131,7 @@ export function SpellListsView({ path, lists: file, mode, writable, onChange, ba
 
   return (
     <div
-      className={`tables spell-lists sheet sheet--${tabEdit ? 'edit' : 'view'}`}
+      className={`tables spell-list sheet sheet--${tabEdit ? 'edit' : 'view'}`}
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
@@ -165,7 +165,7 @@ export function SpellListsView({ path, lists: file, mode, writable, onChange, ba
       {file.spells.length === 0 ? (
         <p className="text-muted tables__empty">No spells yet.{live ? ' Add one with the buttons below.' : ''}</p>
       ) : (
-        <ul className="tables__list spell-lists__list">
+        <ul className="tables__list spell-list__list">
           {file.spells.map((own, i) => (
             <SpellCard
               key={own.id}
@@ -264,7 +264,7 @@ function SpellCard({
 
   return (
     <li
-      className={`card tables__card spell-lists__card${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
+      className={`card tables__card spell-list__card${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       data-spell-id={own.id}
       tabIndex={-1}
@@ -350,7 +350,7 @@ function SpellCard({
             />
           </span>
         ) : (
-          <span className="text-muted spell-lists__level">{spellLevelLabel(spell.level)}</span>
+          <span className="text-muted spell-list__level">{spellLevelLabel(spell.level)}</span>
         )}
         <SaveToLibraryButton<LibrarySpell> entry={spell} library={useSpellLibrary} noun="spell" />
         {live && (
@@ -437,7 +437,7 @@ function SpellCard({
       ) : (
         <>
           {spell.damage && (
-            <p className="spell-lists__roll">
+            <p className="spell-list__roll">
               <RollableNotation notation={spell.damage} label={name} name={spell.name} />
             </p>
           )}

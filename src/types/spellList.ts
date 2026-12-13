@@ -11,15 +11,15 @@ export const listedSpellSchema = z.looseObject({
 });
 export type ListedSpell = z.infer<typeof listedSpellSchema>;
 
-export const spellListsSchema = z.looseObject({
-  type: z.literal('spellLists'),
+export const spellListSchema = z.looseObject({
+  type: z.literal('spellList'),
   version: z.literal(1),
   name: z.string(),
   /** In display order. */
   spells: z.array(listedSpellSchema),
 });
-export type SpellLists = z.infer<typeof spellListsSchema>;
+export type SpellList = z.infer<typeof spellListSchema>;
 
-export function newSpellLists(name: string): SpellLists {
-  return { type: 'spellLists', version: 1, name, spells: [] };
+export function newSpellList(name: string): SpellList {
+  return { type: 'spellList', version: 1, name, spells: [] };
 }
