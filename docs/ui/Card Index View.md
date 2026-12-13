@@ -31,7 +31,7 @@ Below the cards: **Add card** (a menu: *Random table*, *Spell*, *Feature*, *Item
 
 ## The `...` menu and the pencil
 
-Every card has a pencil (*Edit* / *Done editing*) and a `...` menu: *Edit*, *Move up*, *Move down*, *Remove …*; a feature or an item also has *Save to global library* / *Save to campaign library* (the global library, the top of the hierarchy, comes first), a spell the [[Spell Links|link options]], an item the [[Item Links|link options]], a stat card *Open stat sheet*, *Short rest* and *Long rest* (the same effects as the [[Stat Sheet View#Rests|rests of the stat sheet]], written to its file; a note under the summary says what came back). The tab's Edit mode puts every card into edit mode.
+Every card has a pencil (*Edit* / *Done editing*) and a `...` menu: *Edit*, *Move up*, *Move down*, *Remove …*; a feature or an item has the link options ([[Feature Links]], [[Item Links]]) and *Save to global library* / *Save to campaign library* (the global library, the top of the hierarchy, comes first), a spell the [[Spell Links|link options]], an item the [[Item Links|link options]], a stat card *Open stat sheet*, *Short rest* and *Long rest* (the same effects as the [[Stat Sheet View#Rests|rests of the stat sheet]], written to its file; a note under the summary says what came back). The tab's Edit mode puts every card into edit mode.
 
 ## Right-click
 

@@ -49,6 +49,8 @@ export function wikiCompletion(getActions: () => LinkActions, ownText?: () => st
       const target = name ? resolveWikiTarget(name, files, path) : path;
       if (!target || !/\.(md|markdown|json)$/i.test(target)) return null;
       const text = target === path ? (ownText?.() ?? context.state.doc.toString()) : await noteText(target);
+      // A card of a data file shows only its name: `[[Cards#Torch|Torch]]`.
+      const isData = /\.json$/i.test(target);
       const names = anchorsOf(target, text).filter(isLinkable);
       if (!names.length && !/\.(md|markdown)$/i.test(target)) return null;
       return {
@@ -59,7 +61,8 @@ export function wikiCompletion(getActions: () => LinkActions, ownText?: () => st
           .map((h) => ({
             label: h,
             type: 'text',
-            apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, h),
+            apply: (view: EditorView, _c: unknown, from: number, to: number) =>
+              apply(view, from, to, isData ? `${h}|${h}` : h),
           })),
       };
     }

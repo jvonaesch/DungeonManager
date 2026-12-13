@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { StrictMode, useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
+import { startCompletion, currentCompletions } from '@codemirror/autocomplete';
+import { useCampaign } from '../campaign/campaignStore';
+import { MemoryFs } from '../campaign/fs/memoryFs';
 import { InlineField } from './InlineField';
 
 function Field({ initial, onCommit }: { initial: string; onCommit?: (v: string) => void }) {
@@ -57,5 +60,23 @@ describe('InlineField', () => {
     fireEvent.keyDown(view.contentDOM, { key: 'Enter' });
     expect(onCommit).toHaveBeenCalledWith('Rope a b');
     expect(view.state.doc.lines).toBe(1);
+  });
+
+  it('Tab picks the open link suggestion, and without one is left to move the focus', async () => {
+    await useCampaign.getState().openFs(new MemoryFs('T', { 'Index.md': '', 'Goblin.md': '' }), 'folder');
+    render(<Field initial="" />);
+    const view = await editor();
+    const tab = () => fireEvent.keyDown(view.contentDOM, { key: 'Tab' });
+    view.focus();
+    // No list: the key is not taken (the browser then moves to the next field).
+    expect(tab()).toBe(true);
+    act(() =>
+      view.dispatch({ changes: { from: 0, insert: '[[Gob' }, selection: { anchor: 5 }, userEvent: 'input.type' }),
+    );
+    act(() => void startCompletion(view));
+    await waitFor(() => expect(currentCompletions(view.state).length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 150)); // the list ignores keys for a moment after it opens
+    expect(tab()).toBe(false);
+    expect(view.state.doc.toString()).toContain('Goblin');
   });
 });

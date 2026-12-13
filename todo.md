@@ -58,8 +58,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Features are linkable like spells and items (global / campaign library, feature cards; update-from-source, same-name link options, decoupled when the source is gone); *Add from library* links instead of copying (see docs/ui/Feature Links.md)
 - [x] Linked features, items and spells show their name as a link to the source; *Save to library* links the saved entry; same-name library entries are offered as direct link options (see docs/ui/Library Links.md)
 - [x] Item notes render full markdown; long ones fold behind an expand button that is part of the card layout
+- [x] Feature cards of a card index link like item cards (link menu, edits written to the source, name link, decoupling, save links); item card notes are full markdown, folded when long
 - [x] Stat sheet items reorder by pulling their `...` button (or Move up / down) and have *Save to library* that links the item
-- [ ] Unified cards, next PRs: per card type one-line layouts on stat sheets, stat sheet cards looking exactly like party view cards, link menu on feature cards of a card index
+- [ ] Unified cards: per card type one-line layouts on stat sheets (PR 253) and stat sheet cards looking like party view cards
 
 ## Rests & Parties
 
@@ -113,6 +114,7 @@ and every step has a time limit with a visible error
 - [x] Random tables icon: list lines pulled apart from the die so they no longer overlap
 - [x] Dragging a linked entry out works like dropping its file (initiative, party, tab header, other tables file: adds a link, entry stays)
 - [x] Random tables: drop cards of a card index (and spells of a spell list) onto the rows; the entry opens the file and focuses the card on click (Ctrl/Cmd+click in the background)
+- [x] Card links (`[[Doc#Card|Card]]`) are written with the card name as alias (also by the `#` completion); following one anywhere scrolls to and flashes the card, now also in spell lists
 - [x] Random tables: anything dropped on the middle of an unlinked entry links it (files, several files, table cards, party member sheets)
 - [x] Drag rows to reorder them, into any gap of another table (moved, also into another tables file); files dropped from the sidebar land in the gap under the pointer
 - [x] Random tables: entries can link to tables in other tables files (drop a table from another file on an entry); links follow file renames and tables moved between files

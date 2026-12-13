@@ -9,6 +9,7 @@ import { useNameField } from '../documents/namedFiles';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
+import { useTableFocus } from '../tables/tableFocus';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { NumberField, RollableNotation, TextField } from '../stat-sheet/fields';
 import { plainName } from '../stat-sheet/equipment';
@@ -84,6 +85,25 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
   const lookup = useSpellLookup(file.spells);
   const shown = useMemo(() => file.spells.map((s) => resolveSpell(s, lookup)), [file.spells, lookup]);
 
+  // A spell that was asked for (by a link `[[List#Spell]]`) is scrolled to and flashes once it is on screen.
+  const root = useRef<HTMLDivElement>(null);
+  const asked = useTableFocus((s) => s.pending[path]);
+  useEffect(() => {
+    if (asked === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const id = useTableFocus.getState().take(path);
+      const el = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-spell-id]') ?? []).find(
+        (e) => e.dataset.spellId === id,
+      );
+      if (!el) return;
+      el.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      el.classList.remove('tables__card--shown');
+      void el.offsetWidth;
+      el.classList.add('tables__card--shown');
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [asked, path, file.spells.length]);
+
   const setEditingOf = (id: string, on: boolean) =>
     setEditing((all) => {
       const next = new Set(all);
@@ -141,6 +161,7 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
 
   return (
     <div
+      ref={root}
       className={`tables spell-list sheet sheet--${tabEdit ? 'edit' : 'view'}${dropping ? ' tables--drop' : ''}`}
       // Capture: the cards stop the event, but moving onto one must still clear the outline of the view.
       onDragOverCapture={(e) => {

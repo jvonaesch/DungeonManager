@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
@@ -75,6 +75,8 @@ export default function InlineEditor({
           livePreview(() => latest.current.actions, { inline: true }),
           autocompletion({ override: [wikiCompletion(() => latest.current.actions)], icons: false }),
           keymap.of([
+            // Tab picks the highlighted suggestion while the `[[` list is open, otherwise it moves to the next field.
+            { key: 'Tab', run: acceptCompletion },
             {
               key: 'Enter',
               run: (v) => {

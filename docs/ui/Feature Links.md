@@ -16,4 +16,10 @@ Features work like [[Item Links|items]] and [[Spell Links|spells]]: a feature of
 
 The hierarchy, cycles and missing sources behave as for items; a missing source **decouples** the feature ([[Library Links#Source gone decoupled]]). *Add from library* on a stat sheet adds a feature **linked and updating** to the global or campaign library entry (the global library is no longer copied into the campaign library). A synced feature on a sheet is read-only (name, source and description), its name is a link to the source ([[Library Links]]), and its `...` menu has the link options, including links to a same-named library feature.
 
-Linked feature cards in a card index keep their `link` but have no link menu yet (see `todo.md`).
+## Feature cards of a card index
+
+A feature card has the same link options in its `...` menu, a link icon and a name that links to the source ([[Library Links]]). A source that is gone decouples the card, and *Save to library* links it to the saved entry.
+
+## Editing a linked feature
+
+On a feature card a synced feature **can be edited**: the change is written to the **source** (the end of its chain of synced links: the global or campaign library entry, or a feature card of another file) and a note on the card says where. The name of a feature that follows a library entry cannot be changed there (links find library features by name). Code: `featureSource.ts`.
