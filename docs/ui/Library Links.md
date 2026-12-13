@@ -30,6 +30,6 @@ When the source of a link no longer exists (the library entry was deleted, or th
 
 ## Long descriptions
 
-Item notes (and any description shown through `CollapsibleMarkdown`) render **full markdown** like spell and feature descriptions. One short line (up to 120 characters, no line break) is shown whole under the name; anything longer is **folded** to its first lines with a *Show more* / *Show less* button on its own row below it, so it is part of the card layout and covers nothing. See [[Markdown Fields]].
+Item notes (and any description shown through `CollapsibleMarkdown`) render **full markdown** like spell and feature descriptions. One short line (up to 120 characters, no line break) is shown whole under the name; anything longer is **folded** to one row with a chevron (the same as on spells and features) and its first line in plain words; opening it renders the whole markdown (lists, tables, headings), with nothing clipped. See [[Markdown Fields]].
 
 Related: [[Stat Sheet View]], [[Library]].

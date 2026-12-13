@@ -27,6 +27,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Notes panel on encounters and parties like on stat sheets; one show/hide setting for all three (replaces the bottom / in column / hidden choice)
 - [x] Stat sheet: item names accept inline markdown (bold, italic, links)
 - [x] Stat sheet: *Edit* in an item's menu renames a single item in view mode
+- [x] Stat sheet: long item notes fold behind a chevron row and render full markdown (tables, lists); items are one folded row in edit mode; library item notes are a markdown field
 - [x] Names and one-line notes of the stat sheet are inline markdown with a live-preview one-line editor (bold, italic, strikethrough, code, links only)
 - [x] Switching phone/desktop stores the desktop layout and restores it on the way back
 - [x] Links in the inline markdown fields of data files (`[text](Note.md)`, `[[Note]]`) follow renamed and moved files, moved tables and renamed headings, like links in texts

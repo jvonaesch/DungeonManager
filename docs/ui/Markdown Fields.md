@@ -26,4 +26,4 @@ Not converted: spell details, damage and other roll fields, and the one-line pre
 
 ## Long descriptions
 
-`CollapsibleMarkdown` renders a read-only description and folds it when it is longer than one short line, with an expand button in the card's layout. Used for item notes. See [[Library Links#Long descriptions]].
+`CollapsibleMarkdown` renders a read-only description and folds it when it is longer than one short line, as one row with a chevron and its first line; the chevron opens the full markdown, tables included. Used for item notes. See [[Library Links#Long descriptions]].
