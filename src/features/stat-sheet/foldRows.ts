@@ -38,6 +38,19 @@ export function moveRows(rows: ReadonlySet<number>, from: number, to: number): R
   return new Set([...rows].map((r) => movedIndex(r, from, to)));
 }
 
+/** `items` with a copy of the entry at `from` where moving it to `to` would have put it (the original stays). */
+export function copyItem<T>(items: readonly T[], from: number, to: number): T[] {
+  const next = [...items];
+  if (from < 0 || to < 0 || from >= next.length || to >= next.length) return next;
+  next.splice(from < to ? to + 1 : to, 0, structuredClone(next[from]));
+  return next;
+}
+
+/** Index of a row after a new row was inserted at `at`. */
+export function insertedIndex(r: number, at: number): number {
+  return r >= at ? r + 1 : r;
+}
+
 /** `items` with the entry at `from` moved to index `to` (out-of-range indexes leave it unchanged). */
 export function moveItems<T>(items: readonly T[], from: number, to: number): T[] {
   const next = [...items];
@@ -69,6 +82,12 @@ export function useFoldedRows() {
     move: (from: number, to: number) => {
       setExpanded((rows) => moveRows(rows, from, to));
       setOpen((current) => (current === null ? null : movedIndex(current, from, to)));
+    },
+    /** Call when a copy of row `from` was inserted where moving it to `to` would have put it. */
+    copied: (from: number, to: number) => {
+      const at = from < to ? to + 1 : to;
+      setExpanded((rows) => new Set([...rows].map((r) => insertedIndex(r, at))));
+      setOpen(null);
     },
     /** Call before removing row `i` from the list. */
     remove: (i: number) => {

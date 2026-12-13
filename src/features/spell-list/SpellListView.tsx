@@ -7,6 +7,7 @@ import { displayName } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
+import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import { useDropHighlight } from '../party/useDropHighlight';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { NumberField, RollableNotation, TextField } from '../stat-sheet/fields';
@@ -120,9 +121,15 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
       // The file it came from removes it when the drag ends, so the spell is moved, not copied.
       const copy = listedSpell(file, dragged.spell);
       const keep = dragged.spell.link?.file ? { ...copy, link: dragged.spell.link } : copy;
-      markSpellMovedOut(dragged.file, dragged.spell.id);
+      if (!droppedAsCopy(data)) markSpellMovedOut(dragged.file, dragged.spell.id);
       const added = addSpell(file, keep);
       return onChange(onto ? dropSpell(added, copy.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)) : added);
+    }
+    if (droppedAsCopy(data)) {
+      // Ctrl / Cmd within the list: a duplicate next to the card it was dropped on, or at the end.
+      const dup = listedSpell(file, dragged.spell);
+      const added = addSpell(file, dragged.spell.link?.file ? { ...dup, link: dragged.spell.link } : dup);
+      return onChange(onto ? dropSpell(added, dup.id, onto.id, onto.zone === 'swap' || isAfter(onto.zone)) : added);
     }
     if (!onto) return onChange(moveSpell(file, dragged.spell.id, file.spells.length));
     if (onto.zone === 'swap') return onChange(swapSpells(file, dragged.spell.id, onto.id));
@@ -135,7 +142,7 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = carriesSheetSpell(e) ? 'copy' : 'move';
+        e.dataTransfer.dropEffect = carriesSheetSpell(e) ? 'copy' : moveOrCopy(e);
       }}
       onDrop={(e) => {
         if (!acceptsDrag(e)) return;
@@ -272,7 +279,7 @@ function SpellCard({
         if (!acceptsDrag(e) || draggingSelf.current) return;
         e.preventDefault();
         e.stopPropagation();
-        e.dataTransfer.dropEffect = carriesSheetSpell(e) ? 'copy' : 'move';
+        e.dataTransfer.dropEffect = carriesSheetSpell(e) ? 'copy' : moveOrCopy(e);
         setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
       onDragLeave={(e) => {

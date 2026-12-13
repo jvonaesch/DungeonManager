@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { moveItems, moveRows, removeRow, swapItems, swapRows, toggleRow, useFoldedRows } from './foldRows';
+import { copyItem, moveItems, moveRows, removeRow, swapItems, swapRows, toggleRow, useFoldedRows } from './foldRows';
 
 describe('toggleRow', () => {
   it('adds and removes a row', () => {
@@ -57,5 +57,13 @@ describe('useFoldedRows', () => {
     expect(result.current.isExpanded(0)).toBe(true);
     expect(result.current.isExpanded(2)).toBe(true);
     expect(result.current.isExpanded(3)).toBe(false);
+  });
+});
+
+describe('copyItem', () => {
+  it('puts a copy where a move would have put the row and keeps the original', () => {
+    expect(copyItem(['a', 'b', 'c'], 0, 2)).toEqual(['a', 'b', 'c', 'a']);
+    expect(copyItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b', 'c']);
+    expect(copyItem(['a'], 3, 0)).toEqual(['a']);
   });
 });
