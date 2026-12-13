@@ -1240,8 +1240,16 @@ function EquipmentCard({
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
   const [unpacking, setUnpacking] = useState<string | null>(null);
   /** Items are reordered by pulling the `...` button onto another item, or with Move up / down (Ctrl / Cmd copies). */
-  const moveItem = (from: number, to: number) => set({ equipment: moveItems(items, from, to) });
-  const itemDrag = useRowReorder(items.length, moveItem, (from, to) => set({ equipment: copyItem(items, from, to) }));
+  /** In edit mode an item is one row; its notes fold out with the chevron (new items start folded out). */
+  const itemFolds = useFoldedRows();
+  const moveItem = (from: number, to: number) => {
+    itemFolds.move(from, to);
+    set({ equipment: moveItems(items, from, to) });
+  };
+  const itemDrag = useRowReorder(items.length, moveItem, (from, to) => {
+    itemFolds.copied(from, to);
+    set({ equipment: copyItem(items, from, to) });
+  });
   const [newItem, setNewItem] = useState('');
   /** Items dragged from a card index (or another sheet) are copied to the end of the list. */
   const itemDrop = useCopyDrop(ITEM_DRAG_TYPE, live, (text) => {
@@ -1282,7 +1290,10 @@ function EquipmentCard({
     setNewItem('');
   };
   const focusNew = useFocusNew();
-  const removeItem = (i: number) => set({ equipment: items.filter((_, j) => j !== i) });
+  const removeItem = (i: number) => {
+    itemFolds.remove(i);
+    set({ equipment: items.filter((_, j) => j !== i) });
+  };
   const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
   // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
   const [renaming, setRenaming] = useState<number | null>(null);
@@ -1415,7 +1426,16 @@ function EquipmentCard({
             const linked = items[i]?.link;
             const synced = isItemSynced(items[i]);
             return edit ? (
-              <li key={i} className={`item item--edit${itemDrag.rowClass(i)}`} {...itemDrag.rowProps(i)}>
+              <li
+                key={i}
+                className={`item item--edit${itemFolds.isExpanded(i) ? ' feature--expanded' : ''}${itemDrag.rowClass(i)}`}
+                {...itemDrag.rowProps(i)}
+              >
+                <FoldToggle
+                  expanded={itemFolds.isExpanded(i)}
+                  name={plainName(item.name) || 'item'}
+                  onToggle={() => itemFolds.toggle(i)}
+                />
                 {synced ? (
                   <span className="item__name">
                     <LinkedName link={linked}>{plainName(item.name)}</LinkedName>
@@ -1450,21 +1470,28 @@ function EquipmentCard({
                   />
                 </span>
                 {itemActions(item, i)}
-                <div className="item__notes item__notes--edit">
-                  {synced ? (
-                    <CollapsibleMarkdown path={path} label={`${plainName(item.name)} notes`} value={item.notes ?? ''} />
-                  ) : (
-                    <MarkdownField
-                      path={path}
-                      label={`${plainName(item.name)} notes`}
-                      placeholder="Notes (markdown)"
-                      value={item.notes ?? ''}
-                      editable
-                      compact
-                      onChange={(notes) => setItem(i, { notes: notes || undefined })}
-                    />
-                  )}
-                </div>
+                {itemFolds.isExpanded(i) && (
+                  <div className="item__notes item__notes--edit">
+                    {synced ? (
+                      <CollapsibleMarkdown
+                        path={path}
+                        label={`${plainName(item.name)} notes`}
+                        value={item.notes ?? ''}
+                        startOpen
+                      />
+                    ) : (
+                      <MarkdownField
+                        path={path}
+                        label={`${plainName(item.name)} notes`}
+                        placeholder="Notes (markdown)"
+                        value={item.notes ?? ''}
+                        editable
+                        compact
+                        onChange={(notes) => setItem(i, { notes: notes || undefined })}
+                      />
+                    )}
+                  </div>
+                )}
               </li>
             ) : (
               <li
@@ -1556,6 +1583,7 @@ function EquipmentCard({
         <div className="sheet__add-row">
           <AddButton
             onClick={() => {
+              itemFolds.expand(items.length);
               focusNew.request(`item:${items.length}`);
               set({ equipment: [...items, { name: '', quantity: 1 }] });
             }}

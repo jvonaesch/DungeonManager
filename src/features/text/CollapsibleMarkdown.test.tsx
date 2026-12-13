@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { CollapsibleMarkdown, isLongDescription, isOneLiner } from './CollapsibleMarkdown';
+import { CollapsibleMarkdown, firstLine, isLongDescription, isOneLiner } from './CollapsibleMarkdown';
 
 describe('long descriptions', () => {
   it('tells one short line from anything longer', () => {
@@ -20,8 +20,24 @@ describe('long descriptions', () => {
     render(<CollapsibleMarkdown label="Rope notes" value={'**Bold**\n\n- one\n- two'} />);
     const button = screen.getByRole('button', { name: 'Expand Rope notes' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText('Bold').tagName).toBe('STRONG');
+    // Folded: one row with the first line as plain words.
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByText('Bold').tagName).toBe('SPAN');
     fireEvent.click(button);
     expect(screen.getByRole('button', { name: 'Collapse Rope notes' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Bold').tagName).toBe('STRONG');
+    expect(screen.getByRole('list')).toBeInTheDocument();
+  });
+
+  it('renders a table once expanded', () => {
+    render(<CollapsibleMarkdown label="Bag notes" value={'| Item | Qty |\n| --- | --- |\n| Rope | 1 |'} />);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Bag notes' }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+  });
+
+  it('reduces markdown to plain words for the folded row', () => {
+    expect(firstLine('## **Strong** rope\n\n- hemp')).toBe('Strong rope');
+    expect(firstLine('| a | b |\n| - | - |')).toBe('a b');
   });
 });

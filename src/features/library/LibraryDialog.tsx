@@ -661,12 +661,13 @@ function EntryEditor<T extends Entry>({
         />
       )}
       {item && (
-        <input
-          className="text-input"
-          aria-label="Notes"
-          placeholder="Notes"
+        <MarkdownField
+          label="Notes"
+          placeholder="Notes (markdown)"
           value={(draft as unknown as LibraryItem).notes ?? ''}
-          onChange={(e) => setDraft({ ...draft, notes: e.target.value || undefined })}
+          editable
+          compact
+          onChange={(notes) => setDraft((d) => ({ ...d, notes: notes || undefined }))}
         />
       )}
       {adapter.editable && !table && !item && (
