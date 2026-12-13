@@ -227,6 +227,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: build `dist/` once and share it with the four package jobs as an artifact instead of building it on every runner
 - [ ] Mobile: Android workflow: drop the leftover debug step "Check keystore fingerprint", which fails when the signing secrets are missing
 - [ ] Mobile: full-screen dialogs (settings, library, dice roller with its common rolls panel) on phones
+- [x] Mobile: SRD search field no longer loses focus/keyboard when its dialog opens (focused after `showModal()`, skipped on touch screens)
 - [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
 - [ ] Mobile: verify read/write campaign folders in Chrome on Android (132+) and poll for outside changes less often on mobile
 - [ ] Mobile: import a campaign into browser storage and export it as a .zip / via the share sheet (needs a zip library, to be approved)
@@ -290,3 +291,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Random tables / spell list: focus the spell when a random table entry linked to a spell list is clicked
 - Item file: *Link to item file…* picker in the item menu of sheets and cards (today by dragging the file)
 - Item file: a button to turn an item card or sheet item into an item file
+- [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)
