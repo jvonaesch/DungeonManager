@@ -54,7 +54,9 @@ import { MarkdownField } from '../text/MarkdownField';
 import { useFocusNew } from './useFocusNew';
 import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
-import { DRAG_TYPE } from '../campaign/actions';
+import { DRAG_TYPE, draggedPaths } from '../campaign/actions';
+import type { ItemFile } from '../../types/item';
+import { useDocuments } from '../documents/documentStore';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { usePortraitBanner } from './portraitBanner';
@@ -104,6 +106,7 @@ import {
   cardLink,
   globalItemLink,
   isItemSynced,
+  itemFileLink,
   libraryItemLink,
   itemLinkSource,
   linkedSheetItem,
@@ -114,7 +117,7 @@ import { toLibraryItem, useItemLibrary } from '../library/itemLibrary';
 import { saveToLibraryEntries } from '../library/useSaveToLibrary';
 import { itemLinkEntries } from '../items/itemLinkMenu';
 import { useItemLookup } from '../items/useItemLookup';
-import { useCopyDrop } from '../cards/useCopyDrop';
+import { combineDrops, useCopyDrop } from '../cards/useCopyDrop';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
@@ -1261,6 +1264,21 @@ function EquipmentCard({
       : sheetItem(dragged.item);
     set({ equipment: [...items, added] });
   });
+  /** Item files dragged from the sidebar are added as items that follow the file (see Item Links). */
+  const fileDrop = useCopyDrop(DRAG_TYPE, live, (_text, data) => {
+    const paths = draggedPaths(data);
+    void (async () => {
+      const added: EquipmentItem[] = [];
+      for (const p of paths) {
+        await useDocuments.getState().load(p);
+        const doc = useDocuments.getState().docs[p];
+        if (doc?.parsed.status === 'valid' && doc.parsed.type === 'item')
+          added.push(linkedSheetItem(doc.parsed.data as ItemFile, itemFileLink(p)));
+      }
+      if (added.length) set({ equipment: [...latestItems.current, ...added] });
+    })();
+  });
+  const equipmentDrop = combineDrops(itemDrop, fileDrop);
   /** What a drag of item `i` carries, to drop it into a card index or another stat sheet (copied there). */
   const itemData = (i: number) => (e: DragEvent) => {
     itemDrop.markOwn();
@@ -1401,7 +1419,7 @@ function EquipmentCard({
   }
 
   return (
-    <Card title="Equipment" drop={itemDrop}>
+    <Card title="Equipment" drop={equipmentDrop}>
       <ul className="coins" aria-label="Currency">
         {COIN_KEYS.map((key) => (
           <li key={key} className="coin">

@@ -70,6 +70,7 @@ flowchart LR
 - [[Random Tables Format]]
 - [[Spell List Format]]: spell list files, one card per spell (no longer offered when creating files)
 - [[Card Index Format]]: card index files, one list of cards of any kind (tables, spells, features, items, stat sheets)
+- [[Item Format]]: item files, one item with notes that stat sheets and card indexes can link to
 
 ### User interface
 - [[Window Layout]]
@@ -83,6 +84,7 @@ flowchart LR
 - [[Drag and Drop]]: Ctrl / Cmd while dropping copies instead of moving
 - [[Spell List View]]: spell list, one card per spell, mirroring the random tables (existing files only)
 - [[Card Index View]]: card index, cards of any kind with drag and drop, library and links, mirroring the spell list and random tables
+- [[Item View]]: item file, one item that sheets and card indexes follow
 - [[Feature Links]]: linking features to the feature libraries and to feature cards, with update options
 - [[Library Links]]: what linked features, items and spells share: name links, same-name links, decoupling, saving links, long descriptions
 - [[Item Links]]: linking items to the item libraries and to item cards of a card index, with update options

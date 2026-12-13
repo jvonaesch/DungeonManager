@@ -15,6 +15,8 @@ import { SpellListView } from '../spell-list/SpellListView';
 import type { SpellList } from '../../types/spellList';
 import { CardIndexView } from '../cards/CardIndexView';
 import type { CardIndex } from '../../types/cardIndex';
+import type { ItemFile } from '../../types/item';
+import { ItemFileView } from '../items/ItemFileView';
 import type { DocumentParams } from '../workspace/workspaceStore';
 import { isImagePath, isMarkdownPath } from '../campaign/fs/paths';
 import { TextView } from '../text/TextView';
@@ -94,9 +96,11 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
                         ? 'scroll'
                         : type === 'cardIndex'
                           ? 'cards'
-                          : isText
-                            ? 'text'
-                            : 'file'
+                          : type === 'item'
+                            ? 'bag'
+                            : isText
+                              ? 'text'
+                              : 'file'
             }
             size={16}
           />
@@ -190,6 +194,16 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
           <CardIndexView
             path={path}
             index={parsed.data as CardIndex}
+            mode={mode}
+            writable={writable}
+            onChange={(next) => setText(path, serializeDataFile(next))}
+          />
+        </div>
+      ) : parsed.status === 'valid' && parsed.type === 'item' && !showSource ? (
+        <div className="doc__scroll">
+          <ItemFileView
+            path={path}
+            item={parsed.data as ItemFile}
             mode={mode}
             writable={writable}
             onChange={(next) => setText(path, serializeDataFile(next))}

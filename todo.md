@@ -55,6 +55,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Edit linked spells in spell list and card index cards: the change is written to the source, with a red hint that the spell is edited globally
 - [x] The global library is the top of the hierarchy: spells link to it (`link.global`), it is listed first in menus and the library dialog, and using a global spell no longer copies it into the campaign library
 - [x] Items are linkable like spells: item cards and stat sheet items link to the global / campaign item library or to item cards (update-from-source option, editing a linked card writes to the source with the red hint, quantity never synced); dragging an item card onto a sheet links it, dragging a sheet item into a card index links the sheet item to the new card (see docs/ui/Item Links.md)
+- [x] Item file type (`item`): own view, `bag` icon, toolbar and *New file* entries, draggable into a card index (linked item card) and onto a stat sheet's Equipment (linked item showing the file's description), same link options, hierarchy and decoupling as item cards (see docs/ui/Item View.md)
 - [ ] Table entries that stand for another table of the same card index
 - [x] Features are linkable like spells and items (global / campaign library, feature cards; update-from-source, same-name link options, decoupled when the source is gone); *Add from library* links instead of copying (see docs/ui/Feature Links.md)
 - [x] Linked features, items and spells show their name as a link to the source; *Save to library* links the saved entry; same-name library entries are offered as direct link options (see docs/ui/Library Links.md)
@@ -281,3 +282,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Random tables: when a linked file is deleted, turn its entries into plain text instead of leaving a missing link
 - Initiative / Party: Ctrl / Cmd while dropping a row or member on another one duplicates it (e.g. three goblins)
 - Random tables / spell list: focus the spell when a random table entry linked to a spell list is clicked
+- Item file: *Link to item file…* picker in the item menu of sheets and cards (today by dragging the file)
+- Item file: a button to turn an item card or sheet item into an item file

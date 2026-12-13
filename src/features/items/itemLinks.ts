@@ -1,4 +1,5 @@
 import type { CardIndex, ItemCard } from '../../types/cardIndex';
+import type { ItemFile } from '../../types/item';
 import type { EquipmentItem, ItemLink } from '../../types/statSheet';
 import type { LibraryItem } from '../library/itemLibrary';
 
@@ -14,7 +15,7 @@ import type { LibraryItem } from '../library/itemLibrary';
 export const ITEM_LINKED_FIELDS = ['name', 'notes', 'contents'] as const;
 
 type Linkable = Pick<EquipmentItem, 'name' | 'link'>;
-type Source = (LibraryItem | ItemCard) & { link?: ItemLink };
+type Source = (LibraryItem | ItemCard | ItemFile) & { link?: ItemLink };
 
 /** Looks up what a link points at; undefined when it is missing (or not loaded yet). */
 export interface ItemLookup {
@@ -22,6 +23,8 @@ export interface ItemLookup {
   global: (name: string) => LibraryItem | undefined;
   library: (name: string) => LibraryItem | undefined;
   card: (file: string, id: string) => ItemCard | undefined;
+  /** An item file (`type: item`), by path. */
+  file: (path: string) => ItemFile | undefined;
 }
 
 const key = (name: string) => name.trim().toLocaleLowerCase();
@@ -29,6 +32,7 @@ const key = (name: string) => name.trim().toLocaleLowerCase();
 /** The item a link points at, without following its own link. */
 export function itemLinkSource(link: ItemLink, lookup: ItemLookup): Source | undefined {
   if (link.file && link.item) return lookup.card(link.file, link.item);
+  if (link.file) return lookup.file(link.file);
   if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);
   return undefined;
@@ -36,8 +40,8 @@ export function itemLinkSource(link: ItemLink, lookup: ItemLookup): Source | und
 
 /** A string that stands for what a link points at, to detect cycles. */
 export const itemLinkKey = (link: ItemLink) =>
-  link.file && link.item
-    ? `${link.file}\n${link.item}`
+  link.file
+    ? `${link.file}\n${link.item ?? ''}`
     : link.global
       ? `global\n${key(link.global)}`
       : `lib\n${key(link.library ?? '')}`;
@@ -69,6 +73,8 @@ export const cardLink = (file: string, item: string, sync = true): ItemLink => (
   item,
   ...(sync ? { sync } : {}),
 });
+/** A link to an item file. */
+export const itemFileLink = (file: string, sync = true): ItemLink => ({ file, ...(sync ? { sync } : {}) });
 /** A link to an item of the campaign library. */
 export const libraryItemLink = (name: string, sync = true): ItemLink => ({
   library: name,
@@ -82,7 +88,7 @@ export const globalItemLink = (name: string, sync = true): ItemLink => ({
 
 /** What a link points at, for messages: `global library`, `campaign library` or `card index`. */
 export const itemLinkWhere = (link: ItemLink) =>
-  link.global ? 'global library' : link.file ? 'card index' : 'campaign library';
+  link.global ? 'global library' : link.file ? (link.item ? 'card index' : 'item file') : 'campaign library';
 
 /** Changes whether a linked item follows its source: switching it off keeps what is shown as the item's own copy. */
 export function setItemSync<T extends Linkable>(item: T, sync: boolean, lookup: ItemLookup): T {
@@ -102,7 +108,11 @@ export function unlinkItem<T extends Linkable>(item: T, lookup: ItemLookup): T {
 }
 
 /** An item that follows `link` with the content of its source and its own quantity. */
-export function linkedSheetItem(source: LibraryItem | ItemCard, link: ItemLink, quantity = 1): EquipmentItem {
+export function linkedSheetItem(
+  source: LibraryItem | ItemCard | ItemFile,
+  link: ItemLink,
+  quantity = 1,
+): EquipmentItem {
   const item: EquipmentItem = { name: source.name, quantity, link };
   if (source.notes) item.notes = source.notes;
   if (source.contents?.length) item.contents = source.contents;
@@ -111,24 +121,28 @@ export function linkedSheetItem(source: LibraryItem | ItemCard, link: ItemLink, 
 
 /** The item cards of a card index. */
 const cardsOfIndex = (file: CardIndex | undefined): ItemCard[] =>
-  (file?.cards.filter((c) => c.kind === 'item') as ItemCard[] | undefined) ?? [];
+  (file?.cards?.filter((c) => c.kind === 'item') as ItemCard[] | undefined) ?? [];
 
-/** A lookup over card index files by path and the item libraries. */
+/** A lookup over card index and item files by path and the item libraries. */
 export function makeItemLookup(
-  files: Record<string, CardIndex | undefined>,
+  files: Record<string, CardIndex | ItemFile | undefined>,
   library: readonly LibraryItem[],
   global: readonly LibraryItem[] = [],
 ): ItemLookup {
   return {
     global: (name) => global.find((i) => key(i.name) === key(name)),
     library: (name) => library.find((i) => key(i.name) === key(name)),
-    card: (file, id) => cardsOfIndex(files[file]).find((c) => c.id === id),
+    card: (file, id) => cardsOfIndex(files[file] as CardIndex | undefined).find((c) => c.id === id),
+    file: (path) => {
+      const found = files[path];
+      return found && 'type' in found && found.type === 'item' ? found : undefined;
+    },
   };
 }
 
-/** Paths of the card index files the links of `items` point at. */
+/** Paths of the card index and item files the links of `items` point at. */
 export function linkedItemFiles(items: readonly Pick<EquipmentItem, 'link'>[]): string[] {
-  return [...new Set(items.flatMap((i) => (i.link?.file && i.link.item ? [i.link.file] : [])))];
+  return [...new Set(items.flatMap((i) => (i.link?.file ? [i.link.file] : [])))];
 }
 
 /**

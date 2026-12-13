@@ -13,6 +13,7 @@ Wherever a drag **moves by default**, holding **Ctrl** (**Cmd** on a Mac) while 
 | --- | --- | --- |
 | Files and folders in the sidebar tree, onto a folder or the empty tree | moved | copied (named like a paste, "name copy") |
 | Item card onto a stat sheet's Equipment (added linked to the card), sheet item into a card index (copied; the sheet item then links to the new card) | copied, linked | same |
+| Item file from the sidebar onto a stat sheet's Equipment or into a card index | copied (an item linked to the file) | same |
 | Card (random table, spell, feature, item, stat sheet) between card indexes | moved (the source removes it) | copied, the source keeps it |
 | Table, spell, row between tables files / spell lists / card indexes | moved | copied |
 | Card, table or row inside one file (reordering) | moved | a duplicate is added next to the card it was dropped on |
@@ -30,3 +31,4 @@ Not affected: dragging a stat sheet into an initiative or party, a spell list sp
 - [[Spell List View]]
 - [[Card Index View]]
 - [[Stat Sheet View]]
+- [[Item View]]

@@ -100,3 +100,22 @@ describe('card index files', () => {
     expect(parsed.status).toBe('invalid');
   });
 });
+
+describe('item files', () => {
+  it('start with a name, round-trip and keep notes, contents and a link', () => {
+    const fresh = newDataFile('item', 'Rope');
+    expect(fresh).toMatchObject({ type: 'item', version: 1, name: 'Rope' });
+    expect(parseDataFile(serializeDataFile(fresh)).status).toBe('valid');
+    const file = {
+      type: 'item',
+      version: 1,
+      name: 'Pack',
+      notes: 'A **pack**.',
+      contents: [{ name: 'Rope', quantity: 1 }],
+      link: { global: 'Pack', sync: true },
+    };
+    const parsed = parseDataFile(JSON.stringify(file));
+    expect(parsed.status === 'valid' && parsed.type).toBe('item');
+    expect(parsed.status === 'valid' && parsed.data).toMatchObject(file);
+  });
+});

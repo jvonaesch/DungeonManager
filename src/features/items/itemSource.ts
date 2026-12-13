@@ -1,5 +1,6 @@
 import { serializeDataFile } from '../../types/dataFile';
 import type { CardIndex } from '../../types/cardIndex';
+import type { ItemFile } from '../../types/item';
 import type { EquipmentItem, ItemLink } from '../../types/statSheet';
 import { updateCard } from '../cards/cardEdits';
 import { useDocuments } from '../documents/documentStore';
@@ -12,7 +13,9 @@ import { itemLinkSource, type ItemLookup } from './itemLinks';
  * changes the item for everyone who follows it. See docs/ui/Item Links.md#Editing a linked item
  */
 export type ItemSource =
-  { kind: 'library'; scope: 'global' | 'campaign'; name: string } | { kind: 'card'; file: string; id: string };
+  | { kind: 'library'; scope: 'global' | 'campaign'; name: string }
+  | { kind: 'card'; file: string; id: string }
+  | { kind: 'file'; file: string };
 
 const MAX_CHAIN = 5;
 
@@ -28,6 +31,7 @@ export function itemSourceOf(item: Pick<EquipmentItem, 'link'>, lookup: ItemLook
       continue;
     }
     if (link.file && link.item) return { kind: 'card', file: link.file, id: link.item };
+    if (link.file) return { kind: 'file', file: link.file };
     if (link.global) return { kind: 'library', scope: 'global', name: link.global };
     if (link.library) return { kind: 'library', scope: 'campaign', name: link.library };
     return undefined;
@@ -38,11 +42,12 @@ export function itemSourceOf(item: Pick<EquipmentItem, 'link'>, lookup: ItemLook
 /** What the banner on a card says is being edited, e.g. `the global library`. */
 export function describeItemSource(source: ItemSource): string {
   if (source.kind === 'card') return `the card index ${source.file}`;
+  if (source.kind === 'file') return `the item file ${source.file}`;
   return source.scope === 'global' ? 'the global library' : 'the campaign library';
 }
 
 /** Whether the item's name can be changed through its source: links to a library item follow it by name. */
-export const itemNameEditable = (source: ItemSource) => source.kind === 'card';
+export const itemNameEditable = (source: ItemSource) => source.kind !== 'library';
 
 /** Writes a change of an item's fields to its source. */
 export async function writeItemSource(source: ItemSource, patch: Partial<EquipmentItem>): Promise<void> {
@@ -63,6 +68,14 @@ export async function writeItemSource(source: ItemSource, patch: Partial<Equipme
   const docs = useDocuments.getState();
   if (!docs.docs[source.file]) await docs.load(source.file);
   const doc = useDocuments.getState().docs[source.file];
+  if (source.kind === 'file') {
+    if (doc?.parsed.status !== 'valid' || doc.parsed.type !== 'item') return;
+    const next = { ...(doc.parsed.data as ItemFile), ...fields } as ItemFile;
+    // An emptied field is removed from the file, like on a card.
+    for (const [k, v] of Object.entries(fields)) if (v === undefined) delete (next as Record<string, unknown>)[k];
+    useDocuments.getState().setText(source.file, serializeDataFile(next));
+    return;
+  }
   if (doc?.parsed.status !== 'valid' || doc.parsed.type !== 'cardIndex') return;
   const next = updateCard(doc.parsed.data as CardIndex, source.id, fields as never);
   useDocuments.getState().setText(source.file, serializeDataFile(next));

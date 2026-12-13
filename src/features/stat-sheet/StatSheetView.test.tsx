@@ -985,4 +985,26 @@ describe('reordering by pulling', () => {
     fireEvent.contextMenu(screen.getByText('Darkvision').closest('li')!);
     expect(screen.getByRole('menuitem', { name: 'Move down' })).toBeInTheDocument();
   });
+
+  it('adds an item file dropped on the Equipment as an item that follows the file', async () => {
+    const { useDocuments } = await import('../documents/documentStore');
+    const { newItemFile } = await import('../../types/item');
+    const file = { ...newItemFile('Lantern'), notes: 'Burns for six hours.' };
+    useDocuments.setState({
+      docs: { 'items/lantern.json': { text: '', parsed: { status: 'valid', type: 'item', data: file } } },
+    } as never);
+    const onChange = renderSheet('view');
+    const dt = { types: [DRAG_TYPE], getData: () => 'items/lantern.json', dropEffect: 'copy' };
+    const equipment = screen.getByRole('region', { name: 'Equipment' });
+    await act(async () => {
+      fireEvent.drop(equipment, { dataTransfer: dt });
+    });
+    expect(onChange.mock.lastCall![0].equipment.at(-1)).toEqual({
+      name: 'Lantern',
+      quantity: 1,
+      notes: 'Burns for six hours.',
+      link: { file: 'items/lantern.json', sync: true },
+    });
+    useDocuments.setState({ docs: {} } as never);
+  });
 });

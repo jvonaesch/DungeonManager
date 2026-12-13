@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { newCardIndex, type CardIndex } from '../../types/cardIndex';
 import type { EquipmentItem } from '../../types/statSheet';
+import { newItemFile, type ItemFile } from '../../types/item';
 import {
   cardLink,
+  itemFileLink,
+  linkedItemFiles,
   globalItemLink,
   libraryItemLink,
   linkedSheetItem,
@@ -78,6 +81,50 @@ describe('linkedSheetItem', () => {
       notes: '50 feet',
       quantity: 1,
       link: { file: 'loot.json', item: 'i1', sync: true },
+    });
+  });
+});
+
+describe('item files', () => {
+  const rope: ItemFile = { ...newItemFile('Rope'), notes: 'Hempen, 50 ft' };
+  const chained: ItemFile = { ...newItemFile('Lamp'), link: globalItemLink('Lantern') };
+  const withFiles = makeItemLookup(
+    { 'loot.json': index, 'items/rope.json': rope, 'items/lamp.json': chained },
+    [],
+    [{ name: 'Lantern', notes: 'Global text' }],
+  );
+
+  it('are followed by a link to the file, keeping the quantity', () => {
+    const item: EquipmentItem = { name: 'Old', quantity: 4, link: itemFileLink('items/rope.json') };
+    expect(resolveItem(item, withFiles)).toMatchObject({ name: 'Rope', notes: 'Hempen, 50 ft', quantity: 4 });
+  });
+
+  it('follow the hierarchy on: sheet, item file, global library', () => {
+    const item: EquipmentItem = { name: 'x', quantity: 1, link: itemFileLink('items/lamp.json') };
+    expect(resolveItem(item, withFiles)).toMatchObject({ name: 'Lantern', notes: 'Global text' });
+  });
+
+  it('are not found in a card index path, and a card index is not an item file', () => {
+    const item: EquipmentItem = { name: 'Keep', link: itemFileLink('loot.json') };
+    expect(resolveItem(item, withFiles)).toBe(item);
+    expect(resolveItem({ name: 'Keep', link: itemFileLink('missing.json') }, withFiles).name).toBe('Keep');
+  });
+
+  it('decouple keeps what is shown and lists the files a link points at', () => {
+    const item: EquipmentItem = { name: 'Old', link: itemFileLink('items/rope.json') };
+    expect(unlinkItem(item, withFiles)).toEqual({ name: 'Rope', notes: 'Hempen, 50 ft' });
+    expect(linkedItemFiles([item, { name: 'c', link: cardLink('loot.json', 'i1') }])).toEqual([
+      'items/rope.json',
+      'loot.json',
+    ]);
+  });
+
+  it('make a sheet item that links to the file', () => {
+    expect(linkedSheetItem(rope, itemFileLink('items/rope.json'), 2)).toEqual({
+      name: 'Rope',
+      quantity: 2,
+      notes: 'Hempen, 50 ft',
+      link: { file: 'items/rope.json', sync: true },
     });
   });
 });
