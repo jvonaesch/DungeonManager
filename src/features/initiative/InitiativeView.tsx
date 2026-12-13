@@ -1,5 +1,6 @@
+import { useResolvedFeatures } from '../features/useFeatureLookup';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
-import type { Spell } from '../../types/statSheet';
+import type { Feature, Spell } from '../../types/statSheet';
 import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { Initiative, Participant } from '../../types/initiative';
@@ -105,6 +106,7 @@ import '../../styles/initiative.css';
  * Edit mode changes the line-up; view mode only live play values. See docs/ui/Initiative View.md
  */
 const NO_SPELLS: Spell[] = [];
+const NO_FEATURES: Feature[] = [];
 
 export interface InitiativeViewProps {
   /** Path of the initiative file; SRD creatures can be saved as stat sheets next to it. */
@@ -668,6 +670,8 @@ function ParticipantRow({
   const sheet = linkedSheetOf(p, sheets);
   // Linked spells show the content of their spell list or library spell.
   const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
+  // Linked features show the content of their library feature or feature card.
+  const features = useResolvedFeatures(sheet?.features ?? NO_FEATURES);
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
   const synced = isSynced(p, sheets);
   const values = liveValues(p, sheets);
@@ -917,7 +921,7 @@ function ParticipantRow({
           effectRounds={values.effectRounds}
           onEffectRounds={(effectRounds) => onLive({ effectRounds })}
           spells={spells}
-          features={sheet?.features ?? []}
+          features={features}
           concentration={values.concentration}
           concentrationControl={
             values.concentration ? (

@@ -190,3 +190,8 @@ The **Notes** card is by default the very last element of the sheet, in view and
 ## Card layout
 
 Spells, features and items share one rule in view mode (`cardLayout.ts`). Each type defines **one line as its head**: a spell its name, link mark, roll and *Concentrate* buttons; a feature its name, source and link mark; an item its name, link mark, quantity and `...` button. The description goes **below** the head when it is **one short line** (up to 120 characters, no line break; a feature or spell then has no chevron and nothing to fold); otherwise it **folds**: spells and features open with the head's chevron (one at a time), items fold their notes behind a chevron row that shows the first line. A spell with casting details (school, range…) always folds, since the details belong to the unfolded part. See [[Library Links#Long descriptions]].
+
+## Reordering features, items and spells
+
+All three work the same: pull a row onto another row to move it there (Ctrl / Cmd copies); the blue line shows where it lands. In edit mode the `...` button is the handle; in view mode pull the row (a feature's head, an item's `...` button or name, a spell's row) or right-click it for *Move up* / *Move down*. The same drag can still be dropped into a card index or onto another sheet.
+

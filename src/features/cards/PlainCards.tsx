@@ -16,10 +16,10 @@ import { MarkdownField } from '../text/MarkdownField';
 import { plainName } from '../stat-sheet/equipment';
 import { serializeDataFile } from '../../types/dataFile';
 import type { Participant } from '../../types/initiative';
-import type { Spell } from '../../types/statSheet';
+import type { Feature, Spell } from '../../types/statSheet';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
 import { CombatantBar } from '../initiative/CombatantBar';
-import { Avatar, HitPointsBlock } from '../initiative/CombatantParts';
+import { Avatar, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
 import { ResourcePanel } from '../initiative/ResourcePanel';
 import { sheetWithResourceUsed } from '../initiative/resources';
 import { writeLiveValues, type LiveValues } from '../initiative/linkedSheets';
@@ -29,7 +29,7 @@ import '../../styles/initiative.css';
 import '../../styles/party.css';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { useFeatureLibrary } from '../library/featureLibrary';
-import { useFeatureLookup } from '../features/useFeatureLookup';
+import { useFeatureLookup, useResolvedFeatures } from '../features/useFeatureLookup';
 import {
   featureLinkSource,
   globalFeatureLink,
@@ -362,6 +362,7 @@ export function ItemCardView({
 }
 
 const NO_SPELLS: Spell[] = [];
+const NO_FEATURES: Feature[] = [];
 
 /** A participant that stands for a sheet that is read from and written to directly (HP, conditions, resources). */
 const sheetParticipant = (id: string, file: string, sheet: StatSheet): Participant => ({
@@ -390,6 +391,8 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
   const sheet =
     doc?.parsed.status === 'valid' && doc.parsed.type === 'statSheet' ? (doc.parsed.data as StatSheet) : undefined;
   const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
+  // Linked features show the content of their library feature or feature card.
+  const features = useResolvedFeatures(sheet?.features ?? NO_FEATURES);
   const name = sheet?.name.trim() || card.name || (file ? displayName(file) : 'Stat sheet');
   const open = (e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }) =>
     file && useWorkspace.getState().openFile(file, { newTab: asksTab(e) });
@@ -435,6 +438,7 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
           ) : (
             name
           )}
+          {file && sheet && <SheetSourceIcon path={file} synced />}
         </>
       }
       extras={
@@ -473,7 +477,7 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
             effectRounds={sheet.effectRounds}
             onEffectRounds={(effectRounds) => onLive({ effectRounds })}
             spells={spells}
-            features={sheet.features ?? []}
+            features={features}
             concentration={sheet.concentration ?? null}
             onConcentrate={(concentration) => onLive({ concentration })}
             resources={

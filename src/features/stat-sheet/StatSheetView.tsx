@@ -779,8 +779,15 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                 return (
                   <li
                     key={i}
-                    className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${edit ? featureDrag.rowClass(i) : ''}`}
-                    {...(edit ? featureDrag.rowProps(i) : {})}
+                    className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${live ? featureDrag.rowClass(i) : ''}`}
+                    {...(live ? featureDrag.rowProps(i) : {})}
+                    {...(live && !edit
+                      ? {
+                          title: 'Drag to reorder, or into a card index or onto a stat sheet',
+                          onContextMenu: (e: React.MouseEvent) =>
+                            openMoveMenu(e, plainName(feature.name), i, sheet.features.length, moveFeature),
+                        }
+                      : {})}
                   >
                     {edit ? (
                       <>
@@ -882,7 +889,16 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                     ) : (
                       <details open={flat || featureFolds.open === i} className={flat ? 'fold--flat' : undefined}>
                         <summary
-                          {...(live ? { draggable: true, onDragStart: featureData(i) } : {})}
+                          {...(live
+                            ? {
+                                draggable: true,
+                                onDragStart: (e: DragEvent) => {
+                                  featureDrag.handleProps(i).onDragStart(e);
+                                  featureData(i)(e);
+                                },
+                                onDragEnd: featureDrag.handleProps(i).onDragEnd,
+                              }
+                            : {})}
                           onClick={(e) => {
                             // Controlled: opening one feature closes the others. A one-line description is always shown.
                             e.preventDefault();
@@ -1249,7 +1265,17 @@ function EquipmentCard({
   const itemData = (i: number) => (e: DragEvent) => {
     itemDrop.markOwn();
     e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, index: i, item: shown[i] }));
-    e.dataTransfer.effectAllowed = 'copy';
+    // Move too: the same drag reorders the list, and a drop with an effect the drag does not allow never fires.
+    e.dataTransfer.effectAllowed = 'copyMove';
+  };
+  /** The drag of item `i`: it reorders the list (see `useRowReorder`) and can be dropped into a card index or sheet. */
+  const startItemDrag = (i: number) => (e: DragEvent) => {
+    itemDrag.handleProps(i).onDragStart(e);
+    itemData(i)(e);
+  };
+  const endItemDrag = (i: number) => () => {
+    itemDrag.handleProps(i).onDragEnd();
+    itemDragEnd(i)();
   };
   /** Dropped into a card index, the item was copied there: it now links to that new card. */
   const itemDragEnd = (i: number) => () => {
@@ -1284,16 +1310,9 @@ function EquipmentCard({
         aria-haspopup="menu"
         {...(live
           ? {
-              ...itemDrag.handleProps(i),
-              onDragStart: (e: DragEvent) => {
-                itemDrag.handleProps(i).onDragStart(e);
-                itemData(i)(e);
-              },
-              onDragEnd: (e: DragEvent) => {
-                itemDrag.handleProps(i).onDragEnd();
-                itemDragEnd(i)();
-                void e;
-              },
+              draggable: items.length > 1,
+              onDragStart: startItemDrag(i),
+              onDragEnd: endItemDrag(i),
             }
           : {})}
         onClick={(e) =>
@@ -1479,6 +1498,12 @@ function EquipmentCard({
                 key={i}
                 className={`${live ? 'item item--live' : 'item'}${itemDrag.rowClass(i)}`}
                 {...(live ? itemDrag.rowProps(i) : {})}
+                {...(live
+                  ? {
+                      onContextMenu: (e: React.MouseEvent) =>
+                        openMoveMenu(e, plainName(item.name), i, items.length, moveItem),
+                    }
+                  : {})}
               >
                 {renaming === i ? (
                   <InlineField
@@ -1503,7 +1528,7 @@ function EquipmentCard({
                   <span
                     className="item__name"
                     title={live ? 'Drag into a card index or another stat sheet to copy and link it' : undefined}
-                    {...(live ? { draggable: true, onDragStart: itemData(i), onDragEnd: itemDragEnd(i) } : {})}
+                    {...(live ? { draggable: true, onDragStart: startItemDrag(i), onDragEnd: endItemDrag(i) } : {})}
                   >
                     {linked ? (
                       <LinkedName link={linked}>{plainName(item.name)}</LinkedName>
@@ -2251,6 +2276,30 @@ function SpellcastingCard({
         )}
       </div>
     </Card>
+  );
+}
+
+/** Right-click menu of a row in view mode: Move up / Move down (like the spells; used by features and items). */
+function openMoveMenu(
+  e: { clientX: number; clientY: number; preventDefault: () => void },
+  name: string,
+  index: number,
+  count: number,
+  onMove: (from: number, to: number) => void,
+) {
+  e.preventDefault();
+  openMenu(
+    { x: e.clientX, y: e.clientY },
+    [
+      { label: 'Move up', icon: 'chevron-up', disabled: index <= 0, onSelect: () => onMove(index, index - 1) },
+      {
+        label: 'Move down',
+        icon: 'chevron-down',
+        disabled: index >= count - 1,
+        onSelect: () => onMove(index, index + 1),
+      },
+    ],
+    `${name} options`,
   );
 }
 
