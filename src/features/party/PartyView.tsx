@@ -1,5 +1,6 @@
+import { useResolvedFeatures } from '../features/useFeatureLookup';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
-import type { Spell } from '../../types/statSheet';
+import type { Feature, Spell } from '../../types/statSheet';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { serializeDataFile } from '../../types/dataFile';
@@ -63,6 +64,7 @@ import '../../styles/party.css';
  * can be dragged into initiatives and other parties, and onto each other to swap or between each other to move. See docs/ui/Party View.md
  */
 const NO_SPELLS: Spell[] = [];
+const NO_FEATURES: Feature[] = [];
 
 export interface PartyViewProps {
   path: string;
@@ -308,6 +310,8 @@ function MemberCard({
   // custom resources are in the resource panel behind the bolt.
   // Linked spells show the content of their spell list or library spell.
   const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
+  // Linked features show the content of their library feature or feature card.
+  const features = useResolvedFeatures(sheet?.features ?? NO_FEATURES);
   const library = useSaveToLibrary(sheet ?? ({ name } as StatSheet), useSheetLibrary);
 
   return (
@@ -516,7 +520,7 @@ function MemberCard({
             effectRounds={values.effectRounds}
             onEffectRounds={(effectRounds) => onLive({ effectRounds })}
             spells={spells}
-            features={sheet?.features ?? []}
+            features={features}
             concentration={values.concentration}
             onConcentrate={(concentration) => onLive({ concentration })}
             onRemove={live ? onRemove : undefined}

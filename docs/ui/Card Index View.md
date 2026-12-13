@@ -57,3 +57,7 @@ Drops that make no sense (rows of a table, for example) are left to the card und
 ## Stored by
 
 [[Card Index Format]]. Spell links of stat sheets can point at a spell card of a card index (`file` = the index, `spell` = the card id): `useSpellLookup` reads the spell cards as a spell list.
+
+## Stat cards and party members
+
+A stat card is drawn like a member of a [[Party View|party]]: portrait, name (opens the sheet) with the sync link icon, armor class, summary line, hit points, button bar (status effects, spells, features, resources), concentration line and the rest options in the menu. Features that are [[Feature Links|linked]] show their source's content in the feature list on stat cards, party members and initiative cards alike.

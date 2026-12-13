@@ -332,3 +332,20 @@ describe('linked cards', () => {
     useFeatureLibrary.setState({ global: [] });
   });
 });
+
+describe('stat cards like party members', () => {
+  it('shows the link icon next to the name like a synced party member', async () => {
+    const { useDocuments } = await import('../documents/documentStore');
+    const { newStatSheet } = await import('../../types/statSheet');
+    const sheet = newStatSheet('Goblin');
+    useDocuments.setState({
+      docs: {
+        'creatures/goblin.json': { text: '', parsed: { status: 'valid', type: 'statSheet', data: sheet } },
+      },
+    } as never);
+    render(<Harness />);
+    const head = screen.getByTitle('Open the stat sheet').closest('header')!;
+    expect(head.querySelector('.combatant__source')).not.toBeNull();
+    useDocuments.setState({ docs: {} } as never);
+  });
+});
