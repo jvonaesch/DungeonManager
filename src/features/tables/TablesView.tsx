@@ -14,6 +14,7 @@ import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { loadTablesFile } from './remoteTable';
 import { useTableFocus } from './tableFocus';
+import { focusAnchor } from './focusAnchor';
 import { updateTableLinks } from '../documents/references';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
@@ -273,6 +274,7 @@ export function TablesView({ path, tables: stored, mode, writable, onChange, bar
     const other = target === path ? latest.current : await loadTablesFile(target);
     const table = other && findTable(other, heading);
     if (table) useTableFocus.getState().request(target, table.id);
+    else if (target !== path) void focusAnchor(target, heading);
     useWorkspace.getState().openFile(target, { newTab: true });
     if (table && rollIt) roll(table, other.name.trim() || (target === path ? title : target));
   };
