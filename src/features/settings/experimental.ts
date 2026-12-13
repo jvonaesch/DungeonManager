@@ -10,7 +10,8 @@ import { useSettings } from './settingsStore';
  */
 
 /** Document types that are still experimental: hidden from the new-file menus and not opened while experiments are off. */
-export const EXPERIMENTAL_TYPES: readonly DataFileType[] = ['spellList', 'cardIndex'];
+/** None at the moment: random tables, spell lists and card indexes are all core (spell lists and tables are only no longer offered when creating files). */
+export const EXPERIMENTAL_TYPES: readonly DataFileType[] = [];
 
 /** Whether this is the "latest" preview build. */
 export const isLatestBuild = (): boolean => readBuildInfo() !== null;

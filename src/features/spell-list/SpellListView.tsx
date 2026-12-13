@@ -8,7 +8,7 @@ import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
-import { useDropHighlight } from '../party/useDropHighlight';
+import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { NumberField, RollableNotation, TextField } from '../stat-sheet/fields';
 import { plainName } from '../stat-sheet/equipment';
@@ -30,6 +30,7 @@ import {
 import { useSpellLookup } from './useSpellLookup';
 import { isSynced, resolveSpell } from './spellLinks';
 import { spellLinkItems } from './spellLinkMenu';
+import { describeSource, nameEditable, sourceOf, writeSource } from './spellSource';
 import {
   SHEET_SPELL_DRAG_TYPE,
   SPELL_DRAG_TYPE,
@@ -173,7 +174,7 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
               className="sheet__name"
             />
             <p className="sheet__subtitle text-muted">
-              {file.spells.length === 1 ? '1 spell' : `${file.spells.length} spells`} · experimental
+              {file.spells.length === 1 ? '1 spell' : `${file.spells.length} spells`}
             </p>
           </div>
         </header>
@@ -273,6 +274,11 @@ function SpellCard({
 }) {
   const edit = tabEdit || (live && editing);
   const synced = isSynced(own);
+  // A synced spell is edited at its source (a library or another file): the card says so and writes there.
+  const source = synced ? sourceOf(own, lookup) : undefined;
+  const editSource = edit && !!source;
+  const fields = edit && (!synced || !!source);
+  const change = (patch: Partial<ListedSpell>) => (source ? void writeSource(source, patch) : onChange(patch));
   const [target, setTarget] = useDropHighlight<DropZone>();
   const [naming, setNaming] = useState(false);
   const name = plainName(spell.name).trim() || 'Untitled spell';
@@ -327,6 +333,12 @@ function SpellCard({
         onDrop(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
     >
+      {editSource && source && (
+        <p className="spell-list__global-note" role="note">
+          This spell is linked: you are editing it globally in {describeSource(source)}, so the change shows up in every
+          spell and sheet that follows it.
+        </p>
+      )}
       <header
         className="tables__card-head"
         draggable={live && !naming}
@@ -343,7 +355,7 @@ function SpellCard({
           onDragEnd();
         }}
       >
-        {edit && !synced ? (
+        {fields && (!source || nameEditable(source)) ? (
           <InlineField
             path={filePath}
             label="Spell name"
@@ -351,7 +363,7 @@ function SpellCard({
             value={spell.name}
             editable
             focusRef={focus.ref(`spell:${own.id}`)}
-            onChange={(next) => onChange({ name: next })}
+            onChange={(next) => change({ name: next })}
           />
         ) : live && !synced ? (
           <TitleField
@@ -378,7 +390,7 @@ function SpellCard({
             label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
           />
         )}
-        {edit && !synced ? (
+        {fields ? (
           <span className="attack__field">
             <span className="text-muted">Level</span>
             <NumberField
@@ -387,7 +399,7 @@ function SpellCard({
               min={0}
               max={9}
               editable
-              onChange={(level) => onChange({ level })}
+              onChange={(level) => change({ level })}
             />
           </span>
         ) : (
@@ -407,7 +419,7 @@ function SpellCard({
         )}
       </header>
 
-      {edit && !synced ? (
+      {fields ? (
         <>
           <div className="spell__details-edit">
             <TextField
@@ -416,7 +428,7 @@ function SpellCard({
               value={spell.damage ?? ''}
               invalid={!!spell.damage && !parseNotation(spell.damage).ok}
               editable
-              onChange={(damage) => onChange({ damage: damage || undefined })}
+              onChange={(damage) => change({ damage: damage || undefined })}
               className="sheet__short-input"
             />
             {SPELL_DETAIL_KEYS.map((key) => (
@@ -426,14 +438,14 @@ function SpellCard({
                 placeholder={SPELL_DETAIL_LABELS[key]}
                 value={spell[key] ?? ''}
                 editable
-                onChange={(value) => onChange({ [key]: value || undefined })}
+                onChange={(value) => change({ [key]: value || undefined })}
               />
             ))}
             <label className="sheet__inline">
               <input
                 type="checkbox"
                 checked={!!spell.concentration}
-                onChange={(e) => onChange({ concentration: e.target.checked || undefined })}
+                onChange={(e) => change({ concentration: e.target.checked || undefined })}
               />
               Concentration
             </label>
@@ -445,7 +457,7 @@ function SpellCard({
             value={spell.description ?? ''}
             editable
             compact
-            onChange={(description) => onChange({ description: description || undefined })}
+            onChange={(description) => change({ description: description || undefined })}
           />
         </>
       ) : (
@@ -473,7 +485,7 @@ function SpellCard({
             empty="No description"
             compact
           />
-          {edit && synced && (
+          {edit && synced && !source && (
             <p className="text-muted spell__linked-note">
               Updates from its source. Switch that off in the spell&apos;s menu to edit a copy.
             </p>

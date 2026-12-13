@@ -27,8 +27,8 @@ export function listedSpell(file: SpellList, spell: LibrarySpell | ListedSpell |
   const { id: _id, prepared: _prepared, link, ...rest } = spell as ListedSpell;
   void _id;
   void _prepared;
-  // Only a link to the library stays valid in another file.
-  return { ...rest, ...(link?.library ? { link } : {}), id: newId('spell', ids(file)) };
+  // Only a link to a library stays valid in another file.
+  return { ...rest, ...(link?.library || link?.global ? { link } : {}), id: newId('spell', ids(file)) };
 }
 
 export function updateSpell(file: SpellList, id: string, patch: Partial<ListedSpell>): SpellList {

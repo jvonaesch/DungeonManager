@@ -37,6 +37,7 @@ export function useSpellLookup(spells: readonly Pick<Spell, 'link'>[]): SpellLoo
   const all = useMemo(() => [...direct, ...(chainedKey ? chainedKey.split('\n') : [])], [direct, chainedKey]);
   const parsed = useDocuments(useShallow((s) => all.map((p) => s.docs[p])));
   const library = useSpellLibrary((s) => s.campaign);
+  const global = useSpellLibrary((s) => s.global);
 
   const missing = all.filter((_, i) => !parsed[i]).join('\n');
   useEffect(() => {
@@ -65,8 +66,8 @@ export function useSpellLookup(spells: readonly Pick<Spell, 'link'>[]): SpellLoo
       const list = spellListOf(parsed[i]?.parsed);
       if (list) files[path] = list;
     });
-    return makeLookup(files, library);
-  }, [all, parsed, library]);
+    return makeLookup(files, library, global);
+  }, [all, parsed, library, global]);
 }
 
 /** `spells` with the content of synced links applied. */

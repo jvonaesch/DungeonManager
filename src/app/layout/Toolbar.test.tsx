@@ -13,7 +13,7 @@ beforeEach(async () => {
 });
 
 describe('toolbar new-file buttons', () => {
-  it('creates an initiative, stat sheet, party or tables file right away under a free default name', async () => {
+  it('creates an initiative, stat sheet, party or card index file right away under a free default name', async () => {
     render(<Toolbar />);
     fireEvent.click(screen.getByRole('button', { name: 'New stat sheet' }));
     await waitFor(async () => expect(await fs.exists('New stat sheet.json')).toBe(true));
@@ -23,7 +23,10 @@ describe('toolbar new-file buttons', () => {
     await waitFor(async () => expect(await fs.exists('New initiative.json')).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'New party' }));
     await waitFor(async () => expect(await fs.exists('New party.json')).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: 'New random tables' }));
-    await waitFor(async () => expect(await fs.exists('New random tables.json')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'New card index' }));
+    await waitFor(async () => expect(await fs.exists('New card index.json')).toBe(true));
+    // Random tables and spell lists are still supported, but not offered any more.
+    expect(screen.queryByRole('button', { name: 'New random tables' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New spell list' })).toBeNull();
   });
 });

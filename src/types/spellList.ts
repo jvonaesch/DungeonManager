@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { spellSchema } from './statSheet';
 
 /**
- * Spell List (experimental): a file that is one list of spells, shown as one card per spell like the roll tables of a
+ * Spell List: a file that is one list of spells, shown as one card per spell like the roll tables of a
  * Random Tables file. A spell has the fields of a stat sheet spell. See docs/data/Spell List Format.md
  */
 export const listedSpellSchema = z.looseObject({

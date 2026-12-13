@@ -16,6 +16,7 @@ import {
   useSpellLibrary,
   type LibrarySpell,
 } from './spellLibrary';
+import { hasItem, searchItems, useItemLibrary, type LibraryItem } from './itemLibrary';
 import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLibrary';
 import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
@@ -80,7 +81,7 @@ const spellAdapter: Adapter<LibrarySpell> = {
     [spellLevelLabel(s.level), s.school, s.concentration && 'Concentration', s.source].filter(Boolean).join(' · '),
   editable: true,
   srd: true,
-  copiesOnUse: true,
+  copiesOnUse: false,
   usedBy: 'Stat sheets',
   emptyHint: (
     <>
@@ -133,7 +134,28 @@ const tableAdapter: Adapter<LibraryTable> = {
   ),
 };
 
+const itemAdapter: Adapter<LibraryItem> = {
+  useStore: useItemLibrary,
+  search: searchItems,
+  has: hasItem,
+  noun: 'item',
+  blank: { name: '' },
+  meta: (i) => (i.contents?.length ? 'Pack' : ''),
+  editable: true,
+  srd: false,
+  copiesOnUse: false,
+  usedBy: 'Item cards and stat sheets',
+  preview: (i) => i.notes ?? '',
+  emptyHint: (
+    <>
+      The library has no items yet. Save one with the bookmark button on an item card, or add one with the library
+      button in the toolbar.
+    </>
+  ),
+};
+
 const adapters = {
+  items: itemAdapter,
   features: featureAdapter,
   spells: spellAdapter,
   sheets: sheetAdapter,
@@ -174,7 +196,7 @@ export function LibraryDialog() {
       </header>
       {/* Mounted only while open, so the search starts empty every time. */}
       {state.mode === 'pick' && (
-        <LibraryContent fixedKind={state.kind} onPick={state.onPick as (entry: Entry) => void} />
+        <LibraryContent fixedKind={state.kind} onPick={state.onPick as (entry: Entry, scope?: LibraryScope) => void} />
       )}
       {state.mode === 'manage' && <LibraryContent />}
     </dialog>
@@ -215,7 +237,13 @@ function Segmented<T extends string>({
  * Without `onPick` the dialog edits the libraries (features and spells); with it, clicking an entry picks
  * it. *Search the SRD* switches to the SRD search.
  */
-function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick?: (entry: Entry) => void }) {
+function LibraryContent({
+  fixedKind,
+  onPick,
+}: {
+  fixedKind?: LibraryKind;
+  onPick?: (entry: Entry, scope?: LibraryScope) => void;
+}) {
   const [chosenKind, setKind] = useState<LibraryKind>('features');
   const kind = fixedKind ?? chosenKind;
   const [chosenView, setView] = useState<'saved' | 'srd'>('saved');
@@ -241,8 +269,12 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
   }
 
   async function pickFromSrd(entry: Entry) {
+    const store = adapter.useStore.getState();
+    // An SRD spell is in no library yet: it goes into the campaign library so that a link has something to point at.
+    if (adapter.noun === 'spell' && hasCampaign && !adapter.has(store.campaign, entry.name))
+      await store.save('campaign', entry);
     // Like a global entry: copied into the campaign library unless it has one with that name.
-    onPick?.(await adapter.useStore.getState().use('global', entry));
+    onPick?.(await store.use('global', entry), 'campaign');
     close();
   }
 
@@ -256,7 +288,7 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
           {item.kind === 'monsters' ? 'Use this creature' : 'Add to sheet'}
         </button>
       );
-    const scopes: LibraryScope[] = hasCampaign ? ['campaign', 'global'] : ['global'];
+    const scopes: LibraryScope[] = hasCampaign ? ['global', 'campaign'] : ['global'];
     return scopes.map((scope) => {
       const done = savedTo[entry.name] === scope;
       const exists = adapter.has(scope === 'global' ? global : campaign, entry.name);
@@ -281,6 +313,7 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
               { value: 'spells', label: 'Spells' },
               { value: 'sheets', label: 'Stat sheets' },
               { value: 'tables', label: 'Random tables' },
+              { value: 'items', label: 'Items' },
             ]}
             onChange={setKind}
           />
@@ -316,7 +349,13 @@ function LibraryContent({ fixedKind, onPick }: { fixedKind?: LibraryKind; onPick
 }
 
 /** The saved entries of both libraries, with search; edit buttons in manage mode. */
-function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T>; onPick?: (entry: T) => void }) {
+function SavedEntries<T extends Entry>({
+  adapter,
+  onPick,
+}: {
+  adapter: Adapter<T>;
+  onPick?: (entry: T, scope?: LibraryScope) => void;
+}) {
   const campaign = adapter.useStore((s) => s.campaign);
   const global = adapter.useStore((s) => s.global);
   const hasCampaign = useCampaign((s) => !!s.fs);
@@ -328,7 +367,7 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
   const plural = `${noun}s`;
 
   async function pick(scope: LibraryScope, entry: T) {
-    onPick?.(await adapter.useStore.getState().use(scope, entry));
+    onPick?.(await adapter.useStore.getState().use(scope, entry), scope);
     close();
   }
 
@@ -360,20 +399,21 @@ function SavedEntries<T extends Entry>({ adapter, onPick }: { adapter: Adapter<T
     await adapter.useStore.getState().save(target, entry);
   }
 
+  // The global library is the top of the hierarchy, so it comes first.
   const sections: { scope: LibraryScope; title: string; hint: string; all: T[] }[] = [
-    ...(hasCampaign
-      ? [{ scope: 'campaign' as const, title: 'This campaign', hint: 'Saved in the campaign folder.', all: campaign }]
-      : []),
     {
       scope: 'global',
       title: 'All campaigns',
       hint: manage
-        ? 'Kept in this browser, shared by all campaigns.'
+        ? 'The global library, kept in this browser and shared by all campaigns.'
         : adapter.copiesOnUse && hasCampaign
-          ? 'Kept in this browser. Using one copies it into the campaign library.'
-          : 'Kept in this browser, shared by all campaigns.',
+          ? 'The global library, kept in this browser. Using one copies it into the campaign library.'
+          : 'The global library, kept in this browser and shared by all campaigns.',
       all: global,
     },
+    ...(hasCampaign
+      ? [{ scope: 'campaign' as const, title: 'This campaign', hint: 'Saved in the campaign folder.', all: campaign }]
+      : []),
   ];
   const empty = campaign.length === 0 && global.length === 0;
 
@@ -512,6 +552,7 @@ function EntryEditor<T extends Entry>({
   const what = oldName ?? `new ${adapter.noun}`;
   const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
   const table = adapter.noun === 'table';
+  const item = adapter.noun === 'item';
   // Rows of a random table, one per line; kept as typed so empty lines can be filled in later.
   const [rowsText, setRowsText] = useState(() =>
     table ? (entry as unknown as LibraryTable).rows.map((r) => r.text).join('\n') : '',
@@ -554,7 +595,7 @@ function EntryEditor<T extends Entry>({
           autoFocus
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
-        {adapter.editable && !table && (
+        {adapter.editable && !table && !item && (
           <input
             className="text-input"
             aria-label="Source"
@@ -619,7 +660,16 @@ function EntryEditor<T extends Entry>({
           onChange={(e) => setRowsText(e.target.value)}
         />
       )}
-      {adapter.editable && !table && (
+      {item && (
+        <input
+          className="text-input"
+          aria-label="Notes"
+          placeholder="Notes"
+          value={(draft as unknown as LibraryItem).notes ?? ''}
+          onChange={(e) => setDraft({ ...draft, notes: e.target.value || undefined })}
+        />
+      )}
+      {adapter.editable && !table && !item && (
         <MarkdownField
           label="Description"
           placeholder="Description (markdown)"

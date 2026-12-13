@@ -5,7 +5,7 @@ tags: [data]
 
 Back to [[index]] · Part of [[Data Files]] · Code: `src/types/cardIndex.ts` · Shown in [[Card Index View]]
 
-**Experimental** (see [[Settings#Experimental features]]). A Card Index file is **one list of cards of any kind**: roll tables, spells, features, items and stat sheets. It follows the design of the [[Spell List Format]] and the [[Random Tables Format]] (a file, then one card per entry, in display order) and holds both side by side. `type` is `"cardIndex"`, `version` is `1`.
+A Card Index file is **one list of cards of any kind**: roll tables, spells, features, items and stat sheets. It follows the design of the [[Spell List Format]] and the [[Random Tables Format]] (a file, then one card per entry, in display order) and holds both side by side. `type` is `"cardIndex"`, `version` is `1`.
 
 ## Fields
 
@@ -23,7 +23,7 @@ Every card has an `id` (unique in the file; ids of all kinds share one space) an
 | `table` | `name`, `rows`, `dice`, `outOfRange` | a table of a [[Random Tables Format|Random Tables]] file |
 | `spell` | `name`, `level`, `description`, `damage`, casting details, `concentration`, `link` | a spell of a [[Spell List Format|Spell List]] file; `link` as in [[Spell Links]] |
 | `feature` | `name`, `description`, `source` | a feature of a [[Stat Sheet Format|stat sheet]] |
-| `item` | `name`, `quantity`, `notes`, `contents` | an equipment item of a stat sheet |
+| `item` | `name`, `notes`, `contents` | an equipment item of a stat sheet, **without `quantity`**: only stat sheets count items (a `quantity` in an older file is ignored and dropped when the item is copied onto a sheet or the library) |
 | `stat` | `file`, `name` | a link to a stat sheet file (like a member of a [[Party Format|party]]); `name` is the sheet's name as last seen |
 
 A `stat` card keeps no copy of the sheet: the card shows the sheet's current values. Its `file` follows renames and moves of the sheet and is removed when the sheet is deleted (the card then says so).
@@ -35,7 +35,7 @@ A `stat` card keeps no copy of the sheet: the card shows the sheet's current val
   "name": "Odds and ends",
   "cards": [
     { "kind": "feature", "id": "feature-a1b2c3", "name": "Darkvision", "description": "See in the dark.", "source": "Elf" },
-    { "kind": "item", "id": "item-d4e5f6", "name": "Rope", "quantity": 2 },
+    { "kind": "item", "id": "item-d4e5f6", "name": "Rope", "notes": "Hempen, 50 ft" },
     { "kind": "spell", "id": "spell-a7b8c9", "name": "Shield", "level": 1 },
     { "kind": "table", "id": "table-0a1b2c", "name": "Loot", "rows": [{ "id": "row-3d4e5f", "text": "A coin" }] },
     { "kind": "stat", "id": "stat-6a7b8c", "name": "Goblin", "file": "creatures/goblin.json" }

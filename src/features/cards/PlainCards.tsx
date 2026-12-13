@@ -11,7 +11,7 @@ import { InlineField } from '../text/InlineField';
 import type { FocusHandle } from '../text/InlineEditor';
 import { InlineMarkdown } from '../text/TextView';
 import { MarkdownField } from '../text/MarkdownField';
-import { NumberField, TextField } from '../stat-sheet/fields';
+import { TextField } from '../stat-sheet/fields';
 import { plainName } from '../stat-sheet/equipment';
 import { serializeDataFile } from '../../types/dataFile';
 import type { Participant } from '../../types/initiative';
@@ -28,6 +28,7 @@ import '../../styles/initiative.css';
 import '../../styles/party.css';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { useFeatureLibrary } from '../library/featureLibrary';
+import { useItemLibrary } from '../library/itemLibrary';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, featureOfCard, itemOfCard } from './cardEdits';
 import { editEntry, endEntries, libraryEntries, type PlainCardActions } from './cardMenu';
@@ -194,6 +195,7 @@ export function ItemCardView({
   const { tabEdit, editing, live, path } = actions;
   const edit = tabEdit || (live && editing);
   const name = plainName(card.name) || 'Unnamed item';
+  const library = useSaveToLibrary(itemOfCard(card), useItemLibrary);
   return (
     <PlainCard
       cardId={card.id}
@@ -203,7 +205,7 @@ export function ItemCardView({
       onDragStart={(e) =>
         e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, item: itemOfCard(card) }))
       }
-      menu={[editEntry(actions), ...endEntries(actions, 'item')]}
+      menu={[editEntry(actions), ...endEntries(actions, 'item'), ...libraryEntries(library.items)]}
       title={
         edit ? (
           <InlineField
@@ -218,19 +220,7 @@ export function ItemCardView({
           <InlineMarkdown path={path} text={card.name || 'Unnamed item'} />
         )
       }
-      extras={
-        edit ? (
-          <NumberField
-            label={`${name} quantity`}
-            value={card.quantity ?? 1}
-            min={0}
-            editable
-            onChange={(quantity) => onChange({ quantity })}
-          />
-        ) : card.quantity !== undefined && card.quantity !== 1 ? (
-          <span className="text-muted">×{card.quantity}</span>
-        ) : null
-      }
+      extras={<SaveToLibraryButton entry={itemOfCard(card)} library={useItemLibrary} noun="item" />}
     >
       {edit ? (
         <TextField

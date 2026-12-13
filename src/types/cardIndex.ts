@@ -4,7 +4,7 @@ import { equipmentItemSchema, featureSchema } from './statSheet';
 import { rollTableSchema } from './tables';
 
 /**
- * Card Index (experimental): a file that holds cards of any kind in one list: roll tables, spells, features, items
+ * Card Index: a file that holds cards of any kind in one list: roll tables, spells, features, items
  * and stat sheets. Every card has an `id` (unique in the file) and a `kind`; the rest of a card are the fields of
  * that kind's own data (a table of a Random Tables file, a spell of a Spell List file, a feature or an equipment item
  * of a stat sheet), or for `stat` a link to a stat sheet file. See docs/data/Card Index Format.md
@@ -12,7 +12,10 @@ import { rollTableSchema } from './tables';
 export const tableCardSchema = z.looseObject({ ...rollTableSchema.shape, kind: z.literal('table') });
 export const spellCardSchema = z.looseObject({ ...listedSpellSchema.shape, kind: z.literal('spell') });
 export const featureCardSchema = z.looseObject({ ...featureSchema.shape, id: z.string(), kind: z.literal('feature') });
-export const itemCardSchema = z.looseObject({ ...equipmentItemSchema.shape, id: z.string(), kind: z.literal('item') });
+/** An item card has no quantity: that only exists on stat sheets (a quantity left in an older file is ignored). */
+const { quantity: _quantity, ...itemShape } = equipmentItemSchema.shape;
+void _quantity;
+export const itemCardSchema = z.looseObject({ ...itemShape, id: z.string(), kind: z.literal('item') });
 /** A stat card shows a stat sheet of the campaign (like a member of a party); it keeps no copy of the sheet. */
 export const statCardSchema = z.looseObject({
   kind: z.literal('stat'),

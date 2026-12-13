@@ -5,6 +5,8 @@ import { SpellListView } from './SpellListView';
 import { newSpellList, type SpellList } from '../../types/spellList';
 import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
 import { useLibraryPicker } from '../library/libraryPicker';
+import { useSpellLibrary } from '../library/spellLibrary';
+import { globalLink } from './spellLinks';
 
 const wizard: SpellList = {
   ...newSpellList('Wizard spells'),
@@ -48,7 +50,7 @@ describe('SpellListView', () => {
     const card = screen.getByRole('listitem', { name: 'Fire Bolt' });
     expect(within(card).getByRole('button', { name: /Roll Fire Bolt/ })).toBeTruthy();
     expect(within(card).getByText('Evocation')).toBeTruthy();
-    expect(screen.getByText('2 spells · experimental')).toBeTruthy();
+    expect(screen.getByText('2 spells')).toBeTruthy();
     expect(screen.getByText('A barrier of force.')).toBeTruthy();
   });
 
@@ -65,7 +67,7 @@ describe('SpellListView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
     const state = useLibraryPicker.getState();
     act(() => {
-      if (state.mode === 'pick' && state.kind === 'spells') state.onPick({ name: 'Bless', level: 1 });
+      if (state.mode === 'pick' && state.kind === 'spells') state.onPick({ name: 'Bless', level: 1 }, 'campaign');
     });
     expect(latest?.spells[2]).toMatchObject({ name: 'Bless', level: 1 });
     expect(latest?.spells[2].id).toBeTruthy();
@@ -108,5 +110,33 @@ describe('right-click on a spell card', () => {
     const labels = items().map((i) => i.label);
     expect(labels).toEqual(expect.arrayContaining(['Edit', 'Link to library spell…', 'Move up', 'Remove spell']));
     expect(labels.some((l) => /global library/.test(l))).toBe(true);
+  });
+});
+
+describe('editing a linked spell', () => {
+  const linked: SpellList = {
+    ...newSpellList('Linked'),
+    spells: [{ id: 'l1', name: 'Shield', level: 1, link: globalLink('Shield') }],
+  };
+
+  beforeEach(() => {
+    useSpellLibrary.setState({
+      campaign: [],
+      global: [{ name: 'Shield', level: 1, description: 'A barrier of force.' }],
+      error: null,
+    });
+  });
+
+  it('shows a red hint and writes the change to the global library, not to the card', () => {
+    render(<Harness initial={linked} mode="edit" />);
+    expect(screen.getByRole('note').textContent).toMatch(/editing it globally in the global library/);
+    fireEvent.change(screen.getByLabelText('Shield range'), { target: { value: '60 ft' } });
+    expect(useSpellLibrary.getState().global[0]).toMatchObject({ name: 'Shield', range: '60 ft' });
+    expect(latest).toBeUndefined();
+  });
+
+  it('shows no hint on a spell that is not linked', () => {
+    render(<Harness initial={wizard} mode="edit" />);
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });

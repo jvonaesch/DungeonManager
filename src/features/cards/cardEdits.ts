@@ -49,7 +49,7 @@ export function newCard(file: CardIndex, kind: Exclude<CardKind, 'stat'>): Card 
     case 'feature':
       return { kind, id, name: '', description: '' };
     case 'item':
-      return { kind, id, name: '', quantity: 1 };
+      return { kind, id, name: '' };
   }
 }
 
@@ -143,15 +143,29 @@ const content = <T extends { id: string; kind: string }>(card: T) => {
 
 /** A feature of a stat sheet from a feature card. */
 export const featureOfCard = (card: FeatureCard): Feature => content(card) as Feature;
-/** An equipment item of a stat sheet from an item card. */
-export const itemOfCard = (card: ItemCard): EquipmentItem => content(card) as EquipmentItem;
+/** An equipment item from an item card; it has no quantity (only stat sheets count items). */
+export const itemOfCard = (card: ItemCard): EquipmentItem => {
+  const { quantity: _quantity, ...rest } = content(card) as EquipmentItem;
+  void _quantity;
+  return rest;
+};
+
+/** An item to put on a stat sheet from a dragged item or an item card: a stat sheet counts its items, so at least one. */
+export const sheetItem = (item: EquipmentItem): EquipmentItem => ({ ...item, quantity: item.quantity ?? 1 });
 
 export function featureCard(file: CardIndex, feature: Feature): FeatureCard {
   return { ...feature, kind: 'feature', id: newId('feature', ids(file)) };
 }
 
-export function itemCard(file: CardIndex, item: EquipmentItem): ItemCard {
-  return { ...item, kind: 'item', id: newId('item', ids(file)) };
+/** An item card from a stat sheet item or a library item; the quantity of a stat sheet item is left behind. */
+export function itemCard(
+  file: CardIndex,
+  item: { name: string; notes?: string; contents?: EquipmentItem['contents']; quantity?: number },
+): ItemCard {
+  const card: ItemCard = { name: item.name, kind: 'item', id: newId('item', ids(file)) };
+  if (item.notes) card.notes = item.notes;
+  if (item.contents) card.contents = item.contents;
+  return card;
 }
 
 /** A stat card for a stat sheet of the campaign. */

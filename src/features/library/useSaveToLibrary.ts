@@ -35,11 +35,12 @@ export function useSaveToLibrary<T extends { name: string }>(
   }
 
   const disabled = !entry.name.trim();
+  // The global library is the top of the hierarchy, so it is listed first.
   const items: MenuEntry[] = [
+    { label: menuLabel('global'), icon: 'book' as const, disabled, onSelect: () => void save('global') },
     ...(hasCampaign
       ? [{ label: menuLabel('campaign'), icon: 'bookmark' as const, disabled, onSelect: () => void save('campaign') }]
       : []),
-    { label: menuLabel('global'), icon: 'book' as const, disabled, onSelect: () => void save('global') },
   ];
   const note = saved ? (saved === 'global' ? 'Saved to global library' : 'Saved to campaign library') : '';
   return { items, saved, note };

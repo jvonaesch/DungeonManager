@@ -85,7 +85,7 @@ import {
   takeSheetSpellLink,
 } from '../spell-list/spellListEdits';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
-import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, readFeatureDrag, readItemDrag } from '../cards/cardEdits';
+import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, readFeatureDrag, readItemDrag, sheetItem } from '../cards/cardEdits';
 import { useCopyDrop } from '../cards/useCopyDrop';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';
@@ -1082,7 +1082,7 @@ function EquipmentCard({
   /** Items dragged from a card index (or another sheet) are copied to the end of the list. */
   const itemDrop = useCopyDrop(ITEM_DRAG_TYPE, live, (text) => {
     const dragged = readItemDrag(text);
-    if (dragged && dragged.file !== path) set({ equipment: [...items, dragged.item] });
+    if (dragged && dragged.file !== path) set({ equipment: [...items, sheetItem(dragged.item)] });
   });
   /** What a drag of item `i` carries, to drop it into a card index or another stat sheet (copied there). */
   const itemData = (i: number) => (e: DragEvent) => {

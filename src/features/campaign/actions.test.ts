@@ -34,6 +34,12 @@ describe('newFileMenu', () => {
   it('offers a markdown text next to the data files', () => {
     const labels = newFileMenu().map((i) => i !== 'separator' && i.label);
     expect(labels).toContain('New Text');
-    expect(labels.indexOf('New Text')).toBeGreaterThan(labels.indexOf('New Random Tables'));
+    expect(labels.indexOf('New Text')).toBeGreaterThan(labels.indexOf('New Card Index'));
+  });
+
+  it('offers the card index, but no longer random tables or spell lists', () => {
+    const labels = newFileMenu().map((i) => i !== 'separator' && i.label);
+    expect(labels).toContain('New Card Index');
+    expect(labels.some((l) => typeof l === 'string' && /random tables|spell list/i.test(l))).toBe(false);
   });
 });

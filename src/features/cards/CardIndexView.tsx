@@ -25,7 +25,7 @@ import {
   readSheetSpellDrag,
   readSpellDrag,
 } from '../spell-list/spellListEdits';
-import { openFeatureLibrary, openSpellLibrary, openTableLibrary } from '../library/libraryPicker';
+import { openFeatureLibrary, openItemLibrary, openSpellLibrary, openTableLibrary } from '../library/libraryPicker';
 import {
   CARD_DRAG_TYPE,
   FEATURE_DRAG_TYPE,
@@ -139,10 +139,11 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
     if (kind === 'feature' || kind === 'item') setEditingOf(card.id, true);
     put(addCard(latest.current, card));
   };
-  const addFromLibrary = (kind: 'table' | 'spell' | 'feature') => {
+  const addFromLibrary = (kind: 'table' | 'spell' | 'feature' | 'item') => {
     const add = (card: Card) => put(addCard(latest.current, card));
     if (kind === 'table') openTableLibrary((entry) => add(tableCard(latest.current, entry as never)));
     else if (kind === 'spell') openSpellLibrary((entry) => add(spellCard(latest.current, entry)));
+    else if (kind === 'item') openItemLibrary((entry) => add(itemCard(latest.current, entry)));
     else openFeatureLibrary((entry) => add(featureCard(latest.current, entry)));
   };
 
@@ -254,6 +255,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
         { label: 'Random table…', icon: 'table', onSelect: () => addFromLibrary('table') },
         { label: 'Spell…', icon: 'scroll', onSelect: () => addFromLibrary('spell') },
         { label: 'Feature…', icon: 'quill', onSelect: () => addFromLibrary('feature') },
+        { label: 'Item…', icon: 'sword', onSelect: () => addFromLibrary('item') },
       ],
       'Add card from library',
     );
@@ -293,9 +295,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
               onChange={(name) => onChange({ ...file, name })}
               className="sheet__name"
             />
-            <p className="sheet__subtitle text-muted">
-              {cards.length === 1 ? '1 card' : `${cards.length} cards`} · experimental
-            </p>
+            <p className="sheet__subtitle text-muted">{cards.length === 1 ? '1 card' : `${cards.length} cards`}</p>
           </div>
         </header>
       )}

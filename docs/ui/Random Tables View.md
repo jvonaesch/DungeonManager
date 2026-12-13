@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Shows a [[Random Tables Format|Tables]] file · Code: `src/features/tables/` (`TablesView.tsx`, `tableEdits.ts`) · Styles: `src/styles/tables.css`
 
-The tab view of random tables files (labelled *Random Tables* everywhere in the app): roll tables as cards, laid out in **columns** (CSS `column-width: 300px`, no uneven gaps between cards of different height, shared with the [[Spell List View]]). Create a file with the toolbar's **New random tables** button (`table` icon, [[Window Layout#Toolbar]]), which creates *New random tables.json* in the current folder and focuses its name, or with **New Random Tables** in the sidebar's new-file menu.
+The tab view of random tables files (labelled *Random Tables* everywhere in the app; existing files keep working, but the toolbar and the new-file menus no longer offer to create new ones, a [[Card Index View|card index]] holds tables too): roll tables as cards, laid out in **columns** (CSS `column-width: 300px`, no uneven gaps between cards of different height, shared with the [[Spell List View]]). Create a file with the toolbar's **New random tables** button (`table` icon, [[Window Layout#Toolbar]]), which creates *New random tables.json* in the current folder and focuses its name, or with **New Random Tables** in the sidebar's new-file menu.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐

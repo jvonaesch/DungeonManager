@@ -94,6 +94,8 @@ const config: LibraryConfig<LibrarySpell> = {
   schema: librarySpellSchema,
   normalize: toLibrarySpell,
   searchText: (s) => `${s.name} ${spellLevelLabel(s.level)} ${s.school ?? ''} ${s.source ?? ''} ${s.description ?? ''}`,
+  // Spells link to the global library directly (it is the top of the hierarchy), so using one copies nothing.
+  copyOnUse: false,
 };
 
 const helpers = libraryHelpers(config);

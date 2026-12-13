@@ -31,7 +31,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Switching phone/desktop stores the desktop layout and restores it on the way back
 - [x] Links in the inline markdown fields of data files (`[text](Note.md)`, `[[Note]]`) follow renamed and moved files, moved tables and renamed headings, like links in texts
 
-## Spell List (experimental)
+## Spell List
 
 - [x] Spell list doctype mirroring the random tables (one file is one list, one card per spell; add new / from library, drag between files, markdown embeds `![[Spells]]` / `![[Spells#Spell]]`)
 - [x] Random tables and spell list lay their cards out in columns, without uneven gaps between cards of different height
@@ -42,13 +42,17 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Stat sheet: reorder spells of the same level in view mode (drag or right-click Move up / down) and drop list spells there
 - [ ] Android app: check where the global library ends up on a real phone (no installation folder; app storage)
 
-## Card Index (experimental)
+## Card Index
 
 - [x] Card index doctype holding random table, spell, feature, item and stat sheet cards, with drag and drop between card indexes, tables files, spell lists and stat sheets, library pickers, markdown links and embeds (`[[Index#Card]]`, `![[Index#Card]]`), an edit/remove menu per card and spell links into the index
 - [x] Features and items of stat sheets can be dragged into card indexes, and feature and item cards onto stat sheets (copied)
 - [x] Card index, random tables and spell list outline the whole view with the blue drop frame while dragging over empty space; stat cards look like party members (live HP, conditions, resources); symmetrical `cards` icon
 - [x] Right-click on a card (random table, spell, feature, item, stat sheet, party member) opens the `...` menu options plus the library entries
-- [ ] Items library (campaign and global) like the feature library, so item cards can be saved to and added from it
+- [x] Card index is core: no longer behind *Enable experimental features* (the setting stays for future experiments); toolbar and new-file menus offer *New card index* only, spell list and random tables files keep working but are no longer offered
+- [x] Item cards have no quantity (it only exists on stat sheets; items dragged onto a sheet get 1)
+- [x] Items library (campaign and global) like the feature library: save item cards to it, *Add from library > Item…*, *Items* tab in the library editor
+- [x] Edit linked spells in spell list and card index cards: the change is written to the source, with a red hint that the spell is edited globally
+- [x] The global library is the top of the hierarchy: spells link to it (`link.global`), it is listed first in menus and the library dialog, and using a global spell no longer copies it into the campaign library
 - [ ] Table entries that stand for another table of the same card index
 
 ## Rests & Parties
@@ -251,6 +255,8 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Spell list: copy a spell as markdown from its menu, and sort a list by level or name
 - [ ] Spell links: a *Link to spell list…* picker on stat sheet spells (today by dragging a card)
 - [ ] Card index: filter and sort the cards by kind or name, and a search box
+- [ ] Library: link campaign library spells to a global library spell (library entries cannot link yet)
+- [ ] Stat sheet: edit a linked spell at its source from the sheet too, like in cards
 - [ ] Card index: stat cards with live values from an initiative (e.g. dragging a stat card into an initiative adds it directly)
 
 ## Suggested

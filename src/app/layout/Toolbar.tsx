@@ -6,16 +6,13 @@ import { manageLibrary } from '../../features/library/libraryPicker';
 import { createNamed, type QuickKind } from '../../features/documents/namedFiles';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import type { IconName } from '../../icons/icons';
-import { isExperimentalType, useExperimentalEnabled } from '../../features/settings/experimental';
 
-/** Quick "new file" buttons: create the file at once and focus its name in the view (namedFiles.ts). */
+/** Quick "new file" buttons (random tables and spell lists are still supported but no longer offered): create the file at once and focus its name in the view (namedFiles.ts). */
 const NEW_FILES: { kind: QuickKind; icon: IconName; label: string }[] = [
   { kind: 'initiative', icon: 'hourglass', label: 'New initiative' },
   { kind: 'statSheet', icon: 'user', label: 'New stat sheet' },
   { kind: 'party', icon: 'users', label: 'New party' },
-  { kind: 'tables', icon: 'table', label: 'New random tables' },
-  { kind: 'spellList', icon: 'scroll', label: 'New spell list (experimental)' },
-  { kind: 'cardIndex', icon: 'cards', label: 'New card index (experimental)' },
+  { kind: 'cardIndex', icon: 'cards', label: 'New card index' },
   { kind: 'text', icon: 'text', label: 'New text' },
 ];
 
@@ -26,7 +23,6 @@ export function Toolbar() {
   const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   const openRoller = useRoller((s) => s.openRoller);
   const writable = useCampaign((s) => !!s.fs?.writable);
-  const experimentalEnabled = useExperimentalEnabled();
 
   return (
     <nav className="toolbar" aria-label="Toolbar">
@@ -49,7 +45,7 @@ export function Toolbar() {
       <button type="button" className="icon-button" onClick={manageLibrary} title="Library">
         <Icon name="book" label="Library" />
       </button>
-      {NEW_FILES.filter(({ kind }) => experimentalEnabled || !isExperimentalType(kind)).map(({ kind, icon, label }) => (
+      {NEW_FILES.map(({ kind, icon, label }) => (
         <button
           key={kind}
           type="button"
