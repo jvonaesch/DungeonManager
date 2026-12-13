@@ -1310,3 +1310,40 @@ button.spell__conc:hover {
   outline: var(--focus-width) dashed var(--color-mana-1);
   outline-offset: 2px;
 }
+
+/* ---- Linked names and long descriptions of cards (see docs/ui/Library Links.md) ---- */
+.linked-name {
+  color: var(--color-mana-1);
+  text-decoration: none;
+  transition: color var(--duration) ease;
+}
+
+.linked-name:hover,
+.linked-name:focus-visible {
+  color: var(--color-text-strong);
+  text-decoration: underline;
+}
+
+.collapsible__body {
+  overflow: hidden;
+}
+
+/* The fade hints at more text; the toggle below takes its own row, so it never overlays anything. */
+.collapsible--folded .collapsible__body {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.collapsible__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding-inline: 0;
+  font-size: 0.82rem;
+}
+
+.item__notes--edit {
+  flex: 1 1 100%;
+  min-width: 0;
+}

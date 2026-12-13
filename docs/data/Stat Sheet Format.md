@@ -28,7 +28,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `skills` | `{ [skill]: 1 \| 2 }` | 1 = proficient, 2 = expertise. Keys see [[#Skills]]; skills without an entry are not proficient. |
 | `skillOverrides` | `{ [skill]: number }`? | Manual value a skill adds to its ability modifier, instead of proficiency bonus × level. Set per skill in edit mode, see [[Stat Sheet View#Manual proficiency values]]. |
 | `proficiencies` | string[] | Armor, weapons, tools, languages. |
-| `features` | `{ name, description, source? }[]` | Features and traits. `description` is markdown ([[Markdown Fields]]); plain text stays valid. |
+| `features` | `{ name, description, source?, link? }[]` | Features and traits. `description` is markdown ([[Markdown Fields]]); plain text stays valid. `link` as in [[Feature Links]]. |
 | `attacks` | `{ name, toHit, damage, damageType?, notes? }[]` | `toHit` is the attack bonus; `damage` uses dice notation, see [[Dice Roller#Notation]]. |
 | `spellcasting` | object? | See [[#Spellcasting]]. Absent for non-casters. |
 | `resources` | `{ name, max, used, recharge? }[]`? | Custom resources such as ki points, see [[#Resources]]. |

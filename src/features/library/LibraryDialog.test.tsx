@@ -59,11 +59,14 @@ describe('feature library dialog', () => {
     });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Darkvision/, hidden: true })));
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ features: [{ name: 'Darkvision', description: '60 ft.', source: 'Elf' }] }),
+      expect.objectContaining({
+        features: [
+          { name: 'Darkvision', description: '60 ft.', source: 'Elf', link: { global: 'Darkvision', sync: true } },
+        ],
+      }),
     );
-    // The global feature was copied into the campaign library.
-    expect(useFeatureLibrary.getState().campaign.map((f) => f.name)).toEqual(['Darkvision']);
-    expect(await fs.exists(FEATURE_LIBRARY_FILE)).toBe(true);
+    // The feature is linked to the global library: nothing is copied into the campaign library.
+    expect(useFeatureLibrary.getState().campaign).toEqual([]);
   });
 
   it('edits both libraries from the toolbar', async () => {

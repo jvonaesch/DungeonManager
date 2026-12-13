@@ -3,7 +3,7 @@ import { Icon } from '../../icons/Icon';
 import { openMenu } from '../../app/menu/menuStore';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import type { useRowReorder } from './useRowReorder';
-import type { LibraryState } from '../library/libraryStore';
+import type { LibraryScope, LibraryState } from '../library/libraryStore';
 import type { MenuEntry } from '../../app/menu/menuStore';
 
 /**
@@ -21,6 +21,7 @@ export function RowMenu<T extends { name: string }>({
   onRemove,
   handleProps,
   extraItems = [],
+  onSaved,
 }: {
   entry: T;
   noun: 'feature' | 'spell';
@@ -32,8 +33,10 @@ export function RowMenu<T extends { name: string }>({
   handleProps: ReturnType<ReturnType<typeof useRowReorder>['handleProps']>;
   /** Entries between the library entries and the move entries (e.g. the link options of a spell). */
   extraItems?: MenuEntry[];
+  /** Called after the row was saved to a library; the row links itself to the entry it saved (see Library Links). */
+  onSaved?: (scope: LibraryScope) => void;
 }) {
-  const { items, saved, note } = useSaveToLibrary(entry, library);
+  const { items, saved, note } = useSaveToLibrary(entry, library, onSaved);
   const name = entry.name || noun;
   return (
     <>

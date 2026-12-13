@@ -1,7 +1,10 @@
 import type { MenuEntry } from '../../app/menu/menuStore';
 import type { Spell } from '../../types/statSheet';
-import { useWorkspace } from '../workspace/workspaceStore';
 import { openSpellLibrary } from '../library/libraryPicker';
+import { useSpellLibrary, type LibrarySpell } from '../library/spellLibrary';
+import type { LibraryScope } from '../library/libraryStore';
+import { openLinkSource } from '../library/LinkedName';
+import { sameNameEntries } from '../library/sameNameLinks';
 import {
   LINKED_FIELDS,
   globalLink,
@@ -28,19 +31,16 @@ export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>
   apply: (next: T) => void,
 ): MenuEntry[] {
   const link = spell.link;
+  const linkTo = (entry: LibrarySpell, scope: LibraryScope) => {
+    // The link follows the spell by name, in the library it was picked from (the global one is the top).
+    const base = Object.fromEntries(LINKED_FIELDS.map((f) => [f, undefined]));
+    const link = scope === 'global' ? globalLink(entry.name) : libraryLink(entry.name);
+    apply({ ...spell, ...base, ...contentOf(entry), link } as T);
+  };
   if (!link)
     return [
-      {
-        label: 'Link to library spell…',
-        icon: 'link',
-        onSelect: () =>
-          openSpellLibrary((entry, scope) => {
-            // The link follows the spell by name, in the library it was picked from (the global one is the top).
-            const base = Object.fromEntries(LINKED_FIELDS.map((f) => [f, undefined]));
-            const link = scope === 'global' ? globalLink(entry.name) : libraryLink(entry.name);
-            apply({ ...spell, ...base, ...contentOf(entry), link } as T);
-          }),
-      },
+      ...sameNameEntries(spell.name, useSpellLibrary, linkTo),
+      { label: 'Link to library spell…', icon: 'link', onSelect: () => openSpellLibrary(linkTo) },
     ];
   const where = linkWhere(link);
   return [
@@ -49,15 +49,11 @@ export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>
       icon: link.sync ? 'check' : 'link',
       onSelect: () => apply(setSync(spell, !link.sync, lookup)),
     },
-    ...(link.file
-      ? [
-          {
-            label: 'Open spell list',
-            icon: 'scroll' as const,
-            onSelect: () => useWorkspace.getState().openFile(link.file!, { newTab: true }),
-          },
-        ]
-      : []),
+    {
+      label: link.file ? 'Open spell list' : 'Open library',
+      icon: link.file ? ('scroll' as const) : ('book' as const),
+      onSelect: () => openLinkSource(link),
+    },
     { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkSpell(spell, lookup)) },
   ];
 }

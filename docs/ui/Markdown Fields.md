@@ -23,3 +23,7 @@ Lookups and comparisons (unpacking packs, merging equal items, labels, roll capt
 The **entries of random tables** are inline markdown fields too: rendered when not typed in, the live editor when clicked, and an entry that is only one link stands for its target ([[Random Tables View#Editing a table]], [[Random Tables Format#Row]]); a row's Enter commits through the editor's `onEnter` instead of `onCommit`.
 
 Not converted: spell details, damage and other roll fields, and the one-line previews in lists, which show the raw text.
+
+## Long descriptions
+
+`CollapsibleMarkdown` renders a read-only description and folds it when it is longer than one short line, with an expand button in the card's layout. Used for item notes. See [[Library Links#Long descriptions]].

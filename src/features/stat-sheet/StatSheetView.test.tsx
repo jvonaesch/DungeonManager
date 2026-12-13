@@ -798,3 +798,61 @@ describe('cards dropped onto a stat sheet', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('linked cards of a stat sheet', () => {
+  it('shows a linked item as a link and its notes as full markdown, long ones folded', () => {
+    const sheet = {
+      ...aria,
+      equipment: [
+        { name: 'Rope', quantity: 1, link: { global: 'Rope' }, notes: '**Strong**\n\n- 50 feet\n- hemp' },
+        { name: 'Torch', quantity: 2, notes: 'Burns *1 hour*' },
+      ],
+    };
+    renderSheet('view', sheet);
+    expect(screen.getByRole('link', { name: 'Rope' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Torch' })).not.toBeInTheDocument();
+    expect(screen.getByText('Strong').tagName).toBe('STRONG');
+    expect(screen.getByRole('button', { name: 'Expand Rope notes' })).toBeInTheDocument();
+    // A one-line note is shown whole, without an expand button.
+    expect(screen.getByText('1 hour').tagName).toBe('EM');
+    expect(screen.queryByRole('button', { name: 'Expand Torch notes' })).not.toBeInTheDocument();
+  });
+
+  it('decouples an item whose card index no longer has the card, keeping its content', async () => {
+    const { useDocuments } = await import('../documents/documentStore');
+    const { serializeDataFile } = await import('../../types/dataFile');
+    const { newCardIndex } = await import('../../types/cardIndex');
+    useDocuments.setState({
+      docs: {
+        'loot.json': {
+          text: serializeDataFile(newCardIndex('Loot')),
+          parsed: { status: 'valid', type: 'cardIndex', data: newCardIndex('Loot') },
+        },
+      },
+    } as never);
+    const sheet = {
+      ...aria,
+      equipment: [{ name: 'Rope', quantity: 1, link: { file: 'loot.json', item: 'gone', sync: true } }],
+    };
+    const onChange = renderSheet('view', sheet);
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(onChange.mock.lastCall![0].equipment[0]).toEqual({ name: 'Rope', quantity: 1 });
+    useDocuments.setState({ docs: {} } as never);
+  });
+
+  it('links a feature to a library feature of the same name from its menu', () => {
+    const sheet = { ...aria, features: [{ name: 'Rage', description: 'Own text' }] };
+    return import('../library/featureLibrary').then(({ useFeatureLibrary }) => {
+      useFeatureLibrary.setState({ global: [{ name: 'Rage', description: 'Library text' }] });
+      const onChange = renderSheet('edit', sheet);
+      fireEvent.click(screen.getByRole('button', { name: 'Rage actions' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Link to “Rage” in the global library/ }));
+      expect(onChange.mock.lastCall![0].features[0]).toEqual({
+        name: 'Rage',
+        description: 'Library text',
+        link: { global: 'Rage', sync: true },
+      });
+      useFeatureLibrary.setState({ global: [] });
+    });
+  });
+});

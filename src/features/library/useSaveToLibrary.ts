@@ -7,12 +7,14 @@ import type { LibraryScope, LibraryState } from './libraryStore';
 const key = (name: string) => name.trim().toLocaleLowerCase();
 
 /**
- * Save-to-library entries for a feature, spell, table or sheet: the menu items (campaign, global) and the
+ * Save-to-library entries for a feature, spell, item, table or sheet (`onSaved` lets stat sheet rows link themselves to what they saved): the menu items (campaign, global) and the
  * "Saved to …" note that lights up for a moment after saving. Used by the bookmark button and by the row menu.
  */
 export function useSaveToLibrary<T extends { name: string }>(
   entry: T,
   library: UseBoundStore<StoreApi<LibraryState<T>>>,
+  /** Called after the entry was saved, e.g. to link the saved entry to the library it went into. */
+  onSaved?: (scope: LibraryScope) => void,
 ) {
   const [saved, setSaved] = useState<LibraryScope | null>(null);
   const hasCampaign = useCampaign((s) => !!s.fs);
@@ -24,7 +26,10 @@ export function useSaveToLibrary<T extends { name: string }>(
   }, [saved]);
 
   async function save(scope: LibraryScope) {
-    if (await library.getState().save(scope, entry)) setSaved(scope);
+    if (await library.getState().save(scope, entry)) {
+      setSaved(scope);
+      onSaved?.(scope);
+    }
   }
 
   function menuLabel(scope: LibraryScope) {

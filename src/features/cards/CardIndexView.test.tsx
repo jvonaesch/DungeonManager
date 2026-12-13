@@ -108,7 +108,8 @@ describe('CardIndexView', () => {
     choose('Feature…');
     const state = useLibraryPicker.getState();
     act(() => {
-      if (state.mode === 'pick' && state.kind === 'features') state.onPick({ name: 'Rage', description: 'Angry.' });
+      if (state.mode === 'pick' && state.kind === 'features')
+        state.onPick({ name: 'Rage', description: 'Angry.' }, 'campaign');
     });
     expect(latest?.cards.at(-1)).toMatchObject({ kind: 'feature', name: 'Rage', description: 'Angry.' });
   });

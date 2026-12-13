@@ -4,7 +4,8 @@ import { createLibraryStore, libraryHelpers, type LibraryConfig } from './librar
 /**
  * Feature library: features and traits saved for re-use on other stat sheets. Each campaign has its own
  * library (a file in the campaign folder); the global library is kept in this browser and shared by all
- * campaigns. Using a global feature copies it into the campaign library. See docs/ui/Library.md
+ * campaigns. Features link to the global library directly (it is the top of the hierarchy), so using one copies
+ * nothing. See docs/ui/Library.md and docs/ui/Feature Links.md
  */
 export type { LibraryScope } from './libraryStore';
 
@@ -25,6 +26,7 @@ const config: LibraryConfig<Feature> = {
   schema: featureSchema,
   normalize: toLibraryFeature,
   searchText: (f) => `${f.name} ${f.source ?? ''} ${f.description}`,
+  copyOnUse: false,
 };
 
 const helpers = libraryHelpers(config);

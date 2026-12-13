@@ -25,10 +25,29 @@ export const attackSchema = z.looseObject({
 });
 export type Attack = z.infer<typeof attackSchema>;
 
+/**
+ * Where a feature comes from, like `itemLinkSchema`: a feature of the global or campaign feature library (by name) or a
+ * feature card of a Card Index file (`file` and the card's `feature` id). See docs/ui/Feature Links.md
+ */
+export const featureLinkSchema = z.object({
+  /** Name of a feature in the campaign library. */
+  library: z.string().optional(),
+  /** Name of a feature in the global library, the top of the hierarchy. */
+  global: z.string().optional(),
+  /** Path (relative to the campaign root) of a Card Index file, with the id of the feature card in it. */
+  file: z.string().optional(),
+  feature: z.string().optional(),
+  /** True: the feature shows the content of its source (name, description, source). Absent: it keeps its own copy. */
+  sync: z.boolean().optional(),
+});
+export type FeatureLink = z.infer<typeof featureLinkSchema>;
+
 export const featureSchema = z.looseObject({
   name: z.string(),
   description: z.string(),
   source: z.string().optional(),
+  /** Set for features that are linked to a library feature or to a feature card of a card index. */
+  link: featureLinkSchema.optional(),
 });
 export type Feature = z.infer<typeof featureSchema>;
 

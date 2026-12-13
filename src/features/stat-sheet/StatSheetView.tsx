@@ -66,6 +66,19 @@ import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
+import { useFeatureLookup } from '../features/useFeatureLookup';
+import {
+  featureLinkSource,
+  globalFeatureLink,
+  isFeatureSynced,
+  libraryFeatureLink,
+  linkedSheetFeature,
+  resolveFeature,
+} from '../features/featureLinks';
+import { featureLinkEntries } from '../features/featureLinkMenu';
+import { LinkedName } from '../library/LinkedName';
+import { CollapsibleMarkdown } from '../text/CollapsibleMarkdown';
+import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import {
   SPELL_DETAIL_KEYS,
   SPELL_DETAIL_LABELS,
@@ -75,7 +88,7 @@ import {
 } from '../library/spellLibrary';
 import { useSheetLibrary } from '../library/sheetLibrary';
 import { useSpellLookup } from '../spell-list/useSpellLookup';
-import { isSynced, resolveSpell } from '../spell-list/spellLinks';
+import { globalLink, isSynced, libraryLink, linkSource, resolveSpell } from '../spell-list/spellLinks';
 import { spellLinkItems } from '../spell-list/spellLinkMenu';
 import {
   SHEET_SPELL_DRAG_TYPE,
@@ -86,7 +99,15 @@ import {
 } from '../spell-list/spellListEdits';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, readFeatureDrag, readItemDrag, sheetItem } from '../cards/cardEdits';
-import { cardLink, isItemSynced, linkedSheetItem, resolveItem, takeSheetItemLink } from '../items/itemLinks';
+import {
+  cardLink,
+  isItemSynced,
+  itemLinkSource,
+  linkedSheetItem,
+  resolveItem,
+  takeSheetItemLink,
+} from '../items/itemLinks';
+import { useItemLibrary } from '../library/itemLibrary';
 import { itemLinkEntries } from '../items/itemLinkMenu';
 import { useItemLookup } from '../items/useItemLookup';
 import { useCopyDrop } from '../cards/useCopyDrop';
@@ -155,6 +176,29 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
     set({ features: copyItem(sheet.features, from, to) });
   };
   const featureDrag = useRowReorder(sheet.features.length, moveFeature, copyFeature);
+  // Features that link to a library feature or a feature card show the content of their source (see Feature Links).
+  const featureLookup = useFeatureLookup(sheet.features);
+  const shownFeatures = useMemo(
+    () => sheet.features.map((f) => resolveFeature(f, featureLookup)),
+    [sheet.features, featureLookup],
+  );
+  const campaignFeaturesLoaded = useFeatureLibrary((s) => s.loaded);
+  // A feature whose source is gone (deleted from the library or its card index) keeps its content and loses the link.
+  useDecoupleMissing(
+    sheet.features,
+    (link) => featureLinkSource(link, featureLookup),
+    campaignFeaturesLoaded,
+    live,
+    (gone) =>
+      set({
+        features: sheet.features.map((f, j) => {
+          if (!gone.includes(j)) return f;
+          const { link: _link, ...own } = f;
+          void _link;
+          return own;
+        }),
+      }),
+  );
   /** Features dragged from a card index (or another sheet) are copied to the end of the list. */
   const featureDrop = useCopyDrop(FEATURE_DRAG_TYPE, live, (text) => {
     const dragged = readFeatureDrag(text);
@@ -163,7 +207,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   /** What a drag of feature `i` carries so it can be dropped into a card index or another stat sheet (copied there). */
   const featureData = (i: number) => (e: DragEvent) => {
     featureDrop.markOwn();
-    e.dataTransfer.setData(FEATURE_DRAG_TYPE, JSON.stringify({ file: path, feature: sheet.features[i] }));
+    e.dataTransfer.setData(FEATURE_DRAG_TYPE, JSON.stringify({ file: path, feature: shownFeatures[i] }));
     e.dataTransfer.effectAllowed = 'copyMove';
   };
   /** Phones: the portrait is a banner the page sweeps over, in view and edit mode (phone.css). */
@@ -724,105 +768,162 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           <Card title="Features & Traits" drop={featureDrop}>
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
             <ul className="features">
-              {sheet.features.map((feature, i) => (
-                <li
-                  key={i}
-                  className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${edit ? featureDrag.rowClass(i) : ''}`}
-                  {...(edit ? featureDrag.rowProps(i) : {})}
-                >
-                  {edit ? (
-                    <>
-                      <div className="feature__head">
-                        <FoldToggle
-                          expanded={featureFolds.isExpanded(i)}
-                          name={plainName(feature.name) || 'feature'}
-                          onToggle={() => featureFolds.toggle(i)}
-                        />
-                        <InlineField
-                          path={path}
-                          label="Feature name"
-                          className="feature__name-input"
-                          value={feature.name}
-                          editable
-                          focusRef={focusNew.ref(`feature:${i}`)}
-                          onChange={(name) => setFeature(i, { name })}
-                        />
-                        <InlineField
-                          path={path}
-                          label="Feature source"
-                          placeholder="Source"
-                          value={feature.source ?? ''}
-                          editable
-                          onChange={(source) => setFeature(i, { source: source || undefined })}
-                          className="feature__source-input"
-                        />
-                        <RowMenu
-                          entry={feature}
-                          noun="feature"
-                          library={useFeatureLibrary}
-                          index={i}
-                          count={sheet.features.length}
-                          onMove={moveFeature}
-                          handleProps={{
-                            ...featureDrag.handleProps(i),
-                            onDragStart: (e) => {
-                              featureDrag.handleProps(i).onDragStart(e);
-                              featureData(i)(e);
-                            },
+              {shownFeatures.map((feature, i) => {
+                const own = sheet.features[i];
+                const synced = isFeatureSynced(own);
+                return (
+                  <li
+                    key={i}
+                    className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${edit ? featureDrag.rowClass(i) : ''}`}
+                    {...(edit ? featureDrag.rowProps(i) : {})}
+                  >
+                    {edit ? (
+                      <>
+                        <div className="feature__head">
+                          <FoldToggle
+                            expanded={featureFolds.isExpanded(i)}
+                            name={plainName(feature.name) || 'feature'}
+                            onToggle={() => featureFolds.toggle(i)}
+                          />
+                          {synced ? (
+                            <span className="feature__name feature__name--linked">
+                              <LinkedName link={own.link}>{plainName(feature.name)}</LinkedName>
+                              {feature.source && (
+                                <span className="text-muted">
+                                  {' · '}
+                                  <InlineMarkdown path={path} text={feature.source} />
+                                </span>
+                              )}
+                            </span>
+                          ) : (
+                            <>
+                              <InlineField
+                                path={path}
+                                label="Feature name"
+                                className="feature__name-input"
+                                value={feature.name}
+                                editable
+                                focusRef={focusNew.ref(`feature:${i}`)}
+                                onChange={(name) => setFeature(i, { name })}
+                              />
+                              <InlineField
+                                path={path}
+                                label="Feature source"
+                                placeholder="Source"
+                                value={feature.source ?? ''}
+                                editable
+                                onChange={(source) => setFeature(i, { source: source || undefined })}
+                                className="feature__source-input"
+                              />
+                            </>
+                          )}
+                          {own.link && (
+                            <Icon
+                              name="link"
+                              size={12}
+                              className="spell__link-icon"
+                              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+                            />
+                          )}
+                          <RowMenu
+                            entry={feature}
+                            extraItems={featureLinkEntries(own, featureLookup, (next) =>
+                              set({ features: sheet.features.map((f, j) => (j === i ? next : f)) }),
+                            )}
+                            onSaved={(scope) =>
+                              !own.link &&
+                              setFeature(i, {
+                                link:
+                                  scope === 'global'
+                                    ? globalFeatureLink(feature.name.trim())
+                                    : libraryFeatureLink(feature.name.trim()),
+                              })
+                            }
+                            noun="feature"
+                            library={useFeatureLibrary}
+                            index={i}
+                            count={sheet.features.length}
+                            onMove={moveFeature}
+                            handleProps={{
+                              ...featureDrag.handleProps(i),
+                              onDragStart: (e) => {
+                                featureDrag.handleProps(i).onDragStart(e);
+                                featureData(i)(e);
+                              },
+                            }}
+                            onRemove={() => {
+                              featureFolds.remove(i);
+                              set({ features: sheet.features.filter((_, j) => j !== i) });
+                            }}
+                          />
+                        </div>
+                        {featureFolds.isExpanded(i) && (
+                          <MarkdownField
+                            path={path}
+                            label={`${plainName(feature.name)} description`}
+                            placeholder="Description (markdown)"
+                            value={feature.description}
+                            editable={!synced}
+                            compact
+                            onChange={(description) => setFeature(i, { description })}
+                          />
+                        )}
+                        {featureFolds.isExpanded(i) && synced && (
+                          <p className="text-muted spell__linked-note">
+                            Updates from its source. Switch that off in the feature's menu to edit a copy.
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <details open={featureFolds.open === i}>
+                        <summary
+                          {...(live ? { draggable: true, onDragStart: featureData(i) } : {})}
+                          onClick={(e) => {
+                            // Controlled: opening one feature closes the others.
+                            e.preventDefault();
+                            featureFolds.toggleOpen(i);
                           }}
-                          onRemove={() => {
-                            featureFolds.remove(i);
-                            set({ features: sheet.features.filter((_, j) => j !== i) });
-                          }}
-                        />
-                      </div>
-                      {featureFolds.isExpanded(i) && (
+                        >
+                          <Icon name="chevron-right" size={12} className="icon spell__chevron" />
+                          <span className="feature__name">
+                            <strong>
+                              {own.link ? (
+                                <LinkedName link={own.link}>{plainName(feature.name) || 'Unnamed feature'}</LinkedName>
+                              ) : feature.name ? (
+                                <InlineMarkdown path={path} text={feature.name} />
+                              ) : (
+                                'Unnamed feature'
+                              )}
+                            </strong>
+                            {feature.source && (
+                              <span className="text-muted">
+                                {' · '}
+                                <InlineMarkdown path={path} text={feature.source} />
+                              </span>
+                            )}
+                            {own.link && (
+                              <Icon
+                                name="link"
+                                size={12}
+                                className="spell__link-icon"
+                                label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+                              />
+                            )}
+                          </span>
+                        </summary>
                         <MarkdownField
                           path={path}
                           label={`${plainName(feature.name)} description`}
-                          placeholder="Description (markdown)"
                           value={feature.description}
-                          editable
+                          editable={false}
+                          empty="No description"
                           compact
-                          onChange={(description) => setFeature(i, { description })}
                         />
-                      )}
-                    </>
-                  ) : (
-                    <details open={featureFolds.open === i}>
-                      <summary
-                        {...(live ? { draggable: true, onDragStart: featureData(i) } : {})}
-                        onClick={(e) => {
-                          // Controlled: opening one feature closes the others.
-                          e.preventDefault();
-                          featureFolds.toggleOpen(i);
-                        }}
-                      >
-                        <Icon name="chevron-right" size={12} className="icon spell__chevron" />
-                        <span className="feature__name">
-                          <strong>
-                            {feature.name ? <InlineMarkdown path={path} text={feature.name} /> : 'Unnamed feature'}
-                          </strong>
-                          {feature.source && (
-                            <span className="text-muted">
-                              {' · '}
-                              <InlineMarkdown path={path} text={feature.source} />
-                            </span>
-                          )}
-                        </span>
-                      </summary>
-                      <MarkdownField
-                        path={path}
-                        label={`${plainName(feature.name)} description`}
-                        value={feature.description}
-                        editable={false}
-                        empty="No description"
-                        compact
-                      />
-                    </details>
-                  )}
-                </li>
-              ))}
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             {edit && (
               <div className="sheet__add-row">
@@ -838,7 +939,19 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                 <button
                   type="button"
                   className="text-button sheet__add"
-                  onClick={() => openFeatureLibrary((feature) => set({ features: [...sheet.features, feature] }))}
+                  onClick={() =>
+                    openFeatureLibrary((feature, scope) =>
+                      set({
+                        features: [
+                          ...sheet.features,
+                          linkedSheetFeature(
+                            feature,
+                            scope === 'global' ? globalFeatureLink(feature.name) : libraryFeatureLink(feature.name),
+                          ),
+                        ],
+                      }),
+                    )
+                  }
                 >
                   <Icon name="book" size={14} />
                   Add from library
@@ -1084,6 +1197,23 @@ function EquipmentCard({
   // Items that link to a library item or an item card show the content of their source (see Item Links).
   const itemLookup = useItemLookup(items);
   const shown = useMemo(() => items.map((i) => resolveItem(i, itemLookup)), [items, itemLookup]);
+  const campaignItemsLoaded = useItemLibrary((s) => s.loaded);
+  // An item whose source is gone (deleted from the library or its card index) keeps its content and loses the link.
+  useDecoupleMissing(
+    items,
+    (link) => itemLinkSource(link, itemLookup),
+    campaignItemsLoaded,
+    live,
+    (gone) =>
+      set({
+        equipment: items.map((x, j) => {
+          if (!gone.includes(j)) return x;
+          const { link: _link, ...own } = x;
+          void _link;
+          return own;
+        }),
+      }),
+  );
   const currency: Currency = sheet.currency ?? { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
   const setItem = (i: number, patch: Partial<EquipmentItem>) =>
     set({ equipment: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
@@ -1233,7 +1363,7 @@ function EquipmentCard({
               <li key={i} className="item item--edit">
                 {synced ? (
                   <span className="item__name">
-                    <InlineMarkdown path={path} text={item.name} />
+                    <LinkedName link={linked}>{plainName(item.name)}</LinkedName>
                   </span>
                 ) : (
                   <InlineField
@@ -1264,22 +1394,22 @@ function EquipmentCard({
                     onChange={(quantity) => setItem(i, { quantity })}
                   />
                 </span>
-                {synced ? (
-                  <span className="item__notes text-muted">
-                    <InlineMarkdown path={path} text={item.notes ?? ''} />
-                  </span>
-                ) : (
-                  <InlineField
-                    path={path}
-                    label={`${plainName(item.name)} notes`}
-                    placeholder="Notes"
-                    value={item.notes ?? ''}
-                    editable
-                    onChange={(notes) => setItem(i, { notes: notes || undefined })}
-                    className="item__notes"
-                  />
-                )}
                 {itemActions(item, i)}
+                <div className="item__notes item__notes--edit">
+                  {synced ? (
+                    <CollapsibleMarkdown path={path} label={`${plainName(item.name)} notes`} value={item.notes ?? ''} />
+                  ) : (
+                    <MarkdownField
+                      path={path}
+                      label={`${plainName(item.name)} notes`}
+                      placeholder="Notes (markdown)"
+                      value={item.notes ?? ''}
+                      editable
+                      compact
+                      onChange={(notes) => setItem(i, { notes: notes || undefined })}
+                    />
+                  )}
+                </div>
               </li>
             ) : (
               <li key={i} className={live ? 'item item--live' : 'item'}>
@@ -1308,7 +1438,11 @@ function EquipmentCard({
                     title={live ? 'Drag into a card index or another stat sheet to copy and link it' : undefined}
                     {...(live ? { draggable: true, onDragStart: itemData(i), onDragEnd: itemDragEnd(i) } : {})}
                   >
-                    <InlineMarkdown path={path} text={item.name} />
+                    {linked ? (
+                      <LinkedName link={linked}>{plainName(item.name)}</LinkedName>
+                    ) : (
+                      <InlineMarkdown path={path} text={item.name} />
+                    )}
                     {linked && (
                       <Icon
                         name="link"
@@ -1334,9 +1468,9 @@ function EquipmentCard({
                 )}
                 {live && <span className="item__actions">{itemActions(item, i)}</span>}
                 {item.notes && (
-                  <span className="item__notes text-muted">
-                    <InlineMarkdown path={path} text={item.notes} />
-                  </span>
+                  <div className="item__notes">
+                    <CollapsibleMarkdown path={path} label={`${plainName(item.name)} notes`} value={item.notes} />
+                  </div>
                 )}
               </li>
             );
@@ -1562,6 +1696,27 @@ function SpellcastingCard({
   // Spells that link to a library spell or a spell of a spell list show the content of their source (see Spell Links).
   const lookup = useSpellLookup(sc?.spells ?? NO_SPELLS);
   const shown = useMemo(() => (sc?.spells ?? NO_SPELLS).map((s) => resolveSpell(s, lookup)), [sc?.spells, lookup]);
+  const campaignSpellsLoaded = useSpellLibrary((s) => s.loaded);
+  // A spell whose source is gone (deleted from the library or its spell list) keeps its content and loses the link.
+  useDecoupleMissing(
+    sc?.spells ?? NO_SPELLS,
+    (link) => linkSource(link, lookup),
+    campaignSpellsLoaded,
+    live,
+    (gone) =>
+      sc &&
+      set({
+        spellcasting: {
+          ...sc,
+          spells: sc.spells.map((x, j) => {
+            if (!gone.includes(j)) return x;
+            const { link: _link, ...own } = x;
+            void _link;
+            return own;
+          }),
+        },
+      }),
+  );
   // View mode groups the spells by level, so a spell can only be dropped onto one of the same level there.
   const reorderSpell = (from: number, to: number) => {
     if (!edit && shown[from]?.level !== shown[to]?.level) return;
@@ -1771,7 +1926,7 @@ function SpellcastingCard({
                     />
                     {synced ? (
                       <span className="spell__name spell__name--linked">
-                        <InlineMarkdown path={path} text={spell.name} />
+                        <LinkedName link={own.link}>{plainName(spell.name)}</LinkedName>
                       </span>
                     ) : (
                       <InlineField
@@ -1812,6 +1967,12 @@ function SpellcastingCard({
                       onMove={moveSpell}
                       handleProps={handle}
                       extraItems={spellLinkItems(own, lookup, (next) => setSpell(i, next))}
+                      onSaved={(scope) =>
+                        !own.link &&
+                        setSpell(i, {
+                          link: scope === 'global' ? globalLink(spell.name.trim()) : libraryLink(spell.name.trim()),
+                        })
+                      }
                       onRemove={() => removeSpell(i)}
                     />
                   </div>
@@ -1936,7 +2097,11 @@ function SpellcastingCard({
                         >
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
                           <span className="spell__name">
-                            <InlineMarkdown path={path} text={spell.name} />
+                            {sc.spells[i].link ? (
+                              <LinkedName link={sc.spells[i].link}>{plainName(spell.name)}</LinkedName>
+                            ) : (
+                              <InlineMarkdown path={path} text={spell.name} />
+                            )}
                           </span>
                           {sc.spells[i].link && (
                             <Icon
