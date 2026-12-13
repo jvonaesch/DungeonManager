@@ -121,3 +121,21 @@
   margin: 0;
   padding-inline-start: 18px;
 }
+
+/* Stat blocks look like the members of a party: raised background, portrait and name in the head, frames below. */
+.card-index__item[data-card-kind='stat'] .card-index__plain {
+  gap: 12px;
+  background: var(--color-surface-raised);
+}
+
+.card-index__item[data-card-kind='stat'] .card-index__title {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card-index__item[data-card-kind='stat'] .combatant__hp {
+  flex: none;
+  width: 100%;
+}

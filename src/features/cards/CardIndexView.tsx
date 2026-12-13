@@ -10,7 +10,7 @@ import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { useDocuments } from '../documents/documentStore';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
-import { useDropHighlight } from '../party/useDropHighlight';
+import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { TablesView } from '../tables/TablesView';
@@ -95,6 +95,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
   const live = writable;
   /** Cards switched to edit mode with their own pencil (or because they were just added). */
   const [editing, setEditing] = useState<Set<string>>(() => new Set());
+  const [dropping, setDropping] = useDropHighlight();
   const focus = useFocusNew();
   const nameField = useNameField(path);
   const root = useRef<HTMLDivElement>(null);
@@ -255,13 +256,21 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
   return (
     <div
       ref={root}
-      className={`tables card-index sheet sheet--${tabEdit ? 'edit' : 'view'}`}
+      className={`tables card-index sheet sheet--${tabEdit ? 'edit' : 'view'}${dropping ? ' tables--drop' : ''}`}
+      // Capture: the cards stop the event, but moving onto one must still clear the outline of the view.
+      onDragOverCapture={(e) => {
+        if (acceptsDrag(e)) setDropping(!(e.target instanceof Element && e.target.closest(OVER_CARD)));
+      }}
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'copy' ? 'copy' : 'move';
       }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
       onDrop={(e) => {
+        setDropping(false);
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         drop(e.dataTransfer);

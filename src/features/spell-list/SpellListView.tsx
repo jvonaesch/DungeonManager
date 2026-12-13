@@ -7,7 +7,7 @@ import { displayName } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
-import { useDropHighlight } from '../party/useDropHighlight';
+import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { NumberField, RollableNotation, TextField } from '../stat-sheet/fields';
 import { plainName } from '../stat-sheet/equipment';
@@ -71,6 +71,7 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
   const live = writable;
   /** Spells switched to edit mode with their own pencil (or because they were just added). */
   const [editing, setEditing] = useState<Set<string>>(() => new Set());
+  const [dropping, setDropping] = useDropHighlight();
   const focus = useFocusNew();
   const nameField = useNameField(path);
   // Adding from the library is async, so it adds to the file as it is by then.
@@ -132,13 +133,21 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
 
   return (
     <div
-      className={`tables spell-list sheet sheet--${tabEdit ? 'edit' : 'view'}`}
+      className={`tables spell-list sheet sheet--${tabEdit ? 'edit' : 'view'}${dropping ? ' tables--drop' : ''}`}
+      // Capture: the cards stop the event, but moving onto one must still clear the outline of the view.
+      onDragOverCapture={(e) => {
+        if (acceptsDrag(e)) setDropping(!(e.target instanceof Element && e.target.closest(OVER_CARD)));
+      }}
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = carriesSheetSpell(e) ? 'copy' : 'move';
       }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
       onDrop={(e) => {
+        setDropping(false);
         if (!acceptsDrag(e)) return;
         e.preventDefault();
         drop(e.dataTransfer);

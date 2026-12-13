@@ -13,7 +13,19 @@ import { InlineMarkdown } from '../text/TextView';
 import { MarkdownField } from '../text/MarkdownField';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { plainName } from '../stat-sheet/equipment';
-import { ABILITY_ORDER, abilityModifier, formatModifier } from '../stat-sheet/abilities';
+import { serializeDataFile } from '../../types/dataFile';
+import type { Participant } from '../../types/initiative';
+import type { Spell } from '../../types/statSheet';
+import { useResolvedSpells } from '../spell-list/useSpellLookup';
+import { CombatantBar } from '../initiative/CombatantBar';
+import { Avatar, HitPointsBlock } from '../initiative/CombatantParts';
+import { ResourcePanel } from '../initiative/ResourcePanel';
+import { sheetWithResourceUsed } from '../initiative/resources';
+import { writeLiveValues, type LiveValues } from '../initiative/linkedSheets';
+import { sheetSummary } from '../library/sheetLibrary';
+import { ConcentrationLine } from '../stat-sheet/ConcentrationLine';
+import '../../styles/initiative.css';
+import '../../styles/party.css';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
@@ -248,7 +260,25 @@ export function ItemCardView({
   );
 }
 
-/** A compact stat block of a stat sheet of the campaign; the sheet is loaded as a document, so it follows edits. */
+const NO_SPELLS: Spell[] = [];
+
+/** A participant that stands for a sheet that is read from and written to directly (HP, conditions, resources). */
+const sheetParticipant = (id: string, file: string, sheet: StatSheet): Participant => ({
+  id,
+  name: sheet.name,
+  statSheet: file,
+  sync: true,
+  initiative: null,
+  hp: sheet.hitPoints,
+  statusEffects: sheet.statusEffects,
+  concentration: sheet.concentration ?? null,
+});
+
+/**
+ * The stat block of a stat sheet of the campaign, drawn like a member of a party (portrait, name, armor class,
+ * summary, hit points and the button bar); the sheet is loaded as a document, so it follows edits and live values
+ * are written back to it. See docs/ui/Card Index View.md
+ */
 export function StatCardView({ card, actions }: { card: StatCard; actions: PlainCardActions }) {
   const { live } = actions;
   const file = card.file;
@@ -258,9 +288,11 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
   }, [file, doc]);
   const sheet =
     doc?.parsed.status === 'valid' && doc.parsed.type === 'statSheet' ? (doc.parsed.data as StatSheet) : undefined;
+  const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
   const name = sheet?.name.trim() || card.name || (file ? displayName(file) : 'Stat sheet');
   const open = (e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }) =>
     file && useWorkspace.getState().openFile(file, { newTab: asksTab(e) });
+  const onLive = (values: Partial<LiveValues>) => file && sheet && writeLiveValues(file, sheet, values);
   return (
     <PlainCard
       cardId={card.id}
@@ -278,12 +310,28 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
         ...endEntries(actions, 'stat card'),
       ]}
       title={
-        file ? (
-          <button type="button" className="card-index__link" onClick={(e) => open(e)} title="Open the stat sheet">
-            {name}
-          </button>
-        ) : (
-          name
+        <>
+          {sheet && <Avatar name={name} sheet={sheet} />}
+          {file ? (
+            <button
+              type="button"
+              className="card-index__link combatant__name combatant__name--link"
+              onClick={(e) => open(e)}
+              title="Open the stat sheet"
+            >
+              {name}
+            </button>
+          ) : (
+            name
+          )}
+        </>
+      }
+      extras={
+        sheet && (
+          <div className="combatant__frame combatant__ac" title="Armor Class">
+            <Icon name="shield" size={14} label="Armor Class" />
+            <span className="num-value">{sheet.armorClass}</span>
+          </div>
         )
       }
     >
@@ -293,31 +341,46 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
         <p className="text-muted">{doc?.error ? 'The stat sheet could not be read.' : 'Loading…'}</p>
       ) : (
         <>
-          <p className="card-index__stats">
-            <span>AC {sheet.armorClass}</span>
-            <span>
-              HP {sheet.hitPoints.current}/{sheet.hitPoints.max}
-              {sheet.hitPoints.temp ? ` (+${sheet.hitPoints.temp})` : ''}
-            </span>
-            <span>Speed {sheet.speed}</span>
-            <span className="text-muted">
-              {sheet.kind === 'creature' && sheet.challengeRating ? `CR ${sheet.challengeRating}` : ''}
-              {sheet.kind === 'character' && sheet.classes?.length
-                ? sheet.classes.map((c) => `${c.name} ${c.level}`).join(' / ')
-                : ''}
-            </span>
-          </p>
-          <dl className="card-index__abilities">
-            {ABILITY_ORDER.map((key) => (
-              <div key={key}>
-                <dt className="text-muted">{key.toUpperCase()}</dt>
-                <dd>
-                  {sheet.abilities[key]} ({formatModifier(abilityModifier(sheet.abilities[key]))})
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {sheet.statusEffects.length > 0 && <p className="text-muted">{sheet.statusEffects.join(', ')}</p>}
+          <p className="text-muted party__summary">{sheetSummary(sheet)}</p>
+          <HitPointsBlock
+            name={name}
+            hp={sheet.hitPoints}
+            live={live}
+            maxEditable={false}
+            onChange={(hp) => onLive({ hp })}
+          />
+          <CombatantBar
+            name={name}
+            live={live}
+            statusEffects={sheet.statusEffects}
+            onStatusEffects={(statusEffects) => onLive({ statusEffects })}
+            effectRounds={sheet.effectRounds}
+            onEffectRounds={(effectRounds) => onLive({ effectRounds })}
+            spells={spells}
+            features={sheet.features ?? []}
+            concentration={sheet.concentration ?? null}
+            onConcentrate={(concentration) => onLive({ concentration })}
+            resources={
+              <ResourcePanel
+                participant={sheetParticipant(card.id, file, sheet)}
+                sheet={sheet}
+                live={live}
+                edit={false}
+                onUpdate={() => undefined}
+                onResource={(key, used) =>
+                  useDocuments.getState().setText(file, serializeDataFile(sheetWithResourceUsed(sheet, key, used)))
+                }
+              />
+            }
+          />
+          {sheet.concentration && (
+            <ConcentrationLine
+              name={name}
+              concentration={sheet.concentration}
+              live={live}
+              onEnd={() => onLive({ concentration: null })}
+            />
+          )}
         </>
       )}
     </PlainCard>

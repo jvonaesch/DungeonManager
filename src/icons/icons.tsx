@@ -189,9 +189,9 @@ export const icons = {
   ),
   cards: (
     <>
-      <rect x="3" y="6" width="12" height="15" rx="2.5" />
-      <path d="M7 3h11a3 3 0 0 1 3 3v10" />
-      <path d="M6.75 11.5h5.5M6.75 15.5h3.5" />
+      <rect x="6.5" y="4" width="11" height="16" rx="2.5" />
+      <path d="M3 8v8M21 8v8" />
+      <path d="M9.75 10.5h4.5M9.75 14.5h4.5" />
     </>
   ),
   scroll: (

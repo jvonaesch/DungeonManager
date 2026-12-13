@@ -19,3 +19,6 @@ export function useDropHighlight<T = true>() {
   }, [active]);
   return [active, setActive] as const;
 }
+
+/** Elements of a card view that take drops themselves (and show their own marker); over them the view is not outlined. */
+export const OVER_CARD = '.tables__card, .card-index__item';

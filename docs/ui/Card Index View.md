@@ -17,7 +17,7 @@ All kinds are *cards*: one frame with a draggable head (title, options menu), th
 | Spell | The spell card of the [[Spell List View]]: roll button, casting details, markdown description; [[Spell Links]] to the library and from stat sheets. | save to library |
 | Feature | Source and the markdown description ([[Markdown Fields]]), as on a stat sheet. | save to library (feature library) |
 | Item | Quantity and notes, and the contents of a pack. | |
-| Stat sheet | A compact stat block (AC, hit points, speed, class or CR, ability scores, status effects) of a campaign stat sheet; the name opens the sheet. | |
+| Stat sheet | The stat block of a campaign stat sheet, drawn like a member of a [[Party View|party]]: portrait, name (opens the sheet), armor class, summary line, hit points and the button bar (status effects, concentration, spells, features, resources). HP, conditions, concentration and resource use are written to the stat sheet. | |
 
 How a card is drawn: the table and spell cards are rendered by their own views, each inside a one-card file (`miniTables()`, `miniSpells()` in `cardEdits.ts`); an edit of the card is written back into the index (`tableFromMini()`, `spellFromMini()`), and a card that leaves its mini file (removed, or moved into a tables or spell list file) is removed from the index.
 
@@ -41,7 +41,7 @@ A right-click on any card opens the options of its `...` button **plus the libra
 
 Drag a card by its head. The drop target decides the effect:
 
-- **Onto another card of the index**: the middle swaps the two cards, near an edge the card goes before or after (like the [[Spell List View#Moving]]). Dropped on the empty space it goes to the end.
+- **Onto another card of the index**: the middle swaps the two cards, near an edge the card goes before or after (like the [[Spell List View#Moving]]). Dropped on the empty space it goes to the end; while something is dragged over the empty space the whole view is outlined with the blue (mana) dashed frame, like a [[Party View|party]] (the same in the [[Random Tables View]] and the [[Spell List View]]).
 - **Into another card index file** (a second tile): the card is **moved** (the source removes it when the drag ends).
 - **Into a *Random Tables* file or a *Spell List* file**: table and spell cards move there, exactly as between those files ([[Random Tables View]], [[Spell List View#Moving]]). Tables and spells dragged from those files into an index become cards; a sheet spell dragged in is copied and the sheet's spell linked to the new card ([[Spell Links]]).
 - **Onto a stat sheet** ([[Stat Sheet View#Dragging cards]]): a spell card is added to the Spellcasting card **linked** to the card; a feature or item card is **copied** to the sheet's features or equipment. Features and items of a stat sheet can be dragged into an index the same way (copied).
