@@ -1,4 +1,4 @@
-import type { ListedSpell, SpellLists } from '../../types/spellLists';
+import type { ListedSpell, SpellList } from '../../types/spellList';
 import type { Spell, SpellLink } from '../../types/statSheet';
 import type { LibrarySpell } from '../library/spellLibrary';
 import { newId } from '../tables/tableEdits';
@@ -11,19 +11,19 @@ import { newId } from '../tables/tableEdits';
 /** Drag data of a spell card (JSON `{ file, spell }`), for reordering, moving into other spell list and onto stat sheets. */
 export const SPELL_DRAG_TYPE = 'application/x-dungeon-manager-spell';
 
-const ids = (file: SpellLists) => file.spells.map((s) => s.id);
+const ids = (file: SpellList) => file.spells.map((s) => s.id);
 
-export function newSpell(file: SpellLists): ListedSpell {
+export function newSpell(file: SpellList): ListedSpell {
   return { id: newId('spell', ids(file)), name: '', level: 1 };
 }
 
-export function addSpell(file: SpellLists, spell: ListedSpell = newSpell(file), index?: number): SpellLists {
+export function addSpell(file: SpellList, spell: ListedSpell = newSpell(file), index?: number): SpellList {
   const at = Math.max(0, Math.min(file.spells.length, index ?? file.spells.length));
   return { ...file, spells: [...file.spells.slice(0, at), spell, ...file.spells.slice(at)] };
 }
 
 /** A spell from a library, another file or a stat sheet as a card of `file`: a fresh id, no `prepared`, no link to a list. */
-export function listedSpell(file: SpellLists, spell: LibrarySpell | ListedSpell | Spell): ListedSpell {
+export function listedSpell(file: SpellList, spell: LibrarySpell | ListedSpell | Spell): ListedSpell {
   const { id: _id, prepared: _prepared, link, ...rest } = spell as ListedSpell;
   void _id;
   void _prepared;
@@ -31,16 +31,16 @@ export function listedSpell(file: SpellLists, spell: LibrarySpell | ListedSpell 
   return { ...rest, ...(link?.library ? { link } : {}), id: newId('spell', ids(file)) };
 }
 
-export function updateSpell(file: SpellLists, id: string, patch: Partial<ListedSpell>): SpellLists {
+export function updateSpell(file: SpellList, id: string, patch: Partial<ListedSpell>): SpellList {
   return { ...file, spells: file.spells.map((s) => (s.id === id ? { ...s, ...patch } : s)) };
 }
 
-export function removeSpell(file: SpellLists, id: string): SpellLists {
+export function removeSpell(file: SpellList, id: string): SpellList {
   return { ...file, spells: file.spells.filter((s) => s.id !== id) };
 }
 
 /** Moves a spell to `index` (in the list without it), clamped. */
-export function moveSpell(file: SpellLists, id: string, index: number): SpellLists {
+export function moveSpell(file: SpellList, id: string, index: number): SpellList {
   const spell = file.spells.find((s) => s.id === id);
   if (!spell) return file;
   const rest = file.spells.filter((s) => s.id !== id);
@@ -49,7 +49,7 @@ export function moveSpell(file: SpellLists, id: string, index: number): SpellLis
 }
 
 /** Moves a dragged spell before or after another spell of the same file. */
-export function dropSpell(file: SpellLists, id: string, onto: string, after: boolean): SpellLists {
+export function dropSpell(file: SpellList, id: string, onto: string, after: boolean): SpellList {
   if (id === onto) return file;
   const rest = file.spells.filter((s) => s.id !== id);
   const target = rest.findIndex((s) => s.id === onto);
@@ -58,7 +58,7 @@ export function dropSpell(file: SpellLists, id: string, onto: string, after: boo
 }
 
 /** Swaps two spells (a card dropped onto the middle of another card). */
-export function swapSpells(file: SpellLists, a: string, b: string): SpellLists {
+export function swapSpells(file: SpellList, a: string, b: string): SpellList {
   const i = file.spells.findIndex((s) => s.id === a);
   const j = file.spells.findIndex((s) => s.id === b);
   if (i < 0 || j < 0 || i === j) return file;

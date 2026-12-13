@@ -3,7 +3,7 @@ import {
   anchorsOf,
   findSpell,
   listRenames,
-  parseSpellLists,
+  parseSpellList,
   renameAnchorLinks,
   renamedAnchors,
   tableNames,
@@ -78,14 +78,14 @@ describe('renameAnchorLinks', () => {
 
 describe('spell list anchors', () => {
   const file = (name: string) =>
-    JSON.stringify({ type: 'spellLists', version: 1, name: 'S', spells: [{ id: 's1', name, level: 1 }] });
+    JSON.stringify({ type: 'spellList', version: 1, name: 'S', spells: [{ id: 's1', name, level: 1 }] });
 
   it('offers the spell names after the #', () => {
     expect(anchorsOf('Spells.json', file('Shield'))).toEqual(['Shield']);
   });
 
   it('finds a spell by name, ignoring letter case', () => {
-    const parsed = parseSpellLists(file('Shield'))!;
+    const parsed = parseSpellList(file('Shield'))!;
     expect(findSpell(parsed, 'shield')?.id).toBe('s1');
     expect(findSpell(parsed, 'Nothing')).toBeNull();
   });

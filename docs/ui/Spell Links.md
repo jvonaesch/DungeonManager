@@ -3,7 +3,7 @@ tags: [ui]
 ---
 # Spell Links
 
-Back to [[index]] · Code: `src/features/spell-lists/` (`spellLinks.ts`, `spellLinkMenu.ts`, `useSpellLookup.ts`) · Schema: `spellLinkSchema` in `src/types/statSheet.ts`
+Back to [[index]] · Code: `src/features/spell-list/` (`spellLinks.ts`, `spellLinkMenu.ts`, `useSpellLookup.ts`) · Schema: `spellLinkSchema` in `src/types/statSheet.ts`
 
 **Experimental.** A spell can be **linked** to another spell instead of being ad hoc, much like a participant of an [[Initiative View|initiative]] is linked to a stat sheet with *sync* on or off. The link is the `link` field of a spell, on stat sheet spells ([[Stat Sheet Format]]) and on the cards of a [[Spell List View|spell list]]:
 

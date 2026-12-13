@@ -234,7 +234,7 @@ function CreateRow({ depth = 0 }: { depth?: number }) {
                 ? 'users'
                 : edit.kind === 'tables'
                   ? 'table'
-                  : edit.kind === 'spellLists'
+                  : edit.kind === 'spellList'
                     ? 'scroll'
                     : edit.kind === 'text'
                       ? 'text'

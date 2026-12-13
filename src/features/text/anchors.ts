@@ -1,5 +1,5 @@
 import { tablesSchema, type RollTable, type Tables } from '../../types/tables';
-import { spellListsSchema, type ListedSpell, type SpellLists } from '../../types/spellLists';
+import { spellListSchema, type ListedSpell, type SpellList } from '../../types/spellList';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { headingsOf, parseMarkdown, sameHeading } from './markdown';
 
@@ -34,9 +34,9 @@ export function tableNames(text: string): string[] {
 }
 
 /** The Spell List file in `text`, or null when it is not one. */
-export function parseSpellLists(text: string): SpellLists | null {
+export function parseSpellList(text: string): SpellList | null {
   try {
-    const parsed = spellListsSchema.safeParse(JSON.parse(text));
+    const parsed = spellListSchema.safeParse(JSON.parse(text));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -46,7 +46,7 @@ export function parseSpellLists(text: string): SpellLists | null {
 /** Names of the spells of a Spell List file, without duplicates or empty names. */
 export function spellListNames(text: string): string[] {
   const seen = new Set<string>();
-  return (parseSpellLists(text)?.spells ?? [])
+  return (parseSpellList(text)?.spells ?? [])
     .map((s) => s.name.trim())
     .filter((n) => n && !seen.has(n) && !!seen.add(n));
 }
@@ -54,7 +54,7 @@ export function spellListNames(text: string): string[] {
 /** What a link to `path` can name after `#`: headings of a text, table names of a Random Tables file, list and spell names of Spell List. */
 export function anchorsOf(path: string, text: string): string[] {
   if (/\.(md|markdown)$/i.test(path)) return headingTexts(text);
-  if (/\.json$/i.test(path)) return parseSpellLists(text) ? spellListNames(text) : tableNames(text);
+  if (/\.json$/i.test(path)) return parseSpellList(text) ? spellListNames(text) : tableNames(text);
   return [];
 }
 
@@ -67,7 +67,7 @@ export function findTable(file: Tables, name: string): RollTable | null {
 }
 
 /** The spell a link names (letter case and punctuation are ignored, like headings). */
-export function findSpell(file: SpellLists, name: string): ListedSpell | null {
+export function findSpell(file: SpellList, name: string): ListedSpell | null {
   const wanted = name.trim();
   return (
     file.spells.find((s) => s.name.trim() === wanted) ?? file.spells.find((s) => sameHeading(s.name, wanted)) ?? null
@@ -101,7 +101,7 @@ export function listRenames(before: string[], after: string[]): [string, string]
 export function renamedAnchors(path: string, before: string, after: string): [string, string][] {
   if (/\.(md|markdown)$/i.test(path)) return listRenames(headingTexts(before), headingTexts(after));
   if (!/\.json$/i.test(path)) return [];
-  const [oldList, newList] = [parseSpellLists(before), parseSpellLists(after)];
+  const [oldList, newList] = [parseSpellList(before), parseSpellList(after)];
   if (oldList && newList)
     return newList.spells.flatMap((spell) => {
       const [from, to] = [oldList.spells.find((s) => s.id === spell.id)?.name.trim(), spell.name.trim()];

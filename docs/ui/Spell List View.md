@@ -3,7 +3,7 @@ tags: [ui]
 ---
 # Spell List View
 
-Back to [[index]] · Shows a [[Spell List Format|Spell List]] file · Code: `src/features/spell-lists/` (`SpellListsView.tsx`, `spellListEdits.ts`) · Styles: `src/styles/spell-lists.css`, `src/styles/tables.css`
+Back to [[index]] · Shows a [[Spell List Format|Spell List]] file · Code: `src/features/spell-list/` (`SpellListView.tsx`, `spellListEdits.ts`) · Styles: `src/styles/spell-list.css`, `src/styles/tables.css`
 
 **Experimental.** The tab view of spell list files: **the whole file is one spell list, and each spell is a card**, built like the [[Random Tables View]] (file with table cards) and sharing its card layout. It does not replace the [[Library#Spells|spell library]]. Create a file with the toolbar's **New spell list** button (`scroll` icon, [[Window Layout#Toolbar]]) or **New Spell List** in the sidebar's new-file menu.
 

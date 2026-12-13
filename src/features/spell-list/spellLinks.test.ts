@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { newSpellLists, type SpellLists } from '../../types/spellLists';
+import { newSpellList, type SpellList } from '../../types/spellList';
 import type { Spell } from '../../types/statSheet';
 import { libraryLink, listLink, makeLookup, resolveSpell, setSync, unlinkSpell, withLink } from './spellLinks';
 import { spellForSheet } from './spellListEdits';
 
-const file: SpellLists = {
-  ...newSpellLists('Spells'),
+const file: SpellList = {
+  ...newSpellList('Spells'),
   spells: [
     { id: 's1', name: 'Fire Bolt', level: 0, damage: '1d10' },
     { id: 's2', name: 'Shield', level: 1, link: libraryLink('Shield (library)') },
@@ -39,8 +39,8 @@ describe('resolveSpell', () => {
   });
 
   it('survives a cycle between lists', () => {
-    const loop: SpellLists = {
-      ...newSpellLists('Loop'),
+    const loop: SpellList = {
+      ...newSpellList('Loop'),
       spells: [{ id: 'x', name: 'X', level: 1, link: listLink('loop.json', 'x') }],
     };
     const spell: Spell = { name: 'S', level: 1, link: listLink('loop.json', 'x') };

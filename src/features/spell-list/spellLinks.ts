@@ -1,6 +1,6 @@
 import { SPELL_DETAIL_KEYS, type LibrarySpell } from '../library/spellLibrary';
 import type { Spell, SpellLink } from '../../types/statSheet';
-import type { ListedSpell, SpellLists } from '../../types/spellLists';
+import type { ListedSpell, SpellList } from '../../types/spellList';
 
 /**
  * Spell links: a spell can stand for a spell of the campaign library or of a spell list. The links form a hierarchy
@@ -98,7 +98,7 @@ export function unlinkSpell<T extends Pick<Spell, 'name' | 'level' | 'link'>>(sp
 
 /** A lookup over a spell list file by path and the campaign library. */
 export function makeLookup(
-  files: Record<string, SpellLists | undefined>,
+  files: Record<string, SpellList | undefined>,
   library: readonly LibrarySpell[],
 ): SpellLookup {
   return {
