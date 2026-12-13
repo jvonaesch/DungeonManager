@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 're
 import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
+import { Popup } from '../../app/dialogs/Popup';
 import type { FeatureCard, ItemCard, StatCard } from '../../types/cardIndex';
 import type { StatSheet } from '../../types/statSheet';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
@@ -76,11 +77,14 @@ interface FrameProps {
   title: ReactNode;
   children: ReactNode;
   cardId: string;
+  /** The card's body shown large in a popup; with it the head has an Enlarge button. */
+  large?: ReactNode;
 }
 
 /** The frame of a feature, item or stat card. */
-function PlainCard({ name, live, menu, dragTitle, onDragStart, extras, title, children, cardId }: FrameProps) {
+function PlainCard({ name, live, menu, dragTitle, onDragStart, extras, title, children, cardId, large }: FrameProps) {
   const [naming, setNaming] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
   const entries = menu.filter((m): m is MenuEntry => m !== null);
   return (
     <div
@@ -109,6 +113,16 @@ function PlainCard({ name, live, menu, dragTitle, onDragStart, extras, title, ch
       >
         <div className="card__title tables__name card-index__title">{title}</div>
         {extras}
+        {large && (
+          <button
+            type="button"
+            className="icon-button icon-button--small card-index__enlarge"
+            title="Enlarge"
+            onClick={() => setEnlarged(true)}
+          >
+            <Icon name="expand" size={14} label={`Enlarge ${name}`} />
+          </button>
+        )}
         {live && (
           <button
             type="button"
@@ -122,6 +136,11 @@ function PlainCard({ name, live, menu, dragTitle, onDragStart, extras, title, ch
         )}
       </header>
       {children}
+      {large && (
+        <Popup open={enlarged} title={name} onClose={() => setEnlarged(false)}>
+          <div className="card-index__large">{large}</div>
+        </Popup>
+      )}
     </div>
   );
 }
@@ -280,11 +299,43 @@ export function ItemCardView({
     if (own.link) return;
     onChange({ link: scope === 'global' ? globalItemLink(card.name.trim()) : libraryItemLink(card.name.trim()) });
   });
+  const contents = card.contents && card.contents.length > 0 && (
+    <ul className="card-index__contents text-muted">
+      {card.contents.map((c, i) => (
+        <li key={i}>
+          {c.quantity} × {c.name}
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <PlainCard
       cardId={card.id}
       name={name}
       live={live}
+      large={
+        <>
+          {fields ? (
+            <MarkdownField
+              path={path}
+              label={`${name} notes`}
+              placeholder="Notes (markdown)"
+              value={card.notes ?? ''}
+              editable
+              onChange={(notes) => change({ notes: notes || undefined })}
+            />
+          ) : (
+            <MarkdownField
+              path={path}
+              label={`${name} notes`}
+              value={card.notes ?? ''}
+              editable={false}
+              empty="No notes"
+            />
+          )}
+          {contents}
+        </>
+      }
       dragTitle="Drag to reorder, into another card index or onto a stat sheet"
       onDragStart={(e) =>
         e.dataTransfer.setData(ITEM_DRAG_TYPE, JSON.stringify({ file: path, id: card.id, item: itemOfCard(card) }))
@@ -348,15 +399,7 @@ export function ItemCardView({
       ) : (
         card.notes && <CollapsibleMarkdown path={path} label={`${name} notes`} value={card.notes} />
       )}
-      {card.contents && card.contents.length > 0 && (
-        <ul className="card-index__contents text-muted">
-          {card.contents.map((c, i) => (
-            <li key={i}>
-              {c.quantity} × {c.name}
-            </li>
-          ))}
-        </ul>
-      )}
+      {contents}
     </PlainCard>
   );
 }

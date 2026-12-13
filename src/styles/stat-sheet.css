@@ -1359,11 +1359,19 @@ button.spell__conc:hover {
   min-width: 0;
 }
 
-/* A card whose description is one line shows it below the head: no chevron, nothing to fold. */
-.fold--flat > summary {
-  cursor: default;
+/* A one-line description that wraps in a narrow card is folded; its hidden copy only measures it. */
+.collapsible__probe {
+  position: absolute;
+  inset-inline: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-.fold--flat .spell__chevron {
-  visibility: hidden;
+.collapsible {
+  position: relative;
+  min-width: 0;
+}
+
+.item__notes {
+  min-width: 0;
 }
