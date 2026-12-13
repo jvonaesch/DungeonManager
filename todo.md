@@ -28,6 +28,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Stat sheet: *Edit* in an item's menu renames a single item in view mode
 - [x] Names and one-line notes of the stat sheet are inline markdown with a live-preview one-line editor (bold, italic, strikethrough, code, links only)
 - [x] Switching phone/desktop stores the desktop layout and restores it on the way back
+- [x] Links in the inline markdown fields of data files (`[text](Note.md)`, `[[Note]]`) follow renamed and moved files, moved tables and renamed headings, like links in texts
 
 ## Spell List (experimental)
 
@@ -238,3 +239,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
 - [ ] Spell list: copy a spell as markdown from its menu, and sort a list by level or name
 - [ ] Spell links: a *Link to spell list…* picker on stat sheet spells (today by dragging a card)
+
+## Suggested
+
+- Tables: render table names and row texts as inline markdown (strikethrough, links) in view mode

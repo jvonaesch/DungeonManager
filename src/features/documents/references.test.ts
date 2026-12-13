@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { waitFor } from '@testing-library/react';
 import {
   isReferenceInto,
+  mapMarkdownStrings,
+  rebaseMarkdownLinks,
   rebaseReferences,
   removeReferences,
   retargetTableWikiLinks,
@@ -204,5 +206,34 @@ describe('links to tables and headings', () => {
         name: 'Hoard',
       }),
     ).toBe('x [[Other#Hoard]] y ![[Other#hoard|z]] [[Other#Hoard]]');
+  });
+});
+
+describe('links inside the inline fields of data files', () => {
+  it('maps only strings with links, keys untouched', () => {
+    const data = { '[[k]]': 'plain', name: 'See [[Old]]', list: [{ notes: '~~x~~ [a](Old.md)' }] };
+    expect(mapMarkdownStrings(data, (t) => t.replace('Old', 'New'))).toEqual({
+      '[[k]]': 'plain',
+      name: 'See [[New]]',
+      list: [{ notes: '~~x~~ [a](New.md)' }],
+    });
+    expect(mapMarkdownStrings({ a: 'no links Old' }, (t) => t.replace('Old', 'New'))).toBeNull();
+  });
+
+  it('follows a renamed file in stat sheet names and notes', async () => {
+    await fs.writeText('notes/Lore.md', '# Lore\n');
+    await fs.writeText(
+      'characters/linked.json',
+      JSON.stringify({ name: '~~Aria~~ [[Lore]]', notes: 'read [lore](notes/Lore.md) first' }, null, 2),
+    );
+    await useCampaign.getState().refresh();
+    await useCampaign.getState().rename('notes/Lore.md', 'History');
+    await waitFor(async () => expect((await fs.readText('characters/linked.json')).text).toContain('[[History]]'));
+    const data = JSON.parse((await fs.readText('characters/linked.json')).text);
+    expect(data).toEqual({ name: '~~Aria~~ [[History]]', notes: 'read [lore](notes/History.md) first' });
+  });
+
+  it('keeps the rebase of plain text unchanged', () => {
+    expect(rebaseMarkdownLinks('~~a~~ [x](a.md)', 'a.md', 'b.md')).toBe('~~a~~ [x](b.md)');
   });
 });

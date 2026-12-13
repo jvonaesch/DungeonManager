@@ -73,6 +73,29 @@ export function unlinkReferences(value: unknown, removed: string[]): unknown {
   return changed ? next : null;
 }
 
+/**
+ * `value` with `change` applied to every string value that has a markdown link or embed in it (deeply, object keys
+ * untouched), or null when none changes. These are the inline markdown fields of data files (names and notes of stat
+ * sheets, spell names, ...), which can hold `[text](Note.md)` and `[[Note]]` links like a text does.
+ */
+export function mapMarkdownStrings(value: unknown, change: (text: string) => string | null): unknown {
+  let changed = false;
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'string') {
+      if (!v.includes('](') && !v.includes('[[')) return v;
+      const next = change(v);
+      if (next === null) return v;
+      changed = true;
+      return next;
+    }
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  const next = walk(value);
+  return changed ? next : null;
+}
+
 const withoutExt = (path: string) => path.replace(/\.[^./]+$/, '');
 
 /**
@@ -282,12 +305,16 @@ async function rewriteAll(
       // A text that cannot be read or written keeps its old links.
     }
   }
-  for (const path of change ? jsonPaths(tree) : []) {
+  for (const path of change || changeText ? jsonPaths(tree) : []) {
     try {
       const doc = useDocuments.getState().docs[path];
       const text = await currentText(fs, path);
-      const next = change?.(JSON.parse(text), path);
-      if (next === undefined) continue;
+      const data = JSON.parse(text);
+      const changedData = change ? change(data, path) : null;
+      if (changedData === undefined) continue;
+      // The links inside the inline markdown fields follow like those of a text.
+      const linked = changeText ? mapMarkdownStrings(changedData ?? data, (t) => changeText(t, path)) : null;
+      const next = linked ?? changedData;
       if (next === null) continue;
       const serialized = serializeLike(text, next);
       if (doc) useDocuments.getState().setText(path, serialized);
