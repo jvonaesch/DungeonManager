@@ -55,6 +55,7 @@ import {
 import { FeatureCardView, ItemCardView, StatCardView } from './PlainCards';
 import type { PlainCardActions } from './cardMenu';
 import '../../styles/stat-sheet.css';
+import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import '../../styles/tables.css';
 import '../../styles/spell-list.css';
 import '../../styles/card-index.css';
@@ -181,9 +182,11 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
     const current = latest.current;
     const at = slot(onto);
 
+    // Ctrl / Cmd while dropping copies instead of moving (the source keeps what it has).
+    const copying = droppedAsCopy(data);
     const card = data.types.includes(CARD_DRAG_TYPE) ? readCardDrag(data.getData(CARD_DRAG_TYPE)) : null;
     if (card) {
-      if (card.file === path) {
+      if (card.file === path && !copying) {
         if (!onto) return put(moveCard(current, card.card.id, current.cards.length));
         if (onto.zone === 'swap') return put(swapCards(current, card.card.id, onto.id));
         return put(dropCard(current, card.card.id, onto.id, isAfter(onto.zone)));
@@ -194,14 +197,16 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
         dragged.kind === 'table'
           ? tableCard(current, dragged as unknown as RollTable)
           : { ...dragged, id: freshId(current, dragged.kind) };
-      movedOut.add(`${card.file}\n${card.card.id}`);
-      return put(addCard(current, copy, at));
+      if (!copying) movedOut.add(`${card.file}\n${card.card.id}`);
+      // Copied within this index, the duplicate goes after the card it was dropped on (also on the middle).
+      return put(addCard(current, copy, onto?.zone === 'swap' && at !== undefined ? at + 1 : at));
     }
 
     const table = data.types.includes(TABLE_DRAG_TYPE) ? readTableDrag(data.getData(TABLE_DRAG_TYPE)) : null;
     if (table) {
       const copy = tableCard(current, table.table, { path: table.file, into: path });
-      markTableMovedOut({ from: { file: table.file, id: table.table.id }, to: { file: path, id: copy.id } });
+      if (!copying)
+        markTableMovedOut({ from: { file: table.file, id: table.table.id }, to: { file: path, id: copy.id } });
       return put(addCard(current, copy, at));
     }
 
@@ -217,7 +222,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
     if (spell) {
       const copy = spellCard(current, spell.spell as never);
       const keep = spell.spell.link?.file ? { ...copy, link: spell.spell.link } : copy;
-      markSpellMovedOut(spell.file, spell.spell.id);
+      if (!copying) markSpellMovedOut(spell.file, spell.spell.id);
       return put(addCard(current, keep, at));
     }
 
@@ -264,7 +269,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'copy' ? 'copy' : 'move';
+        e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'copy' ? 'copy' : moveOrCopy(e);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
@@ -412,7 +417,7 @@ function CardItem({
         if (!takes(e)) return;
         e.preventDefault();
         e.stopPropagation();
-        e.dataTransfer.dropEffect = e.dataTransfer.types.includes(CARD_DRAG_TYPE) ? 'move' : 'copy';
+        e.dataTransfer.dropEffect = e.dataTransfer.types.includes(CARD_DRAG_TYPE) ? moveOrCopy(e) : 'copy';
         setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
       onDragLeave={(e) => {

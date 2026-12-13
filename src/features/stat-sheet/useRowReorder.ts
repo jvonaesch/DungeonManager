@@ -1,7 +1,15 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
+import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 
-/** Drag-and-drop reordering of one list of rows (the features, or the spells). Rows are dropped onto each other. */
-export function useRowReorder(count: number, onMove: (from: number, to: number) => void) {
+/**
+ * Drag-and-drop reordering of one list of rows (the features, or the spells). Rows are dropped onto each other.
+ * With `onCopy`, dropping with Ctrl / Cmd held duplicates the dragged row next to the one it was dropped on instead.
+ */
+export function useRowReorder(
+  count: number,
+  onMove: (from: number, to: number) => void,
+  onCopy?: (from: number, to: number) => void,
+) {
   const group = useId();
   const dragged = useRef<number | null>(null);
   const [over, setOver] = useState<{ index: number; after: boolean } | null>(null);
@@ -18,7 +26,7 @@ export function useRowReorder(count: number, onMove: (from: number, to: number) 
       draggable: count > 1,
       onDragStart: (e: DragEvent) => {
         dragged.current = index;
-        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.effectAllowed = onCopy ? 'copyMove' : 'move';
         e.dataTransfer.setData(mime, String(index));
         const row = (e.currentTarget as HTMLElement).closest('li');
         if (row) e.dataTransfer.setDragImage(row, 16, 16);
@@ -31,7 +39,7 @@ export function useRowReorder(count: number, onMove: (from: number, to: number) 
         const from = dragged.current;
         if (from === null || !e.dataTransfer.types.includes(mime)) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
+        e.dataTransfer.dropEffect = onCopy ? moveOrCopy(e) : 'move';
         if (from === index) return setOver(null);
         setOver((cur) => (cur?.index === index ? cur : { index, after: from < index }));
       },
@@ -40,7 +48,8 @@ export function useRowReorder(count: number, onMove: (from: number, to: number) 
         if (from === null || !e.dataTransfer.types.includes(mime)) return;
         e.preventDefault();
         end();
-        if (from !== index) onMove(from, index);
+        if (onCopy && droppedAsCopy(e.dataTransfer)) onCopy(from, index);
+        else if (from !== index) onMove(from, index);
       },
     }),
     /** Class for the row: a line where the dragged row would land, and a faded dragged row. */

@@ -409,6 +409,32 @@ describe('TablesView', () => {
     expect(takeRowMovedOut('tables/other.json', 'x1')).toBe(true);
   });
 
+  it('copies a row from another tables file instead of moving it when dropped with Ctrl / Cmd', () => {
+    render(<Harness initial={weather} />);
+    const other = JSON.stringify({ file: 'tables/other.json', table: 'x', row: { id: 'x2', text: 'Gold' } });
+    const types = ['application/x-dungeon-manager-table-row'];
+    dragAt(
+      'drop',
+      screen.getByRole('listitem', { name: 'Loot' }),
+      { types, getData: () => other, dropEffect: 'copy' },
+      99,
+    );
+    expect(latest!.tables[1].rows.map((r) => r.text)).toEqual(['Copper', 'Gold']);
+    expect(takeRowMovedOut('tables/other.json', 'x2')).toBe(false);
+  });
+
+  it('duplicates a row of the same file when dropped with Ctrl / Cmd', () => {
+    render(<Harness initial={weather} />);
+    const same = JSON.stringify({ file: 'tables/weather.json', table: 'x', row: { id: 'r1', text: 'Sun' } });
+    const types = ['application/x-dungeon-manager-table-row'];
+    const loot = screen.getByRole('listitem', { name: 'Loot' });
+    rowsOf('Loot').forEach((row) =>
+      Object.assign(row, { getBoundingClientRect: () => ({ top: 0, height: 30, left: 0, width: 100 }) }),
+    );
+    dragAt('drop', loot, { types, getData: () => same, dropEffect: 'copy' }, 28);
+    expect(latest!.tables[1].rows.map((r) => r.text)).toEqual(['Copper', 'Sun']);
+  });
+
   it('drops a linked entry from another tables file as a link and keeps it there', () => {
     render(<Harness initial={weather} />);
     const other = JSON.stringify({

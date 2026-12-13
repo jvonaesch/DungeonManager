@@ -14,7 +14,7 @@ import {
   rootMenu,
   selectionMenu,
 } from './actions';
-import { copyItems, cutItems, pasteItems } from './copyPaste';
+import { copyInto, copyItems, cutItems, pasteItems } from './copyPaste';
 import { rangeBetween, topLevel, visiblePaths } from './selection';
 import { dirname, displayName, isInside, isMarkdownPath } from './fs/paths';
 import type { TreeNode } from './fs/types';
@@ -22,6 +22,7 @@ import { useWorkspace, wantsNewTab } from '../workspace/workspaceStore';
 import { newFileLabels } from '../../types/dataFile';
 import { useSettings } from '../settings/settingsStore';
 import { hideImages } from './treeFilter';
+import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import { carriesSheets, dropIntoFile, readDropPayload, sidebarFileType, takesDrops } from '../workspace/dropIntoFile';
 
 /** Campaign file tree. See docs/ui/Window Layout.md#Sidebar */
@@ -39,14 +40,14 @@ export function FileTree() {
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
+        e.dataTransfer.dropEffect = moveOrCopy(e);
         setRootDrop(true);
       }}
       onDragLeave={(e) => e.currentTarget === e.target && setRootDrop(false)}
       onDrop={(e) => {
         setRootDrop(false);
         const paths = draggedPaths(e.dataTransfer);
-        if (paths.length) void moveMany(paths, '');
+        if (paths.length) void (droppedAsCopy(e.dataTransfer) ? copyInto(paths, '') : moveMany(paths, ''));
       }}
       onClick={(e) => e.target === e.currentTarget && useCampaign.getState().select(null)}
       // Right-click anywhere that has no menu of its own falls back to the root folder (new file / folder, paste).
@@ -132,7 +133,7 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
           if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
           e.preventDefault();
           e.stopPropagation();
-          e.dataTransfer.dropEffect = 'move';
+          e.dataTransfer.dropEffect = moveOrCopy(e);
           setDropTarget(true);
         },
         onDragLeave: () => setDropTarget(false),
@@ -141,7 +142,8 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
           e.stopPropagation();
           setDropTarget(false);
           const paths = draggedPaths(e.dataTransfer).filter((path) => !isInside(node.path, path));
-          if (paths.length) void moveMany(paths, node.path);
+          if (paths.length)
+            void (droppedAsCopy(e.dataTransfer) ? copyInto(paths, node.path) : moveMany(paths, node.path));
         },
       }
     : {

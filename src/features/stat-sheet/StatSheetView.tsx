@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } 
 import { Icon } from '../../icons/Icon';
 import { ConcentrationMark } from './ConcentrationMark';
 import { FoldToggle } from './FoldToggle';
-import { moveItems, useFoldedRows } from './foldRows';
+import { copyItem, moveItems, useFoldedRows } from './foldRows';
 import { RowMenu } from './RowMenu';
 import { useRowReorder } from './useRowReorder';
 import {
@@ -146,7 +146,12 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
     featureFolds.move(from, to);
     set({ features: moveItems(sheet.features, from, to) });
   };
-  const featureDrag = useRowReorder(sheet.features.length, moveFeature);
+  /** Ctrl / Cmd while dropping a feature on another one duplicates it there. */
+  const copyFeature = (from: number, to: number) => {
+    featureFolds.copied(from, to);
+    set({ features: copyItem(sheet.features, from, to) });
+  };
+  const featureDrag = useRowReorder(sheet.features.length, moveFeature, copyFeature);
   /** Features dragged from a card index (or another sheet) are copied to the end of the list. */
   const featureDrop = useCopyDrop(FEATURE_DRAG_TYPE, live, (text) => {
     const dragged = readFeatureDrag(text);
@@ -1508,7 +1513,14 @@ function SpellcastingCard({
     if (!edit && shown[from]?.level !== shown[to]?.level) return;
     moveSpell(from, to);
   };
-  const spellDrag = useRowReorder(sc?.spells.length ?? 0, reorderSpell);
+  /** Ctrl / Cmd while dropping a spell on another one duplicates it there (as an own spell, unlinked). */
+  const copySpell = (from: number, to: number) => {
+    if (!sc) return;
+    if (!edit && shown[from]?.level !== shown[to]?.level) return;
+    folds.copied(from, to);
+    set({ spellcasting: { ...sc, spells: copyItem(sc.spells, from, to) } });
+  };
+  const spellDrag = useRowReorder(sc?.spells.length ?? 0, reorderSpell, copySpell);
   /** Drag handle props of spell `i`: reorders, and dragged onto a spell list it is copied there and linked to it. */
   const spellHandle = (i: number) => {
     const handle = spellDrag.handleProps(i);

@@ -20,6 +20,7 @@ import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
+import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
@@ -285,6 +286,10 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     const dragged = readRowDrag(data.getData(ROW_DRAG_TYPE));
     if (!dragged) return;
     clearRoll(table.id);
+    if (dragged.file === path && droppedAsCopy(data)) {
+      // Ctrl / Cmd: a copy of the row goes into the gap (next to the row it was dropped on) and the original stays.
+      return onChange(insertRows(file, table.id, [dragged.row], 'swap' in place ? place.swap + 1 : place.gap));
+    }
     if (dragged.file === path) {
       clearRoll(dragged.table);
       // Dropped on the middle of another row the two swap places; near an edge the row goes into that gap.
@@ -293,13 +298,14 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
     }
     const at = 'swap' in place ? place.swap : place.gap;
     const onto = 'swap' in place ? table.rows[place.swap] : undefined;
+    const copy = droppedAsCopy(data);
     if (dragged.row.file && onto && !onto.file && !onto.table) return link(table.id, onto.id, dragged.row.file);
     // A linked entry from another file counts as dropping the linked file: it adds a link and stays where it was.
     if (dragged.row.file) return onChange(addFileRows(file, table.id, [dragged.row.file], displayName, at));
     // From another file there is nothing to swap with, so the row goes in front of the one it was dropped on.
     onChange(insertRows(file, table.id, [dragged.row], at));
-    // The file it came from removes it when the drag ends.
-    markRowMovedOut(dragged.file, dragged.row.id);
+    // The file it came from removes it when the drag ends (not when Ctrl / Cmd asked for a copy).
+    if (!copy) markRowMovedOut(dragged.file, dragged.row.id);
   };
   /** The drag of a row ended: if it was dropped into another tables file it leaves this one (`latest` above). */
   const rowDragEnded = (tableId: string, rowId: string) => {
@@ -343,9 +349,18 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
       const added = addTable(file, copy);
       // The file it came from removes it when the drag ends, so the table is moved, not copied; entries that
       // stood for it follow it.
-      markTableMovedOut({ from: { file: dragged.file, id: dragged.table.id }, to: { file: path, id: copy.id } });
+      // (With Ctrl / Cmd it stays there: a copy.)
+      if (!droppedAsCopy(data))
+        markTableMovedOut({ from: { file: dragged.file, id: dragged.table.id }, to: { file: path, id: copy.id } });
       if (!onto) return onChange(added);
       return onChange(dropTable(added, copy.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)));
+    }
+    if (droppedAsCopy(data)) {
+      // Ctrl / Cmd within the file: a duplicate next to the card it was dropped on, or at the end.
+      const dup = copyTable(file, dragged.table);
+      const added = addTable(file, dup);
+      if (!onto) return onChange(added);
+      return onChange(dropTable(added, dup.id, onto.id, onto.zone === 'swap' || isAfter(onto.zone)));
     }
     if (!onto) return onChange(moveTable(file, dragged.table.id, file.tables.length));
     if (onto.zone === 'swap') return onChange(swapTables(file, dragged.table.id, onto.id));
@@ -363,7 +378,7 @@ export function TablesView({ path, tables: file, mode, writable, onChange, bare 
       onDragOver={(e) => {
         if (!acceptsDrag(e)) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'copy' ? 'copy' : 'move';
+        e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'copy' ? 'copy' : moveOrCopy(e);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
@@ -691,7 +706,7 @@ function TableCard({
         if (carriesRow(e) || acceptsFiles(e)) {
           e.preventDefault();
           e.stopPropagation();
-          e.dataTransfer.dropEffect = carriesRow(e) && e.dataTransfer.effectAllowed !== 'copy' ? 'move' : 'copy';
+          e.dataTransfer.dropEffect = carriesRow(e) && e.dataTransfer.effectAllowed !== 'copy' ? moveOrCopy(e) : 'copy';
           setGap(placeAt(e));
           return;
         }

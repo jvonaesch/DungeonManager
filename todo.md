@@ -7,6 +7,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Stat Sheet
 
+- [x] Ctrl / Cmd while dropping copies instead of moving (sidebar files, cards between files and indexes, reordering duplicates; see [[Drag and Drop]])
 - [x] Combine the bookmark, move and remove buttons of features and spells into one "..." menu that also drags to reorder
 
 ## Initiative
@@ -255,3 +256,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 ## Suggested
 
 - Tables: render table names and row texts as inline markdown (strikethrough, links) in view mode
+- Initiative / Party: Ctrl / Cmd while dropping a row or member on another one duplicates it (e.g. three goblins)
