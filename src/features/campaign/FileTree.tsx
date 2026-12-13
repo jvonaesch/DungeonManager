@@ -11,6 +11,7 @@ import {
   DRAG_PATHS_TYPE,
   DRAG_TYPE,
   nameForEdit,
+  rootMenu,
   selectionMenu,
 } from './actions';
 import { copyItems, cutItems, pasteItems } from './copyPaste';
@@ -48,6 +49,12 @@ export function FileTree() {
         if (paths.length) void moveMany(paths, '');
       }}
       onClick={(e) => e.target === e.currentTarget && useCampaign.getState().select(null)}
+      // Anything that is not a row (or a name field) falls back to the root folder's menu.
+      onContextMenu={(e) => {
+        if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea')) return;
+        e.preventDefault();
+        openMenu({ x: e.clientX, y: e.clientY }, rootMenu(), 'Campaign folder actions');
+      }}
     >
       <ul className="file-tree" role="tree" aria-label="Campaign files" aria-multiselectable>
         {edit?.mode === 'create' && edit.parent === '' && <CreateRow />}

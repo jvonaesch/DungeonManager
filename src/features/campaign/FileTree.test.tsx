@@ -8,6 +8,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { DRAG_PATHS_TYPE } from './actions';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { undoDelete } from './deleteHistory';
+import { useMenuStore } from '../../app/menu/menuStore';
 import { useSettings } from '../settings/settingsStore';
 
 beforeEach(async () => {
@@ -129,5 +130,16 @@ describe('FileTree', () => {
     expect(JSON.parse(data[DRAG_PATHS_TYPE])).toEqual(['a.json', 'b.json']);
     fireEvent.drop(screen.getByText('maps'), { dataTransfer });
     await vi.waitFor(() => expect(useCampaign.getState().selection).toEqual(['maps/a.json', 'maps/b.json']));
+  });
+
+  it('falls back to the root folder menu on a right click outside the rows, not on a row', () => {
+    const { container } = render(<FileTree />);
+    fireEvent.contextMenu(container.querySelector('.file-tree-root')!);
+    const labels = () => useMenuStore.getState().open?.items.map((i) => (i === 'separator' ? i : i.label));
+    expect(labels()).toEqual(['New file', 'New folder', 'separator', 'Paste']);
+    useMenuStore.setState({ open: null });
+    fireEvent.contextMenu(screen.getByText('notes'));
+    expect(labels()).toContain('Rename');
+    useMenuStore.setState({ open: null });
   });
 });

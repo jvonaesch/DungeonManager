@@ -58,6 +58,8 @@ export default function InlineEditor({
 
   useEffect(() => {
     if (!host.current) return;
+    // Taking the editor down (also React Strict Mode's remount in development) fires a blur, which must not commit.
+    let destroyed = false;
     const editor = new EditorView({
       parent: host.current,
       state: EditorState.create({
@@ -105,7 +107,7 @@ export default function InlineEditor({
           }),
           EditorView.domEventHandlers({
             blur: (_e, v) => {
-              if (latest.current.commitOnBlur) latest.current.onCommit?.(v.state.doc.toString());
+              if (!destroyed && latest.current.commitOnBlur) latest.current.onCommit?.(v.state.doc.toString());
             },
             mousedown: (e, v) => {
               const hit = linkOf(e.target);
@@ -123,6 +125,7 @@ export default function InlineEditor({
     view.current = editor;
     latest.current.focusRef?.({ focus: () => editor.focus() });
     return () => {
+      destroyed = true;
       latest.current.focusRef?.(null);
       editor.destroy();
       view.current = null;

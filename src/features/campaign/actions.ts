@@ -130,6 +130,16 @@ export function contextMenu(node: TreeNode): MenuEntry[] {
   return items;
 }
 
+/** Context menu of the empty space in the file tree: acts on the campaign's root folder. */
+export function rootMenu(): MenuEntry[] {
+  return [
+    { label: 'New file', icon: 'file-plus', submenu: newFileMenu('') },
+    { label: 'New folder', icon: 'folder-plus', onSelect: () => startCreate('folder', '') },
+    'separator',
+    { label: 'Paste', icon: 'paste', disabled: !hasCopied(), onSelect: () => void pasteItems('') },
+  ];
+}
+
 /** Drag data of a sidebar row: the dragged path. With several rows selected, it is the row the drag started on. */
 export const DRAG_TYPE = 'application/x-dungeon-manager-path';
 /** Drag data of several sidebar rows: a JSON array of paths (set together with DRAG_TYPE). */
