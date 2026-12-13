@@ -9,7 +9,7 @@ import type { IconName } from '../../icons/icons';
 
 /** Quick "new file" buttons (random tables and spell lists are still supported but no longer offered): create the file at once and focus its name in the view (namedFiles.ts). */
 const NEW_FILES: { kind: QuickKind; icon: IconName; label: string }[] = [
-  { kind: 'initiative', icon: 'hourglass', label: 'New initiative' },
+  { kind: 'initiative', icon: 'sword', label: 'New initiative' },
   { kind: 'statSheet', icon: 'user', label: 'New stat sheet' },
   { kind: 'party', icon: 'users', label: 'New party' },
   { kind: 'cardIndex', icon: 'cards', label: 'New card index' },

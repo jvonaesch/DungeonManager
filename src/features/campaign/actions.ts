@@ -76,7 +76,7 @@ export function newFileMenu(parent?: string): MenuEntry[] {
       icon: 'book',
       onSelect: () => openSrdCreatures({ target: 'file', parent: parent ?? useCampaign.getState().currentFolder() }),
     },
-    { label: 'New Initiative', icon: 'hourglass', onSelect: () => startCreate('initiative', parent) },
+    { label: 'New Initiative', icon: 'sword', onSelect: () => startCreate('initiative', parent) },
     { label: 'New Party', icon: 'users', onSelect: () => startCreate('party', parent) },
     { label: 'New Card Index', icon: 'cards', onSelect: () => startCreate('cardIndex', parent) },
     { label: 'New Text', icon: 'text', onSelect: () => startCreate('text', parent) },

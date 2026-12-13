@@ -99,7 +99,7 @@ type LinkKind = 'statSheet' | 'srd' | 'initiative' | 'party';
 const linkItems: { kind: LinkKind; label: string; icon: IconName }[] = [
   { kind: 'statSheet', label: 'New Stat Sheet', icon: 'user' },
   { kind: 'srd', label: 'New Stat Sheet from SRD…', icon: 'book' },
-  { kind: 'initiative', label: 'New Initiative', icon: 'hourglass' },
+  { kind: 'initiative', label: 'New Initiative', icon: 'sword' },
   { kind: 'party', label: 'New Party', icon: 'users' },
 ];
 
