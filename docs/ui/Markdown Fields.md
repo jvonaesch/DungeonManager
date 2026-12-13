@@ -14,8 +14,10 @@ Converted fields:
 - The same descriptions in the [[Initiative View]]'s spell and feature list panels (read-only)
 - The **Description** of feature and spell entries in the [[Library]] dialog (editor), and the expanded SRD text in the library search (rendered)
 
-## Inline names
+## Inline fields
 
-Item names in the stat sheet's Equipment list take **inline markdown** as well: `**bold**`, `*italic*`, `[text](Note.md)` and `[[Note]]` links. The name stays a plain string in the file, edited as text in edit mode and rendered in view mode (`InlineMarkdown` in `TextView.tsx`, links work like in the Text view). Lookups and comparisons (unpacking packs, merging equal items, field labels) use the name without its markdown (`plainName()` in `equipment.ts`).
+Names and one-line notes of the stat sheet are **inline markdown** fields: item names and notes, attack names, damage types and notes, feature names and sources, spell names and resource names. They stay plain strings in the file. `InlineField` (`src/features/text/InlineField.tsx`) shows the rendered inline markdown in view mode (`InlineMarkdown` in `TextView.tsx`: `**bold**`, `*italic*`, `~~strikethrough~~`, `==highlight==`, `` `code` ``, `[text](Note.md)` and `[[Note]]` links) and in edit mode a one-line **live-preview editor** (`InlineEditor.tsx`, CodeMirror, lazy-loaded) that works like the [[Text View#Live editing|Text view]]: the symbols (`**`, `[`, `](url)`) are hidden as soon as the cursor leaves the element and shown while it is in it; a link of another element opens with a click, in the one being edited with Ctrl/Cmd. It is the same `livePreview` extension with `{ inline: true }`, which leaves out everything else: no headings, lists, quotes, tables, pictures, embeds or roll buttons (they stay plain text), and no line breaks (Enter ends the edit, pasted line breaks become spaces). `[[` offers the campaign's files. Plain text is valid markdown, so existing values stay as they are.
 
-Not converted: attack and item notes (one-line fields), table row texts (they are rolled and may contain `[[links]]` already), and the one-line previews in lists, which show the raw text.
+Lookups and comparisons (unpacking packs, merging equal items, labels, roll captions, the concentration spell) use the text without its markdown (`plainName()` in `equipment.ts`).
+
+Not converted: spell details, damage and other roll fields, table row texts (they are rolled and may contain `[[links]]` already), and the one-line previews in lists, which show the raw text.

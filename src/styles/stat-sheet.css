@@ -679,9 +679,9 @@
   gap: 6px;
 }
 
-.attack__name-input {
+.attack__head .attack__name-input {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 5em;
 }
 
 .attack__damage-input {
@@ -723,9 +723,9 @@
 }
 
 /* One row at any width: the name takes the space, the source shrinks. */
-.feature__name-input {
+.feature__head .feature__name-input {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 5em;
 }
 
 .feature__source-input {
@@ -971,9 +971,9 @@ button.spell__conc:hover {
   gap: 6px;
 }
 
-.spell__name-input {
+.spell__head .spell__name-input {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 5em;
 }
 
 /* Narrow tiles: abilities in two rows, status stacked. */

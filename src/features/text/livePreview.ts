@@ -111,7 +111,13 @@ export function calloutOfLine(text: string): { type: string; start: number; end:
 const WIKILINK = /(!?)\[\[([^\]\n]*)\]\]/g;
 const HIGHLIGHT = /==(?=\S)(.+?)(?<=\S)==/g;
 
-function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
+/** `inline`: one-line fields (names): only bold, italic, strikethrough, highlights, code and links are drawn. */
+export interface LiveOptions {
+  inline?: boolean;
+}
+
+function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = {}): DecorationSet {
+  const inlineOnly = !!options.inline;
   const { state } = view;
   const doc = state.doc;
   const { files, path, open: openLink } = ctx();
@@ -164,7 +170,7 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         const [target, ...headingParts] = (pipe < 0 ? raw : raw.slice(0, pipe)).split('#');
         const name = target.trim();
         const heading = headingParts.join('#').trim();
-        if (embed && !touched(a, b)) {
+        if (embed && !inlineOnly && !touched(a, b)) {
           const picture = pictureOf(name, true, { files, path });
           if (picture) {
             out.push(Decoration.replace({ widget: new PictureWidget(picture, name) }).range(a, b));
@@ -228,6 +234,14 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
         // The `_` in `[[snake_case]]` is not an emphasis mark.
         if (insideWiki(ref.from, ref.to) && name !== 'Link') return false;
         const node = ref.node;
+        // One-line fields: block elements, pictures and roll buttons stay plain text.
+        if (
+          inlineOnly &&
+          /^(?:ATX|Setext)Heading|^(?:HeaderMark|Blockquote|QuoteMark|ListMark|TaskMarker|FencedCode|CodeBlock|HorizontalRule|Table|Image)$/.test(
+            name,
+          )
+        )
+          return false;
         const heading = /^(?:ATX|Setext)Heading([1-6])$/.exec(name);
         if (heading) {
           if (!once(name, ref.from)) return;
@@ -252,9 +266,9 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
             out.push(Decoration.mark({ class: 'cm-md-strike' }).range(ref.from, ref.to));
             return;
           case 'InlineCode': {
-            const roll = parseRollCode(doc.sliceString(ref.from, ref.to).replace(/^`+|`+$/g, ''));
+            const roll = inlineOnly ? null : parseRollCode(doc.sliceString(ref.from, ref.to).replace(/^`+|`+$/g, ''));
             // Away from the cursor the code is drawn as the roll button; on the cursor's line it stays editable.
-            if (roll && !touched(ref.from, ref.to)) {
+            if (roll && !inlineOnly && !touched(ref.from, ref.to)) {
               out.push(
                 Decoration.replace({ widget: new RollWidget(roll.dice, roll.notation, roll.label ?? '') }).range(
                   ref.from,
@@ -475,12 +489,12 @@ function build(view: EditorView, ctx: () => LiveContext): DecorationSet {
 }
 
 /** The live preview extension. `ctx` is read on every redraw, send `refreshLive` when it changes. */
-export function livePreview(ctx: () => LiveContext) {
+export function livePreview(ctx: () => LiveContext, options: LiveOptions = {}) {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
       constructor(view: EditorView) {
-        this.decorations = build(view, ctx);
+        this.decorations = build(view, ctx, options);
       }
       update(update: ViewUpdate) {
         if (
@@ -492,7 +506,7 @@ export function livePreview(ctx: () => LiveContext) {
             tr.effects.some((e) => e.is(refreshLive) || e.is(foldEffect) || e.is(unfoldEffect)),
           )
         )
-          this.decorations = build(update.view, ctx);
+          this.decorations = build(update.view, ctx, options);
       }
     },
     {

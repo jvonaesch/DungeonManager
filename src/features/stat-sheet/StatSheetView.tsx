@@ -82,6 +82,7 @@ import { useSrdPrefs } from '../srd/srdPrefs';
 import { sourceEdition } from '../srd/srdSources';
 import { isPack, plainName, unpackItem } from './equipment';
 import { InlineMarkdown } from '../text/TextView';
+import { InlineField } from '../text/InlineField';
 import { EffectRoundsField } from './EffectRoundsField';
 import { effectRoundsAfter, isExpired, roundsLeft, withRoundsLeft } from './effectRounds';
 import '../../styles/stat-sheet.css';
@@ -560,21 +561,22 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       <div className="attack__head">
                         <FoldToggle
                           expanded={attackFolds.isExpanded(i)}
-                          name={attack.name || 'attack'}
+                          name={plainName(attack.name) || 'attack'}
                           onToggle={() => attackFolds.toggle(i)}
                         />
-                        <TextField
+                        <InlineField
+                          path={path}
                           label="Attack name"
                           className="attack__name-input"
                           value={attack.name}
                           editable
-                          inputRef={focusNew.ref(`attack:${i}`)}
+                          focusRef={focusNew.ref(`attack:${i}`)}
                           onChange={(name) => setAttack(i, { name })}
                         />
                         <span className="attack__field">
                           <span className="text-muted">To hit</span>
                           <NumberField
-                            label={`${attack.name} to hit`}
+                            label={`${plainName(attack.name)} to hit`}
                             value={attack.toHit}
                             min={-20}
                             max={30}
@@ -583,7 +585,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           />
                         </span>
                         <TextField
-                          label={`${attack.name} damage`}
+                          label={`${plainName(attack.name)} damage`}
                           placeholder="Damage, e.g. 1d8+3"
                           value={attack.damage}
                           invalid={!!attack.damage && !parseNotation(attack.damage).ok}
@@ -592,7 +594,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           className="attack__damage-input"
                         />
                         <RemoveButton
-                          label={`Remove ${attack.name || 'attack'}`}
+                          label={`Remove ${plainName(attack.name) || 'attack'}`}
                           onClick={() => {
                             attackFolds.remove(i);
                             set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
@@ -601,15 +603,17 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       </div>
                       {attackFolds.isExpanded(i) && (
                         <div className="attack__details-edit">
-                          <TextField
-                            label={`${attack.name} damage type`}
+                          <InlineField
+                            path={path}
+                            label={`${plainName(attack.name)} damage type`}
                             placeholder="Type"
                             value={attack.damageType ?? ''}
                             editable
                             onChange={(damageType) => setAttack(i, { damageType: damageType || undefined })}
                           />
-                          <TextField
-                            label={`${attack.name} notes`}
+                          <InlineField
+                            path={path}
+                            label={`${plainName(attack.name)} notes`}
                             placeholder="Notes"
                             value={attack.notes ?? ''}
                             editable
@@ -620,23 +624,34 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                     </li>
                   ) : (
                     <li key={i} className="attack">
-                      <span className="attack__name">{attack.name}</span>
+                      <span className="attack__name">
+                        <InlineMarkdown path={path} text={attack.name} />
+                      </span>
                       <Rollable
                         dice={d20(attack.toHit)}
-                        label={`${who} · ${attack.name} attack`}
-                        name={`${attack.name} attack`}
+                        label={`${who} · ${plainName(attack.name)} attack`}
+                        name={`${plainName(attack.name)} attack`}
                       >
                         {formatModifier(attack.toHit)}
                       </Rollable>
                       <span className="attack__damage">
                         <RollableNotation
                           notation={attack.damage}
-                          label={`${who} · ${attack.name} damage`}
-                          name={`${attack.name} damage`}
+                          label={`${who} · ${plainName(attack.name)} damage`}
+                          name={`${plainName(attack.name)} damage`}
                         />
-                        {attack.damageType && <span className="text-muted"> {attack.damageType}</span>}
+                        {attack.damageType && (
+                          <span className="text-muted">
+                            {' '}
+                            <InlineMarkdown path={path} text={attack.damageType} />
+                          </span>
+                        )}
                       </span>
-                      {attack.notes && <span className="attack__notes text-muted">{attack.notes}</span>}
+                      {attack.notes && (
+                        <span className="attack__notes text-muted">
+                          <InlineMarkdown path={path} text={attack.notes} />
+                        </span>
+                      )}
                     </li>
                   ),
                 )}
@@ -656,7 +671,9 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           </Card>
 
           <SpellcastingCard path={path} sheet={sheet} edit={edit} live={live} set={set} who={who} />
-          {(edit || !!sheet.resources?.length) && <ResourcesCard sheet={sheet} edit={edit} live={live} set={set} />}
+          {(edit || !!sheet.resources?.length) && (
+            <ResourcesCard path={path} sheet={sheet} edit={edit} live={live} set={set} />
+          )}
         </div>
 
         <div className="sheet__column">
@@ -687,18 +704,20 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       <div className="feature__head">
                         <FoldToggle
                           expanded={featureFolds.isExpanded(i)}
-                          name={feature.name || 'feature'}
+                          name={plainName(feature.name) || 'feature'}
                           onToggle={() => featureFolds.toggle(i)}
                         />
-                        <TextField
+                        <InlineField
+                          path={path}
                           label="Feature name"
                           className="feature__name-input"
                           value={feature.name}
                           editable
-                          inputRef={focusNew.ref(`feature:${i}`)}
+                          focusRef={focusNew.ref(`feature:${i}`)}
                           onChange={(name) => setFeature(i, { name })}
                         />
-                        <TextField
+                        <InlineField
+                          path={path}
                           label="Feature source"
                           placeholder="Source"
                           value={feature.source ?? ''}
@@ -723,7 +742,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       {featureFolds.isExpanded(i) && (
                         <MarkdownField
                           path={path}
-                          label={`${feature.name} description`}
+                          label={`${plainName(feature.name)} description`}
                           placeholder="Description (markdown)"
                           value={feature.description}
                           editable
@@ -743,13 +762,20 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       >
                         <Icon name="chevron-right" size={12} className="icon spell__chevron" />
                         <span className="feature__name">
-                          <strong>{feature.name || 'Unnamed feature'}</strong>
-                          {feature.source && <span className="text-muted"> · {feature.source}</span>}
+                          <strong>
+                            {feature.name ? <InlineMarkdown path={path} text={feature.name} /> : 'Unnamed feature'}
+                          </strong>
+                          {feature.source && (
+                            <span className="text-muted">
+                              {' · '}
+                              <InlineMarkdown path={path} text={feature.source} />
+                            </span>
+                          )}
                         </span>
                       </summary>
                       <MarkdownField
                         path={path}
-                        label={`${feature.name} description`}
+                        label={`${plainName(feature.name)} description`}
                         value={feature.description}
                         editable={false}
                         empty="No description"
@@ -1023,6 +1049,8 @@ function EquipmentCard({
   const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
   // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
   const [renaming, setRenaming] = useState<number | null>(null);
+  // Enter, Escape and leaving the field each end a rename once, whatever fires first.
+  const renamed = useRef(false);
   const itemActions = (item: EquipmentItem, i: number) => {
     const name = plainName(item.name) || 'item';
     return (
@@ -1045,7 +1073,18 @@ function EquipmentCard({
                     },
                   ]
                 : []),
-              ...(edit ? [] : [{ label: 'Edit', icon: 'pencil' as const, onSelect: () => setRenaming(i) }]),
+              ...(edit
+                ? []
+                : [
+                    {
+                      label: 'Edit',
+                      icon: 'pencil' as const,
+                      onSelect: () => {
+                        renamed.current = false;
+                        setRenaming(i);
+                      },
+                    },
+                  ]),
               { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
             ],
             `${name} actions`,
@@ -1113,11 +1152,12 @@ function EquipmentCard({
           {items.map((item, i) =>
             edit ? (
               <li key={i} className="item item--edit">
-                <TextField
+                <InlineField
+                  path={path}
                   label="Item name"
                   value={item.name}
                   editable
-                  inputRef={focusNew.ref(`item:${i}`)}
+                  focusRef={focusNew.ref(`item:${i}`)}
                   onChange={(name) => setItem(i, { name })}
                 />
                 <span className="attack__field">
@@ -1131,7 +1171,8 @@ function EquipmentCard({
                     onChange={(quantity) => setItem(i, { quantity })}
                   />
                 </span>
-                <TextField
+                <InlineField
+                  path={path}
                   label={`${plainName(item.name)} notes`}
                   placeholder="Notes"
                   value={item.notes ?? ''}
@@ -1144,11 +1185,22 @@ function EquipmentCard({
             ) : (
               <li key={i} className={live ? 'item item--live' : 'item'}>
                 {renaming === i ? (
-                  <RenameField
+                  <InlineField
+                    path={path}
+                    label="Item name"
+                    className="item__rename"
                     value={item.name}
-                    onDone={(name) => {
+                    editable
+                    focusRef={(h) => h?.focus()}
+                    onCommit={(name) => {
+                      if (renamed.current) return;
+                      renamed.current = true;
                       setRenaming(null);
-                      if (name !== undefined && name.trim() && name !== item.name) setItem(i, { name });
+                      if (name.trim() && name !== item.name) setItem(i, { name });
+                    }}
+                    onEscape={() => {
+                      renamed.current = true;
+                      setRenaming(null);
                     }}
                   />
                 ) : (
@@ -1170,7 +1222,11 @@ function EquipmentCard({
                   </span>
                 )}
                 {live && <span className="item__actions">{itemActions(item, i)}</span>}
-                {item.notes && <span className="item__notes text-muted">{item.notes}</span>}
+                {item.notes && (
+                  <span className="item__notes text-muted">
+                    <InlineMarkdown path={path} text={item.notes} />
+                  </span>
+                )}
               </li>
             ),
           )}
@@ -1278,11 +1334,13 @@ const RECHARGE_LABELS = { turn: 'Per turn', short: 'Short rest', long: 'Long res
 
 /** Custom resources such as ki points: name, pips like spell slots, and when they recharge. */
 function ResourcesCard({
+  path,
   sheet,
   edit,
   live,
   set,
 }: {
+  path: string;
   sheet: StatSheet;
   edit: boolean;
   live: boolean;
@@ -1300,7 +1358,8 @@ function ResourcesCard({
           <li key={i} className={edit ? 'resource resource--edit' : 'resource'}>
             {edit ? (
               <div className="resource__head">
-                <TextField
+                <InlineField
+                  path={path}
                   label="Resource name"
                   placeholder="e.g. Ki points"
                   value={resource.name}
@@ -1308,7 +1367,7 @@ function ResourcesCard({
                   onChange={(name) => setResource(i, { name })}
                 />
                 <NumberField
-                  label={`${resource.name || 'Resource'} maximum`}
+                  label={`${plainName(resource.name) || 'Resource'} maximum`}
                   value={resource.max}
                   min={0}
                   max={MAX_RESOURCE}
@@ -1317,7 +1376,7 @@ function ResourcesCard({
                 />
                 <select
                   className="text-input"
-                  aria-label={`${resource.name || 'Resource'} recharge`}
+                  aria-label={`${plainName(resource.name) || 'Resource'} recharge`}
                   value={resource.recharge ?? ''}
                   onChange={(e) => setResource(i, { recharge: (e.target.value || undefined) as Resource['recharge'] })}
                 >
@@ -1327,13 +1386,13 @@ function ResourcesCard({
                   <option value="long">Long rest</option>
                 </select>
                 <RemoveButton
-                  label={`Remove ${resource.name || 'resource'}`}
+                  label={`Remove ${plainName(resource.name) || 'resource'}`}
                   onClick={() => set({ resources: resources.filter((_, j) => j !== i) })}
                 />
               </div>
             ) : (
               <span className="resource__name">
-                {resource.name}
+                <InlineMarkdown path={path} text={resource.name} />
                 {resource.recharge && <span className="text-muted"> · {RECHARGE_LABELS[resource.recharge]}</span>}
               </span>
             )}
@@ -1342,8 +1401,8 @@ function ResourcesCard({
                 max={resource.max}
                 used={resource.used}
                 editable={live}
-                name={`one of ${resource.name || 'the resource'}`}
-                label={`${resource.name}: ${resource.max - resource.used} of ${resource.max} left`}
+                name={`one of ${plainName(resource.name) || 'the resource'}`}
+                label={`${plainName(resource.name)}: ${resource.max - resource.used} of ${resource.max} left`}
                 onChange={(used) => setResource(i, { used })}
               />
               <span className="text-muted resource__count">
@@ -1538,21 +1597,22 @@ function SpellcastingCard({
                 <div className="spell__head">
                   <FoldToggle
                     expanded={folds.isExpanded(i)}
-                    name={spell.name || 'spell'}
+                    name={plainName(spell.name) || 'spell'}
                     onToggle={() => folds.toggle(i)}
                   />
-                  <TextField
+                  <InlineField
+                    path={path}
                     label="Spell name"
                     className="spell__name-input"
                     value={spell.name}
                     editable
-                    inputRef={focusNew.ref(`spell:${i}`)}
+                    focusRef={focusNew.ref(`spell:${i}`)}
                     onChange={(name) => setSpell(i, { name })}
                   />
                   <span className="attack__field">
                     <span className="text-muted">Level</span>
                     <NumberField
-                      label={`${spell.name} level`}
+                      label={`${plainName(spell.name)} level`}
                       value={spell.level}
                       min={0}
                       max={9}
@@ -1575,7 +1635,7 @@ function SpellcastingCard({
                   <>
                     <div className="spell__details-edit">
                       <TextField
-                        label={`${spell.name} damage`}
+                        label={`${plainName(spell.name)} damage`}
                         placeholder="Roll, e.g. 8d6"
                         value={spell.damage ?? ''}
                         invalid={!!spell.damage && !parseNotation(spell.damage).ok}
@@ -1586,7 +1646,7 @@ function SpellcastingCard({
                       {SPELL_DETAIL_KEYS.map((key) => (
                         <TextField
                           key={key}
-                          label={`${spell.name} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
+                          label={`${plainName(spell.name)} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
                           placeholder={SPELL_DETAIL_LABELS[key]}
                           value={spell[key] ?? ''}
                           editable
@@ -1604,7 +1664,7 @@ function SpellcastingCard({
                     </div>
                     <MarkdownField
                       path={path}
-                      label={`${spell.name} description`}
+                      label={`${plainName(spell.name)} description`}
                       placeholder="Description (markdown)"
                       value={spell.description ?? ''}
                       editable
@@ -1635,7 +1695,9 @@ function SpellcastingCard({
                           }}
                         >
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
-                          <span className="spell__name">{spell.name}</span>
+                          <span className="spell__name">
+                            <InlineMarkdown path={path} text={spell.name} />
+                          </span>
                         </summary>
                         {spellDetailRows(spell).length > 0 && (
                           <dl className="spell__details">
@@ -1649,7 +1711,7 @@ function SpellcastingCard({
                         )}
                         <MarkdownField
                           path={path}
-                          label={`${spell.name} description`}
+                          label={`${plainName(spell.name)} description`}
                           value={spell.description ?? ''}
                           editable={false}
                           empty="No description"
@@ -1658,12 +1720,16 @@ function SpellcastingCard({
                       </details>
                       {/* The roll comes first, left of the Concentrate button. */}
                       {spell.damage && (
-                        <RollableNotation notation={spell.damage} label={`${who} · ${spell.name}`} name={spell.name} />
+                        <RollableNotation
+                          notation={spell.damage}
+                          label={`${who} · ${plainName(spell.name)}`}
+                          name={spell.name}
+                        />
                       )}
                       {spell.concentration && (
                         <ConcentrationMark
-                          spell={spell.name}
-                          active={sheet.concentration === spell.name}
+                          spell={plainName(spell.name)}
+                          active={sheet.concentration === plainName(spell.name)}
                           editable={live}
                           onChange={(concentration) => set({ concentration })}
                         />
@@ -1716,34 +1782,5 @@ function Stat({ label, children, wide }: { label: string; children: ReactNode; w
       <span className="stat__label">{label}</span>
       <span className="stat__value">{children}</span>
     </div>
-  );
-}
-
-/**
- * Renames one item from its menu: a text field with the raw name (markdown included) that takes the focus, saves
- * on Enter or when left, and is dropped with Escape. An empty name keeps the old one.
- */
-function RenameField({ value, onDone }: { value: string; onDone: (name: string | undefined) => void }) {
-  const [draft, setDraft] = useState(value);
-  const done = useRef(false);
-  const finish = (name: string | undefined) => {
-    if (done.current) return;
-    done.current = true;
-    onDone(name);
-  };
-  return (
-    <input
-      className="text-input item__rename"
-      aria-label="Item name"
-      value={draft}
-      autoFocus
-      onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => finish(draft)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') finish(draft);
-        if (e.key === 'Escape') finish(undefined);
-      }}
-    />
   );
 }
