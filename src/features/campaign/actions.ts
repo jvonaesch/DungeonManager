@@ -84,6 +84,16 @@ export function newFileMenu(parent?: string): MenuEntry[] {
   ];
 }
 
+/** The menu of a right-click on empty space in the sidebar: the campaign's root folder. */
+export function rootMenu(): MenuEntry[] {
+  return [
+    { label: 'New file', icon: 'file-plus', submenu: newFileMenu('') },
+    { label: 'New folder', icon: 'folder-plus', onSelect: () => startCreate('folder', '') },
+    'separator',
+    { label: 'Paste', icon: 'paste', disabled: !hasCopied(), onSelect: () => void pasteItems('') },
+  ];
+}
+
 export function contextMenu(node: TreeNode): MenuEntry[] {
   const { setEdit } = useTreeUi.getState();
   const items: MenuEntry[] = [];
