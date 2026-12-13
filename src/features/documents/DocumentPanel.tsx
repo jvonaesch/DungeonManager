@@ -22,7 +22,7 @@ import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { useSheetMode, useShowSource } from '../stat-sheet/sheetUi';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { useSettings } from '../settings/settingsStore';
-import { isExperimentalType, useExperimentalOff } from '../settings/experimental';
+import { isExperimentalType, useExperimentalEnabled } from '../settings/experimental';
 import { useUi } from '../../app/uiStore';
 
 /**
@@ -48,7 +48,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
   const doc = useDocuments((s) => s.docs[path]);
   const writable = useCampaign((s) => !!s.fs?.writable);
   const autosave = useSettings((s) => s.autosave);
-  const experimentalOff = useExperimentalOff();
+  const experimentalEnabled = useExperimentalEnabled();
   const mode = useSheetMode(api.id, isMarkdownPath(path));
   const showSource = useShowSource(api.id);
   const { load, setText, save } = useDocuments.getState();
@@ -173,7 +173,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
             onChange={(next) => setText(path, serializeDataFile(next))}
           />
         </div>
-      ) : parsed.status === 'valid' && isExperimentalType(parsed.type) && experimentalOff && !showSource ? (
+      ) : parsed.status === 'valid' && isExperimentalType(parsed.type) && !experimentalEnabled && !showSource ? (
         <ExperimentalOffNotice label={dataFileLabels[parsed.type]} />
       ) : parsed.status === 'valid' && parsed.type === 'spellList' && !showSource ? (
         <div className="doc__scroll">
@@ -208,11 +208,11 @@ function ExperimentalOffNotice({ label }: { label: string }) {
   return (
     <div className="doc__scroll">
       <p className="text-muted tables__empty" role="note">
-        {label} files are experimental, and experimental features are turned off.{' '}
+        {label} files are experimental, and experimental features are not enabled.{' '}
         <button type="button" className="text-button" onClick={() => setSettingsOpen(true)}>
           Open settings
         </button>{' '}
-        (App tab) to turn them on.
+        (App tab) to enable them.
       </p>
     </div>
   );

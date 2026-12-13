@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Shows a [[Card Index Format|Card Index]] file · Code: `src/features/cards/` (`CardIndexView.tsx`, `PlainCards.tsx`, `cardEdits.ts`, `cardMenu.ts`, `useCopyDrop.ts`) · Styles: `src/styles/card-index.css`, `src/styles/tables.css`
 
-**Experimental** (hidden while [[Settings#Experimental features|experimental features are turned off]]; such files show a notice instead). The tab view of card index files: **the whole file is one list, and each entry is a card of any kind**: a [[Random Tables View|random table]], a [[Spell List View|spell]], a feature, an item or a stat sheet. It is built like the [[Spell List View]] and the [[Random Tables View]]: columns, drag and drop, one pencil and one `...` menu per card, and the library at the top of the storage hierarchy. Create a file with the toolbar's **New card index** button (`cards` icon, [[Window Layout#Toolbar]]) or **New Card Index** in the sidebar's new-file menu.
+**Experimental** (hidden unless [[Settings#Experimental features|experimental features are enabled]]; such files show a notice instead). The tab view of card index files: **the whole file is one list, and each entry is a card of any kind**: a [[Random Tables View|random table]], a [[Spell List View|spell]], a feature, an item or a stat sheet. It is built like the [[Spell List View]] and the [[Random Tables View]]: columns, drag and drop, one pencil and one `...` menu per card, and the library at the top of the storage hierarchy. Create a file with the toolbar's **New card index** button (`cards` icon, [[Window Layout#Toolbar]]) or **New Card Index** in the sidebar's new-file menu.
 
 ## Card kinds
 

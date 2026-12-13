@@ -37,23 +37,23 @@ All panels stay mounted and share one grid cell, so the dialog keeps the height 
 | Files | Undo history | Off / 5 / 20 / 50 files | 20 files | How many files remember their edits for Ctrl+Z / Ctrl+Y; the file edited longest ago is forgotten first. See [[Documents#Undo and redo]] |
 | Files | Always open files in a new tab | on / off | off | Files from the sidebar open in a new tab even without Ctrl+Shift; off: they replace the active tab. Ctrl+Shift + click always opens a new tab, see [[Canvas and Tiles#Opening files]] |
 | Files | Show JSON data options | on / off | off | Shows the JSON data actions in menus, today *Show JSON source* in the [[Canvas and Tiles#Tile menu|tile menu]]. Turning it off switches tabs that show the JSON source back to their view. Files with schema problems still open as source ([[Documents#Document panel]]) |
-| App | Turn off experimental features | on / off | on, except in the latest preview build | Hides experimental document types (the [[Spell List View|spell list]] and the [[Card Index View|card index]]) from the new-file buttons and menus; files of those types show a notice with the way to the settings instead of their view. See [[#Experimental features]] |
+| App | Enable experimental features | on / off | off, except in the latest preview build | Shows experimental document types (the [[Spell List View|spell list]] and the [[Card Index View|card index]]) in the new-file buttons and menus; while off, files of those types show a notice with the way to the settings instead of their view. See [[#Experimental features]] |
 | App | Install app, app downloads | button, link | | *Install app* only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]]. Below it a link *Desktop and Android apps on GitHub* to the [releases page](https://github.com/jvonaesch/DungeonManager/releases) (opens in the browser). The [[Desktop App]] hides these two |
 
 ## Experimental features
 
-*Turn off experimental features* (`disableExperimental`, in the App tab, also in the [[Desktop App]]) switches all experimental features off together. The saved value is `true`, `false` or `null`:
+*Enable experimental features* (`enableExperimental`, in the App tab, also in the [[Desktop App]]) switches all experimental features on together. The saved value is `true`, `false` or `null`:
 
 - `null` (the default, also after *Reset to defaults*) follows the build: **off** on the stable site and in the apps, **on** in the always-latest preview build. "Latest build" means the build that [[PWA and Release#Latest preview]] publishes at `/latest/` with `VITE_BUILD_BRANCH` and `VITE_BUILD_COMMIT` set (`readBuildInfo()` in `app/preview/buildInfo.ts`, the same condition that shows the *Latest build* label). The stable site and `/latest/` share one origin and so one `localStorage`; keeping the default as `null` means the build default applies to each until you choose.
 - Touching the switch saves an explicit choice that wins in every build.
 
-Code: `settings/experimental.ts` (`EXPERIMENTAL_TYPES`, `useExperimentalOff()`, `experimentalOffNow()`). New experimental document types are added to `EXPERIMENTAL_TYPES`; the toolbar buttons, the sidebar *New file* menu and the document panel check it. Files stay untouched while the features are off.
+Code: `settings/experimental.ts` (`EXPERIMENTAL_TYPES`, `useExperimentalEnabled()`, `experimentalEnabledNow()`). New experimental document types are added to `EXPERIMENTAL_TYPES`; the toolbar buttons, the sidebar *New file* menu and the document panel check it. Files stay untouched while the features are off.
 
 "Reset to defaults" restores all values, in every tab.
 
 ## State and persistence
 
-- `settingsStore.ts`: a zustand store with the `persist` middleware, saved in `localStorage` under `dm-settings` (versioned; version 2 moves a saved *Concentration saves: Popup* from version 1, the old default, to the new default *Hint*).
+- `settingsStore.ts`: a zustand store with the `persist` middleware, saved in `localStorage` under `dm-settings` (versioned; version 4 flips the first version of the experimental setting, `disableExperimental`, into `enableExperimental`; version 2 moves a saved *Concentration saves: Popup* from version 1, the old default, to the new default *Hint*).
 - `preferences.ts`: `resolvePreferences()` combines settings with the OS preferences (`prefers-color-scheme`, `prefers-contrast`, `prefers-reduced-motion`, watched live). `useApplyPreferences()` writes the result to `<html>`; `useResolvedPreferences()` gives components the effective values.
 - Settings are per browser/device, not per campaign. Campaign-specific settings may come later and would live in the [[Campaign Vault]].
 

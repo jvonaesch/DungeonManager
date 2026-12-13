@@ -53,7 +53,7 @@ export interface Settings {
    * Turn off all experimental features (today the experimental document types). `null` follows the build: off on the
    * stable site and in the apps, on in the "latest" preview build. See docs/ui/Settings.md#Experimental features
    */
-  disableExperimental: boolean | null;
+  enableExperimental: boolean | null;
 }
 
 export const defaultSettings: Settings = {
@@ -77,7 +77,7 @@ export const defaultSettings: Settings = {
   renameFileWithName: true,
   showJsonOptions: false,
   alwaysNewTab: false,
-  disableExperimental: null,
+  enableExperimental: null,
 };
 
 interface SettingsState extends Settings {
@@ -94,7 +94,7 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'dm-settings',
-      version: 3,
+      version: 4,
       // v2: the concentration default moved from "popup" to "hint"; saved defaults follow it.
       // v3: `sheetNotes` ('bottom' | 'column' | 'hidden') became the on/off setting `showNotes`.
       migrate: (saved, version) => {
@@ -102,6 +102,12 @@ export const useSettings = create<SettingsState>()(
         if (version < 3) {
           state.showNotes = state.sheetNotes !== 'hidden';
           delete state.sheetNotes;
+        }
+        // v4: `disableExperimental` became its opposite, `enableExperimental` (null still follows the build).
+        const old = state as { disableExperimental?: boolean | null };
+        if ('disableExperimental' in old) {
+          if (typeof old.disableExperimental === 'boolean') state.enableExperimental = !old.disableExperimental;
+          delete old.disableExperimental;
         }
         if (version < 2 && state.concentrationPrompt === 'popup') state.concentrationPrompt = 'hint';
         return state as SettingsState;

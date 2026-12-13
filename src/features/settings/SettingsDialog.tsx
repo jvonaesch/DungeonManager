@@ -5,7 +5,7 @@ import { useUi } from '../../app/uiStore';
 import { useSettings, type Settings } from './settingsStore';
 import { InstallButton } from '../../app/pwa/InstallButton';
 import { usePwa } from '../../app/pwa/pwaStore';
-import { useExperimentalOff } from './experimental';
+import { useExperimentalEnabled } from './experimental';
 
 import { flushAll } from '../documents/documentStore';
 
@@ -38,7 +38,7 @@ export function SettingsDialog() {
   const installable = usePwa((s) => !!s.installEvent);
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<TabId>('appearance');
-  const experimentalOff = useExperimentalOff();
+  const experimentalEnabled = useExperimentalEnabled();
   const tabs = TABS;
   const current = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
 
@@ -270,10 +270,10 @@ export function SettingsDialog() {
 
         <Panel id="app" current={current}>
           <Toggle
-            label="Turn off experimental features"
-            hint="Hides experimental document types (today the spell list) from the new-file menus, and their files show a notice instead of their view. Off by default only in the latest preview build."
-            checked={experimentalOff}
-            onChange={(disableExperimental) => settings.update({ disableExperimental })}
+            label="Enable experimental features"
+            hint="Shows the experimental document types (the spell list and the card index) in the new-file buttons and menus. While off, their files show a notice instead of their view. On by default only in the latest preview build."
+            checked={experimentalEnabled}
+            onChange={(enableExperimental) => settings.update({ enableExperimental })}
           />
           {!desktop && (
             <div className="setting">
