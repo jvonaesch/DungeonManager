@@ -15,7 +15,7 @@ const spells = JSON.stringify({
 beforeEach(async () => {
   useDocuments.setState({ docs: {} });
   useTableFocus.setState({ pending: {} });
-  await useCampaign.getState().openFs(new MemoryFs('T', { 'Spells.json': spells, 'Note.md': '# Note' }));
+  await useCampaign.getState().openFs(new MemoryFs('T', { 'Spells.json': spells, 'Note.md': '# Note' }), 'folder');
 });
 
 describe('focusAnchor', () => {
