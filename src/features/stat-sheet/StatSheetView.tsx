@@ -1478,7 +1478,6 @@ function EquipmentCard({
                 )}
                 {item.quantity !== undefined && (
                   <span className="item__qty">
-                    <span className="text-muted">×</span>
                     <NumberField
                       label={`${plainName(item.name)} quantity`}
                       value={item.quantity}
