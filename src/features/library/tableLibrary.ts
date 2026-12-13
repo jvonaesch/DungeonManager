@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RollTable, Tables } from '../../types/tables';
 import { copyTable } from '../tables/tableEdits';
+import { entryLabel, isLinked } from '../tables/rowLink';
 import { diceLabel, tableDice } from '../tables/tableDice';
 import { createLibraryStore, libraryHelpers, type LibraryConfig } from './libraryStore';
 
@@ -22,15 +23,15 @@ export const libraryTableSchema = z.object({
 export type LibraryTable = z.infer<typeof libraryTableSchema>;
 
 /**
- * A table as a library entry: the name trimmed, ids dropped and every row reduced to its text. File entries keep
- * their label but not the file, since the file belongs to one campaign folder.
+ * A table as a library entry: the name trimmed, ids dropped and every row reduced to its text. Entries that are a
+ * link to a file keep their label but not the link, since the file belongs to one campaign folder.
  */
 export function toLibraryTable(table: LibraryTable): LibraryTable {
   return {
     name: table.name.trim(),
     ...(table.dice ? { dice: table.dice } : {}),
     ...(table.dice && table.outOfRange ? { outOfRange: table.outOfRange } : {}),
-    rows: table.rows.map((r) => ({ text: r.text })),
+    rows: table.rows.map((r) => ({ text: isLinked(r.text) ? entryLabel(r.text) : r.text })),
   };
 }
 

@@ -13,6 +13,8 @@ import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
+import { useCampaign } from '../campaign/campaignStore';
+import { listFiles, wikiInsertFor } from '../text/links';
 import { TablesView } from '../tables/TablesView';
 import { SpellListView } from '../spell-list/SpellListView';
 import { useTableFocus } from '../tables/tableFocus';
@@ -205,7 +207,11 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
 
     const table = data.types.includes(TABLE_DRAG_TYPE) ? readTableDrag(data.getData(TABLE_DRAG_TYPE)) : null;
     if (table) {
-      const copy = tableCard(current, table.table, { path: table.file, into: path });
+      const copy = tableCard(current, table.table, {
+        path: table.file,
+        into: path,
+        ref: wikiInsertFor(table.file, listFiles(useCampaign.getState().tree), path),
+      });
       if (!copying)
         markTableMovedOut({ from: { file: table.file, id: table.table.id }, to: { file: path, id: copy.id } });
       return put(addCard(current, copy, at));

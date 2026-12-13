@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { newTables, type RollTable, type Tables } from '../../types/tables';
 import {
-  addFileRows,
-  addCardRow,
-  linkRowToCard,
+  addRowTexts,
   readCardRef,
   unlinkRow,
   addRow,
-  addTableRow,
-  leadsTo,
   addTable,
   copyTable,
   dropTable,
-  linkRow,
-  linkRowToTable,
   moveRow,
   moveTable,
   newTable,
@@ -21,10 +15,7 @@ import {
   removeRow,
   removeTable,
   insertRows,
-  addRemoteTableRow,
-  linkRowToRemoteTable,
   removeMovedTable,
-  retargetTableLinks,
   type TableMove,
   markRowMovedOut,
   markTableMovedOut,
@@ -106,17 +97,13 @@ describe('rows', () => {
   });
 });
 
-describe('addFileRows', () => {
-  it('appends or inserts one named entry per file', () => {
+describe('addRowTexts', () => {
+  it('appends or inserts one entry per text, with unique ids', () => {
     const file = fileOf(table('a', ['one', 'two']));
-    const name = (p: string) => p.replace(/^.*\//, '').replace(/\.json$/, '');
-    const added = addFileRows(file, 'a', ['characters/aria.json', 'parties/crew.json'], name);
-    expect(added.tables[0].rows.slice(2).map((r) => [r.text, r.file])).toEqual([
-      ['aria', 'characters/aria.json'],
-      ['crew', 'parties/crew.json'],
-    ]);
+    const added = addRowTexts(file, 'a', ['[[aria]]', '[[crew]]']);
+    expect(texts(added, 'a')).toEqual(['one', 'two', '[[aria]]', '[[crew]]']);
     expect(new Set(added.tables[0].rows.map((r) => r.id)).size).toBe(4);
-    expect(texts(addFileRows(file, 'a', ['x/y.json'], name, 1), 'a')).toEqual(['one', 'y', 'two']);
+    expect(texts(addRowTexts(file, 'a', ['[[y]]'], 1), 'a')).toEqual(['one', '[[y]]', 'two']);
   });
 });
 
@@ -196,27 +183,6 @@ describe('dragging rows', () => {
   });
 });
 
-describe('linkRow', () => {
-  it('links an entry to a file and names it only when it is empty', () => {
-    const file = fileOf(table('a', ['Goblin boss', '']));
-    const linked = linkRow(linkRow(file, 'a', 'a-0', 'goblin.json', 'goblin'), 'a', 'a-1', 'crew.json', 'crew');
-    expect(linked.tables[0].rows.map((r) => [r.text, r.file])).toEqual([
-      ['Goblin boss', 'goblin.json'],
-      ['crew', 'crew.json'],
-    ]);
-  });
-});
-
-describe('linkRowToTable', () => {
-  it('links an entry to a table, replacing a file link, and refuses cycles', () => {
-    const file = fileOf(table('a', ['x', '']), table('b', ['y']));
-    const linked = linkRowToTable(file, 'a', 'a-1', 'b');
-    expect(linked.tables[0].rows[0]).toEqual({ id: 'a-0', text: 'x' });
-    expect(linked.tables[0].rows[1]).toMatchObject({ text: file.tables[1].name, table: 'b' });
-    expect(linkRowToTable(linked, 'b', 'b-0', 'a')).toBe(linked);
-  });
-});
-
 describe('readTableDrag', () => {
   it('reads table drag data and ignores anything else', () => {
     const data = { file: 'tables/loot.json', table: table('a', ['x']) };
@@ -226,38 +192,63 @@ describe('readTableDrag', () => {
   });
 });
 
-describe('entries that stand for tables', () => {
+describe('entries that link to tables', () => {
   const file = (): Tables => ({
     ...newTables('T'),
-    tables: [table('a', ['x', 'y']), { ...table('b', ['p']), name: 'Bees' }, table('c')],
+    tables: [
+      {
+        ...table('a', ['x']),
+        rows: [
+          { id: 'r1', text: '[[#Bees|the bees]]' },
+          { id: 'r2', text: 'plain' },
+        ],
+      },
+      { ...table('b', ['p']), name: 'Bees' },
+    ],
   });
 
-  it('adds an entry named after the table, at the bottom or at an index', () => {
-    const added = addTableRow(file(), 'a', 'b');
-    expect(added.tables[0].rows.map((r) => [r.text, r.table])).toEqual([
-      ['x', undefined],
-      ['y', undefined],
-      ['Bees', 'b'],
+  it('turns entries back into plain ones when their table is removed', () => {
+    const removed = removeTable(file(), 'b');
+    expect(texts(removed, 'a')).toEqual(['the bees', 'plain']);
+    // Links to a same-named table of another file are not touched.
+    const other = fileOf(
+      { ...table('q'), rows: [{ id: 'r', text: '[[Other#Bees]]' }] },
+      { ...table('b'), name: 'Bees' },
+    );
+    expect(texts(removeTable(other, 'b'), 'q')).toEqual(['[[Other#Bees]]']);
+  });
+
+  it('removes a link entry', () => {
+    expect(texts(unlinkRow(file(), 'a', 'r1', ''), 'a')).toEqual(['the bees', 'plain']);
+    expect(unlinkRow(file(), 'a', 'r2', 'x').tables[0].rows[1].text).toBe('plain');
+  });
+
+  it('writes links to other files into the entries of a copied or inserted table', () => {
+    const rows = [
+      { id: 'r1', text: '[[#Bees|the bees]]' },
+      { id: 'r2', text: '[[Elsewhere#Wasps|wasps]]' },
+      { id: 'r3', text: 'plain' },
+    ];
+    const moved: RollTable = { ...table('t1'), rows };
+    const qualified = copyTable(newTables('B'), moved, { path: 'a.json', into: 'b.json', ref: 'Source' });
+    expect(qualified.rows.map((r) => r.text)).toEqual([
+      '[[Source#Bees|the bees]]',
+      '[[Elsewhere#Wasps|wasps]]',
+      'plain',
     ]);
-    expect(addTableRow(file(), 'a', 'b', 0).tables[0].rows[0].table).toBe('b');
+    // Without a name for the file it left, the link can't be written and the entry is plain.
+    expect(copyTable(newTables('B'), moved, { path: 'a.json', into: 'b.json' }).rows[0].text).toBe('the bees');
+    // A duplicate in the same file keeps its links.
+    expect(copyTable(newTables('B'), moved).rows[0].text).toBe('[[#Bees|the bees]]');
+    const target = fileOf(table('x'));
+    expect(texts(insertRows(target, 'x', [rows[0]], 0, 'Source'), 'x')).toEqual(['[[Source#Bees|the bees]]']);
+    expect(texts(insertRows(target, 'x', [rows[0]], 0), 'x')).toEqual(['[[#Bees|the bees]]']);
   });
 
-  it('refuses entries that would roll a table on itself, also through other tables', () => {
-    const f = file();
-    expect(addTableRow(f, 'a', 'a')).toBe(f);
-    const ab = addTableRow(f, 'a', 'b');
-    expect(addTableRow(ab, 'b', 'a')).toBe(ab);
-    expect(leadsTo(ab, 'a', 'b')).toBe(true);
-    expect(leadsTo(ab, 'b', 'a')).toBe(false);
-  });
-
-  it('turns entries back into plain ones when their table is removed, and drops links when copying to another file', () => {
-    const ab = addTableRow(file(), 'a', 'b');
-    const removed = removeTable(ab, 'b');
-    expect(removed.tables[0].rows[2]).toEqual(expect.objectContaining({ text: 'Bees' }));
-    expect(removed.tables[0].rows[2].table).toBeUndefined();
-    expect(copyTable(newTables('Other'), ab.tables[0]).rows[2].table).toBeUndefined();
-    expect(insertRows(newTables('Other'), 'x', [ab.tables[0].rows[2]], 0)).toBeDefined();
+  it('drops the fields old files linked with when copying and inserting', () => {
+    const old = { id: 'r', text: 'Goblin', file: 'goblin.json', card: 'c', table: 't', tableFile: 'f.json' };
+    const next = insertRows(fileOf(table('x')), 'x', [old], 0);
+    expect(next.tables[0].rows[0]).toEqual({ id: 'r', text: 'Goblin' });
   });
 });
 
@@ -271,77 +262,16 @@ describe('tables moved into another file', () => {
     expect(takeTableMovedOut('a.json', 't1')).toBeNull();
   });
 
-  it('keeps the links of the moved table, pointing back into the file it came from', () => {
-    const moved: RollTable = {
-      ...table('t1'),
-      rows: [
-        { id: 'r1', text: 'same file', table: 'other' },
-        { id: 'r2', text: 'far away', table: 'x', tableFile: 'c.json' },
-        { id: 'r3', text: 'into target', table: 'y', tableFile: 'b.json' },
-      ],
-    };
-    const copy = copyTable(newTables('B'), moved, { path: 'a.json', into: 'b.json' });
-    expect(copy.rows.map((r) => [r.table, r.tableFile])).toEqual([
-      ['other', 'a.json'],
-      ['x', 'c.json'],
-      ['y', undefined],
-    ]);
-    expect(copyTable(newTables('B'), moved).rows.every((r) => !r.table && !r.tableFile)).toBe(true);
-  });
-
-  it('adds and sets entries that link to a table of another file', () => {
-    const f = fileOf(table('a', ['x', 'y']));
-    const remote = { file: 'c.json', id: 'z', name: 'Zed' };
-    expect(addRemoteTableRow(f, 'a', remote).tables[0].rows[2]).toMatchObject({
-      text: 'Zed',
-      table: 'z',
-      tableFile: 'c.json',
-    });
-    expect(linkRowToRemoteTable(f, 'a', 'a-0', remote).tables[0].rows[0]).toMatchObject({
-      text: 'x',
-      table: 'z',
-      tableFile: 'c.json',
-    });
-  });
-
-  it('points entries in the source, the target and other files at the new place', () => {
-    const link = (extra: object) => ({ id: 'r', text: 'l', table: 't1', ...extra });
-    const withRow = (row: object): Tables => fileOf({ ...table('q'), rows: [row as never] });
-    // In the file the table left: a plain link becomes a link into the target.
-    expect(retargetTableLinks(withRow(link({})), 'a.json', move)!.tables[0].rows[0]).toMatchObject({
-      table: 't9',
-      tableFile: 'b.json',
-    });
-    // In another file: a link into the source follows.
-    expect(retargetTableLinks(withRow(link({ tableFile: 'a.json' })), 'c.json', move)!.tables[0].rows[0]).toMatchObject(
-      {
-        table: 't9',
-        tableFile: 'b.json',
-      },
-    );
-    // In the target: the link becomes a plain one.
-    const inTarget = retargetTableLinks(withRow(link({ tableFile: 'a.json' })), 'b.json', move)!.tables[0].rows[0];
-    expect(inTarget.table).toBe('t9');
-    expect(inTarget.tableFile).toBeUndefined();
-    // Same id in another file, or links to other tables, are left alone.
-    expect(retargetTableLinks(withRow(link({})), 'c.json', move)).toBeNull();
-    expect(retargetTableLinks(withRow(link({ table: 'zz', tableFile: 'a.json' })), 'c.json', move)).toBeNull();
-  });
-
-  it('removes the moved table from its file without unlinking the entries that stood for it', () => {
-    const f = fileOf(table('t1', ['x']), { ...table('q'), rows: [{ id: 'r', text: 'l', table: 't1' }] });
-    const next = removeMovedTable(f, 'a.json', move);
+  it('removes the moved table from its file; entries that linked to it now link into the target', () => {
+    const f = fileOf(table('t1', ['x']), { ...table('q'), rows: [{ id: 'r', text: '[[#T1|the table]]' }] });
+    const next = removeMovedTable(f, move, 'Target');
     expect(ids(next)).toEqual(['q']);
-    expect(next.tables[0].rows[0]).toMatchObject({ table: 't9', tableFile: 'b.json' });
-  });
-
-  it('keeps entries that link to a same-named table of another file when a table is removed', () => {
-    const f = fileOf(table('t1'), { ...table('q'), rows: [{ id: 'r', text: 'l', table: 't1', tableFile: 'c.json' }] });
-    expect(removeTable(f, 't1').tables[0].rows[0].table).toBe('t1');
+    expect(texts(next, 'q')).toEqual(['[[Target#T1|the table]]']);
+    expect(texts(removeMovedTable(f, move), 'q')).toEqual(['the table']);
   });
 });
 
-describe('entries that stand for cards', () => {
+describe('entries that link to cards', () => {
   const ref = { file: 'cards/odds.json', id: 'spell-1', name: 'Fireball', focus: true };
 
   it('reads card and spell drags and ignores anything else', () => {
@@ -355,19 +285,5 @@ describe('entries that stand for cards', () => {
     });
     expect(readCardRef(card, 'spell')).toBeNull();
     expect(readCardRef('{', 'card')).toBeNull();
-  });
-
-  it('adds an entry with the file and card, or links a plain entry and unlinks it again', () => {
-    const file = fileOf(table('a', ['x', '']));
-    const added = addCardRow(file, 'a', ref, 1);
-    expect(added.tables[0].rows[1]).toMatchObject({ text: 'Fireball', file: 'cards/odds.json', card: 'spell-1' });
-    const linked = linkRowToCard(file, 'a', 'a-1', ref);
-    expect(linked.tables[0].rows[1]).toMatchObject({ text: 'Fireball', file: 'cards/odds.json', card: 'spell-1' });
-    const plain = unlinkRow(linked, 'a', 'a-1', 'Fireball').tables[0].rows[1];
-    expect(plain.file).toBeUndefined();
-    expect(plain.card).toBeUndefined();
-    // A file link replaces the card link; a spell list entry links the file only.
-    expect(linkRow(linked, 'a', 'a-1', 'other.md', 'Other').tables[0].rows[1].card).toBeUndefined();
-    expect(addCardRow(file, 'a', { ...ref, focus: false }).tables[0].rows[2].card).toBeUndefined();
   });
 });

@@ -6,23 +6,19 @@ import { z } from 'zod';
  */
 export const tableRowSchema = z.looseObject({
   id: z.string(),
+  /**
+   * The entry, as inline markdown. An entry whose whole text is one link to a campaign file (`[[Goblin]]`,
+   * `[[Spells#Fireball|Fireball]]`, `[[#Other table]]`) stands for that file, card or table of it.
+   */
   text: z.string(),
-  /** A campaign file (path relative to the campaign root) this entry stands for, e.g. a stat sheet; clickable. */
+  /**
+   * Older files linked entries with the four fields below; they are turned into links in `text` when the file is
+   * opened (`migrateTables()`) and are not written any more. `file`: a campaign file the entry stood for; `card`: the
+   * id of a card of it; `table`: the id of a table (of this file, or of `tableFile`); `tableFile`: the tables file.
+   */
   file: z.string().optional(),
-  /**
-   * With `file`: the id of a card of that file (a card index) the entry stands for. A click opens the file and
-   * focuses the card, like a `[[Cards#Card]]` link.
-   */
   card: z.string().optional(),
-  /**
-   * The id of another table of the same file this entry stands for: when a roll lands on the entry, that table is
-   * rolled on too.
-   */
   table: z.string().optional(),
-  /**
-   * With `table`: the path of another tables file (relative to the campaign root) the table is in. Renames and moves of
-   * that file are followed like any file reference; a table that is moved into another file keeps its links.
-   */
   tableFile: z.string().optional(),
 });
 export type TableRow = z.infer<typeof tableRowSchema>;

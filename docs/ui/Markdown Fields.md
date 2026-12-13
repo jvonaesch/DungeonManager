@@ -20,4 +20,6 @@ Names and one-line notes of the stat sheet are **inline markdown** fields: item 
 
 Lookups and comparisons (unpacking packs, merging equal items, labels, roll captions, the concentration spell) use the text without its markdown (`plainName()` in `equipment.ts`).
 
-Not converted: spell details, damage and other roll fields, table row texts (they are rolled and may contain `[[links]]` already), and the one-line previews in lists, which show the raw text.
+The **entries of random tables** are inline markdown fields too: rendered when not typed in, the live editor when clicked, and an entry that is only one link stands for its target ([[Random Tables View#Editing a table]], [[Random Tables Format#Row]]); a row's Enter commits through the editor's `onEnter` instead of `onCommit`.
+
+Not converted: spell details, damage and other roll fields, and the one-line previews in lists, which show the raw text.

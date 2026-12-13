@@ -336,35 +336,11 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   transition: outline-color var(--duration) var(--ease);
 }
 
-/* An entry that stands for a file: a link-like button that opens it; draggable into initiatives and parties. */
-.tables__row-link {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-mana-1);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.tables__row-link:hover {
-  text-decoration: underline;
-}
-
 .tables__row[draggable='true'] {
   cursor: grab;
 }
 
-/* Names and rows in view mode are edited by clicking them, like document titles (TitleField, `.title-field__input`). */
-.tables__row-text.title-field--editing {
-  justify-content: stretch;
-}
-
-.tables__row-text .title-field__sizer {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
+/* Names are edited by clicking them, like document titles (TitleField, `.title-field__input`). */
 .tables__name .title-field__input {
   text-transform: inherit;
 }
@@ -373,26 +349,36 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   justify-content: stretch;
 }
 
-.tables__row-text.title-field--editable,
 .tables__name.title-field--editable {
   cursor: text;
 }
 
-/* The name in edit mode is plain too, like the rows. */
-
-/* An entry that stands for a file is edited by clicking its label in edit mode: keep the text cursor. */
-.tables__row-link.title-field--editable {
+/*
+ * An entry is markdown: rendered when not typed in (a click on its text or the space next to it opens the editor, a
+ * link opens its target), the one-line live editor while typing, drawn without a frame like the rest of the row.
+ */
+.tables__row-view {
   cursor: text;
 }
 
-/* A file entry in view mode: the link is as wide as its text, the space to its right edits the label. */
-.tables__row-linkcell {
-  cursor: text;
-}
-
-.tables__row-linkcell > .tables__row-link {
+.tables__row-view a {
   cursor: pointer;
-  text-align: left;
+}
+
+.tables__row-view:focus-visible {
+  outline: var(--focus-width) solid var(--color-mana-1);
+  outline-offset: 2px;
+}
+
+.tables__row-field.text-input {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.tables__row-field.text-input:hover,
+.tables__row-field.text-input:focus-within {
+  border-color: transparent;
 }
 
 /* The remove × floats over the right end of the row in edit mode, so the text keeps its width and wrapping. */

@@ -19,7 +19,7 @@ const weather: RollTable = {
   rows: [
     { id: 'w1', text: 'Sun' },
     { id: 'w2', text: 'Rain' },
-    { id: 'w3', text: 'Goblin', file: 'creatures/goblin.json' },
+    { id: 'w3', text: '[[goblin|Goblin]]' },
   ],
 };
 
@@ -33,7 +33,7 @@ beforeEach(async () => {
 });
 
 describe('random table library', () => {
-  it('keeps the name and the row texts, without ids or file links', () => {
+  it('keeps the name and the row texts, without ids; entries that link to a file keep only their label', () => {
     expect(toLibraryTable(weather)).toEqual({
       name: 'Weather',
       rows: [{ text: 'Sun' }, { text: 'Rain' }, { text: 'Goblin' }],
