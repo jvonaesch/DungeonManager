@@ -1,5 +1,5 @@
 import { tablesSchema, type RollTable, type Tables } from '../../types/tables';
-import { spellListsSchema, type ListedSpell, type SpellList, type SpellLists } from '../../types/spellLists';
+import { spellListsSchema, type ListedSpell, type SpellLists } from '../../types/spellLists';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { headingsOf, parseMarkdown, sameHeading } from './markdown';
 
@@ -43,15 +43,12 @@ export function parseSpellLists(text: string): SpellLists | null {
   }
 }
 
-/** Names of the lists and then of the spells of a Spell Lists file, without duplicates or empty names. */
+/** Names of the spells of a Spell List file, without duplicates or empty names. */
 export function spellListNames(text: string): string[] {
   const seen = new Set<string>();
-  const file = parseSpellLists(text);
-  const names = [
-    ...(file?.lists.map((l) => l.name) ?? []),
-    ...(file?.lists.flatMap((l) => l.spells.map((s) => s.name)) ?? []),
-  ];
-  return names.map((n) => n.trim()).filter((n) => n && !seen.has(n) && !!seen.add(n));
+  return (parseSpellLists(text)?.spells ?? [])
+    .map((s) => s.name.trim())
+    .filter((n) => n && !seen.has(n) && !!seen.add(n));
 }
 
 /** What a link to `path` can name after `#`: headings of a text, table names of a Random Tables file, list and spell names of Spell Lists. */
@@ -69,17 +66,11 @@ export function findTable(file: Tables, name: string): RollTable | null {
   );
 }
 
-/** What a link into a Spell Lists file names: a whole list, or one spell of a list. */
-export type SpellTarget = { list: SpellList; spell?: undefined } | { list: SpellList; spell: ListedSpell };
-
-/** The list (checked first) or spell a link names (letter case and punctuation are ignored, like headings). */
-export function findSpellTarget(file: SpellLists, name: string): SpellTarget | null {
+/** The spell a link names (letter case and punctuation are ignored, like headings). */
+export function findSpell(file: SpellLists, name: string): ListedSpell | null {
   const wanted = name.trim();
-  const list = file.lists.find((l) => l.name.trim() === wanted) ?? file.lists.find((l) => sameHeading(l.name, wanted));
-  if (list) return { list };
-  const spells = file.lists.flatMap((l) => l.spells.map((spell) => ({ list: l, spell })));
   return (
-    spells.find((s) => s.spell.name.trim() === wanted) ?? spells.find((s) => sameHeading(s.spell.name, wanted)) ?? null
+    file.spells.find((s) => s.name.trim() === wanted) ?? file.spells.find((s) => sameHeading(s.name, wanted)) ?? null
   );
 }
 
@@ -110,20 +101,14 @@ export function listRenames(before: string[], after: string[]): [string, string]
 export function renamedAnchors(path: string, before: string, after: string): [string, string][] {
   if (/\.(md|markdown)$/i.test(path)) return listRenames(headingTexts(before), headingTexts(after));
   if (!/\.json$/i.test(path)) return [];
-  const [oldLists, newLists] = [parseSpellLists(before), parseSpellLists(after)];
-  if (oldLists && newLists) {
-    const named = (f: SpellLists) => [
-      ...f.lists.map((l) => ({ id: l.id, name: l.name.trim() })),
-      ...f.lists.flatMap((l) => l.spells.map((s) => ({ id: `${l.id}/${s.id}`, name: s.name.trim() }))),
-    ];
-    const [was, now] = [named(oldLists), named(newLists)];
-    return now.flatMap((entry) => {
-      const from = was.find((e) => e.id === entry.id)?.name;
-      return from && entry.name && from !== entry.name && !now.some((e) => e.name === from)
-        ? [[from, entry.name] as [string, string]]
+  const [oldList, newList] = [parseSpellLists(before), parseSpellLists(after)];
+  if (oldList && newList)
+    return newList.spells.flatMap((spell) => {
+      const [from, to] = [oldList.spells.find((s) => s.id === spell.id)?.name.trim(), spell.name.trim()];
+      return from && to && from !== to && !newList.spells.some((s) => s.name.trim() === from)
+        ? [[from, to] as [string, string]]
         : [];
     });
-  }
   const [a, b] = [parseTables(before), parseTables(after)];
   if (!a || !b) return [];
   const out: [string, string][] = [];

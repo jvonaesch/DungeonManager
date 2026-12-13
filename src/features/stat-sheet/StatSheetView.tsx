@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { ConcentrationMark } from './ConcentrationMark';
 import { FoldToggle } from './FoldToggle';
@@ -74,6 +74,16 @@ import {
   useSpellLibrary,
 } from '../library/spellLibrary';
 import { useSheetLibrary } from '../library/sheetLibrary';
+import { useSpellLookup } from '../spell-lists/useSpellLookup';
+import { isSynced, resolveSpell } from '../spell-lists/spellLinks';
+import { spellLinkItems } from '../spell-lists/spellLinkMenu';
+import {
+  SHEET_SPELL_DRAG_TYPE,
+  SPELL_DRAG_TYPE,
+  readSpellDrag,
+  spellForSheet,
+  takeSheetSpellLink,
+} from '../spell-lists/spellListEdits';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu } from '../../app/menu/menuStore';
@@ -1421,6 +1431,8 @@ function ResourcesCard({
   );
 }
 
+const NO_SPELLS: Spell[] = [];
+
 function SpellcastingCard({
   path,
   sheet,
@@ -1446,6 +1458,11 @@ function SpellcastingCard({
     set({ spellcasting: { ...sc, spells: moveItems(sc.spells, from, to) } });
   };
   const spellDrag = useRowReorder(sc?.spells.length ?? 0, moveSpell);
+  // Spells that link to a library spell or a spell of a spell list show the content of their source (see Spell Links).
+  const lookup = useSpellLookup(sc?.spells ?? NO_SPELLS);
+  const shown = useMemo(() => (sc?.spells ?? NO_SPELLS).map((s) => resolveSpell(s, lookup)), [sc?.spells, lookup]);
+  /** A list spell dropped on the spells (edit mode) is added as a spell linked to it. */
+  const [listDrop, setListDrop] = useState(false);
   if (!sc) {
     if (!edit) return null;
     return (
@@ -1464,7 +1481,7 @@ function SpellcastingCard({
     update({ spells: sc.spells.filter((_, j) => j !== i) });
   };
   const attack = spellAttackBonus(sheet, sc.ability);
-  const levels = [...new Set(sc.spells.map((s) => s.level))].sort((a, b) => a - b);
+  const levels = [...new Set(shown.map((s) => s.level))].sort((a, b) => a - b);
   const slots = [...sc.slots].sort((a, b) => a.level - b.level);
 
   return (
@@ -1585,103 +1602,180 @@ function SpellcastingCard({
         </div>
       )}
 
-      <div className="spells">
+      <div
+        className={`spells${listDrop ? ' spells--drop' : ''}`}
+        onDragOver={(e) => {
+          if (!edit || !e.dataTransfer.types.includes(SPELL_DRAG_TYPE)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          setListDrop(true);
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setListDrop(false)}
+        onDrop={(e: DragEvent) => {
+          setListDrop(false);
+          if (!edit || !e.dataTransfer.types.includes(SPELL_DRAG_TYPE)) return;
+          e.preventDefault();
+          const dragged = readSpellDrag(e.dataTransfer.getData(SPELL_DRAG_TYPE));
+          if (dragged) update({ spells: [...sc.spells, spellForSheet(dragged.spell, dragged.file)] });
+        }}
+      >
         {edit ? (
           <ul className="spells__list">
-            {sc.spells.map((spell, i) => (
-              <li
-                key={i}
-                className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}${spellDrag.rowClass(i)}`}
-                {...spellDrag.rowProps(i)}
-              >
-                <div className="spell__head">
-                  <FoldToggle
-                    expanded={folds.isExpanded(i)}
-                    name={plainName(spell.name) || 'spell'}
-                    onToggle={() => folds.toggle(i)}
-                  />
-                  <InlineField
-                    path={path}
-                    label="Spell name"
-                    className="spell__name-input"
-                    value={spell.name}
-                    editable
-                    focusRef={focusNew.ref(`spell:${i}`)}
-                    onChange={(name) => setSpell(i, { name })}
-                  />
-                  <span className="attack__field">
-                    <span className="text-muted">Level</span>
-                    <NumberField
-                      label={`${plainName(spell.name)} level`}
-                      value={spell.level}
-                      min={0}
-                      max={9}
-                      editable
-                      onChange={(level) => setSpell(i, { level })}
+            {sc.spells.map((own, i) => {
+              const spell = shown[i];
+              const synced = isSynced(own);
+              const handle = spellDrag.handleProps(i);
+              return (
+                <li
+                  key={i}
+                  className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}${spellDrag.rowClass(i)}`}
+                  {...spellDrag.rowProps(i)}
+                >
+                  <div className="spell__head">
+                    <FoldToggle
+                      expanded={folds.isExpanded(i)}
+                      name={plainName(spell.name) || 'spell'}
+                      onToggle={() => folds.toggle(i)}
                     />
-                  </span>
-                  <RowMenu
-                    entry={spell}
-                    noun="spell"
-                    library={useSpellLibrary}
-                    index={i}
-                    count={sc.spells.length}
-                    onMove={moveSpell}
-                    handleProps={spellDrag.handleProps(i)}
-                    onRemove={() => removeSpell(i)}
-                  />
-                </div>
-                {folds.isExpanded(i) && (
-                  <>
-                    <div className="spell__details-edit">
-                      <TextField
-                        label={`${plainName(spell.name)} damage`}
-                        placeholder="Roll, e.g. 8d6"
-                        value={spell.damage ?? ''}
-                        invalid={!!spell.damage && !parseNotation(spell.damage).ok}
+                    {synced ? (
+                      <span className="spell__name spell__name--linked">
+                        <InlineMarkdown path={path} text={spell.name} />
+                      </span>
+                    ) : (
+                      <InlineField
+                        path={path}
+                        label="Spell name"
+                        className="spell__name-input"
+                        value={spell.name}
                         editable
-                        onChange={(damage) => setSpell(i, { damage: damage || undefined })}
-                        className="sheet__short-input"
+                        focusRef={focusNew.ref(`spell:${i}`)}
+                        onChange={(name) => setSpell(i, { name })}
                       />
-                      {SPELL_DETAIL_KEYS.map((key) => (
-                        <TextField
-                          key={key}
-                          label={`${plainName(spell.name)} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
-                          placeholder={SPELL_DETAIL_LABELS[key]}
-                          value={spell[key] ?? ''}
-                          editable
-                          onChange={(value) => setSpell(i, { [key]: value || undefined })}
-                        />
-                      ))}
-                      <label className="sheet__inline">
-                        <input
-                          type="checkbox"
-                          checked={!!spell.concentration}
-                          onChange={(e) => setSpell(i, { concentration: e.target.checked || undefined })}
-                        />
-                        Concentration
-                      </label>
-                    </div>
-                    <MarkdownField
-                      path={path}
-                      label={`${plainName(spell.name)} description`}
-                      placeholder="Description (markdown)"
-                      value={spell.description ?? ''}
-                      editable
-                      compact
-                      onChange={(description) => setSpell(i, { description: description || undefined })}
+                    )}
+                    {own.link && (
+                      <Icon
+                        name="link"
+                        size={12}
+                        className="spell__link-icon"
+                        label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+                      />
+                    )}
+                    <span className="attack__field">
+                      <span className="text-muted">Level</span>
+                      <NumberField
+                        label={`${plainName(spell.name)} level`}
+                        value={spell.level}
+                        min={0}
+                        max={9}
+                        editable={!synced}
+                        onChange={(level) => setSpell(i, { level })}
+                      />
+                    </span>
+                    <RowMenu
+                      entry={spell}
+                      noun="spell"
+                      library={useSpellLibrary}
+                      index={i}
+                      count={sc.spells.length}
+                      onMove={moveSpell}
+                      handleProps={{
+                        ...handle,
+                        // Dragged onto a spell list, the spell is added there and this one links to it.
+                        onDragStart: (e) => {
+                          handle.onDragStart(e);
+                          e.dataTransfer.setData(
+                            SHEET_SPELL_DRAG_TYPE,
+                            JSON.stringify({ file: path, index: i, spell }),
+                          );
+                          e.dataTransfer.effectAllowed = 'copyMove';
+                        },
+                        onDragEnd: () => {
+                          handle.onDragEnd();
+                          const link = takeSheetSpellLink(path, i);
+                          if (link) setSpell(i, { link });
+                        },
+                      }}
+                      extraItems={spellLinkItems(own, lookup, (next) => setSpell(i, next))}
+                      onRemove={() => removeSpell(i)}
                     />
-                  </>
-                )}
-              </li>
-            ))}
+                  </div>
+                  {folds.isExpanded(i) && synced && (
+                    <>
+                      {spellDetailRows(spell).length > 0 && (
+                        <dl className="spell__details">
+                          {spellDetailRows(spell).map(([label, value]) => (
+                            <div key={label}>
+                              <dt className="text-muted">{label}</dt>
+                              <dd>{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                      <MarkdownField
+                        path={path}
+                        label={`${plainName(spell.name)} description`}
+                        value={spell.description ?? ''}
+                        editable={false}
+                        empty="No description"
+                        compact
+                      />
+                      <p className="text-muted spell__linked-note">
+                        Updates from its source. Switch that off in the spell's menu to edit a copy.
+                      </p>
+                    </>
+                  )}
+                  {folds.isExpanded(i) && !synced && (
+                    <>
+                      <div className="spell__details-edit">
+                        <TextField
+                          label={`${plainName(spell.name)} damage`}
+                          placeholder="Roll, e.g. 8d6"
+                          value={spell.damage ?? ''}
+                          invalid={!!spell.damage && !parseNotation(spell.damage).ok}
+                          editable
+                          onChange={(damage) => setSpell(i, { damage: damage || undefined })}
+                          className="sheet__short-input"
+                        />
+                        {SPELL_DETAIL_KEYS.map((key) => (
+                          <TextField
+                            key={key}
+                            label={`${plainName(spell.name)} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
+                            placeholder={SPELL_DETAIL_LABELS[key]}
+                            value={spell[key] ?? ''}
+                            editable
+                            onChange={(value) => setSpell(i, { [key]: value || undefined })}
+                          />
+                        ))}
+                        <label className="sheet__inline">
+                          <input
+                            type="checkbox"
+                            checked={!!spell.concentration}
+                            onChange={(e) => setSpell(i, { concentration: e.target.checked || undefined })}
+                          />
+                          Concentration
+                        </label>
+                      </div>
+                      <MarkdownField
+                        path={path}
+                        label={`${plainName(spell.name)} description`}
+                        placeholder="Description (markdown)"
+                        value={spell.description ?? ''}
+                        editable
+                        compact
+                        onChange={(description) => setSpell(i, { description: description || undefined })}
+                      />
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           levels.map((level) => (
             <div key={level} className="spells__level">
               <h4 className="sheet__subhead">{SPELL_LEVEL_NAMES[level]}</h4>
               <ul className="spells__list">
-                {sc.spells
+                {shown
                   .map((spell, i) => ({ spell, i }))
                   .filter(({ spell }) => spell.level === level)
                   .map(({ spell, i }) => (
@@ -1698,6 +1792,14 @@ function SpellcastingCard({
                           <span className="spell__name">
                             <InlineMarkdown path={path} text={spell.name} />
                           </span>
+                          {sc.spells[i].link && (
+                            <Icon
+                              name="link"
+                              size={12}
+                              className="spell__link-icon"
+                              label={sc.spells[i].link?.sync ? 'Updates from its source' : 'Linked, keeps its own copy'}
+                            />
+                          )}
                         </summary>
                         {spellDetailRows(spell).length > 0 && (
                           <dl className="spell__details">

@@ -31,12 +31,13 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Spell Lists (experimental)
 
-- [x] Spell lists doctype mirroring the random tables (cards, add new / from library, drag between lists and files, markdown embeds `![[Spells#List]]` / `![[Spells#Spell]]`)
+- [x] Spell list doctype mirroring the random tables (one file is one list, one card per spell; add new / from library, drag between files, markdown embeds `![[Spells]]` / `![[Spells#Spell]]`)
 - [x] Random tables and spell lists lay their cards out in columns, without uneven gaps between cards of different height
-- [ ] Spell lists: pull spells between a list and a stat sheet's spell list, in both directions, with sheet spells linked to the list spell
-- [ ] Spell lists: link options on non-ad-hoc spells (keep updating from the source, or keep a copy), like the stat blocks of an initiative
-- [ ] Spell lists: the campaign library as the top of the hierarchy: list and sheet spells can link to a campaign library spell
-- [ ] Desktop and Android apps: keep the global library in the installation folder instead of the browser storage
+- [x] Pull spells between a spell list and a stat sheet's spell list, in both directions, with sheet spells linked to the list spell
+- [x] Link options on non-ad-hoc spells (updates from the source, or keeps its own copy), like the stat blocks of an initiative
+- [x] The campaign library as the top of the hierarchy: list and sheet spells can link to a campaign library spell
+- [x] Desktop app: the global library lives in the installation folder
+- [ ] Android app: check where the global library ends up on a real phone (no installation folder; app storage)
 
 ## Rests & Parties
 
@@ -231,5 +232,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
 - Sidebar: middle click on a file opens it in a new background tab (Ctrl+click is the multi-select)
 - [ ] Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
-- [ ] Spell lists: copy a whole list or one spell as markdown from its menu
-- [ ] Spell lists: sort a list by level or name
+- [ ] Spell lists: copy a spell as markdown from its menu, and sort a list by level or name
+- [ ] Spell links: a *Link to spell list…* picker on stat sheet spells (today by dragging a card)

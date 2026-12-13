@@ -35,6 +35,10 @@ Every archive is also both a **portable app** and a script **installer**. Downlo
 
 Settings, layout, recent campaigns and the roll history live in the user profile, not in the app folder, so they survive updates and reinstalls: Windows `%APPDATA%\dungeon-manager`, Linux `~/.config/dungeon-manager`, macOS `~/Library/Application Support/dungeon-manager`. Campaign folders are your own folders and are never touched by installing, updating or uninstalling.
 
+### Global library
+
+The **global library** ([[Library]]: features, spells, stat sheets, random tables) is kept in files in a `library` folder **next to the app's executable** (the installation folder, e.g. `DungeonManager/library/dm-spell-library.json`), so it travels with a portable copy and is shared by all campaigns. If that folder cannot be written (an app in *Program Files*, a macOS `.app` bundle, a development run) the `library` folder of the user profile is used instead. A global library from before (kept in the app's local storage) is read once and then written to the file. The page reaches the files through `desktop/preload.cjs` (`window.dungeonManagerDesktop`) and `ipcMain` handlers in `desktop/main.cjs`; `desktop/libraryFiles.cjs` does the file work. The script installers carry the `library` folder over when they update an installation, and the setup wizard leaves it alone. The Android app has no installation folder; it keeps the global library in the app's own storage.
+
 ## Setup wizard
 
 Windows gets a classic installer, `DungeonManager-<version>-win32-x64-setup.exe`, built with [Inno Setup](https://jrsoftware.org/isinfo.php) from `desktop/installer/windows/DungeonManager.iss`.

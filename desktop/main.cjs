@@ -4,7 +4,8 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
-const { app, BrowserWindow, Menu, dialog, nativeTheme, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, net, protocol, session, shell } = require('electron');
+const { libraryCandidates, pickLibraryDir, readLibrary, writeLibrary } = require('./libraryFiles.cjs');
 const { resolveAsset } = require('./assetPath.cjs');
 const { flushPage, setUpUpdater } = require('./updater.cjs');
 
@@ -65,6 +66,21 @@ function setUpPermissions() {
   });
 }
 
+/**
+ * The global libraries live in files next to the executable (the installation folder) instead of the page's local
+ * storage, which belongs to the user profile. Only our own pages may ask for them.
+ */
+function setUpLibraryFiles() {
+  const dir = pickLibraryDir(libraryCandidates(process.execPath, app.getPath('userData')));
+  const own = (event) => isOwnUrl(event.senderFrame?.url);
+  ipcMain.on('library:read', (event, name) => {
+    event.returnValue = dir && own(event) ? readLibrary(dir, name) : null;
+  });
+  ipcMain.on('library:write', (event, name, text) => {
+    if (dir && own(event)) writeLibrary(dir, name, text);
+  });
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1400,
@@ -76,7 +92,13 @@ function createWindow() {
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#151a22' : '#f2f4f7',
     icon: path.join(DIST, 'icons', 'icon-512.png'),
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: true,
+    },
   });
   win.once('ready-to-show', () => win.show());
 
@@ -149,6 +171,7 @@ if (!app.requestSingleInstanceLock()) {
     );
     serveApp();
     setUpPermissions();
+    setUpLibraryFiles();
     createWindow();
     setUpUpdater(() => BrowserWindow.getAllWindows()[0]);
     app.on('activate', () => {

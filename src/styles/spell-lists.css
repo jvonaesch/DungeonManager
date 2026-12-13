@@ -1,20 +1,25 @@
-/* Spell lists view (experimental): see docs/ui/Spell Lists View.md. Cards come from tables.css. */
-.spell-lists__count {
-  font-variant-numeric: tabular-nums;
-}
-
-.spell-lists__spells {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
+/* Spell list view (experimental): see docs/ui/Spell Lists View.md. Cards come from tables.css. */
 .spell-lists__level {
   margin-inline-start: auto;
   font-size: 0.85em;
   white-space: nowrap;
 }
 
-.spell-lists__adds {
-  margin-top: 4px;
+.spell-lists__roll {
+  margin: 0;
+}
+
+.spell__link-icon {
+  color: var(--color-text-muted);
+  flex: none;
+}
+
+.spell__linked-note {
+  margin: 4px 0 0;
+  font-size: 0.85em;
+}
+
+.spells--drop {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: 2px;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   anchorsOf,
-  findSpellTarget,
+  findSpell,
   listRenames,
   parseSpellLists,
   renameAnchorLinks,
@@ -76,32 +76,21 @@ describe('renameAnchorLinks', () => {
   });
 });
 
-describe('spell lists anchors', () => {
-  const file = (names: [string, string]) =>
-    JSON.stringify({
-      type: 'spellLists',
-      version: 1,
-      name: 'S',
-      lists: [{ id: 'a', name: names[0], spells: [{ id: 's1', name: names[1], level: 1 }] }],
-    });
+describe('spell list anchors', () => {
+  const file = (name: string) =>
+    JSON.stringify({ type: 'spellLists', version: 1, name: 'S', spells: [{ id: 's1', name, level: 1 }] });
 
-  it('offers the names of lists and spells after the #', () => {
-    expect(anchorsOf('Spells.json', file(['Wizard', 'Shield']))).toEqual(['Wizard', 'Shield']);
+  it('offers the spell names after the #', () => {
+    expect(anchorsOf('Spells.json', file('Shield'))).toEqual(['Shield']);
   });
 
-  it('finds a list or a spell by name, ignoring letter case', () => {
-    const parsed = parseSpellLists(file(['Wizard', 'Shield']))!;
-    expect(findSpellTarget(parsed, 'wizard')?.spell).toBeUndefined();
-    expect(findSpellTarget(parsed, 'shield')?.spell?.id).toBe('s1');
-    expect(findSpellTarget(parsed, 'Nothing')).toBeNull();
+  it('finds a spell by name, ignoring letter case', () => {
+    const parsed = parseSpellLists(file('Shield'))!;
+    expect(findSpell(parsed, 'shield')?.id).toBe('s1');
+    expect(findSpell(parsed, 'Nothing')).toBeNull();
   });
 
-  it('sees a renamed list or spell', () => {
-    expect(renamedAnchors('Spells.json', file(['Wizard', 'Shield']), file(['Mage', 'Shield']))).toEqual([
-      ['Wizard', 'Mage'],
-    ]);
-    expect(renamedAnchors('Spells.json', file(['Wizard', 'Shield']), file(['Wizard', 'Absorb']))).toEqual([
-      ['Shield', 'Absorb'],
-    ]);
+  it('sees a renamed spell', () => {
+    expect(renamedAnchors('Spells.json', file('Shield'), file('Absorb'))).toEqual([['Shield', 'Absorb']]);
   });
 });

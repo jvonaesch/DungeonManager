@@ -14,7 +14,7 @@ import { StatSheetView } from '../stat-sheet/StatSheetView';
 import { TablesView } from '../tables/TablesView';
 import { SpellListsView } from '../spell-lists/SpellListsView';
 import type { SpellLists } from '../../types/spellLists';
-import { findSpellTarget, findTable, parseSpellLists, parseTables } from './anchors';
+import { findSpell, findTable, parseSpellLists, parseTables } from './anchors';
 import { sectionOf, type EmbedTarget } from './embeds';
 import { asksTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
@@ -122,25 +122,23 @@ function Loaded({ target, open }: { target: EmbedTarget; open: (target: EmbedTar
         </Shell>
       );
     case 'spellLists': {
-      const spellLists = parsed.data as SpellLists;
-      // A file with a single list is shown as that list's tile, like `![[Spells#List]]`.
-      const onlyList = !heading && spellLists.lists.length === 1 ? spellLists.lists[0] : null;
-      if (onlyList) return <ListPreview file={file} lists={{ ...spellLists, lists: [onlyList] }} onOpen={onOpen} />;
+      const spellList = parsed.data as SpellLists;
+      // A file with a single spell is shown as that spell's tile, like `![[Spells#Spell]]`.
+      const only = !heading && spellList.spells.length === 1 ? spellList.spells[0] : null;
+      if (only) return <SpellPreview file={file} lists={{ ...spellList, spells: [only] }} onOpen={onOpen} />;
       if (heading) {
-        const found = findSpellTarget(parseSpellLists(doc.text) ?? spellLists, heading);
-        if (!found)
+        const spell = findSpell(parseSpellLists(doc.text) ?? spellList, heading);
+        if (!spell)
           return (
-            <Shell title={spellLists.name || file} type={type} onOpen={onOpen}>
-              <p className="embed__missing">{`List or spell "${heading}" not found in ${spellLists.name}`}</p>
+            <Shell title={spellList.name || file} type={type} onOpen={onOpen}>
+              <p className="embed__missing">{`Spell "${heading}" not found in ${spellList.name}`}</p>
             </Shell>
           );
-        // One spell is shown alone in a card of its list's name; a list as the whole card.
-        const list = found.spell ? { ...found.list, spells: [found.spell] } : found.list;
-        return <ListPreview file={file} lists={{ ...spellLists, lists: [list] }} onOpen={onOpen} />;
+        return <SpellPreview file={file} lists={{ ...spellList, spells: [spell] }} onOpen={onOpen} />;
       }
       return (
-        <Shell title={spellLists.name} type={type} onOpen={onOpen}>
-          <SpellListsView path={file} lists={spellLists} mode="view" writable={false} onChange={noop} />
+        <Shell title={spellList.name} type={type} onOpen={onOpen}>
+          <SpellListsView path={file} lists={spellList} mode="view" writable={false} onChange={noop} />
         </Shell>
       );
     }
@@ -187,8 +185,8 @@ function CardPreview({ file, tables, onOpen }: { file: string; tables: Tables; o
   );
 }
 
-/** One spell list (or one spell in a card of its list) of a Spell Lists file, drawn as a card of the spell lists view. */
-function ListPreview({ file, lists, onOpen }: { file: string; lists: SpellLists; onOpen: (e: Press) => void }) {
+/** One spell of a Spell List file, drawn as a card of the spell list view (view mode, nothing editable). */
+function SpellPreview({ file, lists, onOpen }: { file: string; lists: SpellLists; onOpen: (e: Press) => void }) {
   return (
     <div className="embed__panel embed__panel--card">
       <div

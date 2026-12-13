@@ -7,17 +7,10 @@ import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menu
 import { useLibraryPicker } from '../library/libraryPicker';
 
 const wizard: SpellLists = {
-  ...newSpellLists('Spell Lists'),
-  lists: [
-    {
-      id: 'wiz',
-      name: 'Wizard',
-      spells: [
-        { id: 's1', name: 'Fire Bolt', level: 0, damage: '1d10', school: 'Evocation' },
-        { id: 's2', name: 'Shield', level: 1, description: 'A barrier of force.' },
-      ],
-    },
-    { id: 'cle', name: 'Cleric', spells: [] },
+  ...newSpellLists('Wizard spells'),
+  spells: [
+    { id: 's1', name: 'Fire Bolt', level: 0, damage: '1d10', school: 'Evocation' },
+    { id: 's2', name: 'Shield', level: 1, description: 'A barrier of force.' },
   ],
 };
 
@@ -26,7 +19,7 @@ function Harness({ initial, mode = 'view' }: { initial: SpellLists; mode?: 'view
   const [file, setFile] = useState(initial);
   return (
     <SpellListsView
-      path="spells/lists.json"
+      path="spells/wizard.json"
       lists={file}
       mode={mode}
       writable
@@ -50,68 +43,60 @@ beforeEach(() => {
 });
 
 describe('SpellListsView', () => {
-  it('shows each list as a card with its spells and a roll button for damage', () => {
+  it('shows each spell as a card, with a roll button for its damage', () => {
     render(<Harness initial={wizard} />);
-    const card = screen.getByRole('listitem', { name: 'Wizard' });
-    expect(within(card).getByText('Fire Bolt')).toBeTruthy();
+    const card = screen.getByRole('listitem', { name: 'Fire Bolt' });
     expect(within(card).getByRole('button', { name: /Roll Fire Bolt/ })).toBeTruthy();
-    expect(screen.getByText('2 lists · experimental')).toBeTruthy();
+    expect(within(card).getByText('Evocation')).toBeTruthy();
+    expect(screen.getByText('2 spells · experimental')).toBeTruthy();
+    expect(screen.getByText('A barrier of force.')).toBeTruthy();
   });
 
-  it('adds a list', () => {
+  it('adds a spell and opens the library picker from the buttons below', () => {
     render(<Harness initial={wizard} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add list' }));
-    expect(latest?.lists).toHaveLength(3);
-  });
-
-  it('adds a spell from the list menu and opens the spell library for "from library"', () => {
-    render(<Harness initial={wizard} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Cleric actions' }));
-    act(() =>
-      items()
-        .find((i) => i.label === 'Add spell')!
-        .onSelect(),
-    );
-    expect(latest?.lists[1].spells).toHaveLength(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cleric actions' }));
-    act(() =>
-      items()
-        .find((i) => i.label === 'Add spell from library')!
-        .onSelect(),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add spell' }));
+    expect(latest?.spells).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
     expect(useLibraryPicker.getState()).toMatchObject({ mode: 'pick', kind: 'spells' });
   });
 
-  it('adds the picked library spell with its own id', () => {
+  it('adds the picked library spell as a card with its own id', () => {
     render(<Harness initial={wizard} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Cleric actions' }));
-    act(() =>
-      items()
-        .find((i) => i.label === 'Add spell from library')!
-        .onSelect(),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
     const state = useLibraryPicker.getState();
     act(() => {
       if (state.mode === 'pick' && state.kind === 'spells') state.onPick({ name: 'Bless', level: 1 });
     });
-    expect(latest?.lists[1].spells[0]).toMatchObject({ name: 'Bless', level: 1 });
-    expect(latest?.lists[1].spells[0].id).toBeTruthy();
+    expect(latest?.spells[2]).toMatchObject({ name: 'Bless', level: 1 });
+    expect(latest?.spells[2].id).toBeTruthy();
   });
 
-  it('offers the add buttons inside a list that is in edit mode', () => {
-    render(<Harness initial={wizard} mode="edit" />);
-    expect(screen.getAllByRole('button', { name: /Add spell from library/ })).toHaveLength(2);
-  });
-
-  it('removes a spell from its menu', () => {
+  it('removes and moves a spell from its menu', () => {
     render(<Harness initial={wizard} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shield actions' }));
+    act(() =>
+      items()
+        .find((i) => i.label === 'Move up')!
+        .onSelect(),
+    );
+    expect(latest?.spells.map((s) => s.name)).toEqual(['Shield', 'Fire Bolt']);
     fireEvent.click(screen.getByRole('button', { name: 'Shield actions' }));
     act(() =>
       items()
         .find((i) => i.label === 'Remove spell')!
         .onSelect(),
     );
-    expect(latest?.lists[0].spells.map((s) => s.name)).toEqual(['Fire Bolt']);
+    expect(latest?.spells.map((s) => s.name)).toEqual(['Fire Bolt']);
+  });
+
+  it('offers to link a spell to a library spell', () => {
+    render(<Harness initial={wizard} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shield actions' }));
+    act(() =>
+      items()
+        .find((i) => i.label === 'Link to library spell…')!
+        .onSelect(),
+    );
+    expect(useLibraryPicker.getState()).toMatchObject({ mode: 'pick', kind: 'spells' });
   });
 });
