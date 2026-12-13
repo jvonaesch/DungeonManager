@@ -16,9 +16,9 @@ export type LibraryKind = 'features' | 'spells' | 'sheets' | 'tables' | 'items';
 export type LibraryDialogState =
   | { mode: 'pick'; kind: 'features'; onPick: (feature: Feature, scope: LibraryScope) => void }
   | { mode: 'pick'; kind: 'spells'; onPick: (spell: LibrarySpell, scope: LibraryScope) => void }
-  | { mode: 'pick'; kind: 'sheets'; onPick: (sheet: StatSheet) => void; title: string }
+  | { mode: 'pick'; kind: 'sheets'; onPick: (sheet: StatSheet) => void; title: string; first?: LibraryScope }
   | { mode: 'pick'; kind: 'tables'; onPick: (table: LibraryTable) => void }
-  | { mode: 'pick'; kind: 'items'; onPick: (item: LibraryItem, scope: LibraryScope) => void }
+  | { mode: 'pick'; kind: 'items'; onPick: (item: LibraryItem, scope: LibraryScope) => void; first?: LibraryScope }
   | { mode: 'manage' }
   | { mode: null };
 
@@ -34,9 +34,13 @@ export function openSpellLibrary(onPick: (spell: LibrarySpell, scope: LibrarySco
   useLibraryPicker.setState({ mode: 'pick', kind: 'spells', onPick }, true);
 }
 
-/** Opens the library dialog to pick a stat sheet template; `title` names what it is for. */
-export function openSheetLibrary(onPick: (sheet: StatSheet) => void, title = 'Stat sheet from library'): void {
-  useLibraryPicker.setState({ mode: 'pick', kind: 'sheets', onPick, title }, true);
+/** Opens the library dialog to pick a stat sheet template; `title` names what it is for, `first` the library listed first. */
+export function openSheetLibrary(
+  onPick: (sheet: StatSheet) => void,
+  title = 'Stat sheet from library',
+  first?: LibraryScope,
+): void {
+  useLibraryPicker.setState({ mode: 'pick', kind: 'sheets', onPick, title, first }, true);
 }
 
 /** Opens the library dialog to pick a random table for a tables file; `onPick` gets a copy. */
@@ -44,9 +48,9 @@ export function openTableLibrary(onPick: (table: LibraryTable) => void): void {
   useLibraryPicker.setState({ mode: 'pick', kind: 'tables', onPick }, true);
 }
 
-/** Opens the library dialog to pick an item for an item card; `onPick` gets a copy and the library it is from. */
-export function openItemLibrary(onPick: (item: LibraryItem, scope: LibraryScope) => void): void {
-  useLibraryPicker.setState({ mode: 'pick', kind: 'items', onPick }, true);
+/** Opens the library dialog to pick an item for an item card or file; `onPick` gets a copy and the library it is from; `first` is the library listed first. */
+export function openItemLibrary(onPick: (item: LibraryItem, scope: LibraryScope) => void, first?: LibraryScope): void {
+  useLibraryPicker.setState({ mode: 'pick', kind: 'items', onPick, first }, true);
 }
 
 /** Opens the library dialog to edit the campaign and global libraries. */

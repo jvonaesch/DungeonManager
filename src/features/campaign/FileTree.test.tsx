@@ -24,6 +24,7 @@ describe('FileTree', () => {
     fireEvent.contextMenu(container.querySelector('.file-tree-root')!);
     expect(useMenuStore.getState().open?.items.map((i) => (i === 'separator' ? i : i.label))).toEqual([
       'New file',
+      'Add from library',
       'New folder',
       'separator',
       'Paste',

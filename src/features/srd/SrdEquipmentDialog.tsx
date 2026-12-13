@@ -10,6 +10,7 @@ import '../../styles/library.css';
  */
 export function SrdEquipmentDialog() {
   const onPick = useEquipmentPicker((s) => s.onPick);
+  const file = useEquipmentPicker((s) => s.file);
   const open = onPick !== null;
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -34,8 +35,8 @@ export function SrdEquipmentDialog() {
           closeSrdEquipment();
         }}
       >
-        <Icon name="plus" size={14} />
-        Add to sheet
+        <Icon name={file ? 'file-plus' : 'plus'} size={14} />
+        {file ? 'Create item' : 'Add to sheet'}
       </button>
     );
   }
@@ -49,7 +50,7 @@ export function SrdEquipmentDialog() {
       onClick={(e) => e.target === e.currentTarget && closeSrdEquipment()}
     >
       <header className="settings__header">
-        <h2 id="srd-equipment-title">Add equipment from the SRD</h2>
+        <h2 id="srd-equipment-title">{file ? 'New item from the SRD' : 'Add equipment from the SRD'}</h2>
         <button type="button" className="icon-button" onClick={closeSrdEquipment} title="Close">
           <Icon name="close" label="Close equipment search" />
         </button>

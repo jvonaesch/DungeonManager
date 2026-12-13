@@ -196,7 +196,11 @@ export function LibraryDialog() {
       </header>
       {/* Mounted only while open, so the search starts empty every time. */}
       {state.mode === 'pick' && (
-        <LibraryContent fixedKind={state.kind} onPick={state.onPick as (entry: Entry, scope?: LibraryScope) => void} />
+        <LibraryContent
+          fixedKind={state.kind}
+          first={state.kind === 'sheets' || state.kind === 'items' ? state.first : undefined}
+          onPick={state.onPick as (entry: Entry, scope?: LibraryScope) => void}
+        />
       )}
       {state.mode === 'manage' && <LibraryContent />}
     </dialog>
@@ -239,9 +243,11 @@ function Segmented<T extends string>({
  */
 function LibraryContent({
   fixedKind,
+  first,
   onPick,
 }: {
   fixedKind?: LibraryKind;
+  first?: LibraryScope;
   onPick?: (entry: Entry, scope?: LibraryScope) => void;
 }) {
   const [chosenKind, setKind] = useState<LibraryKind>('features');
@@ -342,7 +348,7 @@ function LibraryContent({
           actions={srdActions}
         />
       ) : (
-        <SavedEntries key={kind} adapter={adapter} onPick={onPick} />
+        <SavedEntries key={kind} adapter={adapter} onPick={onPick} first={first} />
       )}
     </div>
   );
@@ -352,8 +358,11 @@ function LibraryContent({
 function SavedEntries<T extends Entry>({
   adapter,
   onPick,
+  first,
 }: {
   adapter: Adapter<T>;
+  /** The library listed first (default: the global one, the top of the hierarchy). */
+  first?: LibraryScope;
   onPick?: (entry: T, scope?: LibraryScope) => void;
 }) {
   const campaign = adapter.useStore((s) => s.campaign);
@@ -415,6 +424,7 @@ function SavedEntries<T extends Entry>({
       ? [{ scope: 'campaign' as const, title: 'This campaign', hint: 'Saved in the campaign folder.', all: campaign }]
       : []),
   ];
+  if (first === 'campaign') sections.reverse();
   const empty = campaign.length === 0 && global.length === 0;
 
   return (

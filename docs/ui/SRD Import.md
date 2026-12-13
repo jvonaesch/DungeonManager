@@ -65,7 +65,7 @@ What is saved:
 
 ## Equipment
 
-*Add from SRD* on the Equipment card of a stat sheet (view or edit mode) opens **Add equipment from the SRD**: the same search with the categories *All categories* (default), *Equipment* (weapons, armor, adventuring gear, tools, packs, mounts and vehicles) and *Magic items*. The line under a result says what it is with its cost and weight (*Martial Melee weapon · 15 gp · 3 lb.*, *Medium armor · 50 gp · 45 lb.*, *Equipment Packs · 10 gp*) or, for magic items, its kind and rarity (*Ring, rare (requires attunement)*). *Add to sheet* adds the item and closes the dialog. Equipment has no library; items go straight onto the sheet.
+*Add from SRD* on the Equipment card of a stat sheet (view or edit mode) opens **Add equipment from the SRD**: the same search with the categories *All categories* (default), *Equipment* (weapons, armor, adventuring gear, tools, packs, mounts and vehicles) and *Magic items*. The line under a result says what it is with its cost and weight (*Martial Melee weapon · 15 gp · 3 lb.*, *Medium armor · 50 gp · 45 lb.*, *Equipment Packs · 10 gp*) or, for magic items, its kind and rarity (*Ring, rare (requires attunement)*). *Add to sheet* adds the item and closes the dialog. Equipment has no library; items go straight onto the sheet. **Add from library → Item from SRD…** opens the same search as **New item from the SRD** with *Create item*, which writes the entry as a new [[Item View|item file]] (name, notes and pack contents) in the folder and opens it in edit mode (`openSrdEquipment(onPick, { file: true })`).
 
 | SRD entry | Stat sheet item |
 | --- | --- |
@@ -84,7 +84,7 @@ Text is converted to plain text: 2014 paragraphs become lines, the 2024 text los
 
 Creatures ("monsters" in the API) are imported in two places, with the same search (edition filter, no category):
 
-- **New Stat Sheet from SRD…** in the sidebar's *New file* menu and in a folder's context menu opens **New stat sheet from the SRD**. *Create stat sheet* writes a creature sheet into that folder (the selected folder for the header button), named after the creature ("Goblin.json"; "Goblin 2.json" if taken), and opens it in edit mode like a new sheet.
+- **Add from library → Stat Sheet from SRD…** (see [[Window Layout#Add from library]]) opens **New stat sheet from the SRD**. *Create stat sheet* writes a creature sheet into that folder (the selected folder for the header button), named after the creature ("Goblin.json"; "Goblin 2.json" if taken), and opens it in edit mode like a new sheet.
 - **New file for entry → New Stat Sheet from SRD…** in the right-click menu of a table entry without a file does the same in the folder of the tables file and links the entry to the new sheet ([[Random Tables View#Creating a file for an entry]]; `onCreated` of the request in `creaturePicker.ts`).
 - **From SRD…** in the *Add members* card of a party ([[Party View#Adding, moving and removing members]]) opens the same dialog with *Add to party* and *Add with stat sheet*, like the initiative.
 - **From SRD…** in the *Add participants* card of an initiative opens **Add a creature from the SRD** with a count, *Add to initiative* (ad-hoc copies) and *Add with stat sheet* (saves the sheet next to the initiative and links the copies), see [[Initiative View#Adding participants]].

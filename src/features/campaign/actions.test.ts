@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contextMenu, draggedPaths, DRAG_PATHS_TYPE, DRAG_TYPE, newFileMenu } from './actions';
+import { addFromLibraryMenu, contextMenu, draggedPaths, DRAG_PATHS_TYPE, DRAG_TYPE, newFileMenu } from './actions';
 
 const transfer = (data: Record<string, string>) => ({
   types: Object.keys(data),
@@ -21,11 +21,31 @@ describe('contextMenu', () => {
   it('groups the new-file options of a folder in one submenu, next to New folder', () => {
     const items = contextMenu({ kind: 'directory', name: 'creatures', path: 'creatures', children: [] });
     const labels = items.map((i) => (i === 'separator' ? '-' : i.label));
-    expect(labels.slice(0, 2)).toEqual(['New file', 'New folder']);
+    expect(labels.slice(0, 3)).toEqual(['New file', 'Add from library', 'New folder']);
     expect(labels.filter((l) => l.startsWith('New '))).toEqual(['New file', 'New folder']);
     const sub = items[0];
     expect(sub !== 'separator' && 'submenu' in sub && sub.submenu.map((i) => i !== 'separator' && i.label)).toEqual(
-      newFileMenu('creatures').map((i) => i !== 'separator' && i.label),
+      newFileMenu('creatures', false).map((i) => i !== 'separator' && i.label),
+    );
+  });
+});
+
+describe('addFromLibraryMenu', () => {
+  it('offers items and stat sheets from the library and the SRD', () => {
+    expect(addFromLibraryMenu().map((i) => i !== 'separator' && i.label)).toEqual([
+      'Item from library…',
+      'Item from SRD…',
+      'Stat Sheet from library…',
+      'Stat Sheet from SRD…',
+    ]);
+  });
+
+  it('is a submenu at the end of the header menu, and replaces the old from-library entries', () => {
+    const entries = newFileMenu();
+    const last = entries[entries.length - 1];
+    expect(last !== 'separator' && 'submenu' in last && last.label).toBe('Add from library');
+    expect(entries.some((i) => i !== 'separator' && !('submenu' in i) && /from (library|SRD)/i.test(i.label))).toBe(
+      false,
     );
   });
 });

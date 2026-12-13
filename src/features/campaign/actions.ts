@@ -7,7 +7,9 @@ import { deletePaths } from './deleteHistory';
 import { copyItems, cutItems, hasCopied, pasteItems } from './copyPaste';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
-import { openSheetLibrary } from '../library/libraryPicker';
+import { openItemLibrary, openSheetLibrary } from '../library/libraryPicker';
+import { openSrdEquipment } from '../srd/equipmentPicker';
+import { newItemFile, type ItemFile } from '../../types/item';
 import type { StatSheet } from '../../types/statSheet';
 import { openSrdCreatures } from '../srd/creaturePicker';
 
@@ -15,15 +17,38 @@ import { openSrdCreatures } from '../srd/creaturePicker';
 export function startCreate(
   kind: 'folder' | 'statSheet' | 'initiative' | 'party' | 'tables' | 'spellList' | 'cardIndex' | 'item' | 'text',
   parent = useCampaign.getState().currentFolder(),
-  template?: StatSheet,
+  template?: StatSheet | ItemFile,
 ) {
   if (parent) useCampaign.getState().toggleExpanded(parent, true);
   useTreeUi.getState().setEdit({ mode: 'create', parent, kind, template });
 }
 
-/** Picks a stat sheet from the library, then asks for the name of the new file (the sheet's name to start with). */
+/**
+ * Picks a stat sheet from the library (the campaign library listed first), then asks for the name of the new file
+ * (the sheet's name to start with).
+ */
 export function startCreateFromLibrary(parent?: string) {
-  openSheetLibrary((template) => startCreate('statSheet', parent, template), 'New stat sheet from library');
+  openSheetLibrary((template) => startCreate('statSheet', parent, template), 'New stat sheet from library', 'campaign');
+}
+
+/** Picks an item from the library (the campaign library listed first), then asks for the name of the new item file. */
+export function startCreateItemFromLibrary(parent?: string) {
+  openItemLibrary(
+    (item) => startCreate('item', parent, { ...newItemFile(item.name), notes: item.notes, contents: item.contents }),
+    'campaign',
+  );
+}
+
+/** Picks an item from the SRD equipment and magic items and writes it as a new item file in `parent`. */
+export function createItemFromSrd(parent?: string) {
+  const folder = parent ?? useCampaign.getState().currentFolder();
+  openSrdEquipment(
+    async ({ name, notes, contents }) => {
+      const path = await useCampaign.getState().createFileWith(folder, name, { ...newItemFile(name), notes, contents });
+      if (path) useWorkspace.getState().openFile(path, { mode: 'edit' });
+    },
+    { file: true },
+  );
 }
 
 /**
@@ -67,27 +92,46 @@ export function selectionMenu(paths: string[]): MenuEntry[] {
   return items;
 }
 
-export function newFileMenu(parent?: string): MenuEntry[] {
+/**
+ * The *Add from library* group: items and stat sheets from the library (opening on the campaign library) or the SRD.
+ * Menus nest one level only, so folder menus list it next to *New file*.
+ */
+export function addFromLibraryMenu(parent?: string): MenuEntry[] {
   return [
-    { label: 'New Stat Sheet', icon: 'user', onSelect: () => startCreate('statSheet', parent) },
-    { label: 'New Stat Sheet from library…', icon: 'book', onSelect: () => startCreateFromLibrary(parent) },
+    { label: 'Item from library…', icon: 'bag', onSelect: () => startCreateItemFromLibrary(parent) },
+    { label: 'Item from SRD…', icon: 'bag', onSelect: () => createItemFromSrd(parent) },
+    { label: 'Stat Sheet from library…', icon: 'user', onSelect: () => startCreateFromLibrary(parent) },
     {
-      label: 'New Stat Sheet from SRD…',
-      icon: 'book',
+      label: 'Stat Sheet from SRD…',
+      icon: 'user',
       onSelect: () => openSrdCreatures({ target: 'file', parent: parent ?? useCampaign.getState().currentFolder() }),
     },
+  ];
+}
+
+/** The entry that opens the *Add from library* group as a submenu. */
+export function addFromLibraryEntry(parent?: string): MenuEntry {
+  return { label: 'Add from library', icon: 'book', submenu: addFromLibraryMenu(parent) };
+}
+
+/** The *New file* entries; with `group` (the sidebar's header menu) the *Add from library* submenu comes last. */
+export function newFileMenu(parent?: string, group = true): MenuEntry[] {
+  return [
+    { label: 'New Stat Sheet', icon: 'user', onSelect: () => startCreate('statSheet', parent) },
     { label: 'New Initiative', icon: 'sword', onSelect: () => startCreate('initiative', parent) },
     { label: 'New Party', icon: 'users', onSelect: () => startCreate('party', parent) },
     { label: 'New Card Index', icon: 'cards', onSelect: () => startCreate('cardIndex', parent) },
     { label: 'New Item', icon: 'bag', onSelect: () => startCreate('item', parent) },
     { label: 'New Text', icon: 'text', onSelect: () => startCreate('text', parent) },
+    ...(group ? ['separator' as const, addFromLibraryEntry(parent)] : []),
   ];
 }
 
 /** The menu of a right-click on empty space in the sidebar: the campaign's root folder. */
 export function rootMenu(): MenuEntry[] {
   return [
-    { label: 'New file', icon: 'file-plus', submenu: newFileMenu('') },
+    { label: 'New file', icon: 'file-plus', submenu: newFileMenu('', false) },
+    addFromLibraryEntry(''),
     { label: 'New folder', icon: 'folder-plus', onSelect: () => startCreate('folder', '') },
     'separator',
     { label: 'Paste', icon: 'paste', disabled: !hasCopied(), onSelect: () => void pasteItems('') },
@@ -115,7 +159,8 @@ export function contextMenu(node: TreeNode): MenuEntry[] {
   } else {
     // All new-file options sit in one submenu; only New folder stays at the top level.
     items.push(
-      { label: 'New file', icon: 'file-plus', submenu: newFileMenu(node.path) },
+      { label: 'New file', icon: 'file-plus', submenu: newFileMenu(node.path, false) },
+      addFromLibraryEntry(node.path),
       {
         label: 'New folder',
         icon: 'folder-plus',

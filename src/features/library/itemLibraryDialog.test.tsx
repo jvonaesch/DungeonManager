@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { LibraryDialog } from './LibraryDialog';
 import { closeLibrary, manageLibrary } from './libraryPicker';
 import { useItemLibrary } from './itemLibrary';
@@ -19,5 +19,28 @@ describe('item library in the library dialog', () => {
     expect(sections).toEqual(['All campaigns', 'This campaign']);
     expect(screen.getByText('Global rope')).toBeTruthy();
     expect(screen.getByText('Local lamp')).toBeTruthy();
+  });
+});
+
+describe('item from library as a new file', () => {
+  it('lists the campaign library first and starts an item file from the picked item', async () => {
+    const { startCreateItemFromLibrary } = await import('../campaign/actions');
+    const { useTreeUi } = await import('../campaign/treeUi');
+    await useCampaign.getState().openFs(new MemoryFs('Test', {}), 'folder');
+    useItemLibrary.setState({
+      campaign: [{ name: 'Local lamp', notes: 'Burns 6 h' }],
+      global: [{ name: 'Global rope' }],
+      error: null,
+    });
+    render(<LibraryDialog />);
+    act(() => startCreateItemFromLibrary(''));
+    const sections = screen.getAllByRole('region', { hidden: true }).map((s) => s.getAttribute('aria-label'));
+    expect(sections).toEqual(['This campaign', 'All campaigns']);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Local lamp/, hidden: true })));
+    expect(useTreeUi.getState().edit).toMatchObject({
+      mode: 'create',
+      kind: 'item',
+      template: { type: 'item', name: 'Local lamp', notes: 'Burns 6 h' },
+    });
   });
 });
