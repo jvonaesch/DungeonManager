@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ItemFileView } from './ItemFileView';
 import { newItemFile } from '../../types/item';
 import { useItemLibrary } from '../library/itemLibrary';
@@ -37,5 +37,56 @@ describe('ItemFileView', () => {
     );
     expect(screen.getByText('Lantern')).toBeTruthy();
     expect(screen.getByText('Burns for six hours.')).toBeTruthy();
+  });
+
+  it('shows the link options at the top', () => {
+    render(
+      <ItemFileView
+        path="items/lamp.json"
+        item={newItemFile('Lamp')}
+        mode="view"
+        writable
+        onChange={() => undefined}
+      />,
+    );
+    const links = screen.getByRole('group', { name: 'Item links' });
+    expect(links.textContent).toContain('Link to library item');
+    expect(links.compareDocumentPosition(screen.getByText('Lamp')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('packs items into the item in edit mode', () => {
+    const onChange = vi.fn();
+    render(
+      <ItemFileView
+        path="items/kit.json"
+        item={{ ...newItemFile('Kit'), contents: [{ name: 'Rope', quantity: 1 }] }}
+        mode="edit"
+        writable
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Add item/ }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contents: [
+          { name: 'Rope', quantity: 1 },
+          { name: '', quantity: 1 },
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Rope from the pack' }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.not.objectContaining({ contents: expect.anything() }));
+  });
+
+  it('offers a picture in edit mode only when there is none in view mode', () => {
+    const { unmount } = render(
+      <ItemFileView path="items/a.json" item={newItemFile('A')} mode="view" writable onChange={() => undefined} />,
+    );
+    expect(screen.queryByRole('button', { name: /picture/i })).toBeNull();
+    unmount();
+    render(
+      <ItemFileView path="items/a.json" item={newItemFile('A')} mode="edit" writable onChange={() => undefined} />,
+    );
+    expect(screen.getByRole('button', { name: 'Choose picture' })).toBeTruthy();
   });
 });

@@ -12,6 +12,8 @@ export const itemFileSchema = z.looseObject({
   type: z.literal('item'),
   version: z.literal(1),
   ...itemShape,
+  /** Path to an image inside the campaign folder (like a stat sheet's `portrait`), shown at the top of the item file. */
+  picture: z.string().optional(),
 });
 export type ItemFile = z.infer<typeof itemFileSchema>;
 

@@ -13,7 +13,7 @@ const NEW_FILES: { kind: QuickKind; icon: IconName; label: string }[] = [
   { kind: 'statSheet', icon: 'user', label: 'New stat sheet' },
   { kind: 'party', icon: 'users', label: 'New party' },
   { kind: 'cardIndex', icon: 'cards', label: 'New card index' },
-  { kind: 'item', icon: 'bag', label: 'New item' },
+  { kind: 'item', icon: 'chest', label: 'New item' },
   { kind: 'text', icon: 'text', label: 'New text' },
 ];
 

@@ -5,11 +5,14 @@ tags: [ui]
 
 Back to [[index]] · Code: `src/features/items/ItemFileView.tsx` · Format: [[Item Format]]
 
-The view of an **Item file** (icon `bag`, see [[Icons]]): the item's name, its notes as markdown and the contents of a pack. It looks like an item card of the [[Card Index View]].
+The view of an **Item file** (icon `chest`, see [[Icons]]). From top to bottom: the **link options**, the **picture** and name, the **description** (the main body of the page) and the **pack contents**.
 
-- **New item**: toolbar button (`bag`) and *New Item* in the sidebar's *New file* menu ([[Window Layout]]).
-- **View / Edit** in the tile menu: edit mode makes the name (the title, which renames the file with the *Rename files with their documents* setting, [[Documents#Document titles]]) and the notes editable.
-- **Item options** (`...` or `link` button): the link options of [[Item Links]], for the file itself: link it to a library item, update from or keep its own copy, open the source, unlink. A synced item file shows its source's content and edits are written to that source, with the same red hint as on item cards; a missing source decouples it.
+- **New item**: toolbar button (`chest`) and *New Item* in the sidebar's *New file* menu ([[Window Layout]]).
+- **Opens in edit mode** like a text ([[Text View]]); *View* in the tile menu shows the rendered description. Edit mode makes the name (the title, which renames the file with the *Rename files with their documents* setting, [[Documents#Document titles]]), the description, the picture and the pack contents editable.
+- **Link options** (row of buttons at the top, writable campaigns): the options of [[Item Links]] for the file itself: link it to a library item, update from or keep its own copy, open the source, unlink. A synced item file shows its source's content and edits are written to that source, with the same red hint as on item cards; a missing source decouples it.
+- **Description**: the markdown editor of the [[Text View]] (live preview, `[[` autocomplete) fills the page, so right-clicking in it gives the same options as when editing a text: *Insert table*, *Cut*, *Copy* and *Paste* with icons ([[Text View#Live editing]]).
+- **Picture** (optional): the same element as the portrait of a [[Stat Sheet View#Portrait|stat sheet]] (`PortraitField.tsx` / `PortraitButton.tsx`): a button showing the image (view mode enlarges it), in edit mode choosing, replacing and removing the image, which is stored in the campaign's `portraits/` folder and referenced by the `picture` field ([[Item Format]]). Without a picture the view mode shows none. On phones it is the full-width banner of the [[Stat Sheet View#Portrait banner|portrait banner]] (maximized).
+- **Pack contents**: an item can hold other items (a custom pack). In edit mode each row has a quantity, a name and a remove button; *Add item* adds a row and *Add from SRD* picks an SRD item ([[SRD Import#Equipment]]). A stat sheet item that links to the file can then be **unpacked** from its `...` menu like an SRD pack ([[Stat Sheet View#Equipment]]): it is replaced by the contents, adding to quantities already there. Contents are linked content like the notes, so a synced item shows its source's.
 - **Embeds and links**: `[[Lantern]]` finds the file in the autocomplete like any data file, and `![[items/lantern]]` embeds the item read-only ([[Text View]]).
 
 ## Using an item file

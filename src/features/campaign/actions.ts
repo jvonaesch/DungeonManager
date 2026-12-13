@@ -79,7 +79,7 @@ export function newFileMenu(parent?: string): MenuEntry[] {
     { label: 'New Initiative', icon: 'sword', onSelect: () => startCreate('initiative', parent) },
     { label: 'New Party', icon: 'users', onSelect: () => startCreate('party', parent) },
     { label: 'New Card Index', icon: 'cards', onSelect: () => startCreate('cardIndex', parent) },
-    { label: 'New Item', icon: 'bag', onSelect: () => startCreate('item', parent) },
+    { label: 'New Item', icon: 'chest', onSelect: () => startCreate('item', parent) },
     { label: 'New Text', icon: 'text', onSelect: () => startCreate('text', parent) },
   ];
 }
