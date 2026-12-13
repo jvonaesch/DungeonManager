@@ -43,7 +43,7 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 | `initiative` | [[Initiative Format]] | [[Initiative View]] |
 | `party` | [[Party Format]] | [[Party View]] |
 | `tables` | [[Random Tables Format]] | [[Random Tables View]] |
-| `spellLists` | [[Spell Lists Format]] | [[Spell Lists View]] (experimental) |
+| `spellLists` | [[Spell List Format]] | [[Spell List View]] (experimental) |
 
 ## Adding a new type
 

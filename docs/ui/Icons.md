@@ -62,7 +62,6 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `more` | Tile menu and campaign menu buttons ([[Canvas and Tiles#Tile menu]]), the item menu on the stat sheet Equipment card |
 | `text` | Toolbar **New text** button, the *New Text* menu entry, the tab header and the sidebar icon of markdown notes ([[Text View]]) |
 | `table` | A list with a little die: a full first line, two short lines on the left, and the die at the right, clear of the lines. Toolbar **New random tables** button and the tab header of random tables files ([[Random Tables View]]) |
-| `wand` | A wand with sparkles. Toolbar **New spell lists** button, the tab header and sidebar icon of spell lists files ([[Spell Lists View]]) |
 | `row-add-before`, `row-add-after` | *Add row before* / *Add row after* in a row's menu in the [[Random Tables View]] (rows with a plus above or below) |
 | `column-add-before`, `column-add-after`, `row-remove`, `column-remove` | *Insert* and *Delete* entries of the markdown table menu in the live editor ([[Text View#Tables]]; the row icons above are shared) |
 | `align-default`, `align-left`, `align-center`, `align-right` | *Align column* in the same menu (four text lines) |
@@ -75,7 +74,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `user`, `hourglass`, `users`, `file` | File types (also `table` for random tables) in the tree and tabs and on linked entries of the [[Random Tables View#File entries]]: Stat Sheet, Initiative, Party, other (`fileTypeIcon()` in `features/campaign/fileType.ts`); `file` also marks participants that are copies of a stat sheet; `hourglass` and `moon` also mark *Short rest* and *Long rest* ([[Stat Sheet View#Rests]]) |
 | `alert` | Errors, validation problems, outside-change conflicts |
 | `flask` | *Add a status effect* (an Erlenmeyer flask) on stat sheets, initiative and party cards |
-| `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |
+| `scroll`, `list` | Spell list and feature list in the button bar of initiative and party cards ([[Initiative View#Button bar]]), and the icon of spell list files: toolbar **New spell list** button, tab header, sidebar ([[Spell List View]]); the scroll is symmetrical: a roller at the top and bottom, two text lines between |
 | `book`, `bookmark` | Toolbar **Library** button, *Add from library* and *Save to library* on stat sheet features and spells, copying entries between the libraries, saving SRD results ([[Library]], [[SRD Import]]) |
 
 ## Adding an icon

@@ -86,7 +86,7 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
                     : type === 'tables'
                       ? 'table'
                       : type === 'spellLists'
-                        ? 'wand'
+                        ? 'scroll'
                         : isText
                           ? 'text'
                           : 'file'

@@ -44,7 +44,7 @@ export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>
       ? [
           {
             label: 'Open spell list',
-            icon: 'wand' as const,
+            icon: 'scroll' as const,
             onSelect: () => useWorkspace.getState().openFile(link.file!, { newTab: true }),
           },
         ]

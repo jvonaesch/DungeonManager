@@ -26,7 +26,7 @@ export const dataFileLabels: Record<DataFileType, string> = {
   initiative: 'Initiative',
   party: 'Party',
   tables: 'Random Tables',
-  spellLists: 'Spell Lists',
+  spellLists: 'Spell List',
 };
 
 /** What a new file can be: a JSON data file type, or `text` (a markdown `.md` file, see docs/ui/Text View.md). */

@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Code: `src/features/spell-lists/` (`spellLinks.ts`, `spellLinkMenu.ts`, `useSpellLookup.ts`) · Schema: `spellLinkSchema` in `src/types/statSheet.ts`
 
-**Experimental.** A spell can be **linked** to another spell instead of being ad hoc, much like a participant of an [[Initiative View|initiative]] is linked to a stat sheet with *sync* on or off. The link is the `link` field of a spell, on stat sheet spells ([[Stat Sheet Format]]) and on the cards of a [[Spell Lists View|spell list]]:
+**Experimental.** A spell can be **linked** to another spell instead of being ad hoc, much like a participant of an [[Initiative View|initiative]] is linked to a stat sheet with *sync* on or off. The link is the `link` field of a spell, on stat sheet spells ([[Stat Sheet Format]]) and on the cards of a [[Spell List View|spell list]]:
 
 | Field | Meaning |
 | --- | --- |
@@ -26,7 +26,7 @@ In the `...` menu of a spell (stat sheet in edit mode, spell list card):
 - **Open spell list** (links to a list): opens the list file in a new tab.
 - **Unlink**: removes the link and keeps the content shown now.
 
-Linked spells show a small `link` icon. A synced spell is read-only in edit mode. The initiative and party spell lists show the linked content too. Links to a spell list file follow the file when it is renamed or moved ([[Documents#Renames and deletions]]).
+Linked spells show a small `link` icon. A synced spell is read-only in edit mode. The initiative and party spell list show the linked content too. Links to a spell list file follow the file when it is renamed or moved ([[Documents#Renames and deletions]]).
 
 ## Pulling spells between lists and sheets
 
