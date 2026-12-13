@@ -18,7 +18,14 @@ import { listFiles, wikiInsertFor } from '../text/links';
 import { TablesView } from '../tables/TablesView';
 import { SpellListView } from '../spell-list/SpellListView';
 import { useTableFocus } from '../tables/tableFocus';
-import { TABLE_DRAG_TYPE, ROW_DRAG_TYPE, markTableMovedOut, readTableDrag } from '../tables/tableEdits';
+import {
+  TABLE_DRAG_TYPE,
+  ROW_DRAG_TYPE,
+  markTableMovedOut,
+  readTableDrag,
+  takeTableMovedOut,
+} from '../tables/tableEdits';
+import { updateMovedCardLinks, updateTableLinks } from '../documents/references';
 import {
   SHEET_SPELL_DRAG_TYPE,
   SPELL_DRAG_TYPE,
@@ -92,7 +99,7 @@ const FOREIGN_TYPES = [
 ];
 
 /** Cards of a card index that were dropped into another card index: the one they came from removes them on drag end. */
-const movedOut = new Set<string>();
+const movedOut = new Map<string, { to: string; name: string }>();
 
 export function CardIndexView({ path, index: file, mode, writable, onChange, bare = false }: CardIndexViewProps) {
   const tabEdit = writable && mode === 'edit';
@@ -201,7 +208,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
         dragged.kind === 'table'
           ? tableCard(current, dragged as unknown as RollTable)
           : { ...dragged, id: freshId(current, dragged.kind) };
-      if (!copying) movedOut.add(`${card.file}\n${card.card.id}`);
+      if (!copying) movedOut.set(`${card.file}\n${card.card.id}`, { to: path, name: dragged.name.trim() });
       // Copied within this index, the duplicate goes after the card it was dropped on (also on the middle).
       return put(addCard(current, copy, onto?.zone === 'swap' && at !== undefined ? at + 1 : at));
     }
@@ -337,7 +344,17 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
               onMove={(by) => put(moveCard(latest.current, card.id, i + by))}
               onDrop={(data, zone) => drop(data, { id: card.id, zone })}
               onDragEnd={() => {
-                if (movedOut.delete(`${path}\n${card.id}`)) put(removeCard(latest.current, card.id));
+                const key = `${path}\n${card.id}`;
+                const moved = movedOut.get(key);
+                const intoTables = takeTableMovedOut(path, card.id);
+                movedOut.delete(key);
+                if (!moved && !intoTables) return;
+                put(removeCard(latest.current, card.id));
+                // The links to the card (`[[This index#Card]]`, also in tables entries) follow it into its new file.
+                const fs = useCampaign.getState().fs;
+                if (!fs) return;
+                if (moved) void updateMovedCardLinks(fs, { from: path, ...moved });
+                else if (intoTables) void updateTableLinks(fs, intoTables);
               }}
             />
           ))}

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { EditorView } from '@codemirror/view';
@@ -555,6 +556,40 @@ describe('adding rows, features and spells', () => {
       'Bless',
       'Fireball',
     ]);
+  });
+
+  it('shows the drop line on the hovered spell row in view mode, which anchors it', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      spellcasting: {
+        ability: 'wis',
+        slots: [],
+        spells: [
+          { name: 'Bless', level: 1 },
+          { name: 'Shield', level: 1 },
+        ],
+      },
+    };
+    renderSheet('view', sheet);
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      types: [] as string[],
+      setData: (t: string, v: string) => {
+        data.set(t, v);
+        dataTransfer.types = [...data.keys()];
+      },
+      setDragImage: () => {},
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    const row = (name: string) => screen.getByText(name).closest('li')!;
+    fireEvent.dragStart(row('Shield'), { dataTransfer });
+    fireEvent.dragOver(row('Bless'), { dataTransfer });
+    expect(row('Bless').className).toMatch(/row--drop-(before|after)/);
+    expect(row('Shield').className).not.toMatch(/row--drop/);
+    // The line is absolutely positioned, so every row that can show it must be its own anchor.
+    const css = readFileSync('src/styles/stat-sheet.css', 'utf8');
+    expect(css).toMatch(/\.feature,\s*\.spell\s*\{\s*position: relative;/);
   });
 
   it('moves a spell up or down within its level from its right-click menu in view mode', () => {

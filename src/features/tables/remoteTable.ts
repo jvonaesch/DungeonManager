@@ -43,3 +43,14 @@ export async function loadCardIndexFile(path: string): Promise<CardIndex | null>
     return null;
   }
 }
+
+/**
+ * The name of the table `id` in the file at `path`: a table of a Random Tables file or a table card of a Card Index
+ * (the names the links `[[File#Name]]` use), or null when there is none.
+ */
+export async function loadTableName(path: string, id: string): Promise<string | null> {
+  const tables = await loadTablesFile(path);
+  if (tables) return tables.tables.find((t) => t.id === id)?.name.trim() || null;
+  const card = (await loadCardIndexFile(path))?.cards.find((c) => c.id === id);
+  return card && 'name' in card ? card.name.trim() || null : null;
+}
