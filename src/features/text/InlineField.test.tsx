@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
 import { InlineField } from './InlineField';
@@ -15,6 +15,17 @@ async function editor() {
 }
 
 describe('InlineField', () => {
+  it('does not commit when StrictMode remounts the editor in development', async () => {
+    const onCommit = vi.fn();
+    render(
+      <StrictMode>
+        <InlineField value="Rope" editable label="Name" onCommit={onCommit} focusRef={(h) => h?.focus()} />
+      </StrictMode>,
+    );
+    await editor();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it('renders inline markdown when not editable', () => {
     render(<InlineField value="**Bold** and *soft*" editable={false} label="Name" />);
     expect(screen.getByText('Bold').tagName).toBe('STRONG');

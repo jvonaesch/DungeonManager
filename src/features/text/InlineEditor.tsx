@@ -58,6 +58,9 @@ export default function InlineEditor({
 
   useEffect(() => {
     if (!host.current) return;
+    // Destroying the editor blurs it; that is no "field left" (React's StrictMode remounts it in development,
+    // which used to end a rename right after it started).
+    let alive = true;
     const editor = new EditorView({
       parent: host.current,
       state: EditorState.create({
@@ -105,7 +108,7 @@ export default function InlineEditor({
           }),
           EditorView.domEventHandlers({
             blur: (_e, v) => {
-              if (latest.current.commitOnBlur) latest.current.onCommit?.(v.state.doc.toString());
+              if (alive && latest.current.commitOnBlur) latest.current.onCommit?.(v.state.doc.toString());
             },
             mousedown: (e, v) => {
               const hit = linkOf(e.target);
@@ -123,6 +126,7 @@ export default function InlineEditor({
     view.current = editor;
     latest.current.focusRef?.({ focus: () => editor.focus() });
     return () => {
+      alive = false;
       latest.current.focusRef?.(null);
       editor.destroy();
       view.current = null;

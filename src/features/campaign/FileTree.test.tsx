@@ -8,6 +8,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { DRAG_PATHS_TYPE } from './actions';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { undoDelete } from './deleteHistory';
+import { useMenuStore } from '../../app/menu/menuStore';
 import { useSettings } from '../settings/settingsStore';
 
 beforeEach(async () => {
@@ -18,6 +19,17 @@ beforeEach(async () => {
 });
 
 describe('FileTree', () => {
+  it('right-click on empty space falls back to the root folder menu', () => {
+    const { container } = render(<FileTree />);
+    fireEvent.contextMenu(container.querySelector('.file-tree-root')!);
+    expect(useMenuStore.getState().open?.items.map((i) => (i === 'separator' ? i : i.label))).toEqual([
+      'New file',
+      'New folder',
+      'separator',
+      'Paste',
+    ]);
+  });
+
   it('deletes with the Delete key without asking, and undoDelete brings it back', async () => {
     render(<FileTree />);
     fireEvent.keyDown(screen.getByText('creatures'), { key: 'Delete' });
