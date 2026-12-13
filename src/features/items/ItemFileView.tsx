@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { confirm } from '../../app/dialogs/confirmStore';
 import { openMenu } from '../../app/menu/menuStore';
 import { useUi } from '../../app/uiStore';
 import { Icon } from '../../icons/Icon';
@@ -72,6 +73,25 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
   // What the pack holds is the item's own list, or the source's when it is linked and synced.
   const contents = item.contents ?? [];
   const setContents = (next: PackContent[]) => change({ contents: next.length ? next : undefined });
+  // The pack toggle: an item with contents is a pack; an empty one is a pack only while the toggle is on.
+  const [packOn, setPackOn] = useState(false);
+  const isPack = packOn || contents.length > 0;
+  const togglePack = async () => {
+    if (!isPack) return setPackOn(true);
+    if (contents.length > 0) {
+      const ok = await confirm({
+        title: 'Remove pack contents?',
+        message: `${item.name || 'This item'} is no longer a pack. Its ${contents.length} pack ${
+          contents.length === 1 ? 'entry' : 'entries'
+        } will be deleted.`,
+        confirmLabel: 'Remove contents',
+        danger: true,
+      });
+      if (!ok) return;
+      setContents([]);
+    }
+    setPackOn(false);
+  };
   const libraryEntry = useMemo(() => toLibraryItem(item), [item]);
   // An unlinked item links itself to the library entry it was saved as (like an item card does).
   const linkAfterSave = (scope: LibraryScope) => {
@@ -137,6 +157,17 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
               noun="item"
               onSaved={linkAfterSave}
             />
+            {/* Toggles whether the item is a pack; shows its contents at the bottom. */}
+            <button
+              type="button"
+              className={`icon-button icon-button--small item-file__pack-toggle${isPack ? ' item-file__pack-toggle--on' : ''}`}
+              title={isPack ? 'Is a pack (click to remove the pack contents)' : 'Make this item a pack'}
+              aria-pressed={isPack}
+              disabled={!fields}
+              onClick={() => void togglePack()}
+            >
+              <Icon name="pack" size={14} label="Pack" />
+            </button>
           </p>
         </div>
       </header>
@@ -150,58 +181,60 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
           onChange={(notes) => change({ notes: notes || undefined })}
         />
       </div>
-      <section className="item-file__pack" aria-label="Pack contents">
-        <h3 className="item-file__pack-title">Pack contents</h3>
-        <ul className="item-file__pack-list">
-          {contents.map((c, i) => (
-            <li key={i} className="item-file__pack-row">
-              <NumberField
-                label={`Quantity of ${c.name || 'item'}`}
-                value={c.quantity}
-                min={1}
-                editable={fields}
-                onChange={(quantity) => setContents(contents.map((x, j) => (j === i ? { ...x, quantity } : x)))}
-              />
-              <span aria-hidden="true">×</span>
-              <TextField
-                label={`Name of pack item ${i + 1}`}
-                value={c.name}
-                editable={fields}
-                className="item-file__pack-name"
-                onChange={(name) => setContents(contents.map((x, j) => (j === i ? { ...x, name } : x)))}
-              />
-              {fields && (
-                <RemoveButton
-                  label={`Remove ${c.name || 'item'} from the pack`}
-                  onClick={() => setContents(contents.filter((_, j) => j !== i))}
+      {isPack && (
+        <section className="item-file__pack" aria-label="Pack contents">
+          <h3 className="item-file__pack-title">Pack contents</h3>
+          <ul className="item-file__pack-list">
+            {contents.map((c, i) => (
+              <li key={i} className="item-file__pack-row">
+                <NumberField
+                  label={`Quantity of ${c.name || 'item'}`}
+                  value={c.quantity}
+                  min={1}
+                  editable={fields}
+                  onChange={(quantity) => setContents(contents.map((x, j) => (j === i ? { ...x, quantity } : x)))}
                 />
-              )}
-            </li>
-          ))}
-        </ul>
-        {fields && (
-          <>
-            <div className="item-file__pack-add">
-              <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
-              <button
-                type="button"
-                className="text-button sheet__add"
-                onClick={() =>
-                  openSrdEquipment((picked) =>
-                    setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
-                  )
-                }
-              >
-                <Icon name="book" size={14} />
-                Add from SRD
-              </button>
-            </div>
-            <p className="text-muted item-file__pack-hint">
-              A pack can be unpacked on a stat sheet: it is replaced by these items.
-            </p>
-          </>
-        )}
-      </section>
+                <span aria-hidden="true">×</span>
+                <TextField
+                  label={`Name of pack item ${i + 1}`}
+                  value={c.name}
+                  editable={fields}
+                  className="item-file__pack-name"
+                  onChange={(name) => setContents(contents.map((x, j) => (j === i ? { ...x, name } : x)))}
+                />
+                {fields && (
+                  <RemoveButton
+                    label={`Remove ${c.name || 'item'} from the pack`}
+                    onClick={() => setContents(contents.filter((_, j) => j !== i))}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+          {fields && (
+            <>
+              <div className="item-file__pack-add">
+                <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
+                <button
+                  type="button"
+                  className="text-button sheet__add"
+                  onClick={() =>
+                    openSrdEquipment((picked) =>
+                      setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
+                    )
+                  }
+                >
+                  <Icon name="book" size={14} />
+                  Add from SRD
+                </button>
+              </div>
+              <p className="text-muted item-file__pack-hint">
+                A pack can be unpacked on a stat sheet: it is replaced by these items.
+              </p>
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }

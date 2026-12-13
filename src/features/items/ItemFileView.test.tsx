@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ItemFileView } from './ItemFileView';
 import { newItemFile } from '../../types/item';
 import { MenuHost } from '../../app/menu/MenuHost';
+import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { useItemLibrary } from '../library/itemLibrary';
 
 describe('ItemFileView', () => {
@@ -79,6 +80,34 @@ describe('ItemFileView', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Remove Rope from the pack' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.not.objectContaining({ contents: expect.anything() }));
+  });
+
+  it('hides the pack contents until the pack button is on, and confirms before removing contents', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <ItemFileView path="items/a.json" item={newItemFile('A')} mode="edit" writable onChange={onChange} />,
+    );
+    expect(screen.queryByRole('region', { name: 'Pack contents' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pack' }));
+    expect(screen.getByRole('region', { name: 'Pack contents' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pack' }));
+    expect(screen.queryByRole('region', { name: 'Pack contents' })).toBeNull();
+    rerender(
+      <ItemFileView
+        path="items/a.json"
+        item={{ ...newItemFile('A'), contents: [{ name: 'Rope', quantity: 1 }] }}
+        mode="edit"
+        writable
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('region', { name: 'Pack contents' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pack' }));
+    expect(onChange).not.toHaveBeenCalled();
+    useConfirmStore.getState().request?.resolve(true);
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith(expect.not.objectContaining({ contents: expect.anything() })),
+    );
   });
 
   it('offers a picture to choose only in edit mode', () => {

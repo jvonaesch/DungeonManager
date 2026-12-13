@@ -449,6 +449,12 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   min-height: 45vh;
 }
 
+.icon-button.item-file__pack-toggle--on,
+.icon-button.item-file__pack-toggle--on:hover {
+  color: var(--color-mana-1);
+  background: var(--color-mana-soft);
+}
+
 .item-file__pack {
   padding-top: 10px;
   border-top: var(--stroke) solid var(--color-border);
