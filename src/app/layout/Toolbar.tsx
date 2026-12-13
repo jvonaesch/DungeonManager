@@ -6,6 +6,7 @@ import { manageLibrary } from '../../features/library/libraryPicker';
 import { createNamed, type QuickKind } from '../../features/documents/namedFiles';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import type { IconName } from '../../icons/icons';
+import { isExperimentalType, useExperimentalOff } from '../../features/settings/experimental';
 
 /** Quick "new file" buttons: create the file at once and focus its name in the view (namedFiles.ts). */
 const NEW_FILES: { kind: QuickKind; icon: IconName; label: string }[] = [
@@ -24,6 +25,7 @@ export function Toolbar() {
   const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   const openRoller = useRoller((s) => s.openRoller);
   const writable = useCampaign((s) => !!s.fs?.writable);
+  const experimentalOff = useExperimentalOff();
 
   return (
     <nav className="toolbar" aria-label="Toolbar">
@@ -46,7 +48,7 @@ export function Toolbar() {
       <button type="button" className="icon-button" onClick={manageLibrary} title="Library">
         <Icon name="book" label="Library" />
       </button>
-      {NEW_FILES.map(({ kind, icon, label }) => (
+      {NEW_FILES.filter(({ kind }) => !(experimentalOff && isExperimentalType(kind))).map(({ kind, icon, label }) => (
         <button
           key={kind}
           type="button"

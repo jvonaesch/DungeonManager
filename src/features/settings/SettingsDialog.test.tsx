@@ -87,8 +87,23 @@ describe('App section', () => {
     unmount();
     usePwa.setState({ desktop: true });
     render(<SettingsDialog />);
-    expect(screen.queryByRole('tab', { name: 'App', hidden: true })).toBeNull();
+    // The desktop app keeps the App tab for the experimental setting, but has no download link.
+    fireEvent.click(screen.getByRole('tab', { name: 'App', hidden: true }));
+    expect(screen.queryByRole('link', { name: /Desktop and Android apps/, hidden: true })).toBeNull();
     usePwa.setState({ desktop: false });
+  });
+});
+
+describe('experimental features setting', () => {
+  it('is on by default, can be turned off, and hides the experimental new-file buttons', () => {
+    useUi.setState({ settingsOpen: true });
+    render(<App />);
+    expect(screen.queryByRole('button', { name: 'New spell list (experimental)' })).toBeNull();
+    const toggle = screen.getByLabelText('Turn off experimental features', { selector: 'input' });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(useSettings.getState().disableExperimental).toBe(false);
+    expect(screen.getByRole('button', { name: 'New spell list (experimental)' })).toBeInTheDocument();
   });
 });
 
