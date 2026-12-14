@@ -134,6 +134,13 @@ describe('CardIndexView', () => {
     expect(within(popup).getByText('Hempen')).toBeInTheDocument();
   });
 
+  it('shows an item card description fully rendered in a scrollable block', () => {
+    render(<Harness />);
+    const block = document.querySelector('[aria-label="Rope"] .card-index__description');
+    expect(block).not.toBeNull();
+    expect(within(block as HTMLElement).getByText('Hempen')).toBeInTheDocument();
+  });
+
   it('has no quantity on item cards, not even in edit mode', async () => {
     render(<Harness />);
     expect(screen.queryByText(/×\d/)).toBeNull();
