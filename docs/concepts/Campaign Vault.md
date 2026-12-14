@@ -38,7 +38,7 @@ Entries starting with a dot are hidden from the sidebar. Image files, and folder
 
 - **Open campaign folder**: the browser's folder picker (`showDirectoryPicker`, read/write). Supported in Chrome, Edge and Opera, and in the [[Desktop App]] (bundled Chromium). Other browsers get a browser copy or a read-only snapshot, see [[#Browsers without folder access]].
 - **Create a campaign** (secondary): a new, empty campaign stored in the browser's private storage, no folder needed; it can be written to a real folder later with *Save as…*. See [[Browser Support#New campaigns in the browser]].
-- **Try the example campaign**: copies `examples/example-campaign` into the browser's private storage (OPFS) on first use and opens it from there (`example.ts`). Edits stay in this browser; *Reset example campaign* in the campaign menu or *Settings → Files → Reset example campaign…* (both ask first) restores the original files.
+- **Try the example campaign**: copies `examples/example-campaign` into the browser's private storage (OPFS) on first use and opens it from there (`example.ts`). Edits stay in this browser; *Reset example campaign* in the campaign menu or *Settings → Files → Reset example campaign…* (both ask first) restores the original files. An example folder made by an older version gets the library files (`.dungeon-manager/*.json`) and library entries it lacks added when it is opened (`addMissingEntries`), so linked cards and items show their content.
 - **In this browser**: campaigns created in the browser and [[Browser Support#Browser copies|browser copies]] of folders (in browsers that cannot write to folders).
 - **Recent**: previously opened folders (see below).
 

@@ -22,21 +22,79 @@ export function opfsAvailable(): boolean {
   return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function';
 }
 
-/** Returns the example folder in OPFS, creating it with the bundled files on first use (or when `reset`). */
+async function writeFile(folder: FileSystemDirectoryHandle, path: string, text: string): Promise<void> {
+  let dir = folder;
+  const parts = path.split('/');
+  for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
+  const writable = await (await dir.getFileHandle(parts.at(-1)!, { create: true })).createWritable();
+  await writable.write(text);
+  await writable.close();
+}
+
+/** Reads a file of the folder; null when it is missing. */
+async function readFile(folder: FileSystemDirectoryHandle, path: string): Promise<string | null> {
+  try {
+    let dir = folder;
+    const parts = path.split('/');
+    for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part);
+    return await (await (await dir.getFileHandle(parts.at(-1)!)).getFile()).text();
+  } catch {
+    return null;
+  }
+}
+
+/** The bundled library `text` with the entries (by name) of the stored library `stored` that it lacks added to it. */
+export function addMissingEntries(stored: string, bundled: string): string | null {
+  try {
+    const have = JSON.parse(stored) as Record<string, unknown>;
+    const want = JSON.parse(bundled) as Record<string, unknown>;
+    let changed = false;
+    for (const [key, list] of Object.entries(want)) {
+      if (!Array.isArray(list)) continue;
+      const mine = Array.isArray(have[key]) ? (have[key] as { name?: string }[]) : [];
+      const names = new Set(
+        mine.map((e) =>
+          String(e?.name ?? '')
+            .trim()
+            .toLocaleLowerCase(),
+        ),
+      );
+      const extra = (list as { name?: string }[]).filter(
+        (e) =>
+          !names.has(
+            String(e?.name ?? '')
+              .trim()
+              .toLocaleLowerCase(),
+          ),
+      );
+      if (extra.length || !Array.isArray(have[key])) {
+        have[key] = [...mine, ...extra];
+        changed = true;
+      }
+    }
+    return changed ? JSON.stringify(have, null, 2) + '\n' : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns the example folder in OPFS, creating it with the bundled files on first use (or when `reset`). A folder made
+ * by an older version lacks library files added since: the cards and sheets linked to them would show no content, so
+ * missing `.dungeon-manager/` files are added (existing files, and files the user deleted elsewhere, are left alone).
+ */
 export async function exampleFolder(reset = false): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
   if (reset) await root.removeEntry(EXAMPLE_FOLDER, { recursive: true }).catch(() => undefined);
   let fresh = true;
   for await (const key of root.keys()) if (key === EXAMPLE_FOLDER) fresh = false;
   const folder = await root.getDirectoryHandle(EXAMPLE_FOLDER, { create: true });
-  if (fresh) {
-    for (const [path, text] of Object.entries(exampleFiles)) {
-      let dir = folder;
-      const parts = path.split('/');
-      for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
-      const writable = await (await dir.getFileHandle(parts.at(-1)!, { create: true })).createWritable();
-      await writable.write(text);
-      await writable.close();
+  for (const [path, text] of Object.entries(exampleFiles)) {
+    if (fresh) await writeFile(folder, path, text);
+    else if (path.startsWith('.dungeon-manager/')) {
+      const stored = await readFile(folder, path);
+      const next = stored === null ? text : addMissingEntries(stored, text);
+      if (next !== null) await writeFile(folder, path, next);
     }
   }
   return folder;
