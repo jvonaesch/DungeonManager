@@ -32,6 +32,8 @@ describe('LibraryEntryCard', () => {
     render(<LibraryEntryCard />);
     act(() => openLibraryEntry({ kind: 'tables', scope: 'campaign', name: 'Loot' }));
     expect(screen.getByText('Gem')).toBeInTheDocument();
+    // Drawn as the card of the tables view, not a plain list.
+    expect(document.querySelector('.tables__list')).toBeInTheDocument();
   });
 
   it('says so when the entry is gone', () => {

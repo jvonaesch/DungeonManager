@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Popup } from '../../app/dialogs/Popup';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { MarkdownField } from '../text/MarkdownField';
@@ -8,7 +8,9 @@ import { useFeatureLibrary } from './featureLibrary';
 import { useItemLibrary, type LibraryItem } from './itemLibrary';
 import { useSheetLibrary, sheetSummary } from './sheetLibrary';
 import { spellDetailRows, spellLevelLabel, useSpellLibrary, type LibrarySpell } from './spellLibrary';
-import { tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
+import { fromLibraryTable, useTableLibrary, type LibraryTable } from './tableLibrary';
+import { TablesView } from '../tables/TablesView';
+import type { Tables } from '../../types/tables';
 import type { LibraryKind } from './libraryPicker';
 import '../../styles/library.css';
 
@@ -136,18 +138,18 @@ export function EntryBody({ kind, entry }: { kind: LibraryKind; entry: unknown }
         </>
       );
     }
-    case 'tables': {
-      const t = entry as LibraryTable;
-      return (
-        <>
-          <p className="text-muted">{tableSummary(t)}</p>
-          <ol className="library-card__rows">
-            {t.rows.map((r, i) => (
-              <li key={i}>{r.text}</li>
-            ))}
-          </ol>
-        </>
-      );
-    }
+    case 'tables':
+      return <TableEntryCard table={entry as LibraryTable} />;
   }
+}
+
+const noop = () => {};
+
+/** A library table drawn as the card of the tables view (rollable, nothing editable), like the same table in a file. */
+function TableEntryCard({ table }: { table: LibraryTable }) {
+  const tables = useMemo(() => {
+    const file: Tables = { type: 'tables', version: 1, name: '', tables: [] } as unknown as Tables;
+    return { ...file, tables: [fromLibraryTable(file, table)] };
+  }, [table]);
+  return <TablesView path="" tables={tables} mode="view" writable={false} onChange={noop} bare />;
 }
