@@ -120,23 +120,15 @@ function addThingCards(index: CardIndex, things: NonNullable<DropPayload['things
 
 /** A stat sheet with the dragged features, items and spells appended (copies, links to other files dropped). */
 function addThingsToSheet(sheet: StatSheet, things: NonNullable<DropPayload['things']>): StatSheet {
-  const strip = <T extends { link?: unknown }>(x: T): T => {
-    const { link: _link, ...rest } = x;
-    void _link;
-    return rest as T;
-  };
   const next: StatSheet = { ...sheet };
-  if (things.features.length) next.features = [...sheet.features, ...things.features.map(strip)];
+  if (things.features.length) next.features = [...sheet.features, ...things.features];
   if (things.items.length)
-    next.equipment = [
-      ...(sheet.equipment ?? []),
-      ...things.items.map((i) => ({ ...strip(i), quantity: i.quantity ?? 1 })),
-    ];
+    next.equipment = [...(sheet.equipment ?? []), ...things.items.map((i) => ({ ...i, quantity: i.quantity ?? 1 }))];
   if (things.spells.length) {
     const spells = things.spells.map(({ id: _id, prepared: _prepared, ...rest }: Spell & { id?: string }) => {
       void _id;
       void _prepared;
-      return strip(rest) as Spell;
+      return rest as Spell;
     });
     next.spellcasting = {
       ...(sheet.spellcasting ?? { ability: 'int', slots: [], spells: [] }),

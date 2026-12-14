@@ -5,7 +5,13 @@ import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { openLibraryEntry } from '../library/libraryCardStore';
-import { isLibraryTarget, parseLibraryTarget, resolveLibraryTarget, useLibraryVersion } from '../library/libraryRef';
+import {
+  isLibraryTarget,
+  libraryLinkLabel,
+  parseLibraryTarget,
+  resolveLibraryTarget,
+  useLibraryVersion,
+} from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
@@ -285,9 +291,19 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
     case 'break':
       return <br />;
     case 'link':
-      return <MarkdownLink href={node.href} ctx={ctx} label={<Inlines nodes={node.children} ctx={ctx} />} />;
+      return (
+        <MarkdownLink
+          href={node.href}
+          ctx={ctx}
+          label={node.children.length ? <Inlines nodes={node.children} ctx={ctx} /> : undefined}
+        />
+      );
     case 'wikilink': {
-      const label = node.alias || [node.target, node.heading].filter(Boolean).join(' > ');
+      const label =
+        node.alias ||
+        (isLibraryTarget(node.target)
+          ? libraryLinkLabel(node.target)
+          : [node.target, node.heading].filter(Boolean).join(' > '));
       return <FileLink target={node.target} heading={node.heading} label={label} ctx={ctx} wiki />;
     }
     case 'image':
@@ -310,7 +326,7 @@ function Embed({ raw, ctx }: { raw: string; ctx: Ctx }) {
   );
 }
 
-function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ctx: Ctx }) {
+function MarkdownLink({ href, label, ctx }: { href: string; label?: ReactNode; ctx: Ctx }) {
   const kind = classifyHref(href);
   if (kind.kind === 'unsafe')
     return (
@@ -402,7 +418,7 @@ function FileLink({
 }
 
 /** `[[library:Fireball]]`: opens the library entry as a maximised card, or is marked missing. See docs/ui/Library Links.md#Links in text */
-function LibraryLink({ target, label }: { target: string; label: ReactNode }) {
+function LibraryLink({ target, label }: { target: string; label?: ReactNode }) {
   // Subscribe to the libraries so the link updates when they are read or edited.
   useLibraryVersion();
   const hit = resolveLibraryTarget(target);

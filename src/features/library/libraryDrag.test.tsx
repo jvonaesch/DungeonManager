@@ -9,12 +9,13 @@ import {
   libraryEntryDragJson,
   readLibraryEntryDrag,
 } from './libraryFiles';
+import { newStatSheet } from '../../types/statSheet';
 import { useFeatureLibrary } from './featureLibrary';
+import { useSettings } from '../settings/settingsStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { FEATURE_DRAG_TYPE, readFeatureDrag, readItemDrag, ITEM_DRAG_TYPE } from '../cards/cardEdits';
 import { readSpellDrag, SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
-import { newStatSheet } from '../../types/statSheet';
 import { readTableDrag, TABLE_DRAG_TYPE } from '../tables/tableEdits';
 
 beforeEach(async () => {
@@ -41,7 +42,21 @@ describe('library drag data', () => {
     expect(readTableDrag(table!.json)?.table.rows).toEqual([{ id: 'row-0', text: 'Gold' }]);
   });
 
-  it('has none of its own for stat sheets, which are only dragged as a file type', () => {
+  it('carries a synced link to the library entry by default, unless the setting is off', () => {
+    const feature = libraryDragData('features', { name: 'Darkvision' }, 'global');
+    expect(readFeatureDrag(feature!.json)?.feature.link).toEqual({ global: 'Darkvision', sync: true });
+    const item = libraryDragData('items', { name: 'Rope' });
+    expect(readItemDrag(item!.json)?.item.link).toEqual({ library: 'Rope', sync: true });
+    const spell = libraryDragData('spells', { name: 'Fireball' }, 'global');
+    expect(readSpellDrag(spell!.json)?.spell.link).toEqual({ global: 'Fireball', sync: true });
+    useSettings.getState().update({ linkLibraryDrops: false });
+    const plain = libraryDragData('features', { name: 'Darkvision' });
+    expect(readFeatureDrag(plain!.json)?.feature.link).toBeUndefined();
+    expect(readSpellDrag(libraryDragData('spells', { name: 'Fireball' })!.json)?.spell.link).toBeUndefined();
+    useSettings.getState().reset();
+  });
+
+  it('has none of its own for stat sheets, which are only dragged as file types', () => {
     expect(libraryDragData('sheets', { name: 'Goblin' })).toBeNull();
     expect(libraryDragEntries('sheets', { name: 'Goblin' }).map((d) => d.type)).toEqual([
       LIBRARY_ENTRY_DRAG_TYPE,

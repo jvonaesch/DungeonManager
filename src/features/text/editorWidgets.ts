@@ -25,7 +25,7 @@ import {
 import type { EmbedTarget } from './embeds';
 import { mountEmbed, mountRoll } from './mountEmbed';
 import type { DiceRoll } from '../dice/dice';
-import { isLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
+import { isLibraryTarget, libraryLinkLabel, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 
 /**
@@ -219,7 +219,11 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
           (isLibraryTarget(node.target)
             ? !resolveLibraryTarget(node.target)
             : !resolveWikiTarget(node.target, ctx.files, ctx.path));
-        const label = node.alias || [node.target, node.heading].filter(Boolean).join(' > ');
+        const label =
+          node.alias ||
+          (isLibraryTarget(node.target)
+            ? libraryLinkLabel(node.target)
+            : [node.target, node.heading].filter(Boolean).join(' > '));
         link(
           parent,
           [{ type: 'text', text: label }],

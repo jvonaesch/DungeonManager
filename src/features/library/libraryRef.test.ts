@@ -3,6 +3,7 @@ import {
   findLibraryEntry,
   libraryFallback,
   libraryHitOf,
+  libraryLinkLabel,
   libraryTargetFor,
   librarySuggestions,
   parseLibraryTarget,
@@ -87,5 +88,13 @@ describe('library link helpers', () => {
     expect(inserts).toContain('library:item/Rope');
     expect(inserts).toContain('library:spell/Goblin Gamble');
     expect(inserts.some((i) => i.includes('A|B'))).toBe(false);
+  });
+});
+
+describe('libraryLinkLabel', () => {
+  it('shows only the entry name', () => {
+    expect(libraryLinkLabel('library:spell/Water Walk')).toBe('Water Walk');
+    expect(libraryLinkLabel('library:Rope')).toBe('Rope');
+    expect(libraryLinkLabel('Note')).toBe('Note');
   });
 });

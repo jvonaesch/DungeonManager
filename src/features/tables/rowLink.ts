@@ -1,4 +1,5 @@
 import { classifyHref, resolvePathTarget, resolveWikiTarget, wikiInsertFor } from '../text/links';
+import { isLibraryTarget, libraryLinkLabel } from '../library/libraryRef';
 import { inlineText, parseInline } from '../text/markdown';
 import { isLinkable } from '../text/anchors';
 
@@ -32,7 +33,7 @@ export function rowLinkOf(text: string): RowLink | null {
       wiki: true,
       target: node.target,
       heading: node.heading,
-      label: node.alias || node.heading || node.target,
+      label: node.alias || (isLibraryTarget(node.target) ? libraryLinkLabel(node.target) : node.heading || node.target),
       href: '',
     };
   }

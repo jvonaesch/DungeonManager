@@ -26,6 +26,8 @@ Markdown reaches the library with wiki links whose name starts with `library:`:
 | `[[library:item/Rope\|a rope]]` | With an alias. |
 | `[a rope](library:item/Rope)` | The same as a markdown link; a name with spaces is written `[x](<library:spell/Goblin Gamble>)` or percent-encoded (`library:spell/Goblin%20Gamble`). |
 
+Without an alias a link shows **only the entry name** (`[[library:spell/Water Walk]]` reads "Water Walk", like a normal `[[Note]]`), and so does a markdown link with empty text (`[](<library:spell/Water Walk>)`) in rendered text; the live editor hides the `library:kind/` part while the cursor is outside the link, and table entries show the name too (`libraryLinkLabel()` in `libraryRef.ts`). Aliases stay as written.
+
 Pressing the link (rendered text, live editor, table entries, notes) opens the card instead of a file; an entry that does not exist is shown dimmed with a dashed underline. The `[[` autocomplete also lists the library entries (type `library`). `libraryRef.ts` parses and resolves the targets. The live editor judges "missing" when it draws the link, so it notices a library that is read later at the next edit.
 
 ## Embeds
