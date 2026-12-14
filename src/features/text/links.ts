@@ -100,11 +100,14 @@ export type HrefKind =
   /** `#heading` of the text itself. */
   | { kind: 'anchor'; heading: string }
   | { kind: 'file'; path: string; heading: string }
+  /** `[text](library:Fireball)`: an entry of the library, `target` is the `library:...` text (see `libraryRef.ts`). */
+  | { kind: 'library'; target: string }
   /** Schemes that could run code (`javascript:`, `data:` …): shown as text, never linked. */
   | { kind: 'unsafe' };
 
 export function classifyHref(href: string): HrefKind {
   const value = href.trim();
+  if (/^library:/i.test(value)) return { kind: 'library', target: decode(value) };
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value);
   if (scheme) return /^(https?|mailto)$/i.test(scheme[1]) ? { kind: 'external', url: value } : { kind: 'unsafe' };
   if (value.startsWith('//')) return { kind: 'unsafe' };

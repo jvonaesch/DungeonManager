@@ -24,6 +24,7 @@ Markdown reaches the library with wiki links whose name starts with `library:`:
 | `[[library:Goblin Gamble]]` | The entry with that name; the campaign library is searched before the global library, the kinds in the order spell, feature, item, table, stat sheet. |
 | `[[library:spell/Goblin Gamble]]` | The same, restricted to one kind: `feature`, `spell`, `item`, `sheet` (or `stat sheet`), `table` (a name containing `/` still works when what comes before it is no kind). |
 | `[[library:item/Rope\|a rope]]` | With an alias. |
+| `[a rope](library:item/Rope)` | The same as a markdown link; a name with spaces is written `[x](<library:spell/Goblin Gamble>)` or percent-encoded (`library:spell/Goblin%20Gamble`). |
 
 Pressing the link (rendered text, live editor, table entries, notes) opens the card instead of a file; an entry that does not exist is shown dimmed with a dashed underline. The `[[` autocomplete also lists the library entries (type `library`). `libraryRef.ts` parses and resolves the targets. The live editor judges "missing" when it draws the link, so it notices a library that is read later at the next edit.
 

@@ -90,6 +90,11 @@ export function followLink(link: EditorLink, actions: LinkActions, newTab?: TabO
   }
   const kind = classifyHref(link.target);
   if (kind.kind === 'anchor') return actions.open('', kind.heading);
+  if (kind.kind === 'library') {
+    const hit = resolveLibraryTarget(kind.target);
+    if (hit) openLibraryEntry(hit);
+    return;
+  }
   if (kind.kind === 'external') {
     window.open(kind.url, '_blank', 'noopener,noreferrer');
     return;

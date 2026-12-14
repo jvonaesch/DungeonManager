@@ -292,6 +292,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Random tables / spell list: focus the spell when a random table entry linked to a spell list is clicked
 - Item file: *Link to item file…* picker in the item menu of sheets and cards (today by dragging the file)
 - Item file: a button to turn an item card or sheet item into an item file
-- Library: `[text](library:Name)` markdown links and live updating of the library link colour in the editor when a library loads later
+- Library: live updating of the library link colour in the editor when a library loads later
 - Library: edit an entry from its maximised card
 - [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)

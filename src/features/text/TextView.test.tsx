@@ -95,6 +95,20 @@ describe('TextView (read-only)', () => {
     expect(screen.getByText('Nope', { exact: false })).toHaveClass('text__link--missing');
   });
 
+  it('opens a [text](library:Name) link as a library card', () => {
+    useSpellLibrary.setState({ global: [{ name: 'Goblin Gamble', level: 1 }], campaign: [] });
+    useLibraryCard.setState({ target: null });
+    render(
+      <Harness
+        writable={false}
+        text={'Cast [the gamble](<library:spell/Goblin Gamble>) or [nothing](library:Nope).'}
+      />,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'the gamble' }));
+    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'global', name: 'Goblin Gamble' });
+    expect(screen.getByText('nothing')).toHaveClass('text__link--missing');
+  });
+
   it('opens [[Name]] links by file name, from any folder', () => {
     render(<Harness writable={false} text="See [[goblin]] and [[Wolf|the wolf]] and [text](creatures/Wolf.json)." />);
     fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
