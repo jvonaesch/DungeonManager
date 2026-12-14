@@ -24,12 +24,16 @@ afterEach(() => {
 });
 
 describe('manageLibrary', () => {
-  it('opens the dialog by default', () => {
+  it('opens the tab by default and the dialog with the setting off', () => {
     const { api } = fakeApi();
     useWorkspace.setState({ api: api as never });
     manageLibrary();
+    expect(useLibraryPicker.getState().mode).toBeNull();
+    expect(api.panels).toHaveLength(1);
+    useSettings.setState({ libraryAsTab: false });
+    manageLibrary();
     expect(useLibraryPicker.getState().mode).toBe('manage');
-    expect(api.panels).toHaveLength(0);
+    expect(api.panels).toHaveLength(1);
   });
 
   it('opens one library tab, then focuses it, with the setting on', () => {

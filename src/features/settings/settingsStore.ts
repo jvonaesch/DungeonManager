@@ -79,7 +79,7 @@ export const defaultSettings: Settings = {
   renameFileWithName: true,
   showJsonOptions: false,
   alwaysNewTab: false,
-  libraryAsTab: false,
+  libraryAsTab: true,
   enableExperimental: null,
 };
 
@@ -97,8 +97,9 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'dm-settings',
-      version: 4,
+      version: 5,
       // v2: the concentration default moved from "popup" to "hint"; saved defaults follow it.
+      // v5: the library opens as a tab by default; the setting was off by default for a few hours, so a saved "off" is the old default.
       // v3: `sheetNotes` ('bottom' | 'column' | 'hidden') became the on/off setting `showNotes`.
       migrate: (saved, version) => {
         const state = saved as Partial<Settings> & { sheetNotes?: string };
@@ -112,6 +113,7 @@ export const useSettings = create<SettingsState>()(
           if (typeof old.disableExperimental === 'boolean') state.enableExperimental = !old.disableExperimental;
           delete old.disableExperimental;
         }
+        if (version < 5 && state.libraryAsTab === false) state.libraryAsTab = true;
         if (version < 2 && state.concentrationPrompt === 'popup') state.concentrationPrompt = 'hint';
         return state as SettingsState;
       },

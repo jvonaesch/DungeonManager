@@ -5,7 +5,7 @@ import '../../styles/library.css';
 export function LibraryPanel() {
   return (
     <div className="library-tab">
-      <LibraryContent />
+      <LibraryContent draggable />
     </div>
   );
 }

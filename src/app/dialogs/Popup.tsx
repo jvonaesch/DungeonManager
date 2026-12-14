@@ -14,6 +14,7 @@ export function Popup({
   children,
   maximised = false,
   footer,
+  titleField,
 }: {
   open: boolean;
   title: string;
@@ -23,6 +24,8 @@ export function Popup({
   maximised?: boolean;
   /** Buttons pinned to the bottom of the popup, below the scrolling body (save, cancel, add…). */
   footer?: ReactNode;
+  /** Makes the title itself an input (e.g. the name of an entry being edited) instead of plain text. */
+  titleField?: { value: string; onChange: (value: string) => void; label: string; placeholder?: string };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -43,7 +46,20 @@ export function Popup({
       {open && (
         <>
           <header className="popup__header">
-            <h2 className="popup__title">{title}</h2>
+            {titleField ? (
+              <h2 className="popup__title popup__title--field">
+                <input
+                  className="popup__title-input"
+                  aria-label={titleField.label}
+                  placeholder={titleField.placeholder}
+                  value={titleField.value}
+                  autoFocus
+                  onChange={(e) => titleField.onChange(e.target.value)}
+                />
+              </h2>
+            ) : (
+              <h2 className="popup__title">{title}</h2>
+            )}
             <button type="button" className="icon-button" title="Close" onClick={onClose}>
               <Icon name="close" label={`Close ${title}`} />
             </button>

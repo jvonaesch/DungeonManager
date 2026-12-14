@@ -8,7 +8,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Library: pressing an entry opens it in a popup (editable in the library editor, a preview with *Use this …* in the pick dialogs, read-only for SRD results) with its buttons (save, cancel, create, add) at the bottom
 - [x] Library entries can embed other library entries (`![[library:table/Name]]`, any kind, campaign before global, cycle guard); the example's Goblin Gamble embeds the library table *Goblin Gamble sparks* (see docs/ui/Library Links.md#Embeds)
 - [x] Fixed: the production build left the example's `.dungeon-manager/` library files out of the bundle (Vite glob skips dot folders), so a fresh browser had empty libraries; `exhaustive: true` plus a build test
-- [x] Settings → Files: *Open the library in a tab* shows the library as a tab instead of the popup (off by default)
+- [x] Settings → Files: *Open the library in a tab* shows the library as a tab instead of the popup (on by default; a saved off is switched on once)
+- [x] Library: edit popups lose their extra colour and frame and the title is the name field; in the library tab features, spells, items and tables can be dragged into card indexes, stat sheets, spell lists and tables files
 - [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first); the reset always rewrites the library files, so the library shows the bundled entries right after it
 
 ## Stat Sheet
@@ -179,3 +180,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Library: live updating of the library link colour in the editor when a library loads later
 - Library: edit an entry from its maximised card
 - [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)
+- Library: drag stat sheet entries from the library tab into the sidebar to create a file from the template
+- Library: dragged entries could stay linked to the library entry (follow edits) instead of plain copies

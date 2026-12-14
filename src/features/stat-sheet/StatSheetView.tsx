@@ -144,6 +144,15 @@ export interface StatSheetViewProps {
   onChange: (next: StatSheet) => void;
 }
 
+/** A listed spell as a plain spell, without its list id. */
+function withoutId(spell: Parameters<typeof spellForSheet>[0]) {
+  const { id: _id, prepared: _prepared, link: _link, ...rest } = spell;
+  void _id;
+  void _prepared;
+  void _link;
+  return rest;
+}
+
 export function StatSheetView({ path, sheet, mode, writable, onChange }: StatSheetViewProps) {
   const edit = writable && mode === 'edit';
   /** Live play values (HP, XP, status effects, concentration, spell slots) stay editable in view mode. */
@@ -1940,7 +1949,14 @@ function SpellcastingCard({
           if (!live || !e.dataTransfer.types.includes(SPELL_DRAG_TYPE)) return;
           e.preventDefault();
           const dragged = readSpellDrag(e.dataTransfer.getData(SPELL_DRAG_TYPE));
-          if (dragged) update({ spells: [...sc.spells, spellForSheet(dragged.spell, dragged.file)] });
+          if (dragged)
+            update({
+              spells: [
+                ...sc.spells,
+                // From the library (no file) the spell is a plain copy; there is no list spell to follow.
+                dragged.file ? spellForSheet(dragged.spell, dragged.file) : withoutId(dragged.spell),
+              ],
+            });
         }}
       >
         {edit ? (

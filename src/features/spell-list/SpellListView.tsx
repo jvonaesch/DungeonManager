@@ -144,7 +144,7 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
       // The file it came from removes it when the drag ends, so the spell is moved, not copied.
       const copy = listedSpell(file, dragged.spell);
       const keep = dragged.spell.link?.file ? { ...copy, link: dragged.spell.link } : copy;
-      if (!droppedAsCopy(data)) markSpellMovedOut(dragged.file, dragged.spell.id);
+      if (!droppedAsCopy(data) && dragged.file) markSpellMovedOut(dragged.file, dragged.spell.id);
       const added = addSpell(file, keep);
       return onChange(onto ? dropSpell(added, copy.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)) : added);
     }

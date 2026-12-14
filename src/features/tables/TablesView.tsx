@@ -402,7 +402,11 @@ export function TablesView({ path, tables: stored, mode, writable, onChange, bar
     const name = dragged.table.name.trim();
     // From another file the table stays where it is and the entry links to it there; in this file it is `[[#Table]]`.
     const make = (label: string) =>
-      dragged.file !== path ? linkText(dragged.file, name, label || name) : sameFileTableText(name, label || name);
+      dragged.file && dragged.file !== path
+        ? linkText(dragged.file, name, label || name)
+        : dragged.file
+          ? sameFileTableText(name, label || name)
+          : plainLabel(label || name); // from the library: nothing to link to
     // Dropped onto an entry that is not linked yet, the table is linked to that entry instead of added as a new one.
     if (onto && !isLinked(onto.text)) return onChange(updateRow(file, table.id, onto.id, make(plainLabel(onto.text))));
     onChange(addRowTexts(file, table.id, [make(name)], 'swap' in place ? place.swap : place.gap));
@@ -412,12 +416,17 @@ export function TablesView({ path, tables: stored, mode, writable, onChange, bar
     const dragged = readTableDrag(data.getData(TABLE_DRAG_TYPE));
     if (!dragged) return;
     if (dragged.file !== path) {
-      const copy = copyTable(file, dragged.table, { path: dragged.file, into: path, ref: refTo(dragged.file) });
+      // From the library (no file) the table is just copied: nothing to link to or to move out of.
+      const copy = copyTable(
+        file,
+        dragged.table,
+        dragged.file ? { path: dragged.file, into: path, ref: refTo(dragged.file) } : undefined,
+      );
       const added = addTable(file, copy);
       // The file it came from removes it when the drag ends, so the table is moved, not copied; entries that
       // stood for it follow it.
       // (With Ctrl / Cmd it stays there: a copy.)
-      if (!droppedAsCopy(data))
+      if (!droppedAsCopy(data) && dragged.file)
         markTableMovedOut({ from: { file: dragged.file, id: dragged.table.id }, to: { file: path, id: copy.id } });
       if (!onto) return onChange(added);
       return onChange(dropTable(added, copy.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)));
