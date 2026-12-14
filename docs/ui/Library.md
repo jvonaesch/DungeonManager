@@ -54,7 +54,7 @@ Roll tables of a [[Random Tables View|tables file]] (weather, rumours, loot, …
 
 - **Saving**: the **bookmark** button in the head of a table card, left of the die button (also in read-only campaigns for the global library) has *Save to campaign library* and *Save to global library* (*Update in …* when the library already has a table with that name). Tables without a name cannot be saved.
 - **Using**: **Add from library** next to *Add table* at the bottom of the [[Random Tables View]] opens the dialog (title *Add from library*). Picking a table adds a copy at the end of the file, with new ids; later changes to the library do not change the file.
-- **Editing**: in the library editor, *Random tables* lists both libraries with the die and the number of rows (e.g. *1d6 · 6 rows*) and the first rows. **New table** adds one; clicking a table edits its name and rows in a text box, **one row per line** (empty lines are dropped). There is no SRD search for tables.
+- **Editing**: in the library editor, *Random tables* lists both libraries with the die and the number of rows (e.g. *1d6 · 6 rows*) and the first rows. **New table** adds one; clicking a table opens it in the popup as the **card of the [[Random Tables View]] in edit mode** (the same component, `TablesView` in `bare` mode on a file with just this table): the name is edited in the card head, the die and out-of-range behaviour in its die field, and rows are typed, added with the plus between rows, reordered by dragging and removed like in a tables file. Rows left empty are dropped on save, and the card's own bookmark button is hidden there. There is no SRD search for tables.
 
 ## Editing the libraries
 
