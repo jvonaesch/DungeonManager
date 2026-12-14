@@ -4,6 +4,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
 import { newStatSheet } from '../../types/statSheet';
 import { newParty } from '../../types/party';
+import { newCardIndex } from '../../types/cardIndex';
 import { newInitiative } from '../../types/initiative';
 import { serializeDataFile } from '../../types/dataFile';
 import { adHocMember } from '../party/partyMembers';
@@ -15,6 +16,7 @@ const ARIA = 'characters/aria.json';
 const GOBLIN = 'creatures/goblin.json';
 const PARTY = 'parties/heroes.json';
 const AMBUSH = 'encounters/ambush.json';
+const INDEX = 'indexes/cards.json';
 
 let fs: MemoryFs;
 const read = async (path: string) => JSON.parse((await fs.readText(path)).text);
@@ -26,6 +28,7 @@ beforeEach(async () => {
     [GOBLIN]: serializeDataFile({ ...newStatSheet('Goblin'), kind: 'creature' }),
     [PARTY]: serializeDataFile({ ...newParty('Heroes'), members: [ARIA] }),
     [AMBUSH]: serializeDataFile(newInitiative('Ambush')),
+    [INDEX]: serializeDataFile(newCardIndex('Cards')),
   });
   await useCampaign.getState().openFs(fs, 'folder');
 });
@@ -51,9 +54,25 @@ describe('dropIntoFile', () => {
     expect((await read(PARTY)).members).toHaveLength(3);
   });
 
+  it('adds any dropped file to a card index as a card (stat cards for sheets), without duplicates', async () => {
+    await dropIntoFile(INDEX, { paths: [GOBLIN, PARTY, AMBUSH, INDEX], member: null });
+    await dropIntoFile(INDEX, {
+      paths: [GOBLIN],
+      member: { party: PARTY, member: { ...adHocMember('Aria'), statSheet: ARIA } },
+    });
+    const index = await read(INDEX);
+    expect(index.cards.map((c: { kind: string; file: string }) => [c.kind, c.file])).toEqual([
+      ['stat', GOBLIN],
+      ['file', PARTY],
+      ['file', AMBUSH],
+      ['stat', ARIA],
+    ]);
+    expect(useCampaign.getState().error).toBeNull();
+  });
+
   it('refuses files that are not an initiative or a party', async () => {
     await dropIntoFile(GOBLIN, { paths: [ARIA], member: null });
-    expect(useCampaign.getState().error).toMatch(/only be dropped onto an initiative or a party/);
+    expect(useCampaign.getState().error).toMatch(/only be dropped onto an initiative, a party or a card index/);
     expect((await read(GOBLIN)).name).toBe('Goblin');
   });
 

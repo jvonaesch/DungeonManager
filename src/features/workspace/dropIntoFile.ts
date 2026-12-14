@@ -1,15 +1,18 @@
 import { parseDataFile, serializeDataFile, type DataFileType } from '../../types/dataFile';
 import type { Initiative } from '../../types/initiative';
+import type { CardIndex } from '../../types/cardIndex';
 import type { Party } from '../../types/party';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
+import { addFileCards, listFolders } from '../cards/addFileCards';
 import { addDroppedEntries } from '../initiative/droppedEntries';
+import { isPicture } from '../text/editorWidgets';
 import { readDroppedFiles, readSheet, type DroppedEntry } from '../party/partyFiles';
 import { addMembers, memberFromSheet, MEMBER_DRAG_TYPE, readMemberDrag, type MemberDrag } from '../party/partyMembers';
 
 /**
- * Dropping stat sheets, parties and party members onto an initiative or party that is not the view under the
+ * Dropping files, stat sheets, parties and party members onto an initiative, party or card index that is not the view under the
  * pointer: its tab header or its row in the sidebar. They are added exactly like a drop on the open view (sheets,
  * all members of a party, a single member card), and the file is saved. See docs/ui/Window Layout.md#Sidebar
  */
@@ -25,8 +28,8 @@ export const carriesSheets = (types: readonly string[]) =>
   types.includes(DRAG_TYPE) || types.includes(MEMBER_DRAG_TYPE);
 
 /** File types that take dropped sheets and members. */
-export const takesDrops = (type: DataFileType | null | undefined): type is 'initiative' | 'party' =>
-  type === 'initiative' || type === 'party';
+export const takesDrops = (type: DataFileType | null | undefined): type is 'initiative' | 'party' | 'cardIndex' =>
+  type === 'initiative' || type === 'party' || type === 'cardIndex';
 
 export function readDropPayload(data: Pick<DataTransfer, 'types' | 'getData'>): DropPayload {
   return {
@@ -90,7 +93,23 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
   const parsed = useDocuments.getState().docs[target]?.parsed;
   if (parsed?.status !== 'valid' || !takesDrops(parsed.type)) {
     if (!wasOpen) await useDocuments.getState().unload(target);
-    return campaign.setError('Stat sheets and parties can only be dropped onto an initiative or a party.');
+    return campaign.setError(
+      'Stat sheets and parties can only be dropped onto an initiative, a party or a card index.',
+    );
+  }
+  if (parsed.type === 'cardIndex') {
+    // A card index takes any file as a card (stat sheets as stat cards), and a party member's sheet.
+    const folders = new Set(listFolders(campaign.tree));
+    const paths = payload.paths.filter((p) => p !== target && !folders.has(p) && !isPicture(p));
+    if (payload.member?.member.statSheet) paths.push(payload.member.member.statSheet);
+    const data = parsed.data as CardIndex;
+    const next = await addFileCards(data, paths);
+    if (next !== data) useDocuments.getState().setText(target, serializeDataFile(next));
+    if (!wasOpen) {
+      await useDocuments.getState().save(target);
+      await useDocuments.getState().unload(target);
+    }
+    return;
   }
   const { entries, error } = await readDroppedFiles(
     fs,

@@ -52,6 +52,8 @@ Drag a card by its head. The drop target decides the effect:
 
 Drops that make no sense (rows of a table, for example) are left to the card under the pointer, so rows move within their table as usual. Files dropped on the rows of a table card still link the rows.
 
+**Dropping on a card index from outside**: a file dragged onto the **row of a card index in the sidebar** or onto its **tab header** is added as a card exactly like a drop on the open view (`dropIntoFile` in `features/workspace/dropIntoFile.ts`, cards built by `addFileCards` in `features/cards/addFileCards.ts`). The row highlights as a drop target like initiatives and parties do; the "can only be dropped onto an initiative, a party or a card index" message appears only for other file types.
+
 ## In texts
 
 `![[Odds and ends]]` shows the whole file in view mode and `![[Odds and ends#Darkvision]]` one card (by its name, any kind), without the enlarge button, with the card's name opening the file; a file with only one card is shown like that card. `[[Odds and ends#Darkvision]]` links open the file and scroll to the card, which flashes. Links follow renamed cards like those of the other files ([[Text View#Links]]).

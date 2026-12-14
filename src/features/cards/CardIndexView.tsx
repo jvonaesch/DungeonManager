@@ -5,11 +5,9 @@ import type { RollTable } from '../../types/tables';
 import type { SheetMode } from '../settings/settingsStore';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { displayName } from '../campaign/fs/paths';
-import type { TreeNode } from '../campaign/fs/types';
 import { DRAG_PATHS_TYPE, DRAG_TYPE, draggedPaths } from '../campaign/actions';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
-import { useDocuments } from '../documents/documentStore';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
 import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
@@ -45,7 +43,6 @@ import {
   freshId,
   dropCard,
   featureCard,
-  fileCard,
   itemCard,
   miniSpells,
   miniTables,
@@ -58,14 +55,13 @@ import {
   replaceCard,
   spellCard,
   spellFromMini,
-  statCard,
   swapCards,
   tableCard,
   tableFromMini,
   updateCard,
 } from './cardEdits';
-import { cardLink, itemFileLink, markSheetItemLink } from '../items/itemLinks';
-import type { ItemFile } from '../../types/item';
+import { addFileCards, listFolders } from './addFileCards';
+import { cardLink, markSheetItemLink } from '../items/itemLinks';
 import { FeatureCardView, FileCardView, ItemCardView, StatCardView } from './PlainCards';
 import type { PlainCardActions } from './cardMenu';
 import '../../styles/stat-sheet.css';
@@ -174,32 +170,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
    * item cards linked to dragged item files (see Item Links).
    */
   const addSheets = async (paths: string[], at?: number) => {
-    let next = latest.current;
-    const docs = useDocuments.getState();
-    let position = at;
-    for (const p of paths) {
-      await docs.load(p);
-      const doc = useDocuments.getState().docs[p];
-      if (!doc) continue;
-      if (doc.parsed.status === 'valid' && doc.parsed.type === 'item') {
-        next = addCard(
-          next,
-          itemCard(next, {
-            ...(doc.parsed.data as ItemFile),
-            link: itemFileLink(p, true, (doc.parsed.data as ItemFile).link),
-          }),
-          position,
-        );
-      } else if (doc.parsed.status === 'valid' && doc.parsed.type === 'statSheet') {
-        if (next.cards.some((c) => c.kind === 'stat' && c.file === p)) continue;
-        next = addCard(next, statCard(next, p, doc.parsed.data as { name: string }), position);
-      } else {
-        // Any other file (a text, initiative, party, tables, ...) shows a preview of its own view.
-        if (next.cards.some((c) => c.kind === 'file' && c.file === p && !c.heading)) continue;
-        next = addCard(next, fileCard(next, p, displayName(p)), position);
-      }
-      if (position !== undefined) position += 1;
-    }
+    const next = await addFileCards(latest.current, paths, at);
     if (next !== latest.current) put(next);
   };
 
@@ -535,11 +506,6 @@ function CardItem({
       {card.kind === 'file' && <FileCardView card={card} actions={actions} />}
     </li>
   );
-}
-
-/** Paths of all folders of the tree. */
-function listFolders(nodes: TreeNode[]): string[] {
-  return nodes.flatMap((n) => (n.kind === 'directory' ? [n.path, ...listFolders(n.children)] : []));
 }
 
 /** The pointer is over the rows of a table card (not its head, border or the gaps between cards). */
