@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
@@ -10,6 +10,7 @@ import { serializeDataFile } from '../../types/dataFile';
 import { adHocMember } from '../party/partyMembers';
 import { newSpellList } from '../../types/spellList';
 import { newTables } from '../../types/tables';
+import { useSheetDropRequest } from '../library/sheetDrop';
 import { dropIntoFile, readDropPayload, sidebarFileType } from './dropIntoFile';
 import { DRAG_TYPE } from '../campaign/actions';
 import { MEMBER_DRAG_TYPE } from '../party/partyMembers';
@@ -143,5 +144,32 @@ describe('dropIntoFile', () => {
     const table = { id: 't', name: 'Loot', rows: [] };
     await dropIntoFile(SPELLS, { paths: [], member: null, things: { ...empty, tables: [table] } as never });
     expect(useCampaign.getState().error).toMatch(/cannot hold/);
+  });
+
+  it('asks what a library stat sheet dropped on an initiative or party becomes: a file next to it, or ad hoc', async () => {
+    const orc = { ...newStatSheet('Orc'), kind: 'creature' as const };
+    const answer = async (choice: 'file' | 'adhoc' | null) => {
+      await vi.waitFor(() => expect(useSheetDropRequest.getState().request).not.toBeNull());
+      useSheetDropRequest.getState().request!.resolve(choice);
+      useSheetDropRequest.setState({ request: null });
+    };
+    const first = dropIntoFile(AMBUSH, { paths: [], member: null, templates: [orc] });
+    await answer('file');
+    await first;
+    expect(await fs.exists('encounters/Orc.json')).toBe(true);
+    expect((await read(AMBUSH)).participants.map((p: { statSheet?: string }) => p.statSheet)).toEqual([
+      'encounters/Orc.json',
+    ]);
+    const second = dropIntoFile(PARTY, { paths: [], member: null, templates: [orc] });
+    await answer('adhoc');
+    await second;
+    expect(await fs.exists('parties/Orc.json')).toBe(false);
+    expect((await read(PARTY)).members.at(-1)).toMatchObject({ name: 'Orc' });
+    const third = dropIntoFile(AMBUSH, { paths: [], member: null, templates: [orc] });
+    await answer(null);
+    await third;
+    expect((await read(AMBUSH)).participants).toHaveLength(1);
+    await dropIntoFile(INDEX, { paths: [], member: null, templates: [orc] });
+    expect((await read(INDEX)).cards).toMatchObject([{ kind: 'stat', file: 'indexes/Orc.json' }]);
   });
 });

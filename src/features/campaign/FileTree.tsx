@@ -160,22 +160,28 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
         },
       }
     : {
-        // Stat sheets, parties and member cards dropped on an initiative or party row are added to that file.
+        // Everything that file can hold is added to it (see dropIntoFile.ts). A library item or stat sheet that it can't
+        // hold becomes a file in the folder of this one.
         onDragOver: (e: DragEvent) => {
-          if (!carriesSheets(e.dataTransfer.types) || !useCampaign.getState().fs?.writable) return;
-          if (!takesDrops(sidebarFileType(node.path, node.lastModified), e.dataTransfer.types)) return;
+          if (!useCampaign.getState().fs?.writable) return;
+          const types = e.dataTransfer.types;
+          const holds = carriesSheets(types) && takesDrops(sidebarFileType(node.path, node.lastModified), types);
+          if (!holds && !types.includes(LIBRARY_ENTRY_DRAG_TYPE)) return;
           e.preventDefault();
           e.stopPropagation();
           e.dataTransfer.dropEffect = 'copy';
-          setDropTarget(true);
+          setDropTarget(holds);
         },
         onDragLeave: () => setDropTarget(false),
         onDrop: (e: DragEvent) => {
           setDropTarget(false);
-          if (!carriesSheets(e.dataTransfer.types)) return;
+          const types = e.dataTransfer.types;
+          const holds = carriesSheets(types) && takesDrops(sidebarFileType(node.path, node.lastModified), types);
+          if (!holds && !types.includes(LIBRARY_ENTRY_DRAG_TYPE)) return;
           e.preventDefault();
           e.stopPropagation();
-          void dropIntoFile(node.path, readDropPayload(e.dataTransfer));
+          if (holds) void dropIntoFile(node.path, readDropPayload(e.dataTransfer));
+          else void createFileFromLibraryDrag(dirname(node.path), e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE));
         },
       };
 

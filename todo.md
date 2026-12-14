@@ -12,7 +12,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Library: edit popups lose their extra colour and frame and the title is the name field; in the library tab features, spells, items and tables can be dragged into card indexes, stat sheets, spell lists and tables files
 - [x] Popup titles (library, enlarged cards, SRD) use the file title size; name inputs carry kind-specific labels ("Feature name", "Sheet name"…) so browsers skip address autofill; card index icons are centred on the title
 - [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first); the reset always rewrites the library files, so the library shows the bundled entries right after it
-- [x] Library entries with their own file type (items, stat sheets, random tables, spells) can be dragged from the library tab into the sidebar (folder or root) to create that file; features, items, spells and tables dragged onto a card index row, stat sheet row, spell list row or tables row (sidebar or tab header) are added to it
+- [x] Library items and stat sheets can be dragged from the library tab into the sidebar (folder, root or a file row, which creates the file in that file's folder) to create that file, and a stat sheet dropped on an initiative or party row asks whether to create a file or add it ad hoc; features, items, spells and tables dragged onto a card index row, stat sheet row, spell list row or tables row (sidebar or tab header) are added to it
 - [x] Library: SRD results can be dragged (library tab) into card indexes; a popup asks whether to store the entry in a card, create a file (items, creatures) or save it to the campaign library and link the card, with a default in Settings → Files. Library edit popup titles are larger and no longer trigger address autofill
 
 ## Stat Sheet
@@ -185,8 +185,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Library: edit an entry from its maximised card
 - [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)
 - Card index: file cards for pictures, and a way to pick a heading or card to show when dropping a file (now only by editing `heading`)
-- Library: dragging a stat sheet entry onto an initiative or party row (adds it as a participant / member)
-- Sidebar: dropping a library entry on a file row creates the file in the folder of that file (now in the campaign root)
 - Cards: drag cards (not only library entries) from a card index onto sidebar rows of card indexes, spell lists and tables files
 - Library: dragged entries could stay linked to the library entry (follow edits) instead of plain copies
 - SRD: drag SRD results onto stat sheets, initiatives and parties with the same choice popup (stat sheets copy features, spells and items right away; creatures have no target there yet)

@@ -20,6 +20,7 @@ import { LibraryEntryCard } from './features/library/LibraryEntryCard';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
 import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
 import { SrdDropDialog } from './features/srd/SrdDropDialog';
+import { SheetDropDialog } from './features/library/SheetDropDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import { ApkUpdateNotice } from './app/pwa/ApkUpdateNotice';
 import { PreviewBadge } from './app/preview/PreviewBadge';
@@ -57,6 +58,7 @@ export default function App() {
       <SrdEquipmentDialog />
       <SrdCreatureDialog />
       <SrdDropDialog />
+      <SheetDropDialog />
       <PwaNotice />
       <ApkUpdateNotice />
       <PreviewBadge />

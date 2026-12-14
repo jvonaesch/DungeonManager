@@ -28,6 +28,11 @@ import type { StatSheet } from '../../types/statSheet';
 import type { Feature, Spell, EquipmentItem } from '../../types/statSheet';
 import type { RollTable } from '../../types/tables';
 import type { Card } from '../../types/cardIndex';
+import { LIBRARY_SHEET_DRAG_TYPE, readLibrarySheetDrag } from '../library/libraryFiles';
+import { chooseSheetDrop } from '../library/sheetDrop';
+import { participantsFromTemplate, addParticipants } from '../initiative/turnOrder';
+import { dirname } from '../campaign/fs/paths';
+import { membersFromTemplate } from '../party/partyMembers';
 import { addMembers, memberFromSheet, MEMBER_DRAG_TYPE, readMemberDrag, type MemberDrag } from '../party/partyMembers';
 
 /**
@@ -40,6 +45,8 @@ import { addMembers, memberFromSheet, MEMBER_DRAG_TYPE, readMemberDrag, type Mem
 export interface DropPayload {
   paths: string[];
   member: MemberDrag | null;
+  /** Stat sheets dragged out of the library (templates: no file yet). */
+  templates?: StatSheet[];
   /** Features, items, spells and tables dragged out of the library, a card index, a stat sheet, ... (copied). */
   things?: { features: Feature[]; items: EquipmentItem[]; spells: Spell[]; tables: RollTable[] };
 }
@@ -48,7 +55,10 @@ const THING_TYPES = [FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, SPELL_DRAG_TYPE, TABLE_D
 
 /** Whether a drag carries sidebar files, a party member card, or a feature, item, spell or table. */
 export const carriesSheets = (types: readonly string[]) =>
-  types.includes(DRAG_TYPE) || types.includes(MEMBER_DRAG_TYPE) || THING_TYPES.some((t) => types.includes(t));
+  types.includes(DRAG_TYPE) ||
+  types.includes(MEMBER_DRAG_TYPE) ||
+  types.includes(LIBRARY_SHEET_DRAG_TYPE) ||
+  THING_TYPES.some((t) => types.includes(t));
 
 /**
  * Whether a file of this type can hold what the drag carries: sheets, parties and members go into initiatives,
@@ -57,7 +67,7 @@ export const carriesSheets = (types: readonly string[]) =>
  */
 export const takesDrops = (type: DataFileType | null | undefined, types: readonly string[]): boolean => {
   const has = (t: string) => types.includes(t);
-  const files = has(DRAG_TYPE) || has(MEMBER_DRAG_TYPE);
+  const files = has(DRAG_TYPE) || has(MEMBER_DRAG_TYPE) || has(LIBRARY_SHEET_DRAG_TYPE);
   switch (type) {
     case 'initiative':
     case 'party':
@@ -85,6 +95,9 @@ export function readDropPayload(data: Pick<DataTransfer, 'types' | 'getData'>): 
   return {
     paths: data.types.includes(DRAG_TYPE) ? draggedPaths(data) : [],
     member: data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null,
+    templates: read(LIBRARY_SHEET_DRAG_TYPE, readLibrarySheetDrag)
+      ? [read(LIBRARY_SHEET_DRAG_TYPE, readLibrarySheetDrag)!]
+      : [],
     things: {
       features: feature ? [feature.feature] : [],
       items: item ? [item.item] : [],
@@ -184,10 +197,29 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
   if (!fs?.writable) return;
   const docs = useDocuments.getState();
   const wasOpen = !!docs.docs[target];
+  // Library stat sheets: a file is made next to the target (a card index always links to one), or they stay ad hoc.
+  let templates = payload.templates ?? [];
+  const ownPaths: string[] = [];
+  if (templates.length) {
+    await docs.load(target);
+    const type = useDocuments.getState().docs[target]?.parsed;
+    if (!wasOpen) await useDocuments.getState().unload(target);
+    const cardIndex = type?.status === 'valid' && type.type === 'cardIndex';
+    const choice = cardIndex ? 'file' : type?.status === 'valid' ? await chooseSheetDrop(templates[0].name) : null;
+    if (type?.status === 'valid' && !choice) return;
+    if (choice === 'file') {
+      for (const sheet of templates) {
+        const path = await campaign.createFileWith(dirname(target), sheet.name, sheet);
+        if (path) ownPaths.push(path);
+      }
+      templates = [];
+    }
+  }
   await docs.load(target);
   const parsed = useDocuments.getState().docs[target]?.parsed;
   const types = [
     ...(payload.paths.length || payload.member ? [DRAG_TYPE] : []),
+    ...(payload.templates?.length ? [LIBRARY_SHEET_DRAG_TYPE] : []),
     ...(payload.things?.features.length ? [FEATURE_DRAG_TYPE] : []),
     ...(payload.things?.items.length ? [ITEM_DRAG_TYPE] : []),
     ...(payload.things?.spells.length ? [SPELL_DRAG_TYPE] : []),
@@ -223,7 +255,7 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
   if (parsed.type === 'cardIndex') {
     // A card index takes any file as a card (stat sheets as stat cards), and a party member's sheet.
     const folders = new Set(listFolders(campaign.tree));
-    const paths = payload.paths.filter((p) => p !== target && !folders.has(p) && !isPicture(p));
+    const paths = payload.paths.filter((p) => p !== target && !folders.has(p) && !isPicture(p)).concat(ownPaths);
     if (payload.member?.member.statSheet) paths.push(payload.member.member.statSheet);
     const data = parsed.data as CardIndex;
     const withThings = things ? addThingCards(data, things) : data;
@@ -238,7 +270,7 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
   if (parsed.type !== 'initiative' && parsed.type !== 'party') return;
   const { entries, error } = await readDroppedFiles(
     fs,
-    payload.paths.filter((p) => p !== target),
+    [...payload.paths.filter((p) => p !== target), ...ownPaths],
     target,
   );
   const member = payload.member;
@@ -248,7 +280,12 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
   }
   if (error) campaign.setError(error);
   const data = parsed.data as Initiative | Party;
-  const next = withDroppedEntries(parsed.type, data, entries);
+  let next = withDroppedEntries(parsed.type, data, entries);
+  for (const sheet of templates)
+    next =
+      parsed.type === 'initiative'
+        ? addParticipants(next as Initiative, participantsFromTemplate(next as Initiative, sheet, 1))
+        : addMembers(next as Party, membersFromTemplate(sheet, 1));
   if (next !== data) useDocuments.getState().setText(target, serializeDataFile(next));
   if (!wasOpen) {
     await useDocuments.getState().save(target);
