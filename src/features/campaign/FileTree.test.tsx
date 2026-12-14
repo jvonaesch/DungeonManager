@@ -9,6 +9,7 @@ import { DRAG_PATHS_TYPE } from './actions';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { undoDelete } from './deleteHistory';
 import { useMenuStore } from '../../app/menu/menuStore';
+import { LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson } from '../library/libraryFiles';
 import { useSettings } from '../settings/settingsStore';
 
 beforeEach(async () => {
@@ -142,5 +143,22 @@ describe('FileTree', () => {
     expect(JSON.parse(data[DRAG_PATHS_TYPE])).toEqual(['a.json', 'b.json']);
     fireEvent.drop(screen.getByText('maps'), { dataTransfer });
     await vi.waitFor(() => expect(useCampaign.getState().selection).toEqual(['maps/a.json', 'maps/b.json']));
+  });
+
+  it('turns a library entry dropped on a folder or the root into a file of its own type', async () => {
+    const { container } = render(<FileTree />);
+    const data = (kind: 'items' | 'tables', entry: object) => ({
+      types: [LIBRARY_ENTRY_DRAG_TYPE],
+      getData: () => libraryEntryDragJson(kind, entry),
+    });
+    fireEvent.drop(screen.getByText('creatures'), { dataTransfer: data('items', { name: 'Rope', notes: 'Hemp' }) });
+    const fs = useCampaign.getState().fs!;
+    await vi.waitFor(async () => expect(await fs.exists('creatures/Rope.json')).toBe(true));
+    expect(JSON.parse((await fs.readText('creatures/Rope.json')).text)).toMatchObject({ type: 'item', notes: 'Hemp' });
+    fireEvent.drop(container.querySelector('.file-tree-root')!, {
+      dataTransfer: data('tables', { name: 'Loot', rows: [{ text: 'Gold' }] }),
+    });
+    await vi.waitFor(async () => expect(await fs.exists('Loot.json')).toBe(true));
+    expect(JSON.parse((await fs.readText('Loot.json')).text).tables[0].rows[0].text).toBe('Gold');
   });
 });

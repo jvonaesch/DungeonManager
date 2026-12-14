@@ -17,7 +17,7 @@ export function Tab({ api, params }: IDockviewPanelHeaderProps<Partial<DocumentP
     !!params.path &&
     !!useCampaign.getState().fs?.writable &&
     carriesSheets(types) &&
-    takesDrops(openFileType(params.path));
+    takesDrops(openFileType(params.path), types);
 
   /**
    * Dragging the tab also carries its file like a sidebar row does, so it works as a handle: drop it on an

@@ -8,6 +8,8 @@ import { newCardIndex } from '../../types/cardIndex';
 import { newInitiative } from '../../types/initiative';
 import { serializeDataFile } from '../../types/dataFile';
 import { adHocMember } from '../party/partyMembers';
+import { newSpellList } from '../../types/spellList';
+import { newTables } from '../../types/tables';
 import { dropIntoFile, readDropPayload, sidebarFileType } from './dropIntoFile';
 import { DRAG_TYPE } from '../campaign/actions';
 import { MEMBER_DRAG_TYPE } from '../party/partyMembers';
@@ -17,6 +19,9 @@ const GOBLIN = 'creatures/goblin.json';
 const PARTY = 'parties/heroes.json';
 const AMBUSH = 'encounters/ambush.json';
 const INDEX = 'indexes/cards.json';
+const SPELLS = 'lists/spells.json';
+const TABLES = 'tables/loot.json';
+const empty = { features: [], items: [], spells: [], tables: [] };
 
 let fs: MemoryFs;
 const read = async (path: string) => JSON.parse((await fs.readText(path)).text);
@@ -29,6 +34,8 @@ beforeEach(async () => {
     [PARTY]: serializeDataFile({ ...newParty('Heroes'), members: [ARIA] }),
     [AMBUSH]: serializeDataFile(newInitiative('Ambush')),
     [INDEX]: serializeDataFile(newCardIndex('Cards')),
+    [SPELLS]: serializeDataFile(newSpellList('Spells')),
+    [TABLES]: serializeDataFile(newTables('Loot')),
   });
   await useCampaign.getState().openFs(fs, 'folder');
 });
@@ -90,5 +97,51 @@ describe('dropIntoFile', () => {
     expect(sidebarFileType(AMBUSH, 1)).toBeUndefined();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(sidebarFileType(AMBUSH, 1)).toBe('initiative');
+  });
+
+  it('adds dragged features, items, spells and tables to a card index as cards', async () => {
+    const things = {
+      features: [{ name: 'Darkvision', description: '60 ft.' }],
+      items: [{ name: 'Rope' }],
+      spells: [{ name: 'Fireball', level: 3 }],
+      tables: [{ id: 't', name: 'Loot', rows: [{ id: 'r', text: 'Gold' }] }],
+    };
+    await dropIntoFile(INDEX, { paths: [], member: null, things: things as never });
+    const index = await read(INDEX);
+    expect(index.cards.map((c: { kind: string; name: string }) => [c.kind, c.name])).toEqual([
+      ['feature', 'Darkvision'],
+      ['item', 'Rope'],
+      ['spell', 'Fireball'],
+      ['table', 'Loot'],
+    ]);
+  });
+
+  it('adds a dragged spell to a spell list, a table to a tables file, and things to a stat sheet', async () => {
+    const spell = { name: 'Fireball', level: 3 };
+    await dropIntoFile(SPELLS, { paths: [], member: null, things: { ...empty, spells: [spell] } as never });
+    expect((await read(SPELLS)).spells.map((s: { name: string }) => s.name)).toEqual(['Fireball']);
+    const table = { id: 't', name: 'Loot', rows: [{ id: 'r', text: 'Gold' }] };
+    await dropIntoFile(TABLES, { paths: [], member: null, things: { ...empty, tables: [table] } as never });
+    expect((await read(TABLES)).tables.map((t: { name: string }) => t.name)).toEqual(['Loot']);
+    await dropIntoFile(GOBLIN, {
+      paths: [],
+      member: null,
+      things: {
+        features: [{ name: 'Darkvision', description: '' }],
+        items: [{ name: 'Rope' }],
+        spells: [spell],
+        tables: [],
+      } as never,
+    });
+    const sheet = await read(GOBLIN);
+    expect(sheet.features.at(-1).name).toBe('Darkvision');
+    expect(sheet.equipment.at(-1)).toMatchObject({ name: 'Rope', quantity: 1 });
+    expect(sheet.spellcasting.spells.at(-1).name).toBe('Fireball');
+  });
+
+  it('refuses a table dropped onto a spell list', async () => {
+    const table = { id: 't', name: 'Loot', rows: [] };
+    await dropIntoFile(SPELLS, { paths: [], member: null, things: { ...empty, tables: [table] } as never });
+    expect(useCampaign.getState().error).toMatch(/cannot hold/);
   });
 });

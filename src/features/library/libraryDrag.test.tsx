@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { LibraryContent } from './LibraryDialog';
-import { libraryDragData } from './libraryDrag';
+import { libraryDragData, libraryDragEntries } from './libraryDrag';
+import {
+  LIBRARY_ENTRY_DRAG_TYPE,
+  fileFromLibraryEntry,
+  libraryEntryDragJson,
+  readLibraryEntryDrag,
+} from './libraryFiles';
 import { useFeatureLibrary } from './featureLibrary';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
@@ -33,8 +39,29 @@ describe('library drag data', () => {
     expect(readTableDrag(table!.json)?.table.rows).toEqual([{ id: 'row-0', text: 'Gold' }]);
   });
 
-  it('has none for stat sheets', () => {
+  it('has none of its own for stat sheets, which are only dragged as a file type', () => {
     expect(libraryDragData('sheets', { name: 'Goblin' })).toBeNull();
+    expect(libraryDragEntries('sheets', { name: 'Goblin' }).map((d) => d.type)).toEqual([LIBRARY_ENTRY_DRAG_TYPE]);
+    expect(libraryDragEntries('features', { name: 'Darkvision' }).map((d) => d.type)).toEqual([FEATURE_DRAG_TYPE]);
+  });
+
+  it('makes files from entries with a file type of their own', () => {
+    const file = (kind: 'items' | 'spells' | 'tables', entry: object) =>
+      fileFromLibraryEntry(readLibraryEntryDrag(libraryEntryDragJson(kind, entry))!)!;
+    expect(file('items', { name: 'Rope', notes: 'Hemp' }).data).toMatchObject({
+      type: 'item',
+      name: 'Rope',
+      notes: 'Hemp',
+    });
+    expect(file('spells', { name: 'Fireball', level: 3 }).data).toMatchObject({
+      type: 'spellList',
+      spells: [{ name: 'Fireball' }],
+    });
+    expect(file('tables', { name: 'Loot', rows: [{ text: 'Gold' }] }).data).toMatchObject({
+      type: 'tables',
+      tables: [{ name: 'Loot', rows: [{ text: 'Gold' }] }],
+    });
+    expect(readLibraryEntryDrag('nope')).toBeNull();
   });
 });
 

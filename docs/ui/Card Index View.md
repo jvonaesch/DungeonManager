@@ -52,7 +52,7 @@ Drag a card by its head. The drop target decides the effect:
 
 Drops that make no sense (rows of a table, for example) are left to the card under the pointer, so rows move within their table as usual. Files dropped on the rows of a table card still link the rows.
 
-**Dropping on a card index from outside**: a file dragged onto the **row of a card index in the sidebar** or onto its **tab header** is added as a card exactly like a drop on the open view (`dropIntoFile` in `features/workspace/dropIntoFile.ts`, cards built by `addFileCards` in `features/cards/addFileCards.ts`). The row highlights as a drop target like initiatives and parties do; the "can only be dropped onto an initiative, a party or a card index" message appears only for other file types.
+**Dropping on a card index from outside**: a file dragged onto the **row of a card index in the sidebar** or onto its **tab header** is added as a card exactly like a drop on the open view (`dropIntoFile` in `features/workspace/dropIntoFile.ts`, cards built by `addFileCards` in `features/cards/addFileCards.ts`). The row highlights as a drop target like initiatives and parties do; library entries, features, items, spells and tables dragged onto the row or tab header are added as cards too. The "can only be dropped onto…" message appears only for other file types.
 
 ## In texts
 
