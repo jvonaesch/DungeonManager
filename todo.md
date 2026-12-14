@@ -48,7 +48,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-
+- Allow dragging elements from srd into cards. Make a popup to choose whether to create a file (if there is a related doctype), store in the card (for spells, random tables, features) or save to campagign library and link to card. Allow choosing a default option. 
 
 ## Mobile
 
