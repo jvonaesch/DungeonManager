@@ -80,10 +80,34 @@ interface FrameProps {
   cardId: string;
   /** The card's body shown large in a popup; with it the head has an Enlarge button. */
   large?: ReactNode;
+  /** The card's edit toggle, repeated in the enlarged popup (absent when the whole file is in edit mode). */
+  editToggle?: { editing: boolean; onToggle: () => void };
+}
+
+/** The Edit / Done editing toggle shown in the header of an enlarged card. */
+export function PopupEditButton({ editing, onToggle }: { editing: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="text-button popup__edit" onClick={onToggle}>
+      <Icon name={editing ? 'check' : 'pencil'} size={14} />
+      {editing ? 'Done editing' : 'Edit'}
+    </button>
+  );
 }
 
 /** The frame of a feature, item or stat card. */
-function PlainCard({ name, live, menu, dragTitle, onDragStart, extras, title, children, cardId, large }: FrameProps) {
+function PlainCard({
+  name,
+  live,
+  menu,
+  dragTitle,
+  onDragStart,
+  extras,
+  title,
+  children,
+  cardId,
+  large,
+  editToggle,
+}: FrameProps) {
   const [naming, setNaming] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
   const entries = menu.filter((m): m is MenuEntry => m !== null);
@@ -138,7 +162,12 @@ function PlainCard({ name, live, menu, dragTitle, onDragStart, extras, title, ch
       </header>
       {children}
       {large && (
-        <Popup open={enlarged} title={name} onClose={() => setEnlarged(false)}>
+        <Popup
+          open={enlarged}
+          title={name}
+          onClose={() => setEnlarged(false)}
+          headerActions={editToggle && <PopupEditButton {...editToggle} />}
+        >
           <div className="card-index__large">{large}</div>
         </Popup>
       )}
@@ -185,6 +214,18 @@ export function FeatureCardView({
       cardId={card.id}
       name={name}
       live={live}
+      editToggle={live && !tabEdit ? { editing, onToggle: actions.onToggleEdit } : undefined}
+      large={
+        <MarkdownField
+          path={path}
+          label={`${name} description`}
+          placeholder="Description (markdown)"
+          value={card.description}
+          editable={fields}
+          empty="No description"
+          onChange={(description) => change({ description })}
+        />
+      }
       dragTitle="Drag to reorder, into another card index or onto a stat sheet"
       onDragStart={(e) =>
         e.dataTransfer.setData(FEATURE_DRAG_TYPE, JSON.stringify({ file: path, feature: featureOfCard(card) }))
@@ -316,6 +357,7 @@ export function ItemCardView({
       cardId={card.id}
       name={name}
       live={live}
+      editToggle={live && !tabEdit ? { editing, onToggle: actions.onToggleEdit } : undefined}
       large={
         <>
           {fields ? (

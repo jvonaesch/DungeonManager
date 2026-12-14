@@ -681,6 +681,8 @@ function EntryEditor<T extends Entry>({
 }) {
   const formId = useId();
   const [draft, setDraft] = useState(entry);
+  // An existing entry opens to be read, with an Edit button; a new one opens straight in the form.
+  const [editing, setEditing] = useState(oldName === null);
   const error = adapter.useStore((st) => st.error);
   const what = oldName ?? `new ${adapter.noun}`;
   const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
@@ -718,6 +720,33 @@ function EntryEditor<T extends Entry>({
     const next = table ? (tableEntry(tableFile) as unknown as T) : draft;
     const ok = oldName === null ? await store.save(scope, next) : await store.update(scope, oldName, next);
     if (ok) onDone();
+  }
+
+  const kind = (adapter.noun === 'stat sheet' ? 'sheets' : `${adapter.noun}s`) as LibraryKind;
+  if (!editing) {
+    return (
+      <Popup
+        open
+        title={entry.name}
+        onClose={onDone}
+        footer={
+          <>
+            <button type="button" className="text-button" onClick={onDone}>
+              Close
+            </button>
+            <button type="button" className="mana-button" onClick={() => setEditing(true)}>
+              <Icon name="pencil" size={14} />
+              {adapter.editable ? 'Edit' : 'Rename'}
+            </button>
+          </>
+        }
+      >
+        <div className="library-card" data-kind={kind}>
+          <p className="library-card__where text-muted">{libraryName(scope)}</p>
+          <EntryBody kind={kind} entry={entry} />
+        </div>
+      </Popup>
+    );
   }
 
   return (

@@ -79,6 +79,7 @@ describe('stat sheet library', () => {
     expect(within(global).getByText(/Creature · CR 1\/4/)).toBeInTheDocument();
 
     fireEvent.click(within(global).getByRole('button', { name: /^Goblin/, hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename', hidden: true }));
     expect(screen.queryByRole('textbox', { name: 'Description', hidden: true })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: 'Stat sheet name', hidden: true }), {
       target: { value: 'Goblin Scout' },

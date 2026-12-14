@@ -17,6 +17,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Library: SRD results can be dragged (library tab) into card indexes; a popup asks whether to store the entry in a card, create a file (items, creatures) or save it to the campaign library and link the card, with a default in Settings → Files. Library edit popup titles are larger and no longer trigger address autofill
 - [x] Library: features, spells and items dragged out of the library tab stay linked to their entry by default (synced, fall back to the library); Settings → Files *Link entries dragged from the library* turns it off for plain copies
 - [x] Library: SRD results of a kind with a file type (items, creatures) have *Create item* / *Create stat sheet* in the popup footer next to the save buttons; the footer buttons' icons are aligned with their text
+- [x] Card popouts: features and spells have the Enlarge button, and the enlarged popup has its own Edit / Done editing button; library entry popups open in view mode with an Edit button
 - [x] Library: random tables are edited in the library editor as the table card in edit mode (name, die, rows) instead of a raw text box with one row per line
 
 ## Stat Sheet

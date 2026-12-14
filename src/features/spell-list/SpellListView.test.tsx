@@ -140,3 +140,16 @@ describe('editing a linked spell', () => {
     expect(screen.queryByRole('note')).toBeNull();
   });
 });
+
+describe('SpellListView enlarged card', () => {
+  it('enlarges a spell and edits it from the popup', async () => {
+    render(<Harness initial={wizard} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge Shield' }));
+    const popup = document.querySelector<HTMLElement>('dialog[aria-label="Shield"]')!;
+    expect(within(popup).getByText('A barrier of force.')).toBeInTheDocument();
+    fireEvent.click(within(popup).getByRole('button', { name: 'Edit', hidden: true }));
+    // The same edit state as the card: the popup now shows the fields, and the toggle reads Done editing.
+    expect(within(popup).getByRole('button', { name: 'Done editing', hidden: true })).toBeInTheDocument();
+    expect(await within(popup).findByLabelText('Shield description')).toBeInTheDocument();
+  });
+});
