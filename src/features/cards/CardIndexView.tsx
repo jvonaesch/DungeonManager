@@ -66,6 +66,8 @@ import { FeatureCardView, FileCardView, ItemCardView, StatCardView } from './Pla
 import type { PlainCardActions } from './cardMenu';
 import '../../styles/stat-sheet.css';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
+import { SRD_DRAG_TYPE, readSrdDrag } from '../srd/srdDrag';
+import { chooseSrdDrop, dropSrdEntry } from '../srd/srdDrop';
 import '../../styles/tables.css';
 import '../../styles/spell-list.css';
 import '../../styles/card-index.css';
@@ -88,6 +90,7 @@ export interface CardIndexViewProps {
 
 /** Drag types a card accepts besides the cards of a card index (and what they become). */
 const FOREIGN_TYPES = [
+  SRD_DRAG_TYPE,
   TABLE_DRAG_TYPE,
   SPELL_DRAG_TYPE,
   SHEET_SPELL_DRAG_TYPE,
@@ -188,6 +191,17 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
 
     // Ctrl / Cmd while dropping copies instead of moving (the source keeps what it has).
     const copying = droppedAsCopy(data);
+    // An SRD result: the popup (or the default setting) says what it becomes. Read now, the drag data is gone later.
+    const srd = data.types.includes(SRD_DRAG_TYPE) ? readSrdDrag(data.getData(SRD_DRAG_TYPE)) : null;
+    if (srd) {
+      void (async () => {
+        const choice = await chooseSrdDrop(srd);
+        if (!choice) return;
+        const next = await dropSrdEntry(latest.current, path, srd, choice, at);
+        if (next !== latest.current) put(next);
+      })();
+      return;
+    }
     const card = data.types.includes(CARD_DRAG_TYPE) ? readCardDrag(data.getData(CARD_DRAG_TYPE)) : null;
     if (card) {
       if (card.file === path && !copying) {

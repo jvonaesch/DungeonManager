@@ -316,3 +316,47 @@
   border-color: var(--color-border-strong);
   background: var(--color-surface);
 }
+
+/* The popup that asks what a dropped SRD entry becomes: docs/ui/SRD Import.md#Dragging */
+.srd-drop {
+  display: grid;
+  gap: 10px;
+}
+
+.srd-drop__choices {
+  display: grid;
+  gap: 8px;
+}
+
+.srd-drop__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    border-color var(--duration),
+    background var(--duration);
+}
+
+.srd-drop__choice:hover,
+.srd-drop__choice:focus-visible {
+  border-color: var(--color-mana-1);
+}
+
+.srd-drop__choice > span {
+  display: grid;
+  gap: 2px;
+}
+
+.srd-drop__remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
