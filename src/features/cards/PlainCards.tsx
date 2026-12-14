@@ -42,18 +42,13 @@ import {
   resolveFeature,
 } from '../features/featureLinks';
 import { featureLinkEntries } from '../features/featureLinkMenu';
-import {
-  describeFeatureSource,
-  featureNameEditable,
-  featureSourceOf,
-  writeFeatureSource,
-} from '../features/featureSource';
+import { featureNameEditable, featureSourceOf, writeFeatureSource } from '../features/featureSource';
 import { LinkedName } from '../library/LinkedName';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import { useItemLibrary } from '../library/itemLibrary';
 import { globalItemLink, isItemSynced, itemLinkSource, libraryItemLink, resolveItem } from '../items/itemLinks';
 import { itemLinkEntries } from '../items/itemLinkMenu';
-import { describeItemSource, itemNameEditable, itemSourceOf, writeItemSource } from '../items/itemSource';
+import { itemNameEditable, itemSourceOf, writeItemSource } from '../items/itemSource';
 import { useItemLookup } from '../items/useItemLookup';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, featureOfCard, itemOfCard } from './cardEdits';
@@ -295,12 +290,6 @@ export function FeatureCardView({
         </>
       }
     >
-      {edit && source && (
-        <p className="spell-list__global-note" role="note">
-          This feature is linked: you are editing it globally in {describeFeatureSource(source)}, so the change shows up
-          in every feature and sheet that follows it.
-        </p>
-      )}
       <MarkdownField
         path={path}
         label={`${name} description`}
@@ -431,12 +420,6 @@ export function ItemCardView({
         </>
       }
     >
-      {edit && source && (
-        <p className="spell-list__global-note" role="note">
-          This item is linked: you are editing it globally in {describeItemSource(source)}, so the change shows up in
-          every item and sheet that follows it.
-        </p>
-      )}
       {fields ? (
         <MarkdownField
           path={path}
