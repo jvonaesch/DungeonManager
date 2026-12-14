@@ -103,7 +103,7 @@ async function pickGoblin() {
   fireEvent.click(
     await screen.findByRole('button', { name: /^Goblin.*Small humanoid \(goblinoid\) · CR 1\/4/, hidden: true }),
   );
-  expect(screen.getByText(/AC 15 · HP 7 · Speed 30 ft\./)).toBeInTheDocument();
+  expect(screen.getAllByText(/AC 15 · HP 7 · Speed 30 ft\./).length).toBeGreaterThan(0);
 }
 
 const readSheet = async (path: string) => parseDataFile((await fs.readText(path)).text);
@@ -138,7 +138,7 @@ describe('SRD creature import', () => {
         hidden: true,
       }),
     );
-    expect(screen.getByText(/AC 18 · HP 11 \(2d8\+2\) · Speed 30 ft\./)).toBeInTheDocument();
+    expect(screen.getAllByText(/AC 18 · HP 11 \(2d8\+2\) · Speed 30 ft\./).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Create stat sheet', hidden: true }));
     await waitFor(() => expect(openFile).toHaveBeenCalledWith('encounters/Hobgoblin.json', { mode: 'edit' }));
     expect(await readSheet('encounters/Hobgoblin.json')).toMatchObject({

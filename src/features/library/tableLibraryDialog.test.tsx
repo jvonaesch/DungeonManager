@@ -82,7 +82,8 @@ describe('random table library', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
     expect(screen.getByRole('searchbox', { name: 'Search tables', hidden: true })).toBeInTheDocument();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Loot/, hidden: true })));
+    fireEvent.click(screen.getByRole('button', { name: /^Loot/, hidden: true }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Use this table', hidden: true })));
     expect(latest?.tables.map((t) => t.name)).toEqual(['Weather', 'Loot']);
     expect(latest?.tables[1].rows.map((r) => r.text)).toEqual(['Copper', 'Silver']);
     expect(screen.getByRole('listitem', { name: 'Loot' })).toBeInTheDocument();
@@ -104,24 +105,24 @@ describe('random table library', () => {
     expect(screen.queryByRole('radio', { name: 'Search the SRD', hidden: true })).not.toBeInTheDocument();
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: 'New table', hidden: true }));
-    expect(within(global).queryByRole('textbox', { name: 'Description', hidden: true })).not.toBeInTheDocument();
-    fireEvent.change(within(global).getByRole('textbox', { name: 'Name', hidden: true }), {
+    expect(screen.queryByRole('textbox', { name: 'Description', hidden: true })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
       target: { value: 'Rumours' },
     });
-    fireEvent.change(within(global).getByRole('textbox', { name: 'Rows, one per line', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Rows, one per line', hidden: true }), {
       target: { value: 'The miller is a spy\n\n  Goblins in the hills  \n' },
     });
-    await act(async () => fireEvent.click(within(global).getByRole('button', { name: 'Save', hidden: true })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create table', hidden: true })));
     expect(useTableLibrary.getState().global).toEqual([
       { name: 'Rumours', rows: [{ text: 'The miller is a spy' }, { text: 'Goblins in the hills' }] },
     ]);
     expect(within(global).getByText(/1d2 · 2 rows/)).toBeInTheDocument();
 
     fireEvent.click(within(global).getByRole('button', { name: /^Rumours/, hidden: true }));
-    const rows = within(global).getByRole('textbox', { name: 'Rows, one per line', hidden: true });
+    const rows = screen.getByRole('textbox', { name: 'Rows, one per line', hidden: true });
     expect(rows).toHaveValue('The miller is a spy\nGoblins in the hills');
     fireEvent.change(rows, { target: { value: 'The miller is a spy\nGoblins in the hills\nA dragon was seen' } });
-    await act(async () => fireEvent.click(within(global).getByRole('button', { name: 'Save', hidden: true })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
     expect(useTableLibrary.getState().global[0].rows).toHaveLength(3);
   });
 });

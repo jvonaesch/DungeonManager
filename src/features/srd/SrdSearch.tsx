@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Popup } from '../../app/dialogs/Popup';
 import { MarkdownField } from '../text/MarkdownField';
 import { Icon } from '../../icons/Icon';
 import type { Feature } from '../../types/statSheet';
@@ -392,7 +393,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
   );
 }
 
-/** One result: its name and origin line, a preview, and when expanded its text and the actions. */
+/** One result: its name and origin line and a preview; pressing it opens a popup with its text and the actions. */
 function ResultRow({
   name,
   line,
@@ -413,26 +414,19 @@ function ResultRow({
   const text = line.filter(Boolean).join(' · ');
   return (
     <li className="srd-search__item">
-      <button type="button" className="feature-library__pick" aria-expanded={expanded} onClick={onToggle}>
+      <button type="button" className="feature-library__pick" aria-haspopup="dialog" onClick={onToggle}>
         <span className="feature-library__name">
           <strong>{name}</strong>
           {text && <span className="text-muted"> · {text}</span>}
         </span>
-        {item && !expanded && <span className="feature-library__description text-muted">{previewText(item)}</span>}
+        {item && <span className="feature-library__description text-muted">{previewText(item)}</span>}
         {failed && <span className="text-muted">Could not load the details.</span>}
       </button>
       {expanded && item && (
-        <div className="srd-search__detail">
-          <div className="srd-search__text">
-            <MarkdownField
-              label={`${name} description`}
-              value={item.entry.description ?? ''}
-              editable={false}
-              compact
-            />
-          </div>
-          <div className="srd-search__actions">{actions(item)}</div>
-        </div>
+        <Popup open title={name} onClose={onToggle} footer={<div className="srd-search__actions">{actions(item)}</div>}>
+          {text && <p className="text-muted">{text}</p>}
+          <MarkdownField label={`${name} description`} value={item.entry.description ?? ''} editable={false} />
+        </Popup>
       )}
     </li>
   );

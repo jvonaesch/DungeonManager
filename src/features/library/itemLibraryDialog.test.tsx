@@ -36,7 +36,8 @@ describe('item from library as a new file', () => {
     act(() => startCreateItemFromLibrary(''));
     const sections = screen.getAllByRole('region', { hidden: true }).map((s) => s.getAttribute('aria-label'));
     expect(sections).toEqual(['This campaign', 'All campaigns']);
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Local lamp/, hidden: true })));
+    fireEvent.click(screen.getByRole('button', { name: /^Local lamp/, hidden: true }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Use this item', hidden: true })));
     expect(useTreeUi.getState().edit).toMatchObject({
       mode: 'create',
       kind: 'item',

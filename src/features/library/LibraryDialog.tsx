@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { Icon } from '../../icons/Icon';
 import { confirm } from '../../app/dialogs/confirmStore';
+import { Popup } from '../../app/dialogs/Popup';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
@@ -21,6 +22,7 @@ import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLi
 import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
 import { MarkdownField } from '../text/MarkdownField';
+import { EntryBody } from './LibraryEntryCard';
 import '../../styles/library.css';
 
 const close = closeLibrary;
@@ -358,7 +360,7 @@ function LibraryContent({
           actions={srdActions}
         />
       ) : (
-        <SavedEntries key={kind} adapter={adapter} onPick={onPick} first={first} />
+        <SavedEntries key={kind} kind={kind} adapter={adapter} onPick={onPick} first={first} />
       )}
     </div>
   );
@@ -366,10 +368,12 @@ function LibraryContent({
 
 /** The saved entries of both libraries, with search; edit buttons in manage mode. */
 function SavedEntries<T extends Entry>({
+  kind,
   adapter,
   onPick,
   first,
 }: {
+  kind: LibraryKind;
   adapter: Adapter<T>;
   /** The library listed first (default: the global one, the top of the hierarchy). */
   first?: LibraryScope;
@@ -381,6 +385,8 @@ function SavedEntries<T extends Entry>({
   const [query, setQuery] = useState('');
   // Entry being edited: its library and name (null name: a new entry).
   const [editing, setEditing] = useState<{ scope: LibraryScope; name: string | null } | null>(null);
+  // Entry shown as a preview when picking: pressing it opens a popup with a button to use it.
+  const [previewing, setPreviewing] = useState<{ scope: LibraryScope; entry: T } | null>(null);
   const manage = !onPick;
   const { noun } = adapter;
   const plural = `${noun}s`;
@@ -453,7 +459,6 @@ function SavedEntries<T extends Entry>({
       ) : (
         sections.map((section) => {
           const entries = adapter.search(section.all, query);
-          const adding = editing?.scope === section.scope && editing.name === null;
           return (
             <section key={section.scope} className="feature-library__section" aria-label={section.title}>
               <div className="feature-library__section-head">
@@ -470,33 +475,14 @@ function SavedEntries<T extends Entry>({
                 )}
               </div>
               <p className="text-muted feature-library__hint">{section.hint}</p>
-              {adding && (
-                <EntryEditor
-                  adapter={adapter}
-                  scope={section.scope}
-                  entry={adapter.blank}
-                  oldName={null}
-                  onDone={() => setEditing(null)}
-                />
-              )}
-              {entries.length === 0 && !adding ? (
+              {entries.length === 0 ? (
                 <p className="text-muted feature-library__none">{query ? 'No matches' : 'Nothing saved yet'}</p>
               ) : (
                 <ul>
                   {entries.map((entry) => {
                     const meta = adapter.meta(entry);
                     const preview = adapter.preview ? adapter.preview(entry) : entry.description;
-                    return editing?.scope === section.scope && editing.name === entry.name ? (
-                      <li key={entry.name}>
-                        <EntryEditor
-                          adapter={adapter}
-                          scope={section.scope}
-                          entry={entry}
-                          oldName={entry.name}
-                          onDone={() => setEditing(null)}
-                        />
-                      </li>
-                    ) : (
+                    return (
                       <li key={entry.name} className="feature-library__item">
                         <button
                           type="button"
@@ -504,10 +490,11 @@ function SavedEntries<T extends Entry>({
                           title={
                             manage ? (adapter.editable ? `Edit ${entry.name}` : `Rename ${entry.name}`) : undefined
                           }
+                          aria-haspopup="dialog"
                           onClick={() =>
                             manage
                               ? setEditing({ scope: section.scope, name: entry.name })
-                              : void pick(section.scope, entry)
+                              : setPreviewing({ scope: section.scope, entry })
                           }
                         >
                           <span className="feature-library__name">
@@ -547,6 +534,49 @@ function SavedEntries<T extends Entry>({
           );
         })
       )}
+      {editing &&
+        (() => {
+          const list = editing.scope === 'global' ? global : campaign;
+          const entry = editing.name === null ? adapter.blank : list.find((e) => e.name === editing.name);
+          return (
+            entry && (
+              <EntryEditor
+                adapter={adapter}
+                scope={editing.scope}
+                entry={entry}
+                oldName={editing.name}
+                onDone={() => setEditing(null)}
+              />
+            )
+          );
+        })()}
+      {previewing && (
+        <Popup
+          open
+          title={previewing.entry.name}
+          onClose={() => setPreviewing(null)}
+          footer={
+            <>
+              <button type="button" className="text-button" onClick={() => setPreviewing(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="mana-button"
+                onClick={() => void pick(previewing.scope, previewing.entry)}
+              >
+                <Icon name="plus" size={14} />
+                Use this {adapter.noun}
+              </button>
+            </>
+          }
+        >
+          <div className="library-card" data-kind={kind}>
+            <p className="library-card__where text-muted">{libraryName(previewing.scope)}</p>
+            <EntryBody kind={kind} entry={previewing.entry} />
+          </div>
+        </Popup>
+      )}
     </>
   );
 }
@@ -568,7 +598,9 @@ function EntryEditor<T extends Entry>({
   oldName: string | null;
   onDone: () => void;
 }) {
+  const formId = useId();
   const [draft, setDraft] = useState(entry);
+  const error = adapter.useStore((st) => st.error);
   const what = oldName ?? `new ${adapter.noun}`;
   const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
   const table = adapter.noun === 'table';
@@ -598,115 +630,129 @@ function EntryEditor<T extends Entry>({
   }
 
   return (
-    <form
-      className="feature-library__editor"
-      aria-label={`Edit ${what}`}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
+    <Popup
+      open
+      title={oldName ?? `New ${adapter.noun}`}
+      onClose={onDone}
+      footer={
+        <>
+          <button type="button" className="text-button" onClick={onDone}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="mana-button">
+            {oldName === null ? `Create ${adapter.noun}` : 'Save'}
+          </button>
+        </>
+      }
     >
-      <div className="feature-library__editor-row">
-        <input
-          className="text-input"
-          aria-label="Name"
-          placeholder="Name"
-          value={draft.name}
-          autoFocus
-          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-        />
-        {adapter.editable && !table && !item && (
+      <form
+        id={formId}
+        className="feature-library__editor"
+        aria-label={`Edit ${what}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        {error && (
+          <p className="feature-library__error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="feature-library__editor-row">
           <input
             className="text-input"
-            aria-label="Source"
-            placeholder="Source"
-            value={draft.source ?? ''}
-            onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
+            aria-label="Name"
+            placeholder="Name"
+            value={draft.name}
+            autoFocus
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          />
+          {adapter.editable && !table && !item && (
+            <input
+              className="text-input"
+              aria-label="Source"
+              placeholder="Source"
+              value={draft.source ?? ''}
+              onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
+            />
+          )}
+        </div>
+        {spell && (
+          <div className="feature-library__editor-row">
+            <select
+              className="text-input"
+              aria-label="Spell level"
+              value={spell.level}
+              onChange={(e) => setDraft({ ...draft, level: Number(e.target.value) })}
+            >
+              {Array.from({ length: 10 }, (_, level) => (
+                <option key={level} value={level}>
+                  {spellLevelLabel(level)}
+                </option>
+              ))}
+            </select>
+            <input
+              className="text-input"
+              aria-label="Damage or healing dice"
+              placeholder="Dice, e.g. 8d6"
+              value={spell.damage ?? ''}
+              onChange={(e) => setDraft({ ...draft, damage: e.target.value || undefined })}
+            />
+          </div>
+        )}
+        {spell && (
+          <div className="feature-library__editor-row feature-library__editor-row--wrap">
+            {SPELL_DETAIL_KEYS.map((key) => (
+              <input
+                key={key}
+                className="text-input"
+                aria-label={SPELL_DETAIL_LABELS[key]}
+                placeholder={SPELL_DETAIL_LABELS[key]}
+                value={spell[key] ?? ''}
+                onChange={(e) => setDraft({ ...draft, [key]: e.target.value || undefined })}
+              />
+            ))}
+            <label className="sheet__inline">
+              <input
+                type="checkbox"
+                checked={!!spell.concentration}
+                onChange={(e) => setDraft({ ...draft, concentration: e.target.checked || undefined })}
+              />
+              Concentration
+            </label>
+          </div>
+        )}
+        {table && (
+          <textarea
+            className="text-input"
+            aria-label="Rows, one per line"
+            placeholder="One row per line, in roll order"
+            rows={6}
+            value={rowsText}
+            onChange={(e) => setRowsText(e.target.value)}
           />
         )}
-      </div>
-      {spell && (
-        <div className="feature-library__editor-row">
-          <select
-            className="text-input"
-            aria-label="Spell level"
-            value={spell.level}
-            onChange={(e) => setDraft({ ...draft, level: Number(e.target.value) })}
-          >
-            {Array.from({ length: 10 }, (_, level) => (
-              <option key={level} value={level}>
-                {spellLevelLabel(level)}
-              </option>
-            ))}
-          </select>
-          <input
-            className="text-input"
-            aria-label="Damage or healing dice"
-            placeholder="Dice, e.g. 8d6"
-            value={spell.damage ?? ''}
-            onChange={(e) => setDraft({ ...draft, damage: e.target.value || undefined })}
+        {item && (
+          <MarkdownField
+            label="Notes"
+            placeholder="Notes (markdown)"
+            value={(draft as unknown as LibraryItem).notes ?? ''}
+            editable
+            compact
+            onChange={(notes) => setDraft((d) => ({ ...d, notes: notes || undefined }))}
           />
-        </div>
-      )}
-      {spell && (
-        <div className="feature-library__editor-row feature-library__editor-row--wrap">
-          {SPELL_DETAIL_KEYS.map((key) => (
-            <input
-              key={key}
-              className="text-input"
-              aria-label={SPELL_DETAIL_LABELS[key]}
-              placeholder={SPELL_DETAIL_LABELS[key]}
-              value={spell[key] ?? ''}
-              onChange={(e) => setDraft({ ...draft, [key]: e.target.value || undefined })}
-            />
-          ))}
-          <label className="sheet__inline">
-            <input
-              type="checkbox"
-              checked={!!spell.concentration}
-              onChange={(e) => setDraft({ ...draft, concentration: e.target.checked || undefined })}
-            />
-            Concentration
-          </label>
-        </div>
-      )}
-      {table && (
-        <textarea
-          className="text-input"
-          aria-label="Rows, one per line"
-          placeholder="One row per line, in roll order"
-          rows={6}
-          value={rowsText}
-          onChange={(e) => setRowsText(e.target.value)}
-        />
-      )}
-      {item && (
-        <MarkdownField
-          label="Notes"
-          placeholder="Notes (markdown)"
-          value={(draft as unknown as LibraryItem).notes ?? ''}
-          editable
-          compact
-          onChange={(notes) => setDraft((d) => ({ ...d, notes: notes || undefined }))}
-        />
-      )}
-      {adapter.editable && !table && !item && (
-        <MarkdownField
-          label="Description"
-          placeholder="Description (markdown)"
-          value={draft.description ?? ''}
-          editable
-          onChange={(description) => setDraft((d) => ({ ...d, description }))}
-        />
-      )}
-      <div className="dialog__actions">
-        <button type="button" className="text-button" onClick={onDone}>
-          Cancel
-        </button>
-        <button type="submit" className="mana-button">
-          Save
-        </button>
-      </div>
-    </form>
+        )}
+        {adapter.editable && !table && !item && (
+          <MarkdownField
+            label="Description"
+            placeholder="Description (markdown)"
+            value={draft.description ?? ''}
+            editable
+            onChange={(description) => setDraft((d) => ({ ...d, description }))}
+          />
+        )}
+      </form>
+    </Popup>
   );
 }

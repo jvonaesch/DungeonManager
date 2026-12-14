@@ -57,7 +57,9 @@ describe('feature library dialog', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search features', hidden: true }), {
       target: { value: 'dark' },
     });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Darkvision/, hidden: true })));
+    fireEvent.click(screen.getByRole('button', { name: /^Darkvision/, hidden: true }));
+    // Pressing the entry opens a preview popup; its button adds the feature.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Use this feature', hidden: true })));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({
         features: [
@@ -83,13 +85,13 @@ describe('feature library dialog', () => {
 
     // New campaign feature.
     fireEvent.click(within(campaign).getByRole('button', { name: 'New feature', hidden: true }));
-    fireEvent.change(within(campaign).getByRole('textbox', { name: 'Name', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
       target: { value: 'Pack Tactics' },
     });
-    const box = await within(campaign).findByRole('textbox', { name: 'Description', hidden: true });
+    const box = await screen.findByRole('textbox', { name: 'Description', hidden: true });
     const view = EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
     act(() => view.dispatch({ changes: { from: 0, insert: 'Advantage near allies.' } }));
-    await act(async () => fireEvent.click(within(campaign).getByRole('button', { name: 'Save', hidden: true })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create feature', hidden: true })));
     expect(useFeatureLibrary.getState().campaign).toEqual([
       { name: 'Pack Tactics', description: 'Advantage near allies.' },
     ]);
@@ -98,10 +100,10 @@ describe('feature library dialog', () => {
     // Edit (and rename) a global feature.
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: /^Rage/, hidden: true }));
-    fireEvent.change(within(global).getByRole('textbox', { name: 'Name', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
       target: { value: 'Rage (2024)' },
     });
-    await act(async () => fireEvent.click(within(global).getByRole('button', { name: 'Save', hidden: true })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
     expect(useFeatureLibrary.getState().global).toEqual([{ name: 'Rage (2024)', description: 'Old' }]);
 
     // Copy the campaign feature to the global library.
@@ -109,6 +111,32 @@ describe('feature library dialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy Pack Tactics to the global library', hidden: true })),
     );
     expect(useFeatureLibrary.getState().global.map((f) => f.name)).toEqual(['Pack Tactics', 'Rage (2024)']);
+  });
+
+  it('opens an entry in a popup with its buttons at the bottom', async () => {
+    useFeatureLibrary.setState({ global: [{ name: 'Rage', description: 'Old' }] });
+    const onChange = renderSheet(newStatSheet('Borin'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }));
+    // Picking previews the entry first; Cancel adds nothing.
+    fireEvent.click(screen.getByRole('button', { name: /^Rage/, hidden: true }));
+    const use = screen.getByRole('button', { name: 'Use this feature', hidden: true });
+    expect(use.closest('.popup__footer')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel', hidden: true }).closest('.popup__footer')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel', hidden: true }));
+    expect(screen.queryByRole('button', { name: 'Use this feature', hidden: true })).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    cleanup();
+
+    // Editing in the library: Save sits in the popup footer.
+    render(
+      <>
+        <Toolbar />
+        <LibraryDialog />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Rage/, hidden: true }));
+    expect(screen.getByRole('button', { name: 'Save', hidden: true }).closest('.popup__footer')).not.toBeNull();
   });
 
   it('asks before deleting a library entry and keeps it when cancelled', async () => {
@@ -407,13 +435,13 @@ describe('spell library', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Spells', hidden: true }));
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: 'New spell', hidden: true }));
-    fireEvent.change(within(global).getByRole('textbox', { name: 'Name', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
       target: { value: 'Shield' },
     });
-    fireEvent.change(within(global).getByRole('combobox', { name: 'Spell level', hidden: true }), {
+    fireEvent.change(screen.getByRole('combobox', { name: 'Spell level', hidden: true }), {
       target: { value: '1' },
     });
-    await act(async () => fireEvent.click(within(global).getByRole('button', { name: 'Save', hidden: true })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create spell', hidden: true })));
     expect(useSpellLibrary.getState().global).toEqual([{ name: 'Shield', level: 1 }]);
     expect(within(global).getByRole('button', { name: /^Shield.*Level 1/, hidden: true })).toBeInTheDocument();
 
