@@ -8,7 +8,7 @@ import { useTableLibrary } from './tableLibrary';
 
 /**
  * Links into the library from markdown: `[[library:Fireball]]`, `[[library:spell/Fireball]]` and
- * `[[library:Fireball|the big one]]`. The name is looked up in the global library, then the campaign library; an
+ * `[[library:Fireball|the big one]]`. The name is looked up in the campaign library, then the global library; an
  * optional kind before a slash (`feature`, `spell`, `item`, `sheet`, `table`) says which kind of entry. Pressing the
  * link opens the entry as a maximised card. See docs/ui/Library Links.md#Links in text
  */
@@ -95,7 +95,7 @@ const LINK_WORD: Record<LibraryKind, string> = {
 /** The link text for an entry: `library:spell/Fireball`. */
 export const libraryTargetFor = (kind: LibraryKind, name: string) => `${LIBRARY_PREFIX}${LINK_WORD[kind]}/${name}`;
 
-/** Finds the entry of a reference: global library before campaign library, each kind in turn when none is named. */
+/** Finds the entry of a reference: campaign library before global library, each kind in turn when none is named. */
 export function findLibraryEntry(ref: LibraryRef): LibraryHit | null {
   for (const kind of ref.kind ? [ref.kind] : KIND_ORDER) {
     const { global, campaign } = STORES[kind].getState() as {
@@ -103,8 +103,8 @@ export function findLibraryEntry(ref: LibraryRef): LibraryHit | null {
       campaign: { name: string }[];
     };
     for (const [scope, list] of [
-      ['global', global],
       ['campaign', campaign],
+      ['global', global],
     ] as const) {
       const entry = list.find((e) => key(e.name) === key(ref.name));
       if (entry) return { kind, scope, name: entry.name };
@@ -126,12 +126,12 @@ export function libraryEntryOf(kind: LibraryKind, scope: LibraryScope, name: str
 }
 
 /**
- * Names the library entry a link of a feature, item or spell points at: the global library first, then the campaign
+ * Names the library entry a link of a feature, item or spell points at: the campaign library first, then the global
  * library. A link to a file that also carries a library name (see `libraryFallback`) names the entry too.
  */
 export function libraryHitOf(link: { global?: string; library?: string }, kind: LibraryKind): LibraryHit | null {
-  if (link.global) return { kind, scope: 'global', name: link.global };
   if (link.library) return { kind, scope: 'campaign', name: link.library };
+  if (link.global) return { kind, scope: 'global', name: link.global };
   return null;
 }
 
@@ -144,8 +144,8 @@ export function libraryFallback(origin: { global?: string; library?: string } | 
   global?: string;
   library?: string;
 } {
-  if (origin?.global) return { global: origin.global };
   if (origin?.library) return { library: origin.library };
+  if (origin?.global) return { global: origin.global };
   return {};
 }
 
@@ -163,14 +163,14 @@ export function useLibraryVersion(): void {
   useTableLibrary((s) => s.global);
 }
 
-/** Every entry of the libraries as `[[...]]` link text, for the autocomplete: global before campaign, each by name. */
+/** Every entry of the libraries as `[[...]]` link text, for the autocomplete: campaign before global, each by name. */
 export function librarySuggestions(): { insert: string; name: string; kind: string; scope: LibraryScope }[] {
   const out: { insert: string; name: string; kind: string; scope: LibraryScope }[] = [];
   for (const kind of KIND_ORDER) {
     const state = STORES[kind].getState() as { global: { name: string }[]; campaign: { name: string }[] };
     for (const [scope, list] of [
-      ['global', state.global],
       ['campaign', state.campaign],
+      ['global', state.global],
     ] as const)
       for (const entry of list.filter((e) => !/[\][|#]/.test(e.name)))
         out.push({ insert: libraryTargetFor(kind, entry.name), name: entry.name, kind: KIND_NOUN[kind], scope });

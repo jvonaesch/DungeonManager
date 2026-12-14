@@ -42,8 +42,8 @@ export function effectiveFeatureLink(link: FeatureLink, lookup: FeatureLookup): 
 export function featureLinkSource(link: FeatureLink, lookup: FeatureLookup): Entry | undefined {
   link = effectiveFeatureLink(link, lookup);
   if (link.file && link.feature) return lookup.card(link.file, link.feature);
-  if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);
+  if (link.global) return lookup.global(link.global);
   return undefined;
 }
 

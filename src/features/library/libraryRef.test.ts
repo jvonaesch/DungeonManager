@@ -42,6 +42,11 @@ describe('findLibraryEntry', () => {
     expect(resolveLibraryTarget('library:Loot')).toEqual({ kind: 'tables', scope: 'campaign', name: 'Loot' });
   });
 
+  it('prefers the campaign library over the global one', () => {
+    useItemLibrary.setState({ global: [{ name: 'Rope' }], campaign: [{ name: 'Rope' }] });
+    expect(resolveLibraryTarget('library:item/Rope')).toMatchObject({ scope: 'campaign' });
+  });
+
   it('uses the kind to pick between entries of the same name', () => {
     expect(findLibraryEntry({ name: 'Goblin Gamble' })).toMatchObject({ kind: 'spells' });
     expect(findLibraryEntry({ kind: 'items', name: 'Goblin Gamble' })).toMatchObject({ kind: 'items' });
@@ -60,7 +65,7 @@ describe('library link helpers', () => {
     expect(resolveLibraryTarget(text)).toMatchObject({ name: 'Rope' });
   });
 
-  it('names the library entry of a link, the global library first', () => {
+  it('names the library entry of a link, the campaign library first', () => {
     expect(libraryHitOf({ global: 'A', library: 'B' }, 'spells')).toEqual({
       kind: 'spells',
       scope: 'global',
@@ -71,7 +76,7 @@ describe('library link helpers', () => {
   });
 
   it('keeps only the library of an origin as fallback', () => {
-    expect(libraryFallback({ global: 'A', library: 'B' })).toEqual({ global: 'A' });
+    expect(libraryFallback({ global: 'A', library: 'B' })).toEqual({ library: 'B' });
     expect(libraryFallback({ library: 'B' })).toEqual({ library: 'B' });
     expect(libraryFallback(undefined)).toEqual({});
   });

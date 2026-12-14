@@ -21,7 +21,7 @@ Markdown reaches the library with wiki links whose name starts with `library:`:
 
 | Syntax | Meaning |
 | --- | --- |
-| `[[library:Goblin Gamble]]` | The entry with that name; the global library is searched before the campaign library, the kinds in the order spell, feature, item, table, stat sheet. |
+| `[[library:Goblin Gamble]]` | The entry with that name; the campaign library is searched before the global library, the kinds in the order spell, feature, item, table, stat sheet. |
 | `[[library:spell/Goblin Gamble]]` | The same, restricted to one kind: `feature`, `spell`, `item`, `sheet` (or `stat sheet`), `table` (a name containing `/` still works when what comes before it is no kind). |
 | `[[library:item/Rope\|a rope]]` | With an alias. |
 

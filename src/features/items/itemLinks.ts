@@ -52,8 +52,8 @@ export function itemLinkSource(link: ItemLink, lookup: ItemLookup): Source | und
   link = effectiveItemLink(link, lookup);
   if (link.file && link.item) return lookup.card(link.file, link.item);
   if (link.file) return lookup.file(link.file);
-  if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);
+  if (link.global) return lookup.global(link.global);
   return undefined;
 }
 

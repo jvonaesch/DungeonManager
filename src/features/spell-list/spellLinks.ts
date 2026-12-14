@@ -41,8 +41,8 @@ export function effectiveLink(link: SpellLink, lookup: SpellLookup): SpellLink {
 export function linkSource(link: SpellLink, lookup: SpellLookup): (LibrarySpell | ListedSpell) | undefined {
   link = effectiveLink(link, lookup);
   if (link.file && link.spell) return lookup.list(link.file, link.spell);
-  if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);
+  if (link.global) return lookup.global(link.global);
   return undefined;
 }
 

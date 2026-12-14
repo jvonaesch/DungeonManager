@@ -31,8 +31,8 @@ export function sourceOf(spell: Pick<Spell, 'link'>, lookup: SpellLookup): Spell
       continue;
     }
     if (link.file && link.spell) return { kind: 'list', file: link.file, id: link.spell };
-    if (link.global) return { kind: 'library', scope: 'global', name: link.global };
     if (link.library) return { kind: 'library', scope: 'campaign', name: link.library };
+    if (link.global) return { kind: 'library', scope: 'global', name: link.global };
     return undefined;
   }
   return undefined;

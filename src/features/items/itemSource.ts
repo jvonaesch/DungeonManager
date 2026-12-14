@@ -33,8 +33,8 @@ export function itemSourceOf(item: Pick<EquipmentItem, 'link'>, lookup: ItemLook
     }
     if (link.file && link.item) return { kind: 'card', file: link.file, id: link.item };
     if (link.file) return { kind: 'file', file: link.file };
-    if (link.global) return { kind: 'library', scope: 'global', name: link.global };
     if (link.library) return { kind: 'library', scope: 'campaign', name: link.library };
+    if (link.global) return { kind: 'library', scope: 'global', name: link.global };
     return undefined;
   }
   return undefined;
