@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { CardIndexView } from './CardIndexView';
 import { CARD_DRAG_TYPE, FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE } from './cardEdits';
@@ -10,6 +10,8 @@ import { useDocuments } from '../documents/documentStore';
 import { newStatSheet } from '../../types/statSheet';
 import { parseDataFile, serializeDataFile } from '../../types/dataFile';
 import { useLibraryPicker } from '../library/libraryPicker';
+import { SRD_DRAG_TYPE } from '../srd/srdDrag';
+import { useSettings } from '../settings/settingsStore';
 
 const start: CardIndex = {
   ...newCardIndex('Odds and ends'),
@@ -437,5 +439,23 @@ describe('any file dropped into a card index', () => {
     expect(latest!.cards.filter((c) => c.kind === 'file')).toHaveLength(1);
     useDocuments.setState({ docs: {} } as never);
     useCampaign.setState({ tree: [] } as never);
+  });
+});
+
+describe('SRD results dropped on a card index', () => {
+  it('store the entry in a card when that is the default', async () => {
+    useSettings.setState({ srdDrop: 'card' });
+    render(<Harness />);
+    const area = document.querySelector('.card-index')!;
+    const data = {
+      types: [SRD_DRAG_TYPE],
+      getData: () => JSON.stringify({ kind: 'features', entry: { name: 'Rage', description: 'Angry.' } }),
+      dropEffect: 'copy',
+      effectAllowed: 'copy',
+    };
+    fireEvent.dragOver(area, { dataTransfer: data });
+    fireEvent.drop(area, { dataTransfer: data });
+    await waitFor(() => expect(latest?.cards.at(-1)).toMatchObject({ kind: 'feature', name: 'Rage' }));
+    useSettings.setState({ srdDrop: 'ask' });
   });
 });

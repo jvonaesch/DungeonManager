@@ -9,6 +9,9 @@ export type SheetMode = 'edit' | 'view';
 /** What happens when a concentrating participant takes damage in the Initiative view. */
 export type ConcentrationPrompt = 'popup' | 'hint' | 'off';
 
+/** What happens to an SRD entry dropped into a card index: ask each time, or always make a card, a file or a library link. */
+export type SrdDropDefault = 'ask' | 'card' | 'file' | 'library';
+
 export interface Settings {
   theme: ThemePreference;
   motion: MotionPreference;
@@ -49,6 +52,8 @@ export interface Settings {
   alwaysNewTab: boolean;
   /** The toolbar's Library button opens the library as a tab in the active tile instead of a dialog. */
   libraryAsTab: boolean;
+  /** What dragging an SRD entry into a card index does; `ask` shows the choice popup. See docs/ui/SRD Import.md#Dragging */
+  srdDrop: SrdDropDefault;
   /** Offer the JSON data actions in menus (e.g. *Show JSON source* in the tile menu). */
   showJsonOptions: boolean;
   /**
@@ -80,6 +85,7 @@ export const defaultSettings: Settings = {
   showJsonOptions: false,
   alwaysNewTab: false,
   libraryAsTab: true,
+  srdDrop: 'ask',
   enableExperimental: null,
 };
 

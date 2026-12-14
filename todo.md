@@ -11,6 +11,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Settings → Files: *Open the library in a tab* shows the library as a tab instead of the popup (on by default; a saved off is switched on once)
 - [x] Library: edit popups lose their extra colour and frame and the title is the name field; in the library tab features, spells, items and tables can be dragged into card indexes, stat sheets, spell lists and tables files
 - [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first); the reset always rewrites the library files, so the library shows the bundled entries right after it
+- [x] Library: SRD results can be dragged (library tab) into card indexes; a popup asks whether to store the entry in a card, create a file (items, creatures) or save it to the campaign library and link the card, with a default in Settings → Files. Library edit popup titles are larger and no longer trigger address autofill
 
 ## Stat Sheet
 
@@ -184,3 +185,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Card index: file cards for pictures, and a way to pick a heading or card to show when dropping a file (now only by editing `heading`)
 - Library: drag stat sheet entries from the library tab into the sidebar to create a file from the template
 - Library: dragged entries could stay linked to the library entry (follow edits) instead of plain copies
+- SRD: drag SRD results onto stat sheets, initiatives and parties with the same choice popup (stat sheets copy features, spells and items right away; creatures have no target there yet)
+- SRD: results in the library popups are not draggable (the modal backdrop covers the drop targets)

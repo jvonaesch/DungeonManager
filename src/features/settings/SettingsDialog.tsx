@@ -240,6 +240,18 @@ export function SettingsDialog() {
             checked={settings.libraryAsTab}
             onChange={(libraryAsTab) => settings.update({ libraryAsTab })}
           />
+          <Segmented<Settings['srdDrop']>
+            label="Dragging SRD entries into a card index"
+            hint="Ask: a popup offers the choices. Card: the entry is stored in the card. File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and the card links to it. An entry that can't be made that way asks instead."
+            value={settings.srdDrop}
+            onChange={(srdDrop) => settings.update({ srdDrop })}
+            choices={[
+              { value: 'ask', label: 'Ask' },
+              { value: 'card', label: 'Card' },
+              { value: 'file', label: 'File' },
+              { value: 'library', label: 'Library' },
+            ]}
+          />
           <Toggle
             label="Save automatically"
             hint="Edits are written to the campaign folder a moment after you make them. When off, press Ctrl+S (Cmd+S on a Mac) to save; Ctrl+S always saves right away."

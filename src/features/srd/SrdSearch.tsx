@@ -39,6 +39,7 @@ import {
 } from './srdSources';
 import { describeOpen5eItem, open5eCreature, open5eCreatureKind, open5eItem } from './open5eContent';
 import { toCreature, type SrdCreature } from './srdCreatures';
+import { srdDragProps } from './srdDrag';
 
 /** How many results are shown (and their details loaded) at a time. */
 const PAGE = 20;
@@ -82,7 +83,16 @@ type Open5eState =
  * magic items or creatures, and Open5e for third-party feats, backgrounds and spells (A5e and others). Clicking
  * a result shows its text; `actions` renders the buttons that save or add it. See docs/ui/SRD Import.md
  */
-export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: SrdEntry) => ReactNode }) {
+export function SrdSearch({
+  kind,
+  actions,
+  draggable = false,
+}: {
+  kind: SrdGroup;
+  actions: (item: SrdEntry) => ReactNode;
+  /** Results can be dragged into card indexes (the library tab; a modal dialog covers every drop target). */
+  draggable?: boolean;
+}) {
   const source = useSrdPrefs((s) => s.source);
   const setSource = useSrdPrefs((s) => s.setSource);
   const [chosenCategory, setChosenCategory] = useState<SrdCategoryChoice>('all');
@@ -320,6 +330,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
                     expanded={open === ref.url}
                     onToggle={() => setOpen(open === ref.url ? null : ref.url)}
                     actions={actions}
+                    draggable={draggable}
                   />
                 );
               })}
@@ -339,6 +350,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
                     expanded={open === id}
                     onToggle={() => setOpen(open === id ? null : id)}
                     actions={actions}
+                    draggable={draggable}
                   />
                 );
               })}
@@ -402,6 +414,7 @@ function ResultRow({
   expanded,
   onToggle,
   actions,
+  draggable,
 }: {
   name: string;
   line: string[];
@@ -410,10 +423,11 @@ function ResultRow({
   expanded: boolean;
   onToggle: () => void;
   actions: (item: SrdEntry) => ReactNode;
+  draggable: boolean;
 }) {
   const text = line.filter(Boolean).join(' · ');
   return (
-    <li className="srd-search__item">
+    <li className="srd-search__item" {...(draggable && item ? srdDragProps(item) : {})}>
       <button type="button" className="feature-library__pick" aria-haspopup="dialog" onClick={onToggle}>
         <span className="feature-library__name">
           <strong>{name}</strong>

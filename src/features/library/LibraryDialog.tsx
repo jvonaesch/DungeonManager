@@ -362,6 +362,7 @@ export function LibraryContent({
           key={kind}
           kind={kind === 'sheets' ? 'monsters' : kind === 'items' ? 'equipment' : (kind as 'features' | 'spells')}
           actions={srdActions}
+          draggable={draggable}
         />
       ) : (
         <SavedEntries key={kind} kind={kind} adapter={adapter} onPick={onPick} first={first} draggable={draggable} />

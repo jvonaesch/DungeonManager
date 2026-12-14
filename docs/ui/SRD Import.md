@@ -108,6 +108,18 @@ The line under a result says what it is (*Small humanoid (goblinoid) · CR 1/4*,
 
 Spell texts are not fetched for creature spells (one request per spell); only names, levels and limits are copied. Legendary action counts are not in the API data and are left out.
 
+## Dragging
+
+In the [[Library#Library as a tab|library tab]] (not in the popups, whose modal backdrop covers every drop target) SRD results of *Features*, *Spells*, *Items* and *Stat sheets* can be dragged. Features, spells and equipment carry the same drag data as library entries (see [[Library#Dragging entries]]), so stat sheets and spell lists copy them right away. A [[Card Index View|card index]] reads the SRD drag data (`srdDrag.ts`, type `application/x-dungeon-manager-srd`) and decides what the entry becomes:
+
+| Choice | Features | Spells | Equipment | Creatures |
+| --- | --- | --- | --- | --- |
+| **Store in the card** | feature card | spell card | item card | |
+| **Create a file** | | | item file next to the card index, with an item card linked to it | stat sheet file next to the card index, with a stat card |
+| **Save to the campaign library and link** | library entry (kept when one of that name exists), feature card linked to it | the same | the same | |
+
+Choices that don't exist for a kind are not offered; a creature only has the file choice, so it is created without asking. Otherwise the popup (`SrdDropDialog.tsx`) lists the choices with a one-line explanation each and a switch *Always do this*. The setting *Dragging SRD entries into a card index* (Files tab, see [[Settings]]) holds the default: *Ask* (the popup), *Card*, *File* or *Library*. A default that doesn't exist for the dropped kind (a spell with *File*) asks instead. Logic in `srdDrop.ts` (`dropSrdEntry`, `chooseSrdDrop`).
+
 ## Coverage
 
 What the API offers (checked December 2026):
