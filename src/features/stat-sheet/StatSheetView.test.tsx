@@ -986,6 +986,64 @@ describe('reordering by pulling', () => {
     expect(screen.getByRole('menuitem', { name: 'Move down' })).toBeInTheDocument();
   });
 
+  describe('right-click Remove in view mode', () => {
+    type Entry = { label: string; onSelect: () => void } | 'separator';
+    const menu = () => useMenuStore.getState().open!.items as Entry[];
+    const pick = (label: string) => {
+      const entry = menu().find((i) => i !== 'separator' && i.label === label);
+      if (!entry || entry === 'separator') throw new Error(`no menu entry ${label}`);
+      entry.onSelect();
+    };
+
+    it('removes a feature', () => {
+      const onChange = renderSheet('view', {
+        ...aria,
+        features: [
+          { name: 'Darkvision', description: 'See.' },
+          { name: 'Lucky', description: 'Reroll.' },
+        ],
+      });
+      fireEvent.contextMenu(screen.getByText('Darkvision').closest('li')!);
+      act(() => pick('Remove feature'));
+      expect(onChange.mock.lastCall![0].features.map((f: { name: string }) => f.name)).toEqual(['Lucky']);
+    });
+
+    it('removes a spell', () => {
+      const onChange = renderSheet('view', {
+        ...aria,
+        spellcasting: {
+          ability: 'wis',
+          slots: [],
+          spells: [
+            { name: 'Bless', level: 1 },
+            { name: 'Shield', level: 1 },
+          ],
+        },
+      });
+      fireEvent.contextMenu(screen.getByText('Shield').closest('li')!);
+      act(() => pick('Remove spell'));
+      expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual(['Bless']);
+    });
+
+    it('removes a proficiency or language', () => {
+      const onChange = renderSheet('view', { ...aria, proficiencies: ['Common', 'Elvish'] });
+      fireEvent.contextMenu(screen.getByText('Common').closest('li')!);
+      act(() => pick('Remove Common'));
+      expect(onChange.mock.lastCall![0].proficiencies).toEqual(['Elvish']);
+    });
+
+    it('shows the whole "..." menu of an inventory item, including Remove', () => {
+      const onChange = renderSheet('view', { ...aria, equipment: [{ name: 'Rope', quantity: 1 }] });
+      fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
+      const viaButton = menu().map((i) => (i === 'separator' ? i : i.label));
+      act(() => useMenuStore.getState().open && useMenuStore.setState({ open: null }));
+      fireEvent.contextMenu(screen.getByText('Rope').closest('li')!);
+      expect(menu().map((i) => (i === 'separator' ? i : i.label))).toEqual(viaButton);
+      act(() => pick('Remove'));
+      expect(onChange.mock.lastCall![0].equipment).toEqual([]);
+    });
+  });
+
   it('adds an item file dropped on the Equipment as an item that follows the file', async () => {
     const { useDocuments } = await import('../documents/documentStore');
     const { newItemFile } = await import('../../types/item');
