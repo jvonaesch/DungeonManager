@@ -82,3 +82,14 @@ describe('embed of a missing library entry', () => {
     expect(screen.getByText('Nope').className).toContain('text__link--missing');
   });
 });
+
+describe('embeds in the live editor', () => {
+  it('draws the library table in an editable description', async () => {
+    useTableLibrary.setState({ global: [], campaign: [table('Sparks', 'Green sparks')] });
+    const { container } = render(
+      <MarkdownField value="Roll.\n\n![[library:table/Sparks]]" editable onChange={() => undefined} label="d" />,
+    );
+    await screen.findByText('Green sparks', {}, { timeout: 3000 });
+    expect(container.querySelector('.cm-editor .embed')).not.toBeNull();
+  });
+});
