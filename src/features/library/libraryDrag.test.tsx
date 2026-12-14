@@ -3,6 +3,7 @@ import { cleanup, createEvent, fireEvent, render, screen } from '@testing-librar
 import { LibraryContent } from './LibraryDialog';
 import { libraryDragData } from './libraryDrag';
 import { useFeatureLibrary } from './featureLibrary';
+import { useSettings } from '../settings/settingsStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { FEATURE_DRAG_TYPE, readFeatureDrag, readItemDrag, ITEM_DRAG_TYPE } from '../cards/cardEdits';
@@ -31,6 +32,20 @@ describe('library drag data', () => {
     expect(readSpellDrag(spell!.json)).toMatchObject({ file: '', spell: { name: 'Fireball' } });
     const table = libraryDragData('tables', { name: 'Loot', rows: [{ text: 'Gold' }] } as never);
     expect(readTableDrag(table!.json)?.table.rows).toEqual([{ id: 'row-0', text: 'Gold' }]);
+  });
+
+  it('carries a synced link to the library entry by default, unless the setting is off', () => {
+    const feature = libraryDragData('features', { name: 'Darkvision' }, 'global');
+    expect(readFeatureDrag(feature!.json)?.feature.link).toEqual({ global: 'Darkvision', sync: true });
+    const item = libraryDragData('items', { name: 'Rope' });
+    expect(readItemDrag(item!.json)?.item.link).toEqual({ library: 'Rope', sync: true });
+    const spell = libraryDragData('spells', { name: 'Fireball' }, 'global');
+    expect(readSpellDrag(spell!.json)?.spell.link).toEqual({ global: 'Fireball', sync: true });
+    useSettings.getState().update({ linkLibraryDrops: false });
+    const plain = libraryDragData('features', { name: 'Darkvision' });
+    expect(readFeatureDrag(plain!.json)?.feature.link).toBeUndefined();
+    expect(readSpellDrag(libraryDragData('spells', { name: 'Fireball' })!.json)?.spell.link).toBeUndefined();
+    useSettings.getState().reset();
   });
 
   it('has none for stat sheets', () => {
