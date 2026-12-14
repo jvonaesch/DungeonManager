@@ -61,14 +61,6 @@ export function Popup({
                   data-lpignore="true"
                   data-1p-ignore="true"
                   autoFocus
-                  // A name field that browsers must not offer addresses or saved names for.
-                  name="entry-title"
-                  type="text"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  data-form-type="other"
-                  data-1p-ignore
-                  data-lpignore="true"
                   onChange={(e) => titleField.onChange(e.target.value)}
                 />
               </h2>
