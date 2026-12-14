@@ -179,7 +179,14 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
       const doc = useDocuments.getState().docs[p];
       if (doc?.parsed.status !== 'valid') continue;
       if (doc.parsed.type === 'item') {
-        next = addCard(next, itemCard(next, { ...(doc.parsed.data as ItemFile), link: itemFileLink(p) }), position);
+        next = addCard(
+          next,
+          itemCard(next, {
+            ...(doc.parsed.data as ItemFile),
+            link: itemFileLink(p, true, (doc.parsed.data as ItemFile).link),
+          }),
+          position,
+        );
       } else if (doc.parsed.type === 'statSheet') {
         if (next.cards.some((c) => c.kind === 'stat' && c.file === p)) continue;
         next = addCard(next, statCard(next, p, doc.parsed.data as { name: string }), position);

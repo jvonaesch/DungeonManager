@@ -23,8 +23,23 @@ export interface SpellLookup {
 
 const key = (name: string) => name.trim().toLocaleLowerCase();
 
+/**
+ * The link that is followed: a link to a list spell that also names a library spell (see `libraryFallback`) falls back
+ * to the library spell while the list or its spell is missing. See docs/ui/Library Links.md#Fallback to the library
+ */
+export function effectiveLink(link: SpellLink, lookup: SpellLookup): SpellLink {
+  if (link.file && link.spell && (link.global || link.library) && !lookup.list(link.file, link.spell)) {
+    const { file: _file, spell: _spell, ...rest } = link;
+    void _file;
+    void _spell;
+    return rest;
+  }
+  return link;
+}
+
 /** The spell a link points at, without following its own link. */
 export function linkSource(link: SpellLink, lookup: SpellLookup): (LibrarySpell | ListedSpell) | undefined {
+  link = effectiveLink(link, lookup);
   if (link.file && link.spell) return lookup.list(link.file, link.spell);
   if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);

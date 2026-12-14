@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
 import { useSettings } from '../settings/settingsStore';
 import { useWorkspace, wantsBackgroundTab, wantsNewTab, type TabOpen } from '../workspace/workspaceStore';
+import { openLibraryEntry } from '../library/libraryCardStore';
+import { isLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { useTextUi } from './textUi';
 import { focusAnchor } from '../tables/focusAnchor';
@@ -76,6 +78,11 @@ export interface EditorLink {
 export function followLink(link: EditorLink, actions: LinkActions, newTab?: TabOpen): void {
   if (link.kind === 'wiki') {
     if (!link.target) return actions.open('', link.heading);
+    if (isLibraryTarget(link.target)) {
+      const hit = resolveLibraryTarget(link.target);
+      if (hit) openLibraryEntry(hit);
+      return;
+    }
     const found = resolveWikiTarget(link.target, actions.files, actions.path);
     if (found) actions.open(found, link.heading, newTab);
     else if (actions.writable) actions.create(link.target);

@@ -5,7 +5,7 @@ import type { Spell, SpellLink } from '../../types/statSheet';
 import { updateCard } from '../cards/cardEdits';
 import { useDocuments } from '../documents/documentStore';
 import { useSpellLibrary, type LibrarySpell } from '../library/spellLibrary';
-import { linkSource, type SpellLookup } from './spellLinks';
+import { effectiveLink, linkSource, type SpellLookup } from './spellLinks';
 import { updateSpell } from './spellListEdits';
 
 /**
@@ -22,6 +22,7 @@ const MAX_CHAIN = 5;
 export function sourceOf(spell: Pick<Spell, 'link'>, lookup: SpellLookup): SpellSource | undefined {
   let link: SpellLink | undefined = spell.link;
   for (let depth = 0; link?.sync && depth < MAX_CHAIN; depth++) {
+    link = effectiveLink(link, lookup);
     const found = linkSource(link, lookup) as (LibrarySpell & { link?: SpellLink }) | ListedSpell | undefined;
     if (!found) return undefined;
     const next: SpellLink | undefined = (found as { link?: SpellLink }).link;
@@ -29,9 +30,9 @@ export function sourceOf(spell: Pick<Spell, 'link'>, lookup: SpellLookup): Spell
       link = next;
       continue;
     }
+    if (link.file && link.spell) return { kind: 'list', file: link.file, id: link.spell };
     if (link.global) return { kind: 'library', scope: 'global', name: link.global };
     if (link.library) return { kind: 'library', scope: 'campaign', name: link.library };
-    if (link.file && link.spell) return { kind: 'list', file: link.file, id: link.spell };
     return undefined;
   }
   return undefined;

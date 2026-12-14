@@ -3,13 +3,29 @@ tags: [ui]
 ---
 # Library Links
 
-Back to [[index]] · Code: `src/features/library/` (`LinkedName.tsx`, `sameNameLinks.ts`, `useDecoupleMissing.ts`, `useSaveToLibrary.ts`), `src/features/text/CollapsibleMarkdown.tsx`
+Back to [[index]] · Code: `src/features/library/` (`LinkedName.tsx`, `LibraryEntryCard.tsx`, `libraryRef.ts`, `libraryCardStore.ts`, `sameNameLinks.ts`, `useDecoupleMissing.ts`, `useSaveToLibrary.ts`), `src/features/text/CollapsibleMarkdown.tsx`
 
 What features, items and spells of a [[Stat Sheet View|stat sheet]] share when they are **linked** to the libraries or to cards ([[Feature Links]], [[Item Links]], [[Spell Links]]). The hierarchy is the same everywhere: **global library, campaign library, card index / spell list, stat sheet**.
 
 ## The name is a link
 
-A linked entry shows its name as a link (the library colour, underlined on hover) instead of inline markdown: a click opens its source, which is the card index or spell list file in a new tab, or the library dialog for a library link. The click does not fold the row or start a drag. An entry without a link keeps a name that is inline markdown (bold, italic, links). In edit mode a synced entry shows the same link in place of its name field.
+A linked entry shows its name as a link (the library colour, underlined on hover) instead of inline markdown: a click opens its source, which is the card index, spell list or item file in a new tab, or **the library entry as a maximised card** ([[Library Links#The card]]) for a library link; it no longer opens the library search dialog. The click does not fold the row or start a drag. An entry without a link keeps a name that is inline markdown (bold, italic, links). In edit mode a synced entry shows the same link in place of its name field.
+
+## The card
+
+`LibraryEntryCard.tsx` (mounted once in `App.tsx`, opened with `openLibraryEntry()` from `libraryCardStore.ts`) shows one library entry in a maximised [[Popup]] (`maximised` prop: almost the whole window): the title, which library it is from, and for a feature its source and description, for a spell its level, casting details, damage and description, for an item its notes and pack contents, for a stat sheet its summary, armor class, hit points, features and notes, and for a random table its rows. Descriptions are rendered markdown. The card follows edits of the library and says so when its entry was deleted.
+
+## Links in text
+
+Markdown reaches the library with wiki links whose name starts with `library:`:
+
+| Syntax | Meaning |
+| --- | --- |
+| `[[library:Goblin Gamble]]` | The entry with that name; the global library is searched before the campaign library, the kinds in the order spell, feature, item, table, stat sheet. |
+| `[[library:spell/Goblin Gamble]]` | The same, restricted to one kind: `feature`, `spell`, `item`, `sheet` (or `stat sheet`), `table` (a name containing `/` still works when what comes before it is no kind). |
+| `[[library:item/Rope\|a rope]]` | With an alias. |
+
+Pressing the link (rendered text, live editor, table entries, notes) opens the card instead of a file; an entry that does not exist is shown dimmed with a dashed underline. The `[[` autocomplete also lists the library entries (type `library`). `libraryRef.ts` parses and resolves the targets. The live editor judges "missing" when it draws the link, so it notices a library that is read later at the next edit.
 
 ## Link options
 
@@ -18,11 +34,15 @@ The `...` menu of a feature, item or spell offers, for an entry without a link:
 - **Link to “Name” in the global library** and **… campaign library**: only when that library has an entry with the *same name* (case ignored), one click to link right to it.
 - **Link to library …**: pick any entry of the libraries.
 
-and for a linked entry: whether it **updates from its source**, **Open card index / spell list / library** and **Unlink** (keeps the content shown now).
+and for a linked entry: whether it **updates from its source**, **Open card index / spell list / library entry** and **Unlink** (keeps the content shown now).
 
 ## Saving to a library links
 
 *Save to global library* / *Save to campaign library* on a feature, spell or item of a stat sheet (`...` menu) also **links** the entry to what it saved (updating from it). An entry that already has a link keeps it. Features and items link to the global library directly, so picking a global entry copies nothing into the campaign library.
+
+## Fallback to the library
+
+A stat sheet item or spell that is linked to a **card, item file or list spell which itself follows a library entry** keeps linking to the file (not straight to the library), but also remembers the library entry (`global` / `library` next to `file`, written by `libraryFallback()` when an item card, item file or list spell is dropped onto a sheet or card index). While the file, card or spell exists nothing changes; when it is **removed** the link falls back to the library entry (`effectiveItemLink()`, `effectiveLink()` and `effectiveFeatureLink()`): the content is read from the library entry, the name opens its card, and only when that is gone too the entry is decoupled (next section).
 
 ## Source gone: decoupled
 

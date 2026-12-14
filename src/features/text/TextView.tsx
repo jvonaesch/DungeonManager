@@ -4,6 +4,8 @@ import { isImagePath } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { usePortraitUrl } from '../stat-sheet/portrait';
+import { openLibraryEntry } from '../library/libraryCardStore';
+import { isLibraryTarget, parseLibraryTarget, resolveLibraryTarget, useLibraryVersion } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
@@ -365,6 +367,7 @@ function FileLink({
       </a>
     );
   }
+  if (wiki && isLibraryTarget(target)) return <LibraryLink target={target} label={label} />;
   const found = wiki ? resolveWikiTarget(target, ctx.files, ctx.path) : resolvePathTarget(target, ctx.files, ctx.path);
   if (found)
     return (
@@ -391,6 +394,34 @@ function FileLink({
       }}
     >
       {label || target}
+    </a>
+  );
+}
+
+/** `[[library:Fireball]]`: opens the library entry as a maximised card, or is marked missing. See docs/ui/Library Links.md#Links in text */
+function LibraryLink({ target, label }: { target: string; label: ReactNode }) {
+  // Subscribe to the libraries so the link updates when they are read or edited.
+  useLibraryVersion();
+  const hit = resolveLibraryTarget(target);
+  const ref = parseLibraryTarget(target);
+  const text = label || ref?.name || target;
+  if (!hit)
+    return (
+      <span className="text__link text__link--missing" title={`No library entry "${ref?.name ?? target}"`}>
+        {text}
+      </span>
+    );
+  return (
+    <a
+      className="text__link text__link--library"
+      href="#"
+      title={`Open ${hit.name} from the ${hit.scope} library`}
+      onClick={(e) => {
+        e.preventDefault();
+        openLibraryEntry(hit);
+      }}
+    >
+      {text}
     </a>
   );
 }

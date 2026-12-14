@@ -5,6 +5,7 @@ import { syntaxTree } from '@codemirror/language';
 import { RangeSetBuilder, StateEffect, type EditorState, type Range, type Text } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
+import { isLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
 import { EmbedWidget, PictureWidget, RollWidget, pictureOf } from './editorWidgets';
@@ -184,7 +185,11 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
             continue;
           }
         }
-        const found = name ? resolveWikiTarget(name, files, path) : 'self';
+        const found = !name
+          ? 'self'
+          : isLibraryTarget(name)
+            ? resolveLibraryTarget(name)
+            : resolveWikiTarget(name, files, path);
         const open = a + embed + 2;
         const cls = `cm-md-link cm-md-wikilink${found ? '' : ' cm-md-link--missing'}`;
         const attributes = { 'data-link-kind': 'wiki', 'data-link-target': name, 'data-link-heading': heading };

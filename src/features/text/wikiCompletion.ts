@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
 import type { LinkActions } from './linkActions';
+import { librarySuggestions } from '../library/libraryRef';
 import { resolveWikiTarget, wikiSuggestions } from './links';
 import { anchorsOf, headingTexts, isLinkable } from './anchors';
 
@@ -72,13 +73,24 @@ export function wikiCompletion(getActions: () => LinkActions, ownText?: () => st
     return {
       from: match.from + 2,
       filter: true,
-      options: wikiSuggestions(files, path).map((s) => ({
-        label: s.insert,
-        displayLabel: s.label,
-        detail: s.folder,
-        type: /\.(md|markdown)$/i.test(s.path) ? 'text' : 'variable',
-        apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
-      })),
+      options: [
+        ...wikiSuggestions(files, path).map((s) => ({
+          label: s.insert,
+          displayLabel: s.label,
+          detail: s.folder,
+          type: /\.(md|markdown)$/i.test(s.path) ? 'text' : 'variable',
+          apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
+        })),
+        // `[[library:spell/Fireball]]`: entries of the libraries, found by typing `library`.
+        ...librarySuggestions().map((s) => ({
+          label: s.insert,
+          displayLabel: s.name,
+          detail: `${s.kind} · ${s.scope} library`,
+          type: 'keyword',
+          boost: -1,
+          apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
+        })),
+      ],
     };
   };
 }

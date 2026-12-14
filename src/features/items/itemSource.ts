@@ -5,7 +5,7 @@ import type { EquipmentItem, ItemLink } from '../../types/statSheet';
 import { updateCard } from '../cards/cardEdits';
 import { useDocuments } from '../documents/documentStore';
 import { useItemLibrary, type LibraryItem } from '../library/itemLibrary';
-import { itemLinkSource, type ItemLookup } from './itemLinks';
+import { effectiveItemLink, itemLinkSource, type ItemLookup } from './itemLinks';
 
 /**
  * Editing a synced item edits its source: the item shows the content of the item it follows, so a change made on the
@@ -23,6 +23,7 @@ const MAX_CHAIN = 5;
 export function itemSourceOf(item: Pick<EquipmentItem, 'link'>, lookup: ItemLookup): ItemSource | undefined {
   let link: ItemLink | undefined = item.link;
   for (let depth = 0; link?.sync && depth < MAX_CHAIN; depth++) {
+    link = effectiveItemLink(link, lookup);
     const found = itemLinkSource(link, lookup);
     if (!found) return undefined;
     const next = (found as { link?: ItemLink }).link;

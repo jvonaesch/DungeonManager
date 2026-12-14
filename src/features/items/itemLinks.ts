@@ -1,3 +1,4 @@
+import { libraryFallback } from '../library/libraryRef';
 import type { CardIndex, ItemCard } from '../../types/cardIndex';
 import type { ItemFile } from '../../types/item';
 import type { EquipmentItem, ItemLink } from '../../types/statSheet';
@@ -29,8 +30,26 @@ export interface ItemLookup {
 
 const key = (name: string) => name.trim().toLocaleLowerCase();
 
+/**
+ * The link that is followed: a link to a card or item file that also names a library item (see `libraryFallback`)
+ * falls back to the library item while the card or file is missing. See docs/ui/Library Links.md#Fallback to the library
+ */
+export function effectiveItemLink(link: ItemLink, lookup: ItemLookup): ItemLink {
+  if (link.file && (link.global || link.library)) {
+    const there = link.item ? lookup.card(link.file, link.item) : lookup.file(link.file);
+    if (!there) {
+      const { file: _file, item: _item, ...rest } = link;
+      void _file;
+      void _item;
+      return rest;
+    }
+  }
+  return link;
+}
+
 /** The item a link points at, without following its own link. */
 export function itemLinkSource(link: ItemLink, lookup: ItemLookup): Source | undefined {
+  link = effectiveItemLink(link, lookup);
   if (link.file && link.item) return lookup.card(link.file, link.item);
   if (link.file) return lookup.file(link.file);
   if (link.global) return lookup.global(link.global);
@@ -68,13 +87,18 @@ export function resolveItem<T extends Linkable>(item: T, lookup: ItemLookup, see
 export const isItemSynced = (item: Pick<EquipmentItem, 'link'>) => !!item.link?.sync;
 
 /** A link to an item card of a card index file. */
-export const cardLink = (file: string, item: string, sync = true): ItemLink => ({
+export const cardLink = (file: string, item: string, sync = true, origin?: ItemLink): ItemLink => ({
   file,
   item,
+  ...libraryFallback(origin),
   ...(sync ? { sync } : {}),
 });
 /** A link to an item file. */
-export const itemFileLink = (file: string, sync = true): ItemLink => ({ file, ...(sync ? { sync } : {}) });
+export const itemFileLink = (file: string, sync = true, origin?: ItemLink): ItemLink => ({
+  file,
+  ...libraryFallback(origin),
+  ...(sync ? { sync } : {}),
+});
 /** A link to an item of the campaign library. */
 export const libraryItemLink = (name: string, sync = true): ItemLink => ({
   library: name,

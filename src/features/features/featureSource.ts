@@ -4,7 +4,7 @@ import type { Feature, FeatureLink } from '../../types/statSheet';
 import { updateCard } from '../cards/cardEdits';
 import { useDocuments } from '../documents/documentStore';
 import { useFeatureLibrary } from '../library/featureLibrary';
-import { featureLinkSource, type FeatureLookup } from './featureLinks';
+import { effectiveFeatureLink, featureLinkSource, type FeatureLookup } from './featureLinks';
 
 /**
  * Editing a synced feature edits its source, like items (`items/itemSource.ts`): the change made on a feature card is
@@ -20,6 +20,7 @@ const MAX_CHAIN = 5;
 export function featureSourceOf(feature: Pick<Feature, 'link'>, lookup: FeatureLookup): FeatureSource | undefined {
   let link: FeatureLink | undefined = feature.link;
   for (let depth = 0; link?.sync && depth < MAX_CHAIN; depth++) {
+    link = effectiveFeatureLink(link, lookup);
     const found = featureLinkSource(link, lookup);
     if (!found) return undefined;
     const next = (found as { link?: FeatureLink }).link;
