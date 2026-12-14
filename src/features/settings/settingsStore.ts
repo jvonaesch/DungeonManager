@@ -47,6 +47,8 @@ export interface Settings {
   renameFileWithName: boolean;
   /** Files from the sidebar always open in a new tab, not only with Ctrl+Shift; when off they replace the active tab. */
   alwaysNewTab: boolean;
+  /** The toolbar's Library button opens the library as a tab in the active tile instead of a dialog. */
+  libraryAsTab: boolean;
   /** Offer the JSON data actions in menus (e.g. *Show JSON source* in the tile menu). */
   showJsonOptions: boolean;
   /**
@@ -77,6 +79,7 @@ export const defaultSettings: Settings = {
   renameFileWithName: true,
   showJsonOptions: false,
   alwaysNewTab: false,
+  libraryAsTab: false,
   enableExperimental: null,
 };
 

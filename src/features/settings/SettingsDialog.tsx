@@ -235,6 +235,12 @@ export function SettingsDialog() {
             onChange={(alwaysNewTab) => settings.update({ alwaysNewTab })}
           />
           <Toggle
+            label="Open the library in a tab"
+            hint="The Library button opens the library as a tab in the active tile instead of a popup. Not used on phones."
+            checked={settings.libraryAsTab}
+            onChange={(libraryAsTab) => settings.update({ libraryAsTab })}
+          />
+          <Toggle
             label="Save automatically"
             hint="Edits are written to the campaign folder a moment after you make them. When off, press Ctrl+S (Cmd+S on a Mac) to save; Ctrl+S always saves right away."
             checked={settings.autosave}

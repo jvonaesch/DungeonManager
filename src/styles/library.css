@@ -281,3 +281,16 @@
   margin: 0;
   padding-left: 1.6em;
 }
+
+/* The library as a tab: fills the tile instead of a dialog's capped height. */
+.library-tab {
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+}
+
+.library-tab .feature-library__body {
+  max-height: none;
+  max-width: 720px;
+  margin: 0 auto;
+}
