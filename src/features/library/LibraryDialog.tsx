@@ -455,6 +455,7 @@ function SavedEntries<T extends Entry>({
       <input
         className="text-input feature-library__search"
         type="search"
+        autoComplete="off"
         aria-label={`Search ${plural}`}
         placeholder={`Search ${plural}…`}
         value={query}
@@ -679,6 +680,7 @@ function EntryEditor<T extends Entry>({
         {adapter.editable && !table && !item && (
           <input
             className="text-input"
+            autoComplete="off"
             aria-label="Source"
             placeholder="Source"
             value={draft.source ?? ''}
@@ -701,6 +703,7 @@ function EntryEditor<T extends Entry>({
             </select>
             <input
               className="text-input"
+              autoComplete="off"
               aria-label="Damage or healing dice"
               placeholder="Dice, e.g. 8d6"
               value={spell.damage ?? ''}
@@ -714,6 +717,7 @@ function EntryEditor<T extends Entry>({
               <input
                 key={key}
                 className="text-input"
+                autoComplete="off"
                 aria-label={SPELL_DETAIL_LABELS[key]}
                 placeholder={SPELL_DETAIL_LABELS[key]}
                 value={spell[key] ?? ''}

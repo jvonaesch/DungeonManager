@@ -53,6 +53,13 @@ export function Popup({
                   aria-label={titleField.label}
                   placeholder={titleField.placeholder}
                   value={titleField.value}
+                  type="text"
+                  name="popup-title"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   autoFocus
                   // A name field that browsers must not offer addresses or saved names for.
                   name="entry-title"
