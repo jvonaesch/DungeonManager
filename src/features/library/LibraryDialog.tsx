@@ -26,6 +26,7 @@ import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTabl
 import type { LibraryScope, LibraryState } from './libraryStore';
 import { MarkdownField } from '../text/MarkdownField';
 import { EntryBody } from './LibraryEntryCard';
+import { closeLibraryEditor, useLibraryEditor } from './libraryCardStore';
 import '../../styles/library.css';
 
 const close = closeLibrary;
@@ -209,6 +210,37 @@ export function LibraryDialog() {
       )}
       {state.mode === 'manage' && <LibraryContent />}
     </dialog>
+  );
+}
+
+/**
+ * The library's edit popup for one entry, opened by the name of a feature, item or spell that is linked to the library
+ * (`editLibraryEntry()`): the same popup, size and buttons as editing the entry in the library dialog. Mounted once in
+ * App.tsx. See docs/ui/Library Links.md#The name is a link
+ */
+export function LibraryEntryEditor() {
+  const target = useLibraryEditor((s) => s.target);
+  const adapter = target ? adapters[target.kind] : undefined;
+  // Subscribed unconditionally (hooks), the right store is read below.
+  useFeatureLibrary();
+  useSpellLibrary();
+  useItemLibrary();
+  useSheetLibrary();
+  useTableLibrary();
+  if (!target || !adapter) return null;
+  const state = adapter.useStore.getState();
+  const list = target.scope === 'global' ? state.global : state.campaign;
+  const entry = list.find((e) => e.name.toLowerCase() === target.name.toLowerCase());
+  if (!entry) return null;
+  return (
+    <EntryEditor
+      key={`${target.kind}:${target.scope}:${entry.name}`}
+      adapter={adapter}
+      scope={target.scope}
+      entry={entry}
+      oldName={entry.name}
+      onDone={closeLibraryEditor}
+    />
   );
 }
 

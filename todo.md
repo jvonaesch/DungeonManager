@@ -184,7 +184,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Item file: *Link to item file…* picker in the item menu of sheets and cards (today by dragging the file)
 - Item file: a button to turn an item card or sheet item into an item file
 - Library: live updating of the library link colour in the editor when a library loads later
-- Library: edit an entry from its maximised card
 - [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)
 - Card index: file cards for pictures, and a way to pick a heading or card to show when dropping a file (now only by editing `heading`)
 - Library: drag stat sheet entries from the library tab into the sidebar to create a file from the template

@@ -15,7 +15,7 @@ import { useSaveShortcut } from './features/documents/useSaveShortcut';
 import { useUndoShortcut } from './features/documents/undo';
 import { useViewShortcuts } from './features/documents/viewShortcuts';
 import { DiceRoller } from './features/dice/DiceRoller';
-import { LibraryDialog } from './features/library/LibraryDialog';
+import { LibraryDialog, LibraryEntryEditor } from './features/library/LibraryDialog';
 import { LibraryEntryCard } from './features/library/LibraryEntryCard';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
 import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
@@ -54,6 +54,7 @@ export default function App() {
       <DiceRoller />
       <LibraryDialog />
       <LibraryEntryCard />
+      <LibraryEntryEditor />
       <SrdEquipmentDialog />
       <SrdCreatureDialog />
       <SrdDropDialog />

@@ -13,9 +13,9 @@ Cards of this view and of the [[Random Tables View]] sit in **columns** at least
 
 ## Cards
 
-- The head of a card: the spell's name (click to rename), its level, save to library (bookmark), and a `...` menu (*Edit* / *Done editing*, the link options of [[Spell Links]], *Move up / down*, *Remove spell*).
+- The head of a card: the spell's name (a link when the spell is linked; otherwise click to rename; a spell linked to the library or a file shows it as a link that opens the library's edit popup, see [[Library Links#The name is a link]]), its level, save to library (bookmark), and a `...` menu (*Edit* / *Done editing*, the link options of [[Spell Links]], *Move up / down*, *Remove spell*).
 - **Right-click** on a card opens the `...` menu's options followed by the library entries (see [[Card Index View#Right-click]]).
-- **View mode**: the damage as a roll button ([[Dice Roller]]), the casting details and the markdown description.
+- **View mode**: the damage as a roll button ([[Dice Roller]]), the casting details and the markdown description.  A long description scrolls inside the card (`.spell-list__description`, 16em).
 - **Edit mode** (the tab's, or the card's own pencil in its menu): the fields of a spell on a stat sheet. A spell that updates from its source ([[Spell Links]]) is read-only.
 - **Add spell** and **Add from library** (the spell picker of [[Library]]; the chosen spell is copied into the list) sit below the cards.
 

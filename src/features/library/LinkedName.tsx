@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
 import { listFiles } from '../text/links';
 import { useWorkspace } from '../workspace/workspaceStore';
-import { openLibraryEntry } from './libraryCardStore';
+import { editLibraryEntry, openLibraryEntry } from './libraryCardStore';
 import { manageLibrary, type LibraryKind } from './libraryPicker';
-import { libraryHitOf } from './libraryRef';
+import { libraryEntryOf, libraryHitOf } from './libraryRef';
 
 /** The parts of a feature, item or spell link that say where it points. */
 export interface LinkTarget {
@@ -24,8 +24,10 @@ const fileExists = (file: string) => listFiles(useCampaign.getState().tree).incl
 export function openLinkSource(link: LinkTarget, kind: LibraryKind) {
   const hit = libraryHitOf(link, kind);
   if (link.file && (fileExists(link.file) || !hit)) useWorkspace.getState().openFile(link.file, { newTab: true });
-  else if (hit) openLibraryEntry(hit);
-  else manageLibrary();
+  else if (hit) {
+    if (libraryEntryOf(hit.kind, hit.scope, hit.name)) editLibraryEntry(hit);
+    else openLibraryEntry(hit);
+  } else manageLibrary();
 }
 
 /** What a click on a linked name does, as text for the tooltip. */
