@@ -68,8 +68,8 @@ describe('library link helpers', () => {
   it('names the library entry of a link, the campaign library first', () => {
     expect(libraryHitOf({ global: 'A', library: 'B' }, 'spells')).toEqual({
       kind: 'spells',
-      scope: 'global',
-      name: 'A',
+      scope: 'campaign',
+      name: 'B',
     });
     expect(libraryHitOf({ library: 'B' }, 'items')).toEqual({ kind: 'items', scope: 'campaign', name: 'B' });
     expect(libraryHitOf({}, 'items')).toBeNull();
