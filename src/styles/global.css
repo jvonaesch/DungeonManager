@@ -1471,8 +1471,16 @@ select {
 .popup__title {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 1.6rem; /* as large as a file title (.text__title) */
+}
+
+.popup__title-icon {
+  flex: none;
+  color: var(--color-text-muted);
 }
 
 .popup__body {
