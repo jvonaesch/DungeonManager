@@ -30,7 +30,7 @@ my-campaign/
     └── table-library.json        random tables of this campaign (Library)
 ```
 
-Entries starting with a dot are hidden from the sidebar. Image files, and folders that only hold images (like `portraits/`), are hidden too unless *Show images in the file tree* is on in [[Settings]]. Portraits uploaded in the [[Stat Sheet View#Portrait]] are stored in `portraits/`. A full example lives in `examples/example-campaign/`: *The Goblin Warren*, a basic level 3 dungeon crawl (`characters/`, `creatures/`, `encounters/warren-1…4` plus the opening `goblin-ambush`, `parties/`, `tables/`, and markdown texts in `lore/` that link and embed the encounters, creatures and tables). `example.ts` bundles every `.json` and `.md` file of it.
+Entries starting with a dot are hidden from the sidebar. Image files, and folders that only hold images (like `portraits/`), are hidden too unless *Show images in the file tree* is on in [[Settings]]. Portraits uploaded in the [[Stat Sheet View#Portrait]] are stored in `portraits/`. A full example lives in `examples/example-campaign/`: *The Goblin Warren*, a basic level 3 dungeon crawl (`characters/`, `creatures/`, `encounters/warren-1…4` plus the opening `goblin-ambush`, `parties/`, `tables/` whose loot rows link to library items and an item file, `cards/warren-cards.json` (a card index of the key foes, the *Goblin Gamble* spell and items), `items/`, markdown texts in `lore/` that link and embed the encounters, creatures and tables, the entry point `Start Here.md` and the one-page `DM Summary.md` in the root, and the campaign libraries in `.dungeon-manager/`: the *Goblin Gamble* spell and four items). `example.ts` bundles every `.json` and `.md` file of it, and the `.dungeon-manager/*.json` library files.
 
 ## Opening a campaign
 
@@ -38,7 +38,7 @@ Entries starting with a dot are hidden from the sidebar. Image files, and folder
 
 - **Open campaign folder**: the browser's folder picker (`showDirectoryPicker`, read/write). Supported in Chrome, Edge and Opera, and in the [[Desktop App]] (bundled Chromium). Other browsers get a browser copy or a read-only snapshot, see [[#Browsers without folder access]].
 - **Create a campaign** (secondary): a new, empty campaign stored in the browser's private storage, no folder needed; it can be written to a real folder later with *Save as…*. See [[Browser Support#New campaigns in the browser]].
-- **Try the example campaign**: copies `examples/example-campaign` into the browser's private storage (OPFS) on first use and opens it from there (`example.ts`). Edits stay in this browser; "Reset example campaign" in the campaign menu restores the original files.
+- **Try the example campaign**: copies `examples/example-campaign` into the browser's private storage (OPFS) on first use and opens it from there (`example.ts`). Edits stay in this browser; *Reset example campaign* in the campaign menu or *Settings → Files → Reset example campaign…* (both ask first) restores the original files.
 - **In this browser**: campaigns created in the browser and [[Browser Support#Browser copies|browser copies]] of folders (in browsers that cannot write to folders).
 - **Recent**: previously opened folders (see below).
 

@@ -4,6 +4,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Update the readme
 - [x] Example campaign reworked into a basic level 3 goblin dungeon crawl: lore texts, goblin mage Snik with the *Goblin Gamble* spell (random table in its description), four creatures, five encounters
+- [x] Example campaign expanded: *Goblin Gamble* in the campaign spell library (Snik's spell links to it), item library, an item file, a card index of the key foes / spell / items, loot rows that link to library items, `Start Here.md` (entry point) and `DM Summary.md` (one-page DM summary) in the root
+- [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first)
 
 ## Stat Sheet
 

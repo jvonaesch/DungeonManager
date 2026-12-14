@@ -1,6 +1,6 @@
 # Session notes
 
-Write your own notes here. Link them like this: [[The Goblin Warren]], or embed a section:
+Write your own notes here (entry point: [[Start Here]], summary: [[DM Summary]]). Link them like this: [[The Goblin Warren]], or embed a section:
 
 ![[The Goblin Warren#Hook]]
 

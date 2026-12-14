@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "name": "Caravan Silver Dagger",
+      "notes": "A silver dagger stamped with the caravan’s mark. Counts as silvered; worth 25 gp to the right buyer."
+    },
+    {
+      "name": "Crude Map Scrap",
+      "notes": "A torn scrap with a goblin’s idea of a map. It shows the way to the boss hall in [[The Goblin Warren]] and a skull where the kennel is."
+    },
+    {
+      "name": "Cracked Flask of Healing",
+      "notes": "A potion of healing in a cracked flask: drink it before it leaks away. Heals 2d4 + 2 hit points."
+    },
+    {
+      "name": "Lucky Tooth",
+      "notes": "A goblin tooth on a string. It is the material component of [[library:spell/Goblin Gamble|Goblin Gamble]], and Snik swears it works."
+    }
+  ]
+}

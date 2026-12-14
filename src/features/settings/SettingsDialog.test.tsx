@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useConfirmStore } from '../../app/dialogs/confirmStore';
+import { useCampaign } from '../campaign/campaignStore';
 import App from '../../App';
 import { useUi } from '../../app/uiStore';
 import { defaultSettings, useSettings } from './settingsStore';
@@ -121,5 +123,42 @@ describe('sidebar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(sidebar).toBeVisible();
+  });
+});
+
+describe('reset example campaign', () => {
+  beforeEach(() => {
+    // The button needs the browser's private storage, which jsdom lacks.
+    vi.stubGlobal('navigator', { ...navigator, storage: { getDirectory: vi.fn() } });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks first, then restores and opens the example campaign', async () => {
+    const openExample = vi.fn().mockResolvedValue(undefined);
+    useCampaign.setState({ openExample } as never);
+    useConfirmStore.setState({ request: null });
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Files', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset example campaign…', hidden: true }));
+    await waitFor(() => expect(useConfirmStore.getState().request?.title).toBe('Reset the example campaign?'));
+    expect(openExample).not.toHaveBeenCalled();
+    useConfirmStore.getState().request?.resolve(true);
+    await waitFor(() => expect(openExample).toHaveBeenCalledWith(true));
+    expect(useUi.getState().settingsOpen).toBe(false);
+  });
+
+  it('does nothing when the question is declined', async () => {
+    const openExample = vi.fn();
+    useCampaign.setState({ openExample } as never);
+    useConfirmStore.setState({ request: null });
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset example campaign…', hidden: true }));
+    await waitFor(() => expect(useConfirmStore.getState().request).not.toBeNull());
+    useConfirmStore.getState().request?.resolve(false);
+    await Promise.resolve();
+    expect(openExample).not.toHaveBeenCalled();
   });
 });

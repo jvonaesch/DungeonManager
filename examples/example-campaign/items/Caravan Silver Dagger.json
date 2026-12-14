@@ -1,0 +1,7 @@
+{
+  "type": "item",
+  "version": 1,
+  "name": "Caravan Silver Dagger",
+  "notes": "A silver dagger stamped with the caravan’s mark. Counts as silvered; worth 25 gp to the right buyer.",
+  "link": { "library": "Caravan Silver Dagger", "sync": true }
+}

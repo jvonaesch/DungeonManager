@@ -156,7 +156,11 @@
         "components": "V, S, M (a lucky tooth)",
         "duration": "Instantaneous",
         "description": "Snik’s own invention. Make a ranged spell attack against a creature. On a hit it takes 2d6 force damage, then roll on the table and apply the sparks.\n\n![[random-tables#Goblin Gamble sparks]]",
-        "damage": "2d6"
+        "damage": "2d6",
+        "link": {
+          "library": "Goblin Gamble",
+          "sync": true
+        }
       },
       {
         "name": "Scorching Ray",
