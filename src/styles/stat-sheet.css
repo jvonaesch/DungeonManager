@@ -470,6 +470,45 @@
   font-size: 0.85rem;
 }
 
+.tags__plus {
+  display: inline-flex;
+}
+
+.tags__plus-button {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: var(--stroke) dashed var(--color-border-strong);
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
+}
+
+.tags__plus-button:hover {
+  color: var(--color-text-strong);
+  background: var(--color-hover);
+}
+
+.tag--input {
+  padding-right: 10px;
+}
+
+.tag__input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
 .tags__input {
   flex: 1 1 160px;
 }

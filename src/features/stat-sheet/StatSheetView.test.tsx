@@ -128,6 +128,20 @@ describe('StatSheetView', () => {
     expect(onChange.mock.lastCall![0].attacks).toHaveLength(3);
   });
 
+  it('adds proficiencies and languages through the inline plus chip in view mode', () => {
+    const onChange = renderSheet('view');
+    fireEvent.click(screen.getByRole('button', { name: 'Add to proficiencies' }));
+    const input = screen.getByRole('textbox', { name: 'Add to proficiencies' });
+    fireEvent.change(input, { target: { value: 'Elvish' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ proficiencies: [...aria.proficiencies, 'Elvish'] }),
+    );
+    // Escape cancels and brings the plus back.
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Add to proficiencies' }), { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Add to proficiencies' })).toBeInTheDocument();
+  });
+
   it('allows no changes at all in a read-only campaign', () => {
     renderSheet('edit', aria, false);
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);

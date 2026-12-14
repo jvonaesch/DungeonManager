@@ -776,6 +776,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               items={sheet.proficiencies}
               editable={edit}
               contextRemove={live && !edit}
+              inlineAdd={live || edit}
               placeholder="Add armor, weapon, tool or language…"
               empty="None"
               onChange={(proficiencies) => set({ proficiencies })}

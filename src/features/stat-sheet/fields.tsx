@@ -252,9 +252,15 @@ export function TagList({
   showInput: inputShown,
   onInputDone,
   contextRemove,
+  inlineAdd,
 }: {
   label: string;
   items: string[];
+  /**
+   * Add new entries through a small round plus button after the last chip, which turns into a text chip. Replaces the
+   * separate input row; works in view mode too. Enter adds and keeps typing, Escape or blur cancels or commits.
+   */
+  inlineAdd?: boolean;
   /** Right-clicking a chip opens a menu with Remove, also while the list is not editable (stat sheet view mode). */
   contextRemove?: boolean;
   onChange: (items: string[]) => void;
@@ -276,18 +282,19 @@ export function TagList({
 }) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const add = () => {
     const value = text.trim();
     if (value && !items.includes(value)) onChange([...items, value]);
     setText('');
   };
   const controlled = inputShown !== undefined;
-  const showInput = editable && (controlled ? inputShown : !collapsed || open);
+  const showInput = editable && !inlineAdd && (controlled ? inputShown : !collapsed || open);
   const done = () => (controlled ? onInputDone?.() : setOpen(false));
 
   return (
     <div className="tags">
-      {items.length > 0 ? (
+      {items.length > 0 || inlineAdd ? (
         <ul className="tags__list" aria-label={label}>
           {items.map((item) => (
             <li
@@ -327,6 +334,44 @@ export function TagList({
               )}
             </li>
           ))}
+          {inlineAdd && (
+            <li className={adding ? 'tag tag--input' : 'tags__plus'}>
+              {adding ? (
+                <input
+                  className="tag__input"
+                  aria-label={`Add to ${label.toLowerCase()}`}
+                  placeholder={placeholder}
+                  size={Math.max(8, text.length + 1)}
+                  value={text}
+                  autoFocus
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      add();
+                    }
+                    if (e.key === 'Escape') {
+                      setText('');
+                      setAdding(false);
+                    }
+                  }}
+                  onBlur={() => {
+                    add();
+                    setAdding(false);
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="tags__plus-button"
+                  title={`Add to ${label.toLowerCase()}`}
+                  onClick={() => setAdding(true)}
+                >
+                  <Icon name="plus" size={12} label={`Add to ${label.toLowerCase()}`} />
+                </button>
+              )}
+            </li>
+          )}
         </ul>
       ) : (
         !editable && empty && <p className="text-muted sheet__empty">{empty}</p>
