@@ -60,6 +60,10 @@ Roll tables of a [[Random Tables View|tables file]] (weather, rumours, loot, …
 
 The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* / *Stat sheets* / *Random tables* / *Items* at the top switch the kind, *Saved* / *Search the SRD* the view.
 
+### Library as a tab
+
+With the setting *Open the library in a tab* (see [[Settings]]) `manageLibrary()` adds a single *Library* tab to the active tile (or focuses it if open) instead of opening the dialog. The tab shows the same content (`LibraryPanel`) and is saved with the layout. The phone layout always uses the dialog. Pick dialogs (add to a sheet, new file from library) stay popups.
+
 - **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9, damage or healing dice such as `8d6`, the casting details and a *Concentration* checkbox).
 - Clicking an entry opens it in an inline editor; *Save* writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
 - The book / bookmark button next to an entry copies it into the other library (asks before replacing an entry with the same name there).
@@ -113,6 +117,7 @@ Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates
 | `sheetLibrary.ts` | The stat sheet library (`useSheetLibrary`, `toLibrarySheet` (template without play state), `sheetSummary`, …); its config sets `copyOnUse: false` |
 | `tableLibrary.ts` | The random table library (`useTableLibrary`, `LibraryTable`, `toLibraryTable` (name and row texts only), `fromLibraryTable` (a copy with fresh ids for a tables file), `tableSummary`, …); its config sets `copyOnUse: false` |
 | `libraryPicker.ts` | Dialog state: `openFeatureLibrary(onPick)` / `openSpellLibrary(onPick)` (pick for a sheet), `openSheetLibrary(onPick, title)` (pick a stat sheet template), `openTableLibrary(onPick)` (pick a random table), `manageLibrary()` (toolbar, edit mode), `closeLibrary()` |
+| `LibraryPanel.tsx` | The library as a dockview tab (component `library`), rendering `LibraryContent` |
 | `LibraryDialog.tsx` | The dialog (kind and view switches, pick and edit mode, inline entry editor), mounted once in `App.tsx` |
 | `SaveToLibraryButton.tsx` | The bookmark button next to the sheet's name and in the head of a table card |
 | `useSaveToLibrary.ts` | The save menu entries and "Saved to …" note shared by the bookmark button and the feature / spell row menu |

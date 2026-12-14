@@ -241,7 +241,7 @@ function Segmented<T extends string>({
  * Without `onPick` the dialog edits the libraries (features and spells); with it, clicking an entry picks
  * it. *Search the SRD* switches to the SRD search.
  */
-function LibraryContent({
+export function LibraryContent({
   fixedKind,
   first,
   onPick,

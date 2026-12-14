@@ -4,6 +4,9 @@ import type { LibrarySpell } from './spellLibrary';
 import type { LibraryScope } from './libraryStore';
 import type { LibraryTable } from './tableLibrary';
 import type { LibraryItem } from './itemLibrary';
+import { useSettings } from '../settings/settingsStore';
+import { useUi } from '../../app/uiStore';
+import { useWorkspace } from '../workspace/workspaceStore';
 
 /** The kinds of library entries. */
 export type LibraryKind = 'features' | 'spells' | 'sheets' | 'tables' | 'items';
@@ -53,8 +56,25 @@ export function openItemLibrary(onPick: (item: LibraryItem, scope: LibraryScope)
   useLibraryPicker.setState({ mode: 'pick', kind: 'items', onPick, first }, true);
 }
 
-/** Opens the library dialog to edit the campaign and global libraries. */
+export const LIBRARY_COMPONENT = 'library';
+
+/** Opens the library to edit the campaign and global libraries: as a tab with the setting `libraryAsTab` (not on the phone), else as the dialog. */
 export function manageLibrary(): void {
+  const { api } = useWorkspace.getState();
+  if (useSettings.getState().libraryAsTab && api && !useUi.getState().phone) {
+    const open = api.panels.find((p) => p.view.contentComponent === LIBRARY_COMPONENT);
+    if (open) open.api.setActive();
+    else {
+      const group = api.activeGroup;
+      api.addPanel({
+        id: 'library',
+        component: LIBRARY_COMPONENT,
+        title: 'Library',
+        ...(group ? { position: { referenceGroup: group.id, direction: 'within' as const } } : {}),
+      });
+    }
+    return;
+  }
   useLibraryPicker.setState({ mode: 'manage' }, true);
 }
 
