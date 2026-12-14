@@ -62,10 +62,14 @@ The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] op
 
 ### Library as a tab
 
-With the setting *Open the library in a tab* (see [[Settings]]) `manageLibrary()` adds a single *Library* tab to the active tile (or focuses it if open) instead of opening the dialog. The tab shows the same content (`LibraryPanel`) and is saved with the layout. The phone layout always uses the dialog. Pick dialogs (add to a sheet, new file from library) stay popups.
+With the setting *Open the library in a tab* (see [[Settings]]) `manageLibrary()` adds a single *Library* tab to the active tile (or focuses it if open) instead of opening the dialog. The tab shows the same content (`LibraryPanel`) and is saved with the layout. This is the default (setting on); with it off the toolbar button opens the dialog. The phone layout always uses the dialog. In the tab the entries can be [[#Dragging entries|dragged]] out.
+
+### Dragging entries
+
+In the library tab (not the dialog) *Features*, *Spells*, *Items* and *Random tables* entries can be dragged, as copies, onto everything that takes the same thing from a file: [[Card Index View|card indexes]] (as a card), stat sheets (feature, equipment and spell lists), spell lists and tables files. The drag data is the same as for a card (`libraryDrag.ts`) with an empty `file`, which receivers read as *from the library*: nothing is moved out, no link to a file is made and the copy is plain. Stat sheet entries have no drop target and are not draggable. Pick dialogs (add to a sheet, new file from library) stay popups.
 
 - **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9, damage or healing dice such as `8d6`, the casting details and a *Concentration* checkbox).
-- Clicking an entry opens it in an editable [[Popup]] (also *New …*); the buttons are in its footer: *Save* (*Create feature* etc. for a new entry) writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
+- Clicking an entry opens it in an editable [[Popup]] (also *New …*) whose **title is the name field** (no separate frame or colour around the form, nothing changes in how spells are edited on a stat sheet); the buttons are in its footer: *Save* (*Create feature* etc. for a new entry) writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
 - The book / bookmark button next to an entry copies it into the other library (asks before replacing an entry with the same name there).
 - The trash button deletes it, after a confirmation dialog that says which library it is deleted from and that this cannot be undone. Enter confirms the deletion, Escape or *Cancel* keeps the entry.
 - In *Search the SRD*, a result can be saved to the campaign or the global library ([[SRD Import#Saving results]]).
@@ -117,6 +121,7 @@ Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates
 | `sheetLibrary.ts` | The stat sheet library (`useSheetLibrary`, `toLibrarySheet` (template without play state), `sheetSummary`, …); its config sets `copyOnUse: false` |
 | `tableLibrary.ts` | The random table library (`useTableLibrary`, `LibraryTable`, `toLibraryTable` (name and row texts only), `fromLibraryTable` (a copy with fresh ids for a tables file), `tableSummary`, …); its config sets `copyOnUse: false` |
 | `libraryPicker.ts` | Dialog state: `openFeatureLibrary(onPick)` / `openSpellLibrary(onPick)` (pick for a sheet), `openSheetLibrary(onPick, title)` (pick a stat sheet template), `openTableLibrary(onPick)` (pick a random table), `manageLibrary()` (toolbar, edit mode), `closeLibrary()` |
+| `libraryDrag.ts` | `libraryDragData(kind, entry)` / `libraryDragProps` : the drag data of a library entry (see [[#Dragging entries]]) |
 | `LibraryPanel.tsx` | The library as a dockview tab (component `library`), rendering `LibraryContent` |
 | `LibraryDialog.tsx` | The dialog (kind and view switches, pick and edit mode, entry popup (editor or preview)), mounted once in `App.tsx` |
 | `SaveToLibraryButton.tsx` | The bookmark button next to the sheet's name and in the head of a table card |

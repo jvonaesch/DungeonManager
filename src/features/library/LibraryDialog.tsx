@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { Icon } from '../../icons/Icon';
 import { confirm } from '../../app/dialogs/confirmStore';
+import { libraryDragProps } from './libraryDrag';
 import { Popup } from '../../app/dialogs/Popup';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Feature, StatSheet } from '../../types/statSheet';
@@ -247,9 +248,12 @@ export function LibraryContent({
   fixedKind,
   first,
   onPick,
+  draggable = false,
 }: {
   fixedKind?: LibraryKind;
   first?: LibraryScope;
+  /** Entries can be dragged out of the list (the library tab). */
+  draggable?: boolean;
   onPick?: (entry: Entry, scope?: LibraryScope) => void;
 }) {
   const [chosenKind, setKind] = useState<LibraryKind>('features');
@@ -360,7 +364,7 @@ export function LibraryContent({
           actions={srdActions}
         />
       ) : (
-        <SavedEntries key={kind} kind={kind} adapter={adapter} onPick={onPick} first={first} />
+        <SavedEntries key={kind} kind={kind} adapter={adapter} onPick={onPick} first={first} draggable={draggable} />
       )}
     </div>
   );
@@ -372,9 +376,11 @@ function SavedEntries<T extends Entry>({
   adapter,
   onPick,
   first,
+  draggable,
 }: {
   kind: LibraryKind;
   adapter: Adapter<T>;
+  draggable: boolean;
   /** The library listed first (default: the global one, the top of the hierarchy). */
   first?: LibraryScope;
   onPick?: (entry: T, scope?: LibraryScope) => void;
@@ -483,7 +489,11 @@ function SavedEntries<T extends Entry>({
                     const meta = adapter.meta(entry);
                     const preview = adapter.preview ? adapter.preview(entry) : entry.description;
                     return (
-                      <li key={entry.name} className="feature-library__item">
+                      <li
+                        key={entry.name}
+                        className="feature-library__item"
+                        {...(draggable ? libraryDragProps(kind, entry) : {})}
+                      >
                         <button
                           type="button"
                           className="feature-library__pick"
@@ -634,6 +644,12 @@ function EntryEditor<T extends Entry>({
       open
       title={oldName ?? `New ${adapter.noun}`}
       onClose={onDone}
+      titleField={{
+        value: draft.name,
+        onChange: (name) => setDraft((d) => ({ ...d, name })),
+        label: 'Name',
+        placeholder: `Name of the ${adapter.noun}`,
+      }}
       footer={
         <>
           <button type="button" className="text-button" onClick={onDone}>
@@ -659,25 +675,15 @@ function EntryEditor<T extends Entry>({
             {error}
           </p>
         )}
-        <div className="feature-library__editor-row">
+        {adapter.editable && !table && !item && (
           <input
             className="text-input"
-            aria-label="Name"
-            placeholder="Name"
-            value={draft.name}
-            autoFocus
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            aria-label="Source"
+            placeholder="Source"
+            value={draft.source ?? ''}
+            onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
           />
-          {adapter.editable && !table && !item && (
-            <input
-              className="text-input"
-              aria-label="Source"
-              placeholder="Source"
-              value={draft.source ?? ''}
-              onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
-            />
-          )}
-        </div>
+        )}
         {spell && (
           <div className="feature-library__editor-row">
             <select

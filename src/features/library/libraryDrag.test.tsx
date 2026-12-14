@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { LibraryContent } from './LibraryDialog';
+import { libraryDragData } from './libraryDrag';
+import { useFeatureLibrary } from './featureLibrary';
+import { useCampaign } from '../campaign/campaignStore';
+import { MemoryFs } from '../campaign/fs/memoryFs';
+import { FEATURE_DRAG_TYPE, readFeatureDrag, readItemDrag, ITEM_DRAG_TYPE } from '../cards/cardEdits';
+import { readSpellDrag, SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
+import { readTableDrag } from '../tables/tableEdits';
+
+beforeEach(async () => {
+  cleanup();
+  localStorage.clear();
+  await useCampaign.getState().openFs(new MemoryFs('Test', {}), 'folder');
+  useFeatureLibrary.setState({
+    campaign: [],
+    global: [{ name: 'Darkvision', description: '60 ft.' }],
+    error: null,
+  });
+});
+
+describe('library drag data', () => {
+  it('is read by the receivers of the same things from files, with no file', () => {
+    const feature = libraryDragData('features', { name: 'Darkvision' });
+    expect(readFeatureDrag(feature!.json)).toMatchObject({ file: '', feature: { name: 'Darkvision' } });
+    const item = libraryDragData('items', { name: 'Rope' });
+    expect(item!.type).toBe(ITEM_DRAG_TYPE);
+    expect(readItemDrag(item!.json)).toMatchObject({ file: '', item: { name: 'Rope', quantity: 1 } });
+    const spell = libraryDragData('spells', { name: 'Fireball' });
+    expect(readSpellDrag(spell!.json)).toMatchObject({ file: '', spell: { name: 'Fireball' } });
+    const table = libraryDragData('tables', { name: 'Loot', rows: [{ text: 'Gold' }] } as never);
+    expect(readTableDrag(table!.json)?.table.rows).toEqual([{ id: 'row-0', text: 'Gold' }]);
+  });
+
+  it('has none for stat sheets', () => {
+    expect(libraryDragData('sheets', { name: 'Goblin' })).toBeNull();
+  });
+});
+
+describe('library list', () => {
+  it('drags entries only when asked to (the tab)', () => {
+    const { unmount } = render(<LibraryContent />);
+    expect(screen.getAllByRole('button', { name: /Darkvision/ })[0].closest('li')).not.toHaveAttribute('draggable');
+    unmount();
+    render(<LibraryContent draggable />);
+    const row = screen.getAllByRole('button', { name: /Darkvision/ })[0].closest('li')!;
+    expect(row).toHaveAttribute('draggable', 'true');
+    const store: Record<string, string> = {};
+    const event = createEvent.dragStart(row);
+    Object.defineProperty(event, 'dataTransfer', {
+      value: { setData: (t: string, v: string) => (store[t] = v), effectAllowed: '' },
+    });
+    fireEvent(row, event);
+    expect(readFeatureDrag(store[FEATURE_DRAG_TYPE])?.feature.name).toBe('Darkvision');
+    expect(SPELL_DRAG_TYPE in store).toBe(false);
+  });
+});

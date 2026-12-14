@@ -230,12 +230,19 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
 
     const table = data.types.includes(TABLE_DRAG_TYPE) ? readTableDrag(data.getData(TABLE_DRAG_TYPE)) : null;
     if (table) {
-      const copy = tableCard(current, table.table, {
-        path: table.file,
-        into: path,
-        ref: wikiInsertFor(table.file, listFiles(useCampaign.getState().tree), path),
-      });
-      if (!copying)
+      // From the library (no file) the table is just copied: nothing to link to or to move out of.
+      const copy = tableCard(
+        current,
+        table.table,
+        table.file
+          ? {
+              path: table.file,
+              into: path,
+              ref: wikiInsertFor(table.file, listFiles(useCampaign.getState().tree), path),
+            }
+          : undefined,
+      );
+      if (!copying && table.file)
         markTableMovedOut({ from: { file: table.file, id: table.table.id }, to: { file: path, id: copy.id } });
       return put(addCard(current, copy, at));
     }
@@ -252,7 +259,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
     if (spell) {
       const copy = spellCard(current, spell.spell as never);
       const keep = spell.spell.link?.file ? { ...copy, link: spell.spell.link } : copy;
-      if (!copying) markSpellMovedOut(spell.file, spell.spell.id);
+      if (!copying && spell.file) markSpellMovedOut(spell.file, spell.spell.id);
       return put(addCard(current, keep, at));
     }
 

@@ -33,4 +33,16 @@ describe('settings migration', () => {
     await useSettings.persist.rehydrate();
     expect(useSettings.getState().enableExperimental).toBeNull();
   });
+
+  it('turns the old default of the library tab setting on', async () => {
+    localStorage.setItem('dm-settings', JSON.stringify({ state: { libraryAsTab: false }, version: 4 }));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().libraryAsTab).toBe(true);
+  });
+
+  it('keeps a choice made after the new default', async () => {
+    localStorage.setItem('dm-settings', JSON.stringify({ state: { libraryAsTab: false }, version: 5 }));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().libraryAsTab).toBe(false);
+  });
 });
