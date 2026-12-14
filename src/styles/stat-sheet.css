@@ -1362,15 +1362,15 @@ button.spell__conc:hover {
 
 /* ---- Linked names and long descriptions of cards (see docs/ui/Library Links.md) ---- */
 .linked-name {
-  color: var(--color-mana-1);
+  color: inherit;
   text-decoration: none;
+  cursor: pointer;
   transition: color var(--duration) ease;
 }
 
 .linked-name:hover,
 .linked-name:focus-visible {
-  color: var(--color-text-strong);
-  text-decoration: underline;
+  color: var(--color-mana-1);
 }
 
 .collapsible__toggle {
