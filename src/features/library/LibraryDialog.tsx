@@ -648,7 +648,7 @@ function EntryEditor<T extends Entry>({
       titleField={{
         value: draft.name,
         onChange: (name) => setDraft((d) => ({ ...d, name })),
-        label: 'Name',
+        label: `${adapter.noun[0].toUpperCase()}${adapter.noun.slice(1)} name`,
         placeholder: `Name of the ${adapter.noun}`,
       }}
       footer={

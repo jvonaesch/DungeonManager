@@ -299,8 +299,8 @@
 .popup__title-input {
   width: 100%;
   font: inherit;
-  font-size: 1.35rem;
-  font-weight: 600;
+  font-size: 1.6rem;
+  font-weight: 500;
   color: inherit;
   padding: 2px 6px;
   border: var(--stroke) solid transparent;

@@ -114,7 +114,7 @@ function CommonRollsEditor({
                 maxLength={MAX_LABEL_LENGTH}
                 onChange={(e) => update(i, { label: e.target.value })}
                 aria-label={`Name of roll ${i + 1}`}
-                placeholder="Name"
+                placeholder="Roll name"
                 aria-invalid={!!error}
               />
               <input

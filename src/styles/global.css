@@ -943,7 +943,7 @@ select {
 
 .popup__title {
   margin: 0;
-  font-size: 1.1em;
+  font-size: 1.6rem; /* as large as a file title (.text__title) */
 }
 
 .popup__body {
@@ -1470,7 +1470,7 @@ select {
 
 .popup__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.6rem; /* as large as a file title (.text__title) */
 }
 
 .popup__body {

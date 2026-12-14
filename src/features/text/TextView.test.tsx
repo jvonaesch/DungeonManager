@@ -349,7 +349,7 @@ describe('TextView (editor)', () => {
   it('renames the file when its title is changed', async () => {
     render(<Harness text="" />);
     fireEvent.click(screen.getByRole('heading', { name: 'Index' }));
-    const input = screen.getByRole('textbox', { name: 'Name' });
+    const input = screen.getByRole('textbox', { name: 'Document name' });
     fireEvent.blur(input, { target: { value: 'Start here' } });
     await waitFor(async () => expect(await fs.exists('Start here.md')).toBe(true));
     expect(await fs.exists('Index.md')).toBe(false);

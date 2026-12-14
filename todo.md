@@ -10,6 +10,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Fixed: the production build left the example's `.dungeon-manager/` library files out of the bundle (Vite glob skips dot folders), so a fresh browser had empty libraries; `exhaustive: true` plus a build test
 - [x] Settings → Files: *Open the library in a tab* shows the library as a tab instead of the popup (on by default; a saved off is switched on once)
 - [x] Library: edit popups lose their extra colour and frame and the title is the name field; in the library tab features, spells, items and tables can be dragged into card indexes, stat sheets, spell lists and tables files
+- [x] Popup titles (library, enlarged cards, SRD) use the file title size; name inputs carry kind-specific labels ("Feature name", "Sheet name"…) so browsers skip address autofill; card index icons are centred on the title
 - [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first); the reset always rewrites the library files, so the library shows the bundled entries right after it
 
 ## Stat Sheet

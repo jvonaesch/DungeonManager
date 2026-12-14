@@ -222,7 +222,7 @@ describe('PartyView', () => {
   it('adds ad-hoc members, edits their values and reorders in edit mode', async () => {
     render(<Harness initial={partyOf(ARIA)} mode="edit" />);
     fireEvent.click(screen.getByRole('button', { name: 'Add members' }));
-    fireEvent.change(screen.getByPlaceholderText('Name'), { target: { value: 'Torch bearer' } });
+    fireEvent.change(screen.getByPlaceholderText('Participant name'), { target: { value: 'Torch bearer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add ad hoc' }));
     expect(latest.members[1]).toMatchObject({ name: 'Torch bearer', hp: { current: 10, max: 10, temp: 0 } });
     const card = screen.getByRole('listitem', { name: 'Torch bearer' });
@@ -276,7 +276,7 @@ describe('PartyView', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Close add members' })).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.change(screen.getByPlaceholderText('Name'), { target: { value: 'Torch bearer' } });
+    fireEvent.change(screen.getByPlaceholderText('Participant name'), { target: { value: 'Torch bearer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add ad hoc' }));
     expect(latest.members[1]).toMatchObject({ name: 'Torch bearer' });
     expect(screen.getByRole('button', { name: 'Add members' })).toHaveAttribute('aria-expanded', 'false');

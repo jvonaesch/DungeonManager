@@ -55,7 +55,7 @@ export function TextView({
     <div className="text">
       <div className="text__top">
         <TitleField
-          label="Name"
+          label="Document name"
           value={title}
           fallback="Unnamed"
           editable={editing}

@@ -106,7 +106,7 @@ describe('random table library', () => {
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: 'New table', hidden: true }));
     expect(screen.queryByRole('textbox', { name: 'Description', hidden: true })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Table name', hidden: true }), {
       target: { value: 'Rumours' },
     });
     fireEvent.change(screen.getByRole('textbox', { name: 'Rows, one per line', hidden: true }), {

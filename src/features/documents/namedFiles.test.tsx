@@ -25,7 +25,7 @@ describe('files created from the toolbar', () => {
     render(
       <StatSheetView path={path} sheet={newStatSheet('New stat sheet')} mode="edit" writable onChange={() => {}} />,
     );
-    const name = screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement;
+    const name = screen.getByRole('textbox', { name: 'Sheet name' }) as HTMLInputElement;
     expect(name).toHaveFocus();
     expect([name.selectionStart, name.selectionEnd]).toEqual([0, 'New stat sheet'.length]);
     // "Goblin" is taken, so the file becomes "Goblin 2".
@@ -39,9 +39,9 @@ describe('files created from the toolbar', () => {
     render(
       <StatSheetView path="Goblin.json" sheet={newStatSheet('Goblin')} mode="edit" writable onChange={() => {}} />,
     );
-    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Sheet name' })).toBeNull();
     fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Goblin' }));
-    const name = screen.getByRole('textbox', { name: 'Name' });
+    const name = screen.getByRole('textbox', { name: 'Sheet name' });
     fireEvent.blur(name, { target: { value: 'Orc' } });
     await new Promise((r) => setTimeout(r, 20));
     expect(await fs.exists('Goblin.json')).toBe(true);
@@ -54,7 +54,7 @@ describe('renaming files with their documents', () => {
       <StatSheetView path="Goblin.json" sheet={newStatSheet('Goblin')} mode="view" writable onChange={() => {}} />,
     );
     fireEvent.click(screen.getByRole('heading', { level: 2, name: 'Goblin' }));
-    fireEvent.blur(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Goblin boss' } });
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Sheet name' }), { target: { value: 'Goblin boss' } });
     await waitFor(async () => expect(await fs.exists('Goblin boss.json')).toBe(true));
     expect(await fs.exists('Goblin.json')).toBe(false);
   });
