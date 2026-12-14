@@ -63,7 +63,8 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-function EntryBody({ kind, entry }: { kind: LibraryKind; entry: unknown }) {
+/** The body of a library entry: what the card shows, and what an embedded entry (`![[library:...]]`) shows. */
+export function EntryBody({ kind, entry }: { kind: LibraryKind; entry: unknown }) {
   switch (kind) {
     case 'features': {
       const f = entry as Feature;

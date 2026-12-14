@@ -32,14 +32,14 @@ describe('parseDataFile', () => {
     }
   });
 
-  it('gives the goblin mage a spell with a random table in its description', () => {
+  it('gives the goblin mage a spell that embeds a random table of the library', () => {
     const snik = JSON.parse(exampleFiles['characters/snik-bramblefoot.json']);
     const spell = snik.spellcasting.spells.find((s: { description?: string }) =>
-      s.description?.includes('![[random-tables#'),
+      s.description?.includes('![[library:table/'),
     );
     expect(spell?.name).toBe('Goblin Gamble');
-    const tables = JSON.parse(exampleFiles['tables/random-tables.json']);
-    expect(tables.tables.map((t: { name: string }) => t.name)).toContain('Goblin Gamble sparks');
+    const library = JSON.parse(exampleFiles['.dungeon-manager/table-library.json']);
+    expect(library.tables.map((t: { name: string }) => t.name)).toContain('Goblin Gamble sparks');
   });
 
   it('keeps the goblin gamble in the campaign spell library, and Snik links to it', () => {

@@ -300,6 +300,8 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
 /** `![[Doc#Heading]]`: a scrollable tile with the file (or table); pictures and files that are not found are drawn as before. */
 function Embed({ raw, ctx }: { raw: string; ctx: Ctx }) {
   const target = embedOf(raw, ctx.files, ctx.path);
+  if (!target && isLibraryTarget(raw.split('|')[0]))
+    return <LibraryLink target={raw.split('|')[0]} label={raw.split('|')[1]} />;
   if (!target) return <VaultImage src={raw.split('#')[0]} alt={raw} ctx={ctx} wiki />;
   return (
     <span className="text__embed embed">

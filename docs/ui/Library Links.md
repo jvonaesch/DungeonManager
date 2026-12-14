@@ -28,6 +28,10 @@ Markdown reaches the library with wiki links whose name starts with `library:`:
 
 Pressing the link (rendered text, live editor, table entries, notes) opens the card instead of a file; an entry that does not exist is shown dimmed with a dashed underline. The `[[` autocomplete also lists the library entries (type `library`). `libraryRef.ts` parses and resolves the targets. The live editor judges "missing" when it draws the link, so it notices a library that is read later at the next edit.
 
+## Embeds
+
+`![[library:table/Goblin Gamble sparks]]` (same names and kinds as the links above, also `![[library:feature/…]]`, `spell`, `item`, `sheet`) **embeds the entry** instead of linking to it: a random table is drawn as a rollable card, every other kind as a tile with the body of its [[Library Links#The card|card]]. It works wherever markdown does, including the descriptions of library entries and cards (the Goblin Gamble spell of the example embeds the library table *Goblin Gamble sparks*). The campaign library is searched before the global one. The title opens the entry's card. An entry that does not exist is shown as a missing link. Entries that embed themselves, or each other, stop at the second occurrence with a note, and embeds are drawn two levels deep at most (`EmbedPreview.tsx`, `embedOf()` in `embeds.ts`). See also [[Text View#Embeds]].
+
 ## Link options
 
 The `...` menu of a feature, item or spell offers, for an entry without a link:

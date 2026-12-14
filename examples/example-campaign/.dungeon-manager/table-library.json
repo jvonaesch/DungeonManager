@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "name": "Goblin Gamble sparks",
+      "rows": [
+        {
+          "text": "Sparks turn green: the target is poisoned until the end of your next turn."
+        },
+        {
+          "text": "A loud bang: the target and everything within 5 feet are deafened for 1 round."
+        },
+        {
+          "text": "The target’s hair stands on end and it glows: attacks against it have advantage until your next turn."
+        },
+        {
+          "text": "A burst of soot: the target is blinded until the end of its next turn."
+        },
+        {
+          "text": "Nothing extra happens, but you feel lucky: gain 1d4 temporary hit points."
+        },
+        {
+          "text": "The spell backfires: you take 1d6 force damage and your gamble does no damage to the target."
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import type { TabOpen } from '../workspace/workspaceStore';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
 import { dataFileLabels } from '../../types/dataFile';
@@ -20,6 +20,10 @@ import type { CardIndex } from '../../types/cardIndex';
 import type { ItemFile } from '../../types/item';
 import { ItemFileView } from '../items/ItemFileView';
 import { sectionOf, type EmbedTarget } from './embeds';
+import { EntryBody } from '../library/LibraryEntryCard';
+import { openLibraryEntry } from '../library/libraryCardStore';
+import { libraryEntryOf, useLibraryVersion, KIND_NOUN, type LibraryHit } from '../library/libraryRef';
+import { fromLibraryTable, type LibraryTable } from '../library/tableLibrary';
 import { asksTab, useLinkActions } from './linkActions';
 import { Rendered } from './TextView';
 
@@ -35,6 +39,10 @@ import { Rendered } from './TextView';
 const DepthContext = createContext(0);
 const MAX_DEPTH = 2;
 
+/** The library entries whose embeds enclose this one (`kind:scope:name`), so an entry that embeds itself stops at once. */
+const LibraryChain = createContext<string[]>([]);
+const chainKey = (h: LibraryHit) => `${h.kind}:${h.scope}:${h.name.trim().toLocaleLowerCase()}`;
+
 const noop = () => undefined;
 
 /** What a press on an embed tells: the modifier keys. */
@@ -48,6 +56,7 @@ export function EmbedPreview({
   open: (target: EmbedTarget, newTab: TabOpen) => void;
 }) {
   const depth = useContext(DepthContext);
+  if (target.library) return <LibraryEmbed hit={target.library} depth={depth} />;
   if (depth >= MAX_DEPTH)
     return (
       <Shell title={target.file} type="" onOpen={(e) => open(target, asksTab(e))}>
@@ -285,6 +294,62 @@ function Shell({
           <div className="embed__large">{body}</div>
         </Popup>
       )}
+    </div>
+  );
+}
+
+/**
+ * `![[library:table/Name]]`: an entry of the library drawn in a tile, a table as a rollable card, every other kind as
+ * the body of its library card. An entry inside itself (or inside one it embeds) and embeds nested too deep are not
+ * drawn. See docs/ui/Library Links.md#Embeds
+ */
+function LibraryEmbed({ hit, depth }: { hit: LibraryHit; depth: number }) {
+  useLibraryVersion();
+  const chain = useContext(LibraryChain);
+  const onOpen = () => openLibraryEntry(hit);
+  const entry = libraryEntryOf(hit.kind, hit.scope, hit.name);
+  const type = KIND_NOUN[hit.kind];
+  if (!entry)
+    return (
+      <Shell title={hit.name} type={type} onOpen={onOpen}>
+        <p className="embed__missing">This entry is no longer in the {hit.scope} library.</p>
+      </Shell>
+    );
+  if (depth >= MAX_DEPTH || chain.includes(chainKey(hit)))
+    return (
+      <Shell title={hit.name} type={type} onOpen={onOpen}>
+        <p className="embed__missing">Embeds inside embeds are not shown further.</p>
+      </Shell>
+    );
+  const body =
+    hit.kind === 'tables' ? (
+      <LibraryTableCard table={entry as LibraryTable} onOpen={onOpen} />
+    ) : (
+      <Shell title={hit.name} type={type} onOpen={onOpen}>
+        <EntryBody kind={hit.kind} entry={entry} />
+      </Shell>
+    );
+  return (
+    <LibraryChain.Provider value={[...chain, chainKey(hit)]}>
+      <DepthContext.Provider value={depth + 1}>{body}</DepthContext.Provider>
+    </LibraryChain.Provider>
+  );
+}
+
+/** A library table as the card of the tables view (rollable, nothing editable). */
+function LibraryTableCard({ table, onOpen }: { table: LibraryTable; onOpen: () => void }) {
+  const tables = useMemo(() => {
+    const file: Tables = { type: 'tables', version: 1, name: '', tables: [] } as unknown as Tables;
+    return { ...file, tables: [fromLibraryTable(file, table)] };
+  }, [table]);
+  return (
+    <div className="embed__panel embed__panel--card">
+      <div
+        className="embed__body embed__body--card"
+        onClick={(e) => e.target instanceof Element && e.target.closest('.tables__name') && onOpen()}
+      >
+        <TablesView path="" tables={tables} mode="view" writable={false} onChange={noop} bare />
+      </div>
     </div>
   );
 }
