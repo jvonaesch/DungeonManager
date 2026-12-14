@@ -116,7 +116,7 @@ import { itemLinkEntries } from '../items/itemLinkMenu';
 import { useItemLookup } from '../items/useItemLookup';
 import { combineDrops, useCopyDrop } from '../cards/useCopyDrop';
 import { openSrdEquipment } from '../srd/equipmentPicker';
-import { openMenu } from '../../app/menu/menuStore';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
 import { sourceEdition } from '../srd/srdSources';
@@ -775,6 +775,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
               label="Proficiencies"
               items={sheet.proficiencies}
               editable={edit}
+              contextRemove={live && !edit}
               placeholder="Add armor, weapon, tool or language…"
               empty="None"
               onChange={(proficiencies) => set({ proficiencies })}
@@ -798,7 +799,13 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       ? {
                           title: 'Drag to reorder, or into a card index or onto a stat sheet',
                           onContextMenu: (e: React.MouseEvent) =>
-                            openMoveMenu(e, plainName(feature.name), i, sheet.features.length, moveFeature),
+                            openMoveMenu(e, plainName(feature.name), i, sheet.features.length, moveFeature, {
+                              label: 'Remove feature',
+                              onSelect: () => {
+                                featureFolds.remove(i);
+                                set({ features: sheet.features.filter((_, j) => j !== i) });
+                              },
+                            }),
                         }
                       : {})}
                   >
@@ -1248,9 +1255,51 @@ function EquipmentCard({
   const [renaming, setRenaming] = useState<number | null>(null);
   // Enter, Escape and leaving the field each end a rename once, whatever fires first.
   const renamed = useRef(false);
+  const itemMenuEntries = (item: EquipmentItem, i: number): MenuEntry[] => {
+    const synced = isItemSynced(items[i]);
+    return [
+      ...(isPack(item)
+        ? [
+            {
+              label: 'Unpack',
+              icon: 'unpack' as const,
+              disabled: unpacking !== null,
+              onSelect: () => void unpack(i),
+            },
+          ]
+        : []),
+      ...(edit || synced
+        ? []
+        : [
+            {
+              label: 'Edit',
+              icon: 'pencil' as const,
+              onSelect: () => {
+                renamed.current = false;
+                setRenaming(i);
+              },
+            },
+          ]),
+      ...itemLinkEntries(items[i], itemLookup, (next) => set({ equipment: items.map((x, j) => (j === i ? next : x)) })),
+      ...saveToLibraryEntries(toLibraryItem(item), useItemLibrary, (scope) => {
+        if (items[i]?.link) return;
+        const link = scope === 'global' ? globalItemLink(item.name.trim()) : libraryItemLink(item.name.trim());
+        set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
+      }),
+      'separator' as const,
+      { label: 'Move up', icon: 'chevron-up' as const, disabled: i === 0, onSelect: () => moveItem(i, i - 1) },
+      {
+        label: 'Move down',
+        icon: 'chevron-down' as const,
+        disabled: i === items.length - 1,
+        onSelect: () => moveItem(i, i + 1),
+      },
+      'separator' as const,
+      { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
+    ];
+  };
   const itemActions = (item: EquipmentItem, i: number) => {
     const name = plainName(item.name) || 'item';
-    const synced = isItemSynced(items[i]);
     return (
       <button
         type="button"
@@ -1264,54 +1313,7 @@ function EquipmentCard({
               onDragEnd: endItemDrag(i),
             }
           : {})}
-        onClick={(e) =>
-          openMenu(
-            e.currentTarget,
-            [
-              ...(isPack(item)
-                ? [
-                    {
-                      label: 'Unpack',
-                      icon: 'unpack' as const,
-                      disabled: unpacking !== null,
-                      onSelect: () => void unpack(i),
-                    },
-                  ]
-                : []),
-              ...(edit || synced
-                ? []
-                : [
-                    {
-                      label: 'Edit',
-                      icon: 'pencil' as const,
-                      onSelect: () => {
-                        renamed.current = false;
-                        setRenaming(i);
-                      },
-                    },
-                  ]),
-              ...itemLinkEntries(items[i], itemLookup, (next) =>
-                set({ equipment: items.map((x, j) => (j === i ? next : x)) }),
-              ),
-              ...saveToLibraryEntries(toLibraryItem(item), useItemLibrary, (scope) => {
-                if (items[i]?.link) return;
-                const link = scope === 'global' ? globalItemLink(item.name.trim()) : libraryItemLink(item.name.trim());
-                set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
-              }),
-              'separator' as const,
-              { label: 'Move up', icon: 'chevron-up' as const, disabled: i === 0, onSelect: () => moveItem(i, i - 1) },
-              {
-                label: 'Move down',
-                icon: 'chevron-down' as const,
-                disabled: i === items.length - 1,
-                onSelect: () => moveItem(i, i + 1),
-              },
-              'separator' as const,
-              { label: 'Remove', icon: 'trash' as const, danger: true, onSelect: () => removeItem(i) },
-            ],
-            `${name} actions`,
-          )
-        }
+        onClick={(e) => openMenu(e.currentTarget, itemMenuEntries(item, i), `${name} actions`)}
       >
         <Icon name="more" size={14} label={`${name} actions`} />
       </button>
@@ -1451,8 +1453,14 @@ function EquipmentCard({
                 {...(live ? itemDrag.rowProps(i) : {})}
                 {...(live
                   ? {
-                      onContextMenu: (e: React.MouseEvent) =>
-                        openMoveMenu(e, plainName(item.name), i, items.length, moveItem),
+                      onContextMenu: (e: React.MouseEvent) => {
+                        e.preventDefault();
+                        openMenu(
+                          { x: e.clientX, y: e.clientY },
+                          itemMenuEntries(item, i),
+                          `${plainName(item.name) || 'item'} actions`,
+                        );
+                      },
                     }
                   : {})}
               >
@@ -2136,6 +2144,8 @@ function SpellcastingCard({
                               disabled: at >= same.length - 1,
                               onSelect: () => moveSpell(i, same[at + 1]),
                             },
+                            'separator',
+                            { label: 'Remove spell', icon: 'trash', danger: true, onSelect: () => removeSpell(i) },
                           ],
                           `${plainName(spell.name)} options`,
                         );
@@ -2236,13 +2246,14 @@ function SpellcastingCard({
   );
 }
 
-/** Right-click menu of a row in view mode: Move up / Move down (like the spells; used by features and items). */
+/** Right-click menu of a row in view mode: Move up / Move down, and Remove if given (used by features). */
 function openMoveMenu(
   e: { clientX: number; clientY: number; preventDefault: () => void },
   name: string,
   index: number,
   count: number,
   onMove: (from: number, to: number) => void,
+  remove?: { label: string; onSelect: () => void },
 ) {
   e.preventDefault();
   openMenu(
@@ -2255,6 +2266,7 @@ function openMoveMenu(
         disabled: index >= count - 1,
         onSelect: () => onMove(index, index + 1),
       },
+      ...(remove ? (['separator', { ...remove, icon: 'trash', danger: true }] as MenuEntry[]) : []),
     ],
     `${name} options`,
   );

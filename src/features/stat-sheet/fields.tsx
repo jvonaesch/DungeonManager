@@ -1,4 +1,5 @@
-import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { openMenu } from '../../app/menu/menuStore';
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import { useRoller } from '../dice/rollerStore';
@@ -250,9 +251,12 @@ export function TagList({
   collapsed,
   showInput: inputShown,
   onInputDone,
+  contextRemove,
 }: {
   label: string;
   items: string[];
+  /** Right-clicking a chip opens a menu with Remove, also while the list is not editable (stat sheet view mode). */
+  contextRemove?: boolean;
   onChange: (items: string[]) => void;
   editable: boolean;
   placeholder: string;
@@ -286,7 +290,29 @@ export function TagList({
       {items.length > 0 ? (
         <ul className="tags__list" aria-label={label}>
           {items.map((item) => (
-            <li key={item} className={`tag ${itemClassName?.(item) ?? ''}`}>
+            <li
+              key={item}
+              className={`tag ${itemClassName?.(item) ?? ''}`}
+              {...(contextRemove
+                ? {
+                    onContextMenu: (e: MouseEvent) => {
+                      e.preventDefault();
+                      openMenu(
+                        { x: e.clientX, y: e.clientY },
+                        [
+                          {
+                            label: `Remove ${item}`,
+                            icon: 'trash',
+                            danger: true,
+                            onSelect: () => onChange(items.filter((i) => i !== item)),
+                          },
+                        ],
+                        `${item} options`,
+                      );
+                    },
+                  }
+                : {})}
+            >
               <span>{item}</span>
               {renderExtra?.(item)}
               {editable && (
