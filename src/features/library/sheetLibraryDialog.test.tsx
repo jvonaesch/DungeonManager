@@ -200,6 +200,9 @@ describe('SRD creatures in the stat sheet library', () => {
     expect(useSheetLibrary.getState().campaign).toMatchObject([
       { name: 'Goblin', kind: 'creature', armorClass: 15, hitPoints: { current: 7, max: 7 } },
     ]);
+    // A creature also has a file type, so the popup offers to create the stat sheet right away.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create stat sheet', hidden: true })));
+    expect(useCampaign.getState().fs && (await useCampaign.getState().fs!.exists('Goblin.json'))).toBe(true);
     vi.unstubAllGlobals();
   });
 });

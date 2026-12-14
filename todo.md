@@ -13,6 +13,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Popup titles (library, enlarged cards, SRD) use the file title size; name inputs carry kind-specific labels ("Feature name", "Sheet name"…) so browsers skip address autofill; card index icons are centred on the title
 - [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first); the reset always rewrites the library files, so the library shows the bundled entries right after it
 - [x] Library: SRD results can be dragged (library tab) into card indexes; a popup asks whether to store the entry in a card, create a file (items, creatures) or save it to the campaign library and link the card, with a default in Settings → Files. Library edit popup titles are larger and no longer trigger address autofill
+- [x] Library: SRD results of a kind with a file type (items, creatures) have *Create item* / *Create stat sheet* in the popup footer next to the save buttons; the footer buttons' icons are aligned with their text
 
 ## Stat Sheet
 

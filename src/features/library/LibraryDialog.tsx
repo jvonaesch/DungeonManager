@@ -5,6 +5,8 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { libraryDragProps } from './libraryDrag';
 import { Popup } from '../../app/dialogs/Popup';
 import { useCampaign } from '../campaign/campaignStore';
+import { useWorkspace } from '../workspace/workspaceStore';
+import { newItemFile } from '../../types/item';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
@@ -296,6 +298,21 @@ export function LibraryContent({
     close();
   }
 
+  /** Writes the SRD entry as a new file of the matching type in the current folder and opens it for editing. */
+  async function createFileFromSrd(item: SrdEntry) {
+    const campaignState = useCampaign.getState();
+    const folder = campaignState.currentFolder();
+    let path: string | null = null;
+    if (item.kind === 'monsters') {
+      const { sheet } = item.entry;
+      path = await campaignState.createFileWith(folder, sheet.name, sheet);
+    } else if (item.kind === 'equipment') {
+      const { name, notes, contents } = item.entry;
+      path = await campaignState.createFileWith(folder, name, { ...newItemFile(name), notes, contents });
+    }
+    if (path) useWorkspace.getState().openFile(path, { mode: 'edit' });
+  }
+
   function srdActions(item: SrdEntry) {
     // SRD creatures are saved and picked as stat sheet templates.
     const entry: Entry = item.kind === 'monsters' ? item.entry.sheet : item.entry;
@@ -311,7 +328,14 @@ export function LibraryContent({
         </button>
       );
     const scopes: LibraryScope[] = hasCampaign ? ['global', 'campaign'] : ['global'];
-    return scopes.map((scope) => {
+    // Creatures and items have a file type of their own: with a campaign open, they can be created right away.
+    const createLabel =
+      hasCampaign && item.kind === 'monsters'
+        ? 'Create stat sheet'
+        : hasCampaign && item.kind === 'equipment'
+          ? 'Create item'
+          : null;
+    const saves = scopes.map((scope) => {
       const done = savedTo[entry.name] === scope;
       const exists = adapter.has(scope === 'global' ? global : campaign, entry.name);
       return (
@@ -321,6 +345,17 @@ export function LibraryContent({
         </button>
       );
     });
+    return (
+      <>
+        {createLabel && (
+          <button type="button" className="mana-button" onClick={() => void createFileFromSrd(item)}>
+            <Icon name="file-plus" size={14} />
+            {createLabel}
+          </button>
+        )}
+        {saves}
+      </>
+    );
   }
 
   return (
