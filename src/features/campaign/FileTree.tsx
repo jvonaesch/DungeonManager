@@ -23,6 +23,7 @@ import { newFileLabels } from '../../types/dataFile';
 import { useSettings } from '../settings/settingsStore';
 import { hideImages } from './treeFilter';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
+import { LIBRARY_ENTRY_DRAG_TYPE, createFileFromLibraryDrag } from '../library/libraryFiles';
 import { carriesSheets, dropIntoFile, readDropPayload, sidebarFileType, takesDrops } from '../workspace/dropIntoFile';
 
 /** Campaign file tree. See docs/ui/Window Layout.md#Sidebar */
@@ -38,14 +39,20 @@ export function FileTree() {
     <div
       className={`file-tree-root${rootDrop ? ' is-drop-target' : ''}`}
       onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+        const fromLibrary = e.dataTransfer.types.includes(LIBRARY_ENTRY_DRAG_TYPE);
+        if (!fromLibrary && !e.dataTransfer.types.includes(DRAG_TYPE)) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = moveOrCopy(e);
+        e.dataTransfer.dropEffect = fromLibrary ? 'copy' : moveOrCopy(e);
         setRootDrop(true);
       }}
       onDragLeave={(e) => e.currentTarget === e.target && setRootDrop(false)}
       onDrop={(e) => {
         setRootDrop(false);
+        if (e.dataTransfer.types.includes(LIBRARY_ENTRY_DRAG_TYPE)) {
+          e.preventDefault();
+          void createFileFromLibraryDrag('', e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE));
+          return;
+        }
         const paths = draggedPaths(e.dataTransfer);
         if (paths.length) void (droppedAsCopy(e.dataTransfer) ? copyInto(paths, '') : moveMany(paths, ''));
       }}
@@ -130,10 +137,11 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
   const dropProps = isDir
     ? {
         onDragOver: (e: DragEvent) => {
-          if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+          const fromLibrary = e.dataTransfer.types.includes(LIBRARY_ENTRY_DRAG_TYPE);
+          if (!fromLibrary && !e.dataTransfer.types.includes(DRAG_TYPE)) return;
           e.preventDefault();
           e.stopPropagation();
-          e.dataTransfer.dropEffect = moveOrCopy(e);
+          e.dataTransfer.dropEffect = fromLibrary ? 'copy' : moveOrCopy(e);
           setDropTarget(true);
         },
         onDragLeave: () => setDropTarget(false),
@@ -141,28 +149,39 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
           e.preventDefault();
           e.stopPropagation();
           setDropTarget(false);
+          if (e.dataTransfer.types.includes(LIBRARY_ENTRY_DRAG_TYPE)) {
+            // A library entry with a file type of its own becomes a file in this folder (and the folder opens).
+            void createFileFromLibraryDrag(node.path, e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE));
+            return;
+          }
           const paths = draggedPaths(e.dataTransfer).filter((path) => !isInside(node.path, path));
           if (paths.length)
             void (droppedAsCopy(e.dataTransfer) ? copyInto(paths, node.path) : moveMany(paths, node.path));
         },
       }
     : {
-        // Stat sheets, parties and member cards dropped on an initiative or party row are added to that file.
+        // Everything that file can hold is added to it (see dropIntoFile.ts). A library item or stat sheet that it can't
+        // hold becomes a file in the folder of this one.
         onDragOver: (e: DragEvent) => {
-          if (!carriesSheets(e.dataTransfer.types) || !useCampaign.getState().fs?.writable) return;
-          if (!takesDrops(sidebarFileType(node.path, node.lastModified))) return;
+          if (!useCampaign.getState().fs?.writable) return;
+          const types = e.dataTransfer.types;
+          const holds = carriesSheets(types) && takesDrops(sidebarFileType(node.path, node.lastModified), types);
+          if (!holds && !types.includes(LIBRARY_ENTRY_DRAG_TYPE)) return;
           e.preventDefault();
           e.stopPropagation();
           e.dataTransfer.dropEffect = 'copy';
-          setDropTarget(true);
+          setDropTarget(holds);
         },
         onDragLeave: () => setDropTarget(false),
         onDrop: (e: DragEvent) => {
           setDropTarget(false);
-          if (!carriesSheets(e.dataTransfer.types)) return;
+          const types = e.dataTransfer.types;
+          const holds = carriesSheets(types) && takesDrops(sidebarFileType(node.path, node.lastModified), types);
+          if (!holds && !types.includes(LIBRARY_ENTRY_DRAG_TYPE)) return;
           e.preventDefault();
           e.stopPropagation();
-          void dropIntoFile(node.path, readDropPayload(e.dataTransfer));
+          if (holds) void dropIntoFile(node.path, readDropPayload(e.dataTransfer));
+          else void createFileFromLibraryDrag(dirname(node.path), e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE));
         },
       };
 

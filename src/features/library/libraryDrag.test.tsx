@@ -1,14 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { LibraryContent } from './LibraryDialog';
-import { libraryDragData } from './libraryDrag';
+import { libraryDragData, libraryDragEntries } from './libraryDrag';
+import {
+  LIBRARY_ENTRY_DRAG_TYPE,
+  LIBRARY_SHEET_DRAG_TYPE,
+  fileFromLibraryEntry,
+  libraryEntryDragJson,
+  readLibraryEntryDrag,
+} from './libraryFiles';
+import { newStatSheet } from '../../types/statSheet';
 import { useFeatureLibrary } from './featureLibrary';
 import { useSettings } from '../settings/settingsStore';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { FEATURE_DRAG_TYPE, readFeatureDrag, readItemDrag, ITEM_DRAG_TYPE } from '../cards/cardEdits';
 import { readSpellDrag, SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
-import { readTableDrag } from '../tables/tableEdits';
+import { readTableDrag, TABLE_DRAG_TYPE } from '../tables/tableEdits';
 
 beforeEach(async () => {
   cleanup();
@@ -48,8 +56,27 @@ describe('library drag data', () => {
     useSettings.getState().reset();
   });
 
-  it('has none for stat sheets', () => {
+  it('has none of its own for stat sheets, which are only dragged as file types', () => {
     expect(libraryDragData('sheets', { name: 'Goblin' })).toBeNull();
+    expect(libraryDragEntries('sheets', { name: 'Goblin' }).map((d) => d.type)).toEqual([
+      LIBRARY_ENTRY_DRAG_TYPE,
+      LIBRARY_SHEET_DRAG_TYPE,
+    ]);
+    expect(libraryDragEntries('features', { name: 'Darkvision' }).map((d) => d.type)).toEqual([FEATURE_DRAG_TYPE]);
+  });
+
+  it('makes files from items and stat sheets only', () => {
+    const file = (kind: 'items' | 'sheets', entry: object) =>
+      fileFromLibraryEntry(readLibraryEntryDrag(libraryEntryDragJson(kind, entry))!)!;
+    expect(file('items', { name: 'Rope', notes: 'Hemp' }).data).toMatchObject({
+      type: 'item',
+      name: 'Rope',
+      notes: 'Hemp',
+    });
+    expect(file('sheets', { ...newStatSheet('Orc') }).data).toMatchObject({ type: 'statSheet', name: 'Orc' });
+    expect(readLibraryEntryDrag(JSON.stringify({ kind: 'tables', entry: { name: 'Loot' } }))).toBeNull();
+    expect(libraryDragEntries('tables', { name: 'Loot' }).map((d) => d.type)).toEqual([TABLE_DRAG_TYPE]);
+    expect(readLibraryEntryDrag('nope')).toBeNull();
   });
 });
 

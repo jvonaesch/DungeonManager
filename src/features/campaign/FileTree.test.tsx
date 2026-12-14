@@ -9,6 +9,8 @@ import { DRAG_PATHS_TYPE } from './actions';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { undoDelete } from './deleteHistory';
 import { useMenuStore } from '../../app/menu/menuStore';
+import { LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson } from '../library/libraryFiles';
+import { newStatSheet } from '../../types/statSheet';
 import { useSettings } from '../settings/settingsStore';
 
 beforeEach(async () => {
@@ -142,5 +144,25 @@ describe('FileTree', () => {
     expect(JSON.parse(data[DRAG_PATHS_TYPE])).toEqual(['a.json', 'b.json']);
     fireEvent.drop(screen.getByText('maps'), { dataTransfer });
     await vi.waitFor(() => expect(useCampaign.getState().selection).toEqual(['maps/a.json', 'maps/b.json']));
+  });
+
+  it('turns a library item or stat sheet dropped on a folder, the root or a file into a file', async () => {
+    const { container } = render(<FileTree />);
+    const data = (kind: 'items' | 'sheets', entry: object) => ({
+      types: [LIBRARY_ENTRY_DRAG_TYPE],
+      getData: () => libraryEntryDragJson(kind, entry),
+    });
+    fireEvent.drop(screen.getByText('creatures'), { dataTransfer: data('items', { name: 'Rope', notes: 'Hemp' }) });
+    const fs = useCampaign.getState().fs!;
+    await vi.waitFor(async () => expect(await fs.exists('creatures/Rope.json')).toBe(true));
+    expect(JSON.parse((await fs.readText('creatures/Rope.json')).text)).toMatchObject({ type: 'item', notes: 'Hemp' });
+    fireEvent.drop(container.querySelector('.file-tree-root')!, {
+      dataTransfer: data('sheets', { ...newStatSheet('Orc'), kind: 'creature' }),
+    });
+    await vi.waitFor(async () => expect(await fs.exists('Orc.json')).toBe(true));
+    expect(JSON.parse((await fs.readText('Orc.json')).text).type).toBe('statSheet');
+    // On a file that can't hold it: next to that file.
+    fireEvent.drop(screen.getByText('goblin'), { dataTransfer: data('items', { name: 'Net' }) });
+    await vi.waitFor(async () => expect(await fs.exists('creatures/Net.json')).toBe(true));
   });
 });
