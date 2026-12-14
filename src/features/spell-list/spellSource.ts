@@ -38,12 +38,6 @@ export function sourceOf(spell: Pick<Spell, 'link'>, lookup: SpellLookup): Spell
   return undefined;
 }
 
-/** What the banner on a card says is being edited, e.g. `the global library`. */
-export function describeSource(source: SpellSource): string {
-  if (source.kind === 'list') return `the spell list ${source.file}`;
-  return source.scope === 'global' ? 'the global library' : 'the campaign library';
-}
-
 /** Whether the spell's name can be changed through its source: links to a library spell follow it by name. */
 export const nameEditable = (source: SpellSource) => source.kind === 'list';
 

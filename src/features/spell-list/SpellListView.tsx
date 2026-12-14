@@ -35,7 +35,7 @@ import { LinkedName } from '../library/LinkedName';
 import { EntryBody } from '../library/LibraryEntryCard';
 import { isSynced, resolveSpell } from './spellLinks';
 import { spellLinkItems } from './spellLinkMenu';
-import { describeSource, nameEditable, sourceOf, writeSource } from './spellSource';
+import { nameEditable, sourceOf, writeSource } from './spellSource';
 import {
   SHEET_SPELL_DRAG_TYPE,
   SPELL_DRAG_TYPE,
@@ -301,7 +301,6 @@ function SpellCard({
   const synced = isSynced(own);
   // A synced spell is edited at its source (a library or another file): the card says so and writes there.
   const source = synced ? sourceOf(own, lookup) : undefined;
-  const editSource = edit && !!source;
   const fields = edit && (!synced || !!source);
   const change = (patch: Partial<ListedSpell>) => (source ? void writeSource(source, patch) : onChange(patch));
   const [target, setTarget] = useDropHighlight<DropZone>();
@@ -439,12 +438,6 @@ function SpellCard({
         onDrop(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
     >
-      {editSource && source && (
-        <p className="spell-list__global-note" role="note">
-          This spell is linked: you are editing it globally in {describeSource(source)}, so the change shows up in every
-          spell and sheet that follows it.
-        </p>
-      )}
       <header
         className="tables__card-head"
         draggable={live && !naming}

@@ -40,13 +40,6 @@ export function itemSourceOf(item: Pick<EquipmentItem, 'link'>, lookup: ItemLook
   return undefined;
 }
 
-/** What the banner on a card says is being edited, e.g. `the global library`. */
-export function describeItemSource(source: ItemSource): string {
-  if (source.kind === 'card') return `the card index ${source.file}`;
-  if (source.kind === 'file') return `the item file ${source.file}`;
-  return source.scope === 'global' ? 'the global library' : 'the campaign library';
-}
-
 /** Whether the item's name can be changed through its source: links to a library item follow it by name. */
 export const itemNameEditable = (source: ItemSource) => source.kind !== 'library';
 

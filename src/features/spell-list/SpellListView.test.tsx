@@ -127,9 +127,9 @@ describe('editing a linked spell', () => {
     });
   });
 
-  it('shows a red hint and writes the change to the global library, not to the card', () => {
+  it('writes the change to the global library, not to the card', () => {
     render(<Harness initial={linked} mode="edit" />);
-    expect(screen.getByRole('note').textContent).toMatch(/editing it globally in the global library/);
+    expect(screen.queryByRole('note')).toBeNull();
     fireEvent.change(screen.getByLabelText('Shield range'), { target: { value: '60 ft' } });
     expect(useSpellLibrary.getState().global[0]).toMatchObject({ name: 'Shield', range: '60 ft' });
     expect(latest).toBeUndefined();

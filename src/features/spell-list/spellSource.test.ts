@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { globalLink, libraryLink, listLink, makeLookup } from './spellLinks';
-import { describeSource, nameEditable, sourceOf, writeSource } from './spellSource';
+import { nameEditable, sourceOf, writeSource } from './spellSource';
 import { useSpellLibrary } from '../library/spellLibrary';
 import { newSpellList } from '../../types/spellList';
 
@@ -36,8 +36,7 @@ describe('spell source', () => {
     expect(sourceOf({}, lookup)).toBeUndefined();
   });
 
-  it('describes sources and only renames list spells', () => {
-    expect(describeSource({ kind: 'library', scope: 'global', name: 'x' })).toBe('the global library');
+  it('only renames list spells', () => {
     expect(nameEditable({ kind: 'library', scope: 'global', name: 'x' })).toBe(false);
     expect(nameEditable({ kind: 'list', file: 'a.json', id: 'x' })).toBe(true);
   });
