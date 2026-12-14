@@ -23,7 +23,7 @@ Texts, inline markdown fields and random table entries can link into the librari
 | --- | --- |
 | `[[library:spell/Goblin Gamble]]` | The spell of that name; the kind word is `feature`, `spell`, `item`, `table` or `sheet` (plural and `creature` / `character` work too) |
 | `[[library:item/Lucky Tooth\|a lucky tooth]]` | With an alias |
-| `[[library:Goblin Gamble]]`, `[text](library:Goblin%20Gamble)` | Without a kind: spells, items, features, tables, then sheets are searched; names with spaces in `[text](…)` links are percent-encoded or in `<…>` |
+| `[[library:Goblin Gamble]]` | Without a kind: spells, items, features, tables, then sheets are searched |
 
 A click opens the entry as a [[#Library card]]; a link that finds no entry is dimmed like a missing note. `[[` offers the entries as `library:kind/Name` after the files. The links update when the libraries load or change. In a [[Random Tables View|random table]] such an entry stays plain markdown (the card is not a file, so it has no file icon), so a loot row can be `A pouch and [[library:item/Lucky Tooth|a lucky tooth]]`.
 

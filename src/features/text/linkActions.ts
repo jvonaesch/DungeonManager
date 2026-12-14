@@ -95,12 +95,6 @@ export function followLink(link: EditorLink, actions: LinkActions, newTab?: TabO
     return;
   }
   const kind = classifyHref(link.target);
-  if (kind.kind === 'library') {
-    const ref = parseLibraryRef(kind.ref);
-    const hit = ref && findLibraryEntry(ref);
-    if (hit) openLibraryCard(hit);
-    return;
-  }
   if (kind.kind === 'anchor') return actions.open('', kind.heading);
   if (kind.kind === 'external') {
     window.open(kind.url, '_blank', 'noopener,noreferrer');

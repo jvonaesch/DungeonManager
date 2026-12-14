@@ -95,7 +95,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-- [x] Markdown links into the libraries (`[[library:spell/Goblin Gamble]]`, `[text](library:Name)`, `[[` completion), see docs/ui/Library Links.md#Links in texts
+- [x] Markdown links into the libraries (`[[library:spell/Goblin Gamble]]`, `[[` completion), see docs/ui/Library Links.md#Links in texts
 - [x] Clicking a library-linked name (or a library link in a text) opens the entry as a maximised card instead of the library dialog
 - [x] A library-synced item file is linked as the file; when it is deleted the link falls back to the library entry (`[[Name]]` of a missing file shows the library entry of that name)
 

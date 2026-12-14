@@ -100,19 +100,13 @@ describe('TextView (read-only)', () => {
     useSettings.setState({ alwaysNewTab: false });
   });
 
-  it('opens [[library:kind/Name]] and [text](library:Name) links as a maximised library card', () => {
+  it('opens [[library:kind/Name]] links as a maximised library card', () => {
     useSpellLibrary.setState({ global: [], campaign: [{ name: 'Goblin Gamble', level: 1 }] });
     render(
-      <Harness
-        writable={false}
-        text="Cast [[library:spell/Goblin Gamble|the gamble]] or [this](library:Goblin%20Gamble) or [[library:spell/Nope]]."
-      />,
+      <Harness writable={false} text="Cast [[library:spell/Goblin Gamble|the gamble]] or [[library:spell/Nope]]." />,
     );
     fireEvent.click(screen.getByRole('link', { name: 'the gamble' }));
     expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'campaign', name: 'Goblin Gamble' });
-    useLibraryCard.setState({ target: null });
-    fireEvent.click(screen.getByRole('link', { name: 'this' }));
-    expect(useLibraryCard.getState().target?.name).toBe('Goblin Gamble');
     expect(screen.queryByRole('link', { name: 'library:spell/Nope' })).toBeNull();
     expect(screen.getByText('Nope').className).toContain('text__link--missing');
     expect(openFile).not.toHaveBeenCalled();

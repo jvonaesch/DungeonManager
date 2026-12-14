@@ -89,7 +89,7 @@ All links are resolved against the campaign's file tree (`links.ts`).
 | `[text](notes/Goblin.md)` | A path **relative to the campaign folder**, with or without `.md`, percent-encoding or `<path with spaces>`. Paths starting with `./` or `../` count from the folder of the text instead. `#heading` works as above. |
 | `![alt](maps/town.png)` | A picture from the campaign folder. |
 | `[text](#Heading)` | A heading of the same text. |
-| `[[library:spell/Goblin Gamble]]`, `[[library:item/Rope\|a rope]]`, `[text](library:Rope)` | An entry of the **libraries** (feature, spell, item, table or sheet; the kind word is optional): opens it as a maximised card. See [[Library Links#Links in texts]]. |
+| `[[library:spell/Goblin Gamble]]`, `[[library:item/Rope\|a rope]]` | An entry of the **libraries** (feature, spell, item, table or sheet; the kind word is optional): opens it as a maximised card. See [[Library Links#Links in texts]]. |
 
 **Card links** (`[[Cards#Torch|Torch]]`): every link the app writes to a card of a data file (dropped cards, table entries, the `#` completion) is aliased with `|`, so only the card's name shows. Following one, anywhere (texts, table entries, stat sheets, cards), opens the file and scrolls to the card, which flashes briefly; this works for the cards of a [[Card Index View|Card Index]], the spells of a [[Spell List View|Spell List]] and the tables of a [[Random Tables View|Random Tables]] file (`focusAnchor()` in `focusAnchor.ts`). Links without alias keep working.
 

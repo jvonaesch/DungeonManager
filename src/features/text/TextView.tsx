@@ -320,7 +320,6 @@ function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ct
         {label}
       </span>
     );
-  if (kind.kind === 'library') return <LibraryLink ref_={parseLibraryRef(kind.ref)} label={label} />;
   if (kind.kind === 'external')
     return (
       <a className="text__link text__link--external" href={kind.url} target="_blank" rel="noopener noreferrer">
@@ -344,7 +343,7 @@ function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ct
 }
 
 /**
- * `[[library:spell/Name]]` or `[text](library:Name)`: opens the library entry as a maximised card; dimmed when no
+ * `[[library:spell/Name]]`: opens the library entry as a maximised card; dimmed when no
  * library has it. See docs/ui/Library Links.md#Links in texts
  */
 function LibraryLink({ ref_, label }: { ref_: LibraryRef | null; label: ReactNode }) {

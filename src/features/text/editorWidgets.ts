@@ -202,10 +202,7 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
         break;
       case 'link': {
         const kind = classifyHref(node.href);
-        const missing =
-          kind.kind === 'library'
-            ? !libraryTargetKnown(kind.ref)
-            : kind.kind === 'file' && !resolvePathTarget(kind.path, ctx.files, ctx.path);
+        const missing = kind.kind === 'file' && !resolvePathTarget(kind.path, ctx.files, ctx.path);
         link(parent, node.children, { kind: 'markdown', target: node.href, heading: '' }, missing);
         break;
       }
