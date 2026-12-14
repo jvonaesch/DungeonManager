@@ -85,6 +85,7 @@ All links are resolved against the campaign's file tree (`links.ts`).
 | `[[Goblin#Tactics]]` | Opens the file and scrolls to its heading *Tactics*. `[[#Tactics]]` scrolls within the text. |
 | `[[Loot#Treasure hoard]]` | For a [[Random Tables Format\|Random Tables]] file the part after `#` is the **name of a table** (letter case and punctuation ignored): opens the file and shows, focuses and flashes that table's card. `[[#Table]]` in an entry of a table of that file shows a table of the same file; entries of random tables are markdown, so they hold such links ([[Random Tables View#File entries]]). |
 | `[[creatures/Goblin]]`, `[[Goblin.json]]` | A path ending or the extension picks one of several files with that name. |
+| `[[library:Fireball]]` | An entry of the **library** (campaign library first, then global), opened as a maximised card; `[[library:spell/Fireball]]` names the kind (`feature`, `spell`, `item`, `sheet`, `table`), `[[library:Fireball\|the big one]]` an alias. See [[Library Links#Links in text]]. |
 | `![[map.png]]` | Shows the picture from the campaign (any other file type becomes a link). |
 | `[text](notes/Goblin.md)` | A path **relative to the campaign folder**, with or without `.md`, percent-encoding or `<path with spaces>`. Paths starting with `./` or `../` count from the folder of the text instead. `#heading` works as above. |
 | `![alt](maps/town.png)` | A picture from the campaign folder. |

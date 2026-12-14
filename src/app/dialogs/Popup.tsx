@@ -12,11 +12,14 @@ export function Popup({
   title,
   onClose,
   children,
+  maximised = false,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Fills almost the whole window, for a card that is opened to be read. */
+  maximised?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -29,7 +32,7 @@ export function Popup({
   return createPortal(
     <dialog
       ref={ref}
-      className="dialog popup"
+      className={maximised ? 'dialog popup popup--maximised' : 'dialog popup'}
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}

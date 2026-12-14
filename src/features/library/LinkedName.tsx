@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
+import { useCampaign } from '../campaign/campaignStore';
+import { listFiles } from '../text/links';
 import { useWorkspace } from '../workspace/workspaceStore';
-import { manageLibrary } from './libraryPicker';
+import { openLibraryEntry } from './libraryCardStore';
+import { manageLibrary, type LibraryKind } from './libraryPicker';
+import { libraryHitOf } from './libraryRef';
 
 /** The parts of a feature, item or spell link that say where it points. */
 export interface LinkTarget {
@@ -9,16 +13,26 @@ export interface LinkTarget {
   library?: string;
 }
 
-/** Opens what a link points at: its card index or spell list file in a new tab, or the library dialog. */
-export function openLinkSource(link: LinkTarget) {
-  if (link.file) useWorkspace.getState().openFile(link.file, { newTab: true });
+/** Whether the file of a link is still in the campaign. */
+const fileExists = (file: string) => listFiles(useCampaign.getState().tree).includes(file);
+
+/**
+ * Opens what a link points at: its card index, spell list or item file in a new tab, or the library entry as a
+ * maximised card. A link to a file that also names a library entry (see `libraryFallback`) falls back to that entry when
+ * the file is gone.
+ */
+export function openLinkSource(link: LinkTarget, kind: LibraryKind) {
+  const hit = libraryHitOf(link, kind);
+  if (link.file && (fileExists(link.file) || !hit)) useWorkspace.getState().openFile(link.file, { newTab: true });
+  else if (hit) openLibraryEntry(hit);
   else manageLibrary();
 }
 
 /** What a click on a linked name does, as text for the tooltip. */
-export function linkSourceTitle(link: LinkTarget): string {
-  if (link.file) return `Open ${link.file}`;
-  return link.global ? 'Open the global library' : 'Open the campaign library';
+export function linkSourceTitle(link: LinkTarget, kind: LibraryKind): string {
+  const hit = libraryHitOf(link, kind);
+  if (link.file && (fileExists(link.file) || !hit)) return `Open ${link.file}`;
+  return link.global ? 'Open it in the global library' : 'Open it in the campaign library';
 }
 
 /**
@@ -27,10 +41,12 @@ export function linkSourceTitle(link: LinkTarget): string {
  */
 export function LinkedName({
   link,
+  kind,
   className = '',
   children,
 }: {
   link: LinkTarget | undefined;
+  kind: LibraryKind;
   className?: string;
   children: ReactNode;
 }) {
@@ -39,13 +55,13 @@ export function LinkedName({
     <a
       href="#"
       className={`linked-name ${className}`.trim()}
-      title={linkSourceTitle(link)}
+      title={linkSourceTitle(link, kind)}
       draggable={false}
       onClick={(e) => {
         // Inside a folding summary or a draggable row the click must not fold or start anything.
         e.preventDefault();
         e.stopPropagation();
-        openLinkSource(link);
+        openLinkSource(link, kind);
       }}
     >
       {children}

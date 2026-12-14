@@ -25,6 +25,7 @@ import {
 import type { EmbedTarget } from './embeds';
 import { mountEmbed, mountRoll } from './mountEmbed';
 import type { DiceRoll } from '../dice/dice';
+import { isLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 
 /**
@@ -206,7 +207,11 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
         break;
       }
       case 'wikilink': {
-        const missing = !!node.target && !resolveWikiTarget(node.target, ctx.files, ctx.path);
+        const missing =
+          !!node.target &&
+          (isLibraryTarget(node.target)
+            ? !resolveLibraryTarget(node.target)
+            : !resolveWikiTarget(node.target, ctx.files, ctx.path));
         const label = node.alias || [node.target, node.heading].filter(Boolean).join(' > ');
         link(
           parent,

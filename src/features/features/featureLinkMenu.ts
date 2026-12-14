@@ -60,9 +60,9 @@ export function featureLinkEntries<T extends Linkable>(
       onSelect: () => apply(setFeatureSync(feature, !link.sync, lookup)),
     },
     {
-      label: link.file ? 'Open card index' : 'Open library',
+      label: link.file ? 'Open card index' : 'Open library entry',
       icon: link.file ? 'cards' : 'book',
-      onSelect: () => openLinkSource(link),
+      onSelect: () => openLinkSource(link, 'features'),
     },
     { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkFeature(feature, lookup)) },
   ];

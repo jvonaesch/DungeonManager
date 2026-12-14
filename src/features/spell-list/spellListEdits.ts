@@ -1,3 +1,4 @@
+import { libraryFallback } from '../library/libraryRef';
 import type { ListedSpell, SpellList } from '../../types/spellList';
 import type { Spell, SpellLink } from '../../types/statSheet';
 import type { LibrarySpell } from '../library/spellLibrary';
@@ -122,6 +123,6 @@ export function takeSheetSpellLink(file: string, index: number): SpellLink | nul
 export function spellForSheet(spell: ListedSpell, listFile: string, sync = true): Spell {
   const { id, prepared: _prepared, link: _link, ...rest } = spell;
   void _prepared;
-  void _link;
-  return { ...rest, link: { file: listFile, spell: id, ...(sync ? { sync: true } : {}) } };
+  // A list spell that follows a library spell passes the library on, so the sheet falls back to it (see Library Links).
+  return { ...rest, link: { file: listFile, spell: id, ...libraryFallback(_link), ...(sync ? { sync: true } : {}) } };
 }

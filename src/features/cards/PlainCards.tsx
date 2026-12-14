@@ -207,7 +207,9 @@ export function FeatureCardView({
         ) : (
           <>
             {own.link ? (
-              <LinkedName link={own.link}>{name}</LinkedName>
+              <LinkedName kind="features" link={own.link}>
+                {name}
+              </LinkedName>
             ) : (
               <InlineMarkdown path={path} text={card.name || 'Unnamed feature'} />
             )}
@@ -358,10 +360,14 @@ export function ItemCardView({
               onChange={(next) => change({ name: next })}
             />
           ) : (
-            <LinkedName link={own.link}>{name}</LinkedName>
+            <LinkedName kind="items" link={own.link}>
+              {name}
+            </LinkedName>
           )
         ) : own.link ? (
-          <LinkedName link={own.link}>{name}</LinkedName>
+          <LinkedName kind="items" link={own.link}>
+            {name}
+          </LinkedName>
         ) : (
           <InlineMarkdown path={path} text={card.name || 'Unnamed item'} />
         )

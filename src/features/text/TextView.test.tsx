@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
 import { useState } from 'react';
 import { TextView } from './TextView';
+import { useLibraryCard } from '../library/libraryCardStore';
+import { useSpellLibrary } from '../library/spellLibrary';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useWorkspace } from '../workspace/workspaceStore';
@@ -79,6 +81,18 @@ describe('TextView (read-only)', () => {
     expect(screen.getByRole('heading', { name: 'Heading' })).toBeInTheDocument();
     expect(screen.getByText('bold').tagName).toBe('STRONG');
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('opens a [[library:Name]] link as a library card instead of a file', () => {
+    useSpellLibrary.setState({ global: [{ name: 'Goblin Gamble', level: 1 }], campaign: [] });
+    useLibraryCard.setState({ target: null });
+    render(<Harness writable={false} text={'Cast [[library:spell/Goblin Gamble|the gamble]] and [[library:Nope]].'} />);
+    fireEvent.click(screen.getByRole('link', { name: 'the gamble' }));
+    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'global', name: 'Goblin Gamble' });
+    expect(openFile).not.toHaveBeenCalled();
+    // An entry that does not exist is marked, not linked.
+    expect(screen.queryByRole('link', { name: 'library:Nope' })).toBeNull();
+    expect(screen.getByText('Nope', { exact: false })).toHaveClass('text__link--missing');
   });
 
   it('opens [[Name]] links by file name, from any folder', () => {
