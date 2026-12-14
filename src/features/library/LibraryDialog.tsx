@@ -25,6 +25,8 @@ import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLi
 import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
 import { MarkdownField } from '../text/MarkdownField';
+import { TablesView } from '../tables/TablesView';
+import type { Tables } from '../../types/tables';
 import { EntryBody } from './LibraryEntryCard';
 import { closeLibraryEditor, useLibraryEditor } from './libraryCardStore';
 import '../../styles/library.css';
@@ -661,8 +663,8 @@ function SavedEntries<T extends Entry>({
 }
 
 /**
- * Inline form to edit or create a library entry; spells also have a level and damage dice, random tables their rows
- * (one per line). Stat sheets can only be renamed here (they are changed on a sheet and saved again).
+ * Inline form to edit or create a library entry; spells also have a level and damage dice, random tables the card of the tables view
+ * (rows, dice). Stat sheets can only be renamed here (they are changed on a sheet and saved again).
  */
 function EntryEditor<T extends Entry>({
   adapter,
@@ -684,26 +686,36 @@ function EntryEditor<T extends Entry>({
   const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
   const table = adapter.noun === 'table';
   const item = adapter.noun === 'item';
-  // Rows of a random table, one per line; kept as typed so empty lines can be filled in later.
-  const [rowsText, setRowsText] = useState(() =>
-    table ? (entry as unknown as LibraryTable).rows.map((r) => r.text).join('\n') : '',
-  );
+  // A random table is edited as the card of the tables view: a file holding just this table, with ids for the rows.
+  const [tableFile, setTableFile] = useState<Tables>(() => {
+    const t = table ? (entry as unknown as LibraryTable) : null;
+    return {
+      type: 'tables',
+      version: 1,
+      name: '',
+      tables: [
+        {
+          id: 't',
+          name: t?.name ?? '',
+          ...(t?.dice ? { dice: t.dice } : {}),
+          ...(t?.dice && t.outOfRange ? { outOfRange: t.outOfRange } : {}),
+          rows: (t?.rows ?? []).map((r, i) => ({ id: `r${i}`, text: r.text })),
+        },
+      ],
+    };
+  });
 
   async function save() {
     const store = adapter.useStore.getState();
     const list = scope === 'global' ? store.global : store.campaign;
-    if (oldName === null && adapter.has(list, draft.name)) {
+    const name = table ? tableFile.tables[0].name : draft.name;
+    if (oldName === null && adapter.has(list, name)) {
       adapter.useStore.setState({
-        error: `The library already has a ${adapter.noun} called “${draft.name.trim()}”.`,
+        error: `The library already has a ${adapter.noun} called “${name.trim()}”.`,
       });
       return;
     }
-    const rows = rowsText
-      .split('\n')
-      .map((text) => text.trim())
-      .filter(Boolean)
-      .map((text) => ({ text }));
-    const next = table ? { ...draft, rows } : draft;
+    const next = table ? (tableEntry(tableFile) as unknown as T) : draft;
     const ok = oldName === null ? await store.save(scope, next) : await store.update(scope, oldName, next);
     if (ok) onDone();
   }
@@ -713,12 +725,16 @@ function EntryEditor<T extends Entry>({
       open
       title={oldName ?? `New ${adapter.noun}`}
       onClose={onDone}
-      titleField={{
-        value: draft.name,
-        onChange: (name) => setDraft((d) => ({ ...d, name })),
-        label: `${adapter.noun[0].toUpperCase()}${adapter.noun.slice(1)} name`,
-        placeholder: `Name of the ${adapter.noun}`,
-      }}
+      titleField={
+        table
+          ? undefined
+          : {
+              value: draft.name,
+              onChange: (name) => setDraft((d) => ({ ...d, name })),
+              label: `${adapter.noun[0].toUpperCase()}${adapter.noun.slice(1)} name`,
+              placeholder: `Name of the ${adapter.noun}`,
+            }
+      }
       footer={
         <>
           <button type="button" className="text-button" onClick={onDone}>
@@ -802,14 +818,7 @@ function EntryEditor<T extends Entry>({
           </div>
         )}
         {table && (
-          <textarea
-            className="text-input"
-            aria-label="Rows, one per line"
-            placeholder="One row per line, in roll order"
-            rows={6}
-            value={rowsText}
-            onChange={(e) => setRowsText(e.target.value)}
-          />
+          <TablesView path="" tables={tableFile} mode="edit" writable bare onChange={(next) => setTableFile(next)} />
         )}
         {item && (
           <MarkdownField
@@ -833,4 +842,15 @@ function EntryEditor<T extends Entry>({
       </form>
     </Popup>
   );
+}
+
+/** The library entry for the table of a one-table file: empty rows dropped, texts trimmed. */
+function tableEntry(file: Tables): LibraryTable {
+  const t = file.tables[0];
+  return {
+    name: t.name,
+    ...(t.dice ? { dice: t.dice } : {}),
+    ...(t.dice && t.outOfRange ? { outOfRange: t.outOfRange } : {}),
+    rows: t.rows.map((r) => ({ text: r.text.trim() })).filter((r) => r.text),
+  };
 }

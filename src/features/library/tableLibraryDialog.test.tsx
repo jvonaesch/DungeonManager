@@ -1,3 +1,4 @@
+import { EditorView } from '@codemirror/view';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
@@ -54,6 +55,12 @@ beforeEach(async () => {
   closeLibrary();
 });
 
+async function typeInRow(label: string, text: string) {
+  const box = await screen.findByRole('textbox', { name: label, hidden: true });
+  const view = EditorView.findFromDOM(box.closest<HTMLElement>('.cm-editor')!)!;
+  act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
+}
+
 describe('random table library', () => {
   it('saves a table from its bookmark button to the campaign and the global library', async () => {
     render(
@@ -91,7 +98,7 @@ describe('random table library', () => {
     expect(useTableLibrary.getState().campaign).toEqual([]);
   });
 
-  it('creates and edits random tables in the library editor, one row per line', async () => {
+  it('creates and edits random tables in the library editor as table cards', async () => {
     render(
       <>
         <Toolbar />
@@ -106,12 +113,19 @@ describe('random table library', () => {
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: 'New table', hidden: true }));
     expect(screen.queryByRole('textbox', { name: 'Description', hidden: true })).not.toBeInTheDocument();
+    // The table is edited as a card of the tables view, not as raw text.
+    expect(screen.queryByRole('textbox', { name: 'Rows, one per line', hidden: true })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Untitled table', hidden: true }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Table name', hidden: true }), {
       target: { value: 'Rumours' },
     });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Rows, one per line', hidden: true }), {
-      target: { value: 'The miller is a spy\n\n  Goblins in the hills  \n' },
-    });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Table name', hidden: true }), { key: 'Enter' });
+    // Enter in the name of an empty table starts its first row, like in a tables file.
+    await typeInRow('Row 1', 'The miller is a spy');
+    for (const [i, text] of ['', '  Goblins in the hills  '].entries()) {
+      fireEvent.click(screen.getByRole('button', { name: 'Add a row to Rumours', hidden: true }));
+      await typeInRow(`Row ${i + 2}`, text);
+    }
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create table', hidden: true })));
     expect(useTableLibrary.getState().global).toEqual([
       { name: 'Rumours', rows: [{ text: 'The miller is a spy' }, { text: 'Goblins in the hills' }] },
@@ -119,9 +133,9 @@ describe('random table library', () => {
     expect(within(global).getByText(/1d2 · 2 rows/)).toBeInTheDocument();
 
     fireEvent.click(within(global).getByRole('button', { name: /^Rumours/, hidden: true }));
-    const rows = screen.getByRole('textbox', { name: 'Rows, one per line', hidden: true });
-    expect(rows).toHaveValue('The miller is a spy\nGoblins in the hills');
-    fireEvent.change(rows, { target: { value: 'The miller is a spy\nGoblins in the hills\nA dragon was seen' } });
+    expect(screen.getByRole('listitem', { name: 'Rumours', hidden: true })).toHaveTextContent('Goblins in the hills');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a row to Rumours', hidden: true }));
+    await typeInRow('Row 3', 'A dragon was seen');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
     expect(useTableLibrary.getState().global[0].rows).toHaveLength(3);
   });

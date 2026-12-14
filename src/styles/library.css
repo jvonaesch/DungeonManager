@@ -362,3 +362,8 @@
   align-items: center;
   gap: 8px;
 }
+
+/* The card of a random table is edited as in a tables file; saving to the library is what this dialog does. */
+.feature-library__editor .feature__bookmark {
+  display: none;
+}
