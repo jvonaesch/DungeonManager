@@ -6,6 +6,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Example campaign reworked into a basic level 3 goblin dungeon crawl: lore texts, goblin mage Snik with the *Goblin Gamble* spell (random table in its description), four creatures, five encounters
 - [x] Example campaign expanded: *Goblin Gamble* in the campaign spell library (Snik's spell links to it), item library, an item file, a card index of the key foes / spell / items, loot rows that link to library items, `Start Here.md` (entry point) and `DM Summary.md` (one-page DM summary) in the root
 - [x] Library: pressing an entry opens it in a popup (editable in the library editor, a preview with *Use this …* in the pick dialogs, read-only for SRD results) with its buttons (save, cancel, create, add) at the bottom
+- [x] Library links without alias show only the entry name (`[[library:spell/Water Walk]]` → "Water Walk"; see docs/ui/Library Links.md#Links in text)
 - [x] Library entries can embed other library entries (`![[library:table/Name]]`, any kind, campaign before global, cycle guard); the example's Goblin Gamble embeds the library table *Goblin Gamble sparks* (see docs/ui/Library Links.md#Embeds)
 - [x] Fixed: the production build left the example's `.dungeon-manager/` library files out of the bundle (Vite glob skips dot folders), so a fresh browser had empty libraries; `exhaustive: true` plus a build test
 - [x] Settings → Files: *Open the library in a tab* shows the library as a tab instead of the popup (on by default; a saved off is switched on once)

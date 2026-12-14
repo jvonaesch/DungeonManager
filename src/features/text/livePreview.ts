@@ -5,7 +5,7 @@ import { syntaxTree } from '@codemirror/language';
 import { RangeSetBuilder, StateEffect, type EditorState, type Range, type Text } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
-import { isLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
+import { isLibraryTarget, parseLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
 import { EmbedWidget, PictureWidget, RollWidget, pictureOf } from './editorWidgets';
@@ -194,9 +194,12 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
         const cls = `cm-md-link cm-md-wikilink${found ? '' : ' cm-md-link--missing'}`;
         const attributes = { 'data-link-kind': 'wiki', 'data-link-target': name, 'data-link-heading': heading };
         const showAlias = pipe >= 0 && !touched(a, b);
-        const shownFrom = showAlias ? open + pipe + 1 : open;
+        // `[[library:spell/Water Walk]]` without alias shows just the name: the prefix is hidden like an alias target.
+        const libName = pipe < 0 && !embed && isLibraryTarget(name) ? parseLibraryTarget(name)?.name : undefined;
+        const prefixEnd = libName && !touched(a, b) ? raw.lastIndexOf(libName) : -1;
+        const shownFrom = showAlias ? open + pipe + 1 : prefixEnd > 0 ? open + prefixEnd : open;
         syntax(a, open, 0, { from: a, to: b });
-        if (showAlias) out.push(hideInline.range(open, shownFrom));
+        if (shownFrom > open) out.push(hideInline.range(open, shownFrom));
         if (shownFrom < b - 2) out.push(Decoration.mark({ class: cls, attributes }).range(shownFrom, b - 2));
         syntax(b - 2, b, 0, { from: a, to: b });
       }

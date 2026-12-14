@@ -83,6 +83,12 @@ export function parseLibraryTarget(target: string): LibraryRef | null {
   return rest ? { name: rest } : null;
 }
 
+/**
+ * What a `library:` link shows without an alias: just the entry name (`library:spell/Water Walk` shows "Water
+ * Walk"). Other targets are returned as they are.
+ */
+export const libraryLinkLabel = (target: string) => parseLibraryTarget(target)?.name ?? target;
+
 /** The word of a kind in a link: `library:spell/Fireball`. */
 const LINK_WORD: Record<LibraryKind, string> = {
   features: 'feature',

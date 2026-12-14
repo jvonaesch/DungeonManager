@@ -95,6 +95,15 @@ describe('TextView (read-only)', () => {
     expect(screen.getByText('Nope', { exact: false })).toHaveClass('text__link--missing');
   });
 
+  it('shows a library link without alias as the entry name only', () => {
+    useSpellLibrary.setState({ global: [{ name: 'Water Walk', level: 3 }], campaign: [] });
+    render(
+      <Harness writable={false} text={'Cross with [[library:spell/Water Walk]] or [](<library:spell/Water Walk>).'} />,
+    );
+    expect(screen.getAllByRole('link', { name: 'Water Walk' })).toHaveLength(2);
+    expect(screen.queryByText('library:spell/Water Walk', { exact: false })).toBeNull();
+  });
+
   it('opens a [text](library:Name) link as a library card', () => {
     useSpellLibrary.setState({ global: [{ name: 'Goblin Gamble', level: 1 }], campaign: [] });
     useLibraryCard.setState({ target: null });
