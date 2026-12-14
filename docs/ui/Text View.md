@@ -85,19 +85,17 @@ All links are resolved against the campaign's file tree (`links.ts`).
 | `[[Goblin#Tactics]]` | Opens the file and scrolls to its heading *Tactics*. `[[#Tactics]]` scrolls within the text. |
 | `[[Loot#Treasure hoard]]` | For a [[Random Tables Format\|Random Tables]] file the part after `#` is the **name of a table** (letter case and punctuation ignored): opens the file and shows, focuses and flashes that table's card. `[[#Table]]` in an entry of a table of that file shows a table of the same file; entries of random tables are markdown, so they hold such links ([[Random Tables View#File entries]]). |
 | `[[creatures/Goblin]]`, `[[Goblin.json]]` | A path ending or the extension picks one of several files with that name. |
+| `[[library:Fireball]]` | An entry of the **library** (campaign library first, then global), opened as a maximised card; `[[library:spell/Fireball]]` names the kind (`feature`, `spell`, `item`, `sheet`, `table`), `[[library:Fireball\|the big one]]` an alias. See [[Library Links#Links in text]]. |
 | `![[map.png]]` | Shows the picture from the campaign (any other file type becomes a link). |
 | `[text](notes/Goblin.md)` | A path **relative to the campaign folder**, with or without `.md`, percent-encoding or `<path with spaces>`. Paths starting with `./` or `../` count from the folder of the text instead. `#heading` works as above. |
 | `![alt](maps/town.png)` | A picture from the campaign folder. |
 | `[text](#Heading)` | A heading of the same text. |
-| `[[library:spell/Goblin Gamble]]`, `[[library:item/Rope\|a rope]]` | An entry of the **libraries** (feature, spell, item, table or sheet; the kind word is optional): opens it as a maximised card. See [[Library Links#Links in texts]]. |
 
 **Card links** (`[[Cards#Torch|Torch]]`): every link the app writes to a card of a data file (dropped cards, table entries, the `#` completion) is aliased with `|`, so only the card's name shows. Following one, anywhere (texts, table entries, stat sheets, cards), opens the file and scrolls to the card, which flashes briefly; this works for the cards of a [[Card Index View|Card Index]], the spells of a [[Spell List View|Spell List]] and the tables of a [[Random Tables View|Random Tables]] file (`focusAnchor()` in `focusAnchor.ts`). Links without alias keep working.
 
 Links can point at any file: notes open as texts, JSON files in their own views ([[Stat Sheet View]], [[Initiative View]] …), images as previews.
 
 **Which file does a name mean?** An exact path match first, then notes before data files before other files, then a file in the same folder as the text, then the shortest path, then alphabetical order.
-
-**A `[[Name]]` without a file** shows the **library entry with that name**, when a library has one (global library first), and opens it as a card ([[Library Links#Links in texts]]). `[[` completes library entries too, as `library:spell/Name`, listed after the files.
 
 **Links to missing files** are not errors: they show dimmed with a dashed underline. In a writable campaign, clicking a `[[Name]]` link to a note that does not exist **creates `Name.md`** next to the text (or in the folder the name spells out) and opens it in edit mode, like Obsidian; in read-only campaigns the tooltip just says the file does not exist.
 

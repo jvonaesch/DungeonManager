@@ -62,6 +62,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Item file type (`item`): own view, `chest` icon, toolbar and *New file* entries, draggable into a card index (linked item card) and onto a stat sheet's Equipment (linked item showing the file's description), same link options, hierarchy and decoupling as item cards (see docs/ui/Item View.md)
 - [ ] Table entries that stand for another table of the same card index
 - [x] Features are linkable like spells and items (global / campaign library, feature cards; update-from-source, same-name link options, decoupled when the source is gone); *Add from library* links instead of copying (see docs/ui/Feature Links.md)
+- [x] Library links in markdown (`[[library:Fireball]]`, `[[library:spell/Fireball|alias]]`, autocomplete) and a maximised card for library entries; a linked name opens that card instead of the library dialog; links to a file that follows the library fall back to the library when the file is gone (see docs/ui/Library Links.md)
 - [x] Linked features, items and spells show their name as a link to the source; *Save to library* links the saved entry; same-name library entries are offered as direct link options (see docs/ui/Library Links.md)
 - [x] Item files reworked: `chest` icon (was a bag), link options on top, the description is the main body (markdown editor, text context menu), open in edit mode, optional picture (same element as stat sheet portraits, banner on phones) and custom packs (pack contents editor; unpackable on stat sheets) (see docs/ui/Item View.md)
 - [x] Item files: a pack icon button next to the bookmark toggles whether the item is a pack; the pack contents only show while it is on (confirm before deleting contents)
@@ -95,9 +96,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-- [x] Markdown links into the libraries (`[[library:spell/Goblin Gamble]]`, `[[` completion), see docs/ui/Library Links.md#Links in texts
-- [x] Clicking a library-linked name (or a library link in a text) opens the entry as a maximised card instead of the library dialog
-- [x] A library-synced item file is linked as the file; when it is deleted the link falls back to the library entry (`[[Name]]` of a missing file shows the library entry of that name)
+
 
 ## Mobile
 
@@ -287,9 +286,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 
 ## Suggested
 
-- Library: embed an entry inline (`![[library:spell/Goblin Gamble]]`) like a card of a card index
-- Library: a card for stat sheet templates that can create the file from the popup (today it only names the template)
-- Library: link spell lists, features and sheets that are synced to a library entry the way item files are (fallback entry when the file is deleted)
 - Cards: an Enlarge popup for spell, random table, feature and stat cards of a card index too (only item cards have one)
 - Tables: render table names as inline markdown (strikethrough, links) too
 - Random tables: put the caret where an entry was clicked when its editor opens (it starts at the beginning now)
@@ -298,4 +294,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Random tables / spell list: focus the spell when a random table entry linked to a spell list is clicked
 - Item file: *Link to item file…* picker in the item menu of sheets and cards (today by dragging the file)
 - Item file: a button to turn an item card or sheet item into an item file
+- Library: `[text](library:Name)` markdown links and live updating of the library link colour in the editor when a library loads later
+- Library: edit an entry from its maximised card
 - [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)

@@ -1,15 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useCampaign } from '../campaign/campaignStore';
+import { useLibraryCard } from './libraryCardStore';
 import { useLibraryPicker } from './libraryPicker';
 import { LinkedName } from './LinkedName';
 import { useWorkspace } from '../workspace/workspaceStore';
-import { useLibraryCard } from './libraryCardStore';
 
 describe('LinkedName', () => {
   beforeEach(() => useLibraryPicker.setState({ mode: null }, true));
 
   it('leaves an unlinked name unwrapped', () => {
-    render(<LinkedName link={undefined}>Rope</LinkedName>);
+    render(
+      <LinkedName kind="items" link={undefined}>
+        Rope
+      </LinkedName>,
+    );
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
@@ -19,7 +24,9 @@ describe('LinkedName', () => {
     const parent = vi.fn();
     render(
       <div onClick={parent}>
-        <LinkedName link={{ file: 'loot.json' }}>Rope</LinkedName>
+        <LinkedName kind="items" link={{ file: 'loot.json' }}>
+          Rope
+        </LinkedName>
       </div>,
     );
     fireEvent.click(screen.getByRole('link', { name: 'Rope' }));
@@ -28,37 +35,42 @@ describe('LinkedName', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens the library dialog for a library link', () => {
-    render(<LinkedName link={{ global: 'Rope' }}>Rope</LinkedName>);
-    fireEvent.click(screen.getByRole('link', { name: 'Rope' }));
-    expect(useLibraryPicker.getState().mode).toBe('manage');
-  });
-});
-
-describe('LinkedName with a kind', () => {
-  beforeEach(() => {
-    useLibraryPicker.setState({ mode: null }, true);
+  it('opens the library entry as a maximised card for a library link', () => {
     useLibraryCard.setState({ target: null });
-  });
-
-  it('shows the entry of a library link as a maximised card instead of the library dialog', () => {
     render(
-      <LinkedName link={{ global: 'Goblin Gamble' }} kind="spells">
-        Goblin Gamble
-      </LinkedName>,
-    );
-    fireEvent.click(screen.getByRole('link', { name: 'Goblin Gamble' }));
-    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', name: 'Goblin Gamble', scope: 'global' });
-    expect(useLibraryPicker.getState().mode).toBeNull();
-  });
-
-  it('uses the campaign library for a library link without global', () => {
-    render(
-      <LinkedName link={{ library: 'Rope' }} kind="items">
+      <LinkedName kind="items" link={{ global: 'Rope' }}>
         Rope
       </LinkedName>,
     );
     fireEvent.click(screen.getByRole('link', { name: 'Rope' }));
-    expect(useLibraryCard.getState().target).toEqual({ kind: 'items', name: 'Rope', scope: 'campaign' });
+    expect(useLibraryCard.getState().target).toEqual({ kind: 'items', scope: 'global', name: 'Rope' });
+    expect(useLibraryPicker.getState().mode).toBeNull();
+  });
+
+  it('falls back to the library entry when the file of a link is gone', () => {
+    useLibraryCard.setState({ target: null });
+    useCampaign.setState({ tree: [] });
+    render(
+      <LinkedName kind="spells" link={{ file: 'gone.json', library: 'Fireball' }}>
+        Fireball
+      </LinkedName>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Fireball' }));
+    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'campaign', name: 'Fireball' });
+  });
+
+  it('keeps opening the file while it exists', () => {
+    const openFile = vi.fn();
+    vi.spyOn(useWorkspace, 'getState').mockReturnValue({ openFile } as never);
+    useCampaign.setState({ tree: [{ kind: 'file', name: 'spells.json', path: 'spells.json' }] as never });
+    render(
+      <LinkedName kind="spells" link={{ file: 'spells.json', library: 'Fireball' }}>
+        Fireball
+      </LinkedName>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Fireball' }));
+    expect(openFile).toHaveBeenCalledWith('spells.json', { newTab: true });
+    vi.restoreAllMocks();
+    useCampaign.setState({ tree: [] });
   });
 });

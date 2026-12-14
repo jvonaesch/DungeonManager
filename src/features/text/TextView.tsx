@@ -4,9 +4,9 @@ import { isImagePath } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
 import { useNameField } from '../documents/namedFiles';
 import { usePortraitUrl } from '../stat-sheet/portrait';
+import { openLibraryEntry } from '../library/libraryCardStore';
+import { isLibraryTarget, parseLibraryTarget, resolveLibraryTarget, useLibraryVersion } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
-import { isLibraryRef, parseLibraryRef, useLibraryHit, type LibraryRef } from '../library/libraryRef';
-import { openLibraryCard } from '../library/libraryCardStore';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
 import { asksTab, useLinkActions, type LinkActions } from './linkActions';
@@ -287,10 +287,6 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
     case 'link':
       return <MarkdownLink href={node.href} ctx={ctx} label={<Inlines nodes={node.children} ctx={ctx} />} />;
     case 'wikilink': {
-      if (isLibraryRef(node.target)) {
-        const ref = parseLibraryRef(node.target);
-        return <LibraryLink ref_={ref} label={node.alias || ref?.name || node.target} />;
-      }
       const label = node.alias || [node.target, node.heading].filter(Boolean).join(' > ');
       return <FileLink target={node.target} heading={node.heading} label={label} ctx={ctx} wiki />;
     }
@@ -342,33 +338,6 @@ function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ct
   return <FileLink target={kind.path} heading={kind.heading} label={label} ctx={ctx} />;
 }
 
-/**
- * `[[library:spell/Name]]`: opens the library entry as a maximised card; dimmed when no
- * library has it. See docs/ui/Library Links.md#Links in texts
- */
-function LibraryLink({ ref_, label }: { ref_: LibraryRef | null; label: ReactNode }) {
-  const hit = useLibraryHit(ref_);
-  if (!hit)
-    return (
-      <span className="text__link text__link--missing" title={`No library entry "${ref_?.name ?? ''}" found.`}>
-        {label}
-      </span>
-    );
-  return (
-    <a
-      className="text__link text__link--library"
-      href="#"
-      title={`Show “${hit.name}” from the ${hit.scope === 'global' ? 'global' : 'campaign'} library`}
-      onClick={(e) => {
-        e.preventDefault();
-        openLibraryCard(hit);
-      }}
-    >
-      {label}
-    </a>
-  );
-}
-
 /** A link to a file of the campaign: opens it, or (missing) offers to create the note. */
 function FileLink({
   target,
@@ -384,8 +353,6 @@ function FileLink({
   /** `[[Name]]` link: found by name; otherwise a path from the campaign folder. */
   wiki?: boolean;
 }) {
-  // A `[[Name]]` without a file shows the library entry of that name, if there is one.
-  const fallback = useLibraryHit(wiki && target ? { name: target } : null);
   if (wiki && !target) {
     return (
       <a
@@ -400,6 +367,7 @@ function FileLink({
       </a>
     );
   }
+  if (wiki && isLibraryTarget(target)) return <LibraryLink target={target} label={label} />;
   const found = wiki ? resolveWikiTarget(target, ctx.files, ctx.path) : resolvePathTarget(target, ctx.files, ctx.path);
   if (found)
     return (
@@ -415,20 +383,6 @@ function FileLink({
         {label || displayName(found)}
       </a>
     );
-  if (fallback)
-    return (
-      <a
-        className="text__link text__link--library"
-        href="#"
-        title={`No file "${target}": shows the library entry instead`}
-        onClick={(e) => {
-          e.preventDefault();
-          openLibraryCard(fallback);
-        }}
-      >
-        {label || target}
-      </a>
-    );
   return (
     <a
       className="text__link text__link--missing"
@@ -440,6 +394,34 @@ function FileLink({
       }}
     >
       {label || target}
+    </a>
+  );
+}
+
+/** `[[library:Fireball]]`: opens the library entry as a maximised card, or is marked missing. See docs/ui/Library Links.md#Links in text */
+function LibraryLink({ target, label }: { target: string; label: ReactNode }) {
+  // Subscribe to the libraries so the link updates when they are read or edited.
+  useLibraryVersion();
+  const hit = resolveLibraryTarget(target);
+  const ref = parseLibraryTarget(target);
+  const text = label || ref?.name || target;
+  if (!hit)
+    return (
+      <span className="text__link text__link--missing" title={`No library entry "${ref?.name ?? target}"`}>
+        {text}
+      </span>
+    );
+  return (
+    <a
+      className="text__link text__link--library"
+      href="#"
+      title={`Open ${hit.name} from the ${hit.scope} library`}
+      onClick={(e) => {
+        e.preventDefault();
+        openLibraryEntry(hit);
+      }}
+    >
+      {text}
     </a>
   );
 }

@@ -22,7 +22,7 @@ Welcome to the example campaign of Dungeon Manager. This note is the **entry poi
 2. **Roll on a table.** Open [[random-tables]] and roll *Warren loot*. Several rows are **links**: the lucky tooth, the map scrap and the potion are entries of the *item library*, and the silver dagger links to an item file. Click one to see it as a card.
 3. **Cast Goblin Gamble.** Snik's spell comes from the *spell library*: [[library:spell/Goblin Gamble]] opens it as a card. Roll the sparks from the table it embeds.
 4. **Link into the library yourself.** Type `[[library:` in any text and pick an entry, or write `[[library:item/Lucky Tooth|a lucky tooth]]`. The kind (`spell`, `item`, `feature`, `table`, `sheet`) is optional.
-5. **Delete a file, keep the link.** Delete `items/Caravan Silver Dagger.json` and the loot row that links to it still opens the library entry of the same name.
+5. **Delete a file, keep the link.** Delete `items/Caravan Silver Dagger.json`: the dagger card in [[warren-cards]] was linked to that file, and falls back to the library entry of the same name.
 6. **Embed things.** Section 3 of [[DM Summary]] embeds a table and a card; hover them and use the enlarge button.
 
 ## Quick rolls

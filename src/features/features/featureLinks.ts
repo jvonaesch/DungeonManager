@@ -1,5 +1,6 @@
 import type { CardIndex, FeatureCard } from '../../types/cardIndex';
 import type { Feature, FeatureLink } from '../../types/statSheet';
+import { libraryFallback } from '../library/libraryRef';
 
 /**
  * Feature links, like item links (`items/itemLinks.ts`): a feature can stand for a feature of the global library, of the
@@ -23,11 +24,26 @@ export interface FeatureLookup {
 
 const key = (name: string) => name.trim().toLocaleLowerCase();
 
+/**
+ * The link that is followed: a link to a card that also names a library feature (see `libraryFallback`) falls back to
+ * the library feature while the card is missing. See docs/ui/Library Links.md#Fallback to the library
+ */
+export function effectiveFeatureLink(link: FeatureLink, lookup: FeatureLookup): FeatureLink {
+  if (link.file && link.feature && (link.global || link.library) && !lookup.card(link.file, link.feature)) {
+    const { file: _file, feature: _feature, ...rest } = link;
+    void _file;
+    void _feature;
+    return rest;
+  }
+  return link;
+}
+
 /** The feature a link points at, without following its own link. */
 export function featureLinkSource(link: FeatureLink, lookup: FeatureLookup): Entry | undefined {
+  link = effectiveFeatureLink(link, lookup);
   if (link.file && link.feature) return lookup.card(link.file, link.feature);
-  if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);
+  if (link.global) return lookup.global(link.global);
   return undefined;
 }
 
@@ -61,9 +77,10 @@ export function resolveFeature<T extends Linkable>(feature: T, lookup: FeatureLo
 export const isFeatureSynced = (feature: Pick<Feature, 'link'>) => !!feature.link?.sync;
 
 /** A link to a feature card of a card index file. */
-export const featureCardLink = (file: string, feature: string, sync = true): FeatureLink => ({
+export const featureCardLink = (file: string, feature: string, sync = true, origin?: FeatureLink): FeatureLink => ({
   file,
   feature,
+  ...libraryFallback(origin),
   ...(sync ? { sync } : {}),
 });
 /** A link to a feature of the campaign library. */

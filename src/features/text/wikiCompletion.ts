@@ -3,8 +3,8 @@ import type { EditorView } from '@codemirror/view';
 import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
 import type { LinkActions } from './linkActions';
-import { resolveWikiTarget, wikiSuggestions } from './links';
 import { librarySuggestions } from '../library/libraryRef';
+import { resolveWikiTarget, wikiSuggestions } from './links';
 import { anchorsOf, headingTexts, isLinkable } from './anchors';
 
 /**
@@ -81,11 +81,11 @@ export function wikiCompletion(getActions: () => LinkActions, ownText?: () => st
           type: /\.(md|markdown)$/i.test(s.path) ? 'text' : 'variable',
           apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
         })),
-        // Entries of the libraries: `[[library:spell/Goblin Gamble]]`, listed after the files.
+        // `[[library:spell/Fireball]]`: entries of the libraries, found by typing `library`.
         ...librarySuggestions().map((s) => ({
           label: s.insert,
-          displayLabel: s.label,
-          detail: s.detail,
+          displayLabel: s.name,
+          detail: `${s.kind} · ${s.scope} library`,
           type: 'keyword',
           boost: -1,
           apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),

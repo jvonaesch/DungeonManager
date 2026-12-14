@@ -28,6 +28,38 @@ const lookup = makeItemLookup(
   [{ name: 'Lantern', notes: 'Global text' }],
 );
 
+describe('fallback to the library', () => {
+  const link = { ...cardLink('loot.json', 'gone', true, { global: 'Lantern' }) };
+
+  it('remembers the library entry of the source next to the file', () => {
+    expect(cardLink('loot.json', 'i2', true, libraryItemLink('Torch (library)'))).toEqual({
+      file: 'loot.json',
+      item: 'i2',
+      library: 'Torch (library)',
+      sync: true,
+    });
+    expect(itemFileLink('rope.json', true, { global: 'Rope' })).toEqual({
+      file: 'rope.json',
+      global: 'Rope',
+      sync: true,
+    });
+  });
+
+  it('follows the file while it exists', () => {
+    const item: EquipmentItem = { name: 'Old', link: cardLink('loot.json', 'i1', true, { global: 'Lantern' }) };
+    expect(resolveItem(item, lookup)).toMatchObject({ name: 'Rope' });
+  });
+
+  it('shows the library entry when the card is gone', () => {
+    expect(resolveItem({ name: 'Old', link }, lookup)).toMatchObject({ name: 'Lantern', notes: 'Global text' });
+  });
+
+  it('is gone without a library entry to fall back to', () => {
+    const item: EquipmentItem = { name: 'Old', link: cardLink('loot.json', 'gone') };
+    expect(resolveItem(item, lookup)).toBe(item);
+  });
+});
+
 describe('resolveItem', () => {
   it('keeps an item that is not synced, even with a link', () => {
     const item: EquipmentItem = { name: 'Mine', link: cardLink('loot.json', 'i1', false) };
@@ -108,18 +140,6 @@ describe('item files', () => {
     const item: EquipmentItem = { name: 'Keep', link: itemFileLink('loot.json') };
     expect(resolveItem(item, withFiles)).toBe(item);
     expect(resolveItem({ name: 'Keep', link: itemFileLink('missing.json') }, withFiles).name).toBe('Keep');
-  });
-
-  it('fall back to the library item an item file is synced to when the file is gone', () => {
-    const synced = itemFileLink('items/gone.json', true, { library: 'Rope', sync: true });
-    expect(synced).toEqual({ file: 'items/gone.json', library: 'Rope', sync: true });
-    const lookup = makeItemLookup({}, [{ name: 'Rope', notes: 'From the library' }]);
-    expect(resolveItem({ name: 'Old', link: synced }, lookup)).toMatchObject({ notes: 'From the library' });
-    // While the file exists it wins.
-    expect(
-      resolveItem<EquipmentItem>({ name: 'Old', link: { ...synced, file: 'items/rope.json' } }, withFiles).notes,
-    ).toBe('Hempen, 50 ft');
-    expect(itemFileLink('a.json', true, { global: 'G' })).toEqual({ file: 'a.json', global: 'G', sync: true });
   });
 
   it('decouple keeps what is shown and lists the files a link points at', () => {

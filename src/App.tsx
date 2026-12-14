@@ -16,7 +16,7 @@ import { useUndoShortcut } from './features/documents/undo';
 import { useViewShortcuts } from './features/documents/viewShortcuts';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { LibraryDialog } from './features/library/LibraryDialog';
-import { LibraryCardPopup } from './features/library/LibraryCardPopup';
+import { LibraryEntryCard } from './features/library/LibraryEntryCard';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
 import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
 import { PwaNotice } from './app/pwa/PwaNotice';
@@ -52,7 +52,7 @@ export default function App() {
       <MenuHost />
       <DiceRoller />
       <LibraryDialog />
-      <LibraryCardPopup />
+      <LibraryEntryCard />
       <SrdEquipmentDialog />
       <SrdCreatureDialog />
       <PwaNotice />

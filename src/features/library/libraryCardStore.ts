@@ -2,21 +2,20 @@ import { create } from 'zustand';
 import type { LibraryKind } from './libraryPicker';
 import type { LibraryScope } from './libraryStore';
 
-/** The library entry shown large in `LibraryCardPopup` (null: closed). See docs/ui/Library Links.md#Library card */
+/** The library entry that is open as a maximised card (`LibraryEntryCard`), or null. */
 export interface LibraryCardTarget {
   kind: LibraryKind;
+  scope: LibraryScope;
   name: string;
-  /** The library to look in first; the other one is the fallback. */
-  scope?: LibraryScope;
 }
 
 export const useLibraryCard = create<{ target: LibraryCardTarget | null }>(() => ({ target: null }));
 
-/** Shows a library entry as a maximised card. */
-export function openLibraryCard(target: LibraryCardTarget): void {
+/** Opens a library entry as a maximised card. See docs/ui/Library Links.md#The card */
+export function openLibraryEntry(target: LibraryCardTarget): void {
   useLibraryCard.setState({ target });
 }
 
-export function closeLibraryCard(): void {
+export function closeLibraryEntry(): void {
   useLibraryCard.setState({ target: null });
 }

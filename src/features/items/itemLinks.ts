@@ -1,3 +1,4 @@
+import { libraryFallback } from '../library/libraryRef';
 import type { CardIndex, ItemCard } from '../../types/cardIndex';
 import type { ItemFile } from '../../types/item';
 import type { EquipmentItem, ItemLink } from '../../types/statSheet';
@@ -29,14 +30,30 @@ export interface ItemLookup {
 
 const key = (name: string) => name.trim().toLocaleLowerCase();
 
+/**
+ * The link that is followed: a link to a card or item file that also names a library item (see `libraryFallback`)
+ * falls back to the library item while the card or file is missing. See docs/ui/Library Links.md#Fallback to the library
+ */
+export function effectiveItemLink(link: ItemLink, lookup: ItemLookup): ItemLink {
+  if (link.file && (link.global || link.library)) {
+    const there = link.item ? lookup.card(link.file, link.item) : lookup.file(link.file);
+    if (!there) {
+      const { file: _file, item: _item, ...rest } = link;
+      void _file;
+      void _item;
+      return rest;
+    }
+  }
+  return link;
+}
+
 /** The item a link points at, without following its own link. */
 export function itemLinkSource(link: ItemLink, lookup: ItemLookup): Source | undefined {
+  link = effectiveItemLink(link, lookup);
   if (link.file && link.item) return lookup.card(link.file, link.item);
-  // A link to an item file may also name the library entry the file is synced to: it takes over when the file is gone.
-  const file = link.file ? lookup.file(link.file) : undefined;
-  if (file) return file;
-  if (link.global) return lookup.global(link.global);
+  if (link.file) return lookup.file(link.file);
   if (link.library) return lookup.library(link.library);
+  if (link.global) return lookup.global(link.global);
   return undefined;
 }
 
@@ -70,21 +87,18 @@ export function resolveItem<T extends Linkable>(item: T, lookup: ItemLookup, see
 export const isItemSynced = (item: Pick<EquipmentItem, 'link'>) => !!item.link?.sync;
 
 /** A link to an item card of a card index file. */
-export const cardLink = (file: string, item: string, sync = true): ItemLink => ({
+export const cardLink = (file: string, item: string, sync = true, origin?: ItemLink): ItemLink => ({
   file,
   item,
+  ...libraryFallback(origin),
   ...(sync ? { sync } : {}),
 });
 /** A link to an item file. */
-export function itemFileLink(file: string, sync = true, syncedTo?: ItemLink): ItemLink {
-  // Keeps the library entry the file is synced to as a fallback, for when the file is deleted (see `itemLinkSource`).
-  const fallback = syncedTo?.global
-    ? { global: syncedTo.global }
-    : syncedTo?.library
-      ? { library: syncedTo.library }
-      : {};
-  return { file, ...fallback, ...(sync ? { sync } : {}) };
-}
+export const itemFileLink = (file: string, sync = true, origin?: ItemLink): ItemLink => ({
+  file,
+  ...libraryFallback(origin),
+  ...(sync ? { sync } : {}),
+});
 /** A link to an item of the campaign library. */
 export const libraryItemLink = (name: string, sync = true): ItemLink => ({
   library: name,
@@ -98,7 +112,7 @@ export const globalItemLink = (name: string, sync = true): ItemLink => ({
 
 /** What a link points at, for messages: `global library`, `campaign library` or `card index`. */
 export const itemLinkWhere = (link: ItemLink) =>
-  link.file ? (link.item ? 'card index' : 'item file') : link.global ? 'global library' : 'campaign library';
+  link.global ? 'global library' : link.file ? (link.item ? 'card index' : 'item file') : 'campaign library';
 
 /** Changes whether a linked item follows its source: switching it off keeps what is shown as the item's own copy. */
 export function setItemSync<T extends Linkable>(item: T, sync: boolean, lookup: ItemLookup): T {

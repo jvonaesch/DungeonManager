@@ -804,7 +804,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           />
                           {synced ? (
                             <span className="feature__name feature__name--linked">
-                              <LinkedName link={own.link} kind="features">
+                              <LinkedName kind="features" link={own.link}>
                                 {plainName(feature.name)}
                               </LinkedName>
                               {feature.source && (
@@ -916,7 +916,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           <span className="feature__name">
                             <strong>
                               {own.link ? (
-                                <LinkedName link={own.link} kind="features">
+                                <LinkedName kind="features" link={own.link}>
                                   {plainName(feature.name) || 'Unnamed feature'}
                                 </LinkedName>
                               ) : feature.name ? (
@@ -1177,7 +1177,11 @@ function EquipmentCard({
     if (!dragged || dragged.file === path) return;
     // An item card is followed by the new item; an item of another sheet is copied with what it links to.
     const added = dragged.id
-      ? linkedSheetItem(dragged.item, cardLink(dragged.file, dragged.id), dragged.item.quantity ?? 1)
+      ? linkedSheetItem(
+          dragged.item,
+          cardLink(dragged.file, dragged.id, true, dragged.item.link),
+          dragged.item.quantity ?? 1,
+        )
       : sheetItem(dragged.item);
     set({ equipment: [...items, added] });
   });
@@ -1375,7 +1379,7 @@ function EquipmentCard({
                 />
                 {synced ? (
                   <span className="item__name">
-                    <LinkedName link={linked} kind="items">
+                    <LinkedName kind="items" link={linked}>
                       {plainName(item.name)}
                     </LinkedName>
                   </span>
@@ -1470,7 +1474,7 @@ function EquipmentCard({
                     {...(live ? { draggable: true, onDragStart: startItemDrag(i), onDragEnd: endItemDrag(i) } : {})}
                   >
                     {linked ? (
-                      <LinkedName link={linked} kind="items">
+                      <LinkedName kind="items" link={linked}>
                         {plainName(item.name)}
                       </LinkedName>
                     ) : (
@@ -1959,7 +1963,7 @@ function SpellcastingCard({
                     />
                     {synced ? (
                       <span className="spell__name spell__name--linked">
-                        <LinkedName link={own.link} kind="spells">
+                        <LinkedName kind="spells" link={own.link}>
                           {plainName(spell.name)}
                         </LinkedName>
                       </span>
@@ -2133,7 +2137,7 @@ function SpellcastingCard({
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
                           <span className="spell__name">
                             {sc.spells[i].link ? (
-                              <LinkedName link={sc.spells[i].link} kind="spells">
+                              <LinkedName kind="spells" link={sc.spells[i].link}>
                                 {plainName(spell.name)}
                               </LinkedName>
                             ) : (

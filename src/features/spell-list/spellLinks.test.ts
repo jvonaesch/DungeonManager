@@ -24,6 +24,31 @@ const lookup = makeLookup({ 'spells.json': file }, [
   { name: 'Shield (library)', level: 1, description: 'Library text' },
 ]);
 
+describe('fallback to the library', () => {
+  it('a sheet spell made from a list spell that follows the library remembers the library', () => {
+    const spell = spellForSheet(file.spells[1], 'spells.json');
+    expect(spell.link).toEqual({ file: 'spells.json', spell: 's2', library: 'Shield (library)', sync: true });
+  });
+
+  it('shows the library spell when the list spell is gone', () => {
+    const spell: Spell = {
+      name: 'Old',
+      level: 1,
+      link: { file: 'spells.json', spell: 'removed', library: 'Shield (library)', sync: true },
+    };
+    expect(resolveSpell(spell, lookup)).toMatchObject({ name: 'Shield (library)', description: 'Library text' });
+  });
+
+  it('keeps following the list while its spell exists', () => {
+    const spell: Spell = {
+      name: 'Old',
+      level: 1,
+      link: { file: 'spells.json', spell: 's1', library: 'Shield (library)', sync: true },
+    };
+    expect(resolveSpell(spell, lookup)).toMatchObject({ name: 'Fire Bolt' });
+  });
+});
+
 describe('resolveSpell', () => {
   it('keeps a spell that is not synced, even with a link', () => {
     const spell: Spell = { name: 'Mine', level: 2, link: listLink('spells.json', 's1', false) };

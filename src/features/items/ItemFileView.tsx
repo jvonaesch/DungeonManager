@@ -145,7 +145,7 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
             />
           ) : (
             <h2 className="sheet__name">
-              <LinkedName link={own.link} kind="items">
+              <LinkedName kind="items" link={own.link}>
                 {item.name || displayName(path)}
               </LinkedName>
             </h2>

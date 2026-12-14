@@ -1,21 +1,20 @@
 import type { LibraryKind } from './libraryPicker';
 import type { LibraryScope } from './libraryStore';
 import { useFeatureLibrary } from './featureLibrary';
-import { useSpellLibrary } from './spellLibrary';
 import { useItemLibrary } from './itemLibrary';
-import { useTableLibrary } from './tableLibrary';
 import { useSheetLibrary } from './sheetLibrary';
+import { useSpellLibrary } from './spellLibrary';
+import { useTableLibrary } from './tableLibrary';
 
 /**
- * Markdown links into the libraries: `[[library:spell/Goblin Gamble]]`, `[[library:Goblin Gamble|the spell]]` (any kind)
- * and `[text](library:item/Rope)`. The kind word (`feature`, `spell`, `item`, `table`, `sheet`) is optional; without it
- * the kinds are searched in that order. The global library is searched before the campaign library. See
- * docs/ui/Library Links.md#Links in texts
+ * Links into the library from markdown: `[[library:Fireball]]`, `[[library:spell/Fireball]]` and
+ * `[[library:Fireball|the big one]]`. The name is looked up in the campaign library, then the global library; an
+ * optional kind before a slash (`feature`, `spell`, `item`, `sheet`, `table`) says which kind of entry. Pressing the
+ * link opens the entry as a maximised card. See docs/ui/Library Links.md#Links in text
  */
-export interface LibraryRef {
-  kind?: LibraryKind;
-  name: string;
-}
+
+/** What comes before the name of a library link. */
+export const LIBRARY_PREFIX = 'library:';
 
 const KIND_WORDS: Record<string, LibraryKind> = {
   feature: 'features',
@@ -24,132 +23,157 @@ const KIND_WORDS: Record<string, LibraryKind> = {
   spells: 'spells',
   item: 'items',
   items: 'items',
-  table: 'tables',
-  tables: 'tables',
   sheet: 'sheets',
   sheets: 'sheets',
+  'stat sheet': 'sheets',
   creature: 'sheets',
-  character: 'sheets',
+  table: 'tables',
+  tables: 'tables',
 };
 
-/** The word written in a link for each kind. */
-export const KIND_WORD: Record<LibraryKind, string> = {
+/** Order in which kinds are searched when a link names none. */
+const KIND_ORDER: LibraryKind[] = ['spells', 'features', 'items', 'tables', 'sheets'];
+
+const STORES = {
+  features: useFeatureLibrary,
+  spells: useSpellLibrary,
+  items: useItemLibrary,
+  sheets: useSheetLibrary,
+  tables: useTableLibrary,
+} as const;
+
+/** The singular word of a kind, as written in links and shown on cards. */
+export const KIND_NOUN: Record<LibraryKind, string> = {
   features: 'feature',
   spells: 'spell',
   items: 'item',
+  sheets: 'stat sheet',
   tables: 'table',
-  sheets: 'sheet',
 };
 
-/** The kinds a link without a kind word looks through, in order. */
-const SEARCH_ORDER: LibraryKind[] = ['spells', 'items', 'features', 'tables', 'sheets'];
+const key = (name: string) => name.trim().toLocaleLowerCase();
 
-const PREFIX = /^library:/i;
-
-/** Whether a `[[target]]` or an `href` is written as a library link. */
-export const isLibraryRef = (text: string) => PREFIX.test(text.trim());
-
-/** `library:spell/Name` (or `library:Name`) read as a reference; null for anything else or without a name. */
-export function parseLibraryRef(text: string): LibraryRef | null {
-  const trimmed = text.trim();
-  if (!PREFIX.test(trimmed)) return null;
-  let rest = trimmed.replace(PREFIX, '');
-  try {
-    rest = decodeURIComponent(rest);
-  } catch {
-    // Not percent-encoded: keep as written.
-  }
-  const slash = rest.indexOf('/');
-  const kind = slash > 0 ? KIND_WORDS[rest.slice(0, slash).trim().toLowerCase()] : undefined;
-  const name = (kind ? rest.slice(slash + 1) : rest).trim();
-  return name ? (kind ? { kind, name } : { name }) : null;
+/** A reference to a library entry as written in a link. */
+export interface LibraryRef {
+  kind?: LibraryKind;
+  name: string;
 }
 
-/** The text between `[[` and `]]` for an entry: `library:spell/Goblin Gamble`. */
-export const libraryRefText = (kind: LibraryKind, name: string) => `library:${KIND_WORD[kind]}/${name.trim()}`;
-
-/** A library entry that a reference found. */
+/** A library entry that was found. */
 export interface LibraryHit {
   kind: LibraryKind;
   scope: LibraryScope;
   name: string;
 }
 
-const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+/** Whether the target of a `[[...]]` link is a library link. */
+export const isLibraryTarget = (target: string) => target.trim().toLowerCase().startsWith(LIBRARY_PREFIX);
 
-/** The (loaded) libraries of a kind as lists of names, global first. */
-function namesOf(kind: LibraryKind): { scope: LibraryScope; names: string[] }[] {
-  const stores = {
-    features: useFeatureLibrary,
-    spells: useSpellLibrary,
-    items: useItemLibrary,
-    tables: useTableLibrary,
-    sheets: useSheetLibrary,
-  }[kind].getState() as { global: { name: string }[]; campaign: { name: string }[] };
-  return [
-    { scope: 'global', names: stores.global.map((e) => e.name) },
-    { scope: 'campaign', names: stores.campaign.map((e) => e.name) },
-  ];
+/** The kind and name of a `library:` target, or null when it is not one (or names nothing). */
+export function parseLibraryTarget(target: string): LibraryRef | null {
+  const trimmed = target.trim();
+  if (!isLibraryTarget(trimmed)) return null;
+  const rest = trimmed.slice(LIBRARY_PREFIX.length).trim();
+  const slash = rest.indexOf('/');
+  if (slash > 0) {
+    const kind = KIND_WORDS[rest.slice(0, slash).trim().toLowerCase()];
+    const name = rest.slice(slash + 1).trim();
+    if (kind) return name ? { kind, name } : null;
+  }
+  return rest ? { name: rest } : null;
 }
 
-/** The library entry a reference points at, or null when no loaded library has it. */
+/** The word of a kind in a link: `library:spell/Fireball`. */
+const LINK_WORD: Record<LibraryKind, string> = {
+  features: 'feature',
+  spells: 'spell',
+  items: 'item',
+  sheets: 'sheet',
+  tables: 'table',
+};
+
+/** The link text for an entry: `library:spell/Fireball`. */
+export const libraryTargetFor = (kind: LibraryKind, name: string) => `${LIBRARY_PREFIX}${LINK_WORD[kind]}/${name}`;
+
+/** Finds the entry of a reference: campaign library before global library, each kind in turn when none is named. */
 export function findLibraryEntry(ref: LibraryRef): LibraryHit | null {
-  for (const kind of ref.kind ? [ref.kind] : SEARCH_ORDER)
-    for (const { scope, names } of namesOf(kind)) {
-      const name = names.find((n) => same(n, ref.name));
-      if (name !== undefined) return { kind, scope, name };
+  for (const kind of ref.kind ? [ref.kind] : KIND_ORDER) {
+    const { global, campaign } = STORES[kind].getState() as {
+      global: { name: string }[];
+      campaign: { name: string }[];
+    };
+    for (const [scope, list] of [
+      ['campaign', campaign],
+      ['global', global],
+    ] as const) {
+      const entry = list.find((e) => key(e.name) === key(ref.name));
+      if (entry) return { kind, scope, name: entry.name };
     }
+  }
+  return null;
+}
+
+/** The entry of a `library:` link target, null when it is not a library link or the entry does not exist. */
+export function resolveLibraryTarget(target: string): LibraryHit | null {
+  const ref = parseLibraryTarget(target);
+  return ref ? findLibraryEntry(ref) : null;
+}
+
+/** The entry with `name` in the given library of a kind, undefined when it is missing. */
+export function libraryEntryOf(kind: LibraryKind, scope: LibraryScope, name: string): unknown {
+  const state = STORES[kind].getState() as { global: { name: string }[]; campaign: { name: string }[] };
+  return (scope === 'global' ? state.global : state.campaign).find((e) => key(e.name) === key(name));
+}
+
+/**
+ * Names the library entry a link of a feature, item or spell points at: the campaign library first, then the global
+ * library. A link to a file that also carries a library name (see `libraryFallback`) names the entry too.
+ */
+export function libraryHitOf(link: { global?: string; library?: string }, kind: LibraryKind): LibraryHit | null {
+  if (link.library) return { kind, scope: 'campaign', name: link.library };
+  if (link.global) return { kind, scope: 'global', name: link.global };
   return null;
 }
 
 /**
- * What a `[[Name]]` link means when no file of the campaign has that name: the library entry of that name, if there is
- * one. A file that is synced to a library entry (an item file, say) can thus be linked by its name and still opens
- * the entry once the file is gone.
+ * What a link to a file keeps of the library entry its source is linked to: when a stat sheet links to a card or file
+ * that is itself linked to a library entry, the sheet still links to the file, and falls back to the library when the
+ * file is gone. See docs/ui/Library Links.md#Fallback to the library
  */
-export const libraryFallback = (name: string): LibraryHit | null => (name.trim() ? findLibraryEntry({ name }) : null);
-
-/** Whether the text between `[[` and `]]` (or a `library:` href) names something in a library, or a library entry stands in for a missing file. */
-export function libraryTargetKnown(target: string): boolean {
-  const ref = parseLibraryRef(target);
-  return isLibraryRef(target) ? !!ref && !!findLibraryEntry(ref) : !!libraryFallback(target);
+export function libraryFallback(origin: { global?: string; library?: string } | undefined): {
+  global?: string;
+  library?: string;
+} {
+  if (origin?.library) return { library: origin.library };
+  if (origin?.global) return { global: origin.global };
+  return {};
 }
 
-/** Changes whenever one of the libraries changes, so views that draw links can refresh. */
-export function useLibraryRevision(): string {
-  const parts = [
-    useFeatureLibrary((s) => s.global),
-    useFeatureLibrary((s) => s.campaign),
-    useSpellLibrary((s) => s.global),
-    useSpellLibrary((s) => s.campaign),
-    useItemLibrary((s) => s.global),
-    useItemLibrary((s) => s.campaign),
-    useTableLibrary((s) => s.global),
-    useTableLibrary((s) => s.campaign),
-    useSheetLibrary((s) => s.global),
-    useSheetLibrary((s) => s.campaign),
-  ];
-  return parts.map((p) => p.length).join(',');
+/** Re-renders the component whenever a library is read or changed, so links into the library stay up to date. */
+export function useLibraryVersion(): void {
+  useFeatureLibrary((s) => s.campaign);
+  useFeatureLibrary((s) => s.global);
+  useSpellLibrary((s) => s.campaign);
+  useSpellLibrary((s) => s.global);
+  useItemLibrary((s) => s.campaign);
+  useItemLibrary((s) => s.global);
+  useSheetLibrary((s) => s.campaign);
+  useSheetLibrary((s) => s.global);
+  useTableLibrary((s) => s.campaign);
+  useTableLibrary((s) => s.global);
 }
 
-/** The entry of a reference, kept up to date while the libraries load or change. */
-export function useLibraryHit(ref: LibraryRef | null): LibraryHit | null {
-  useLibraryRevision();
-  return ref ? findLibraryEntry(ref) : null;
-}
-
-/** Every entry of the loaded libraries as a `[[library:…]]` link (a name in both libraries once), for the `[[` completion. */
-export function librarySuggestions(): { insert: string; label: string; detail: string }[] {
-  const out: { insert: string; label: string; detail: string }[] = [];
-  const seen = new Set<string>();
-  for (const kind of SEARCH_ORDER)
-    for (const { names } of namesOf(kind))
-      for (const name of names) {
-        const insert = libraryRefText(kind, name);
-        const id = insert.toLocaleLowerCase();
-        if (seen.has(id)) continue;
-        seen.add(id);
-        out.push({ insert, label: name, detail: `${KIND_WORD[kind]} · library` });
-      }
+/** Every entry of the libraries as `[[...]]` link text, for the autocomplete: campaign before global, each by name. */
+export function librarySuggestions(): { insert: string; name: string; kind: string; scope: LibraryScope }[] {
+  const out: { insert: string; name: string; kind: string; scope: LibraryScope }[] = [];
+  for (const kind of KIND_ORDER) {
+    const state = STORES[kind].getState() as { global: { name: string }[]; campaign: { name: string }[] };
+    for (const [scope, list] of [
+      ['campaign', state.campaign],
+      ['global', state.global],
+    ] as const)
+      for (const entry of list.filter((e) => !/[\][|#]/.test(e.name)))
+        out.push({ insert: libraryTargetFor(kind, entry.name), name: entry.name, kind: KIND_NOUN[kind], scope });
+  }
   return out;
 }

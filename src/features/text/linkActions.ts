@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
 import { useSettings } from '../settings/settingsStore';
 import { useWorkspace, wantsBackgroundTab, wantsNewTab, type TabOpen } from '../workspace/workspaceStore';
+import { openLibraryEntry } from '../library/libraryCardStore';
+import { isLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { useTextUi } from './textUi';
 import { focusAnchor } from '../tables/focusAnchor';
-import { findLibraryEntry, isLibraryRef, libraryFallback, parseLibraryRef } from '../library/libraryRef';
-import { openLibraryCard } from '../library/libraryCardStore';
 
 /**
  * What following a link does, shared by the rendered text and the live editor: opening a file (and scrolling to a
@@ -78,20 +78,14 @@ export interface EditorLink {
 export function followLink(link: EditorLink, actions: LinkActions, newTab?: TabOpen): void {
   if (link.kind === 'wiki') {
     if (!link.target) return actions.open('', link.heading);
-    if (isLibraryRef(link.target)) {
-      const ref = parseLibraryRef(link.target);
-      const hit = ref && findLibraryEntry(ref);
-      if (hit) openLibraryCard(hit);
+    if (isLibraryTarget(link.target)) {
+      const hit = resolveLibraryTarget(link.target);
+      if (hit) openLibraryEntry(hit);
       return;
     }
     const found = resolveWikiTarget(link.target, actions.files, actions.path);
     if (found) actions.open(found, link.heading, newTab);
-    else {
-      // No such file: a library entry of that name stands in for it.
-      const fallback = libraryFallback(link.target);
-      if (fallback) openLibraryCard(fallback);
-      else if (actions.writable) actions.create(link.target);
-    }
+    else if (actions.writable) actions.create(link.target);
     return;
   }
   const kind = classifyHref(link.target);

@@ -1452,6 +1452,13 @@ select {
   flex-direction: column;
 }
 
+.dialog.popup--maximised {
+  width: calc(100vw - 16px);
+  max-width: 1100px;
+  height: calc(100vh - 16px);
+  max-height: calc(100vh - 16px);
+}
+
 .popup__header {
   display: flex;
   align-items: center;

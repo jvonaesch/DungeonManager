@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@codemirror/view';
 import { useState } from 'react';
 import { TextView } from './TextView';
+import { useLibraryCard } from '../library/libraryCardStore';
+import { useSpellLibrary } from '../library/spellLibrary';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useWorkspace } from '../workspace/workspaceStore';
@@ -14,9 +16,6 @@ import { useMenuStore } from '../../app/menu/menuStore';
 import { useTextUi } from './textUi';
 import { useRoller } from '../dice/rollerStore';
 import '../documents/references';
-import { useLibraryCard } from '../library/libraryCardStore';
-import { useSpellLibrary } from '../library/spellLibrary';
-import { useItemLibrary } from '../library/itemLibrary';
 
 let fs: MemoryFs;
 const openFile = vi.fn();
@@ -84,6 +83,18 @@ describe('TextView (read-only)', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
+  it('opens a [[library:Name]] link as a library card instead of a file', () => {
+    useSpellLibrary.setState({ global: [{ name: 'Goblin Gamble', level: 1 }], campaign: [] });
+    useLibraryCard.setState({ target: null });
+    render(<Harness writable={false} text={'Cast [[library:spell/Goblin Gamble|the gamble]] and [[library:Nope]].'} />);
+    fireEvent.click(screen.getByRole('link', { name: 'the gamble' }));
+    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'global', name: 'Goblin Gamble' });
+    expect(openFile).not.toHaveBeenCalled();
+    // An entry that does not exist is marked, not linked.
+    expect(screen.queryByRole('link', { name: 'library:Nope' })).toBeNull();
+    expect(screen.getByText('Nope', { exact: false })).toHaveClass('text__link--missing');
+  });
+
   it('opens [[Name]] links by file name, from any folder', () => {
     render(<Harness writable={false} text="See [[goblin]] and [[Wolf|the wolf]] and [text](creatures/Wolf.json)." />);
     fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
@@ -98,29 +109,6 @@ describe('TextView (read-only)', () => {
     fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
     expect(openFile).toHaveBeenLastCalledWith('notes/Goblin.md', { newTab: true });
     useSettings.setState({ alwaysNewTab: false });
-  });
-
-  it('opens [[library:kind/Name]] links as a maximised library card', () => {
-    useSpellLibrary.setState({ global: [], campaign: [{ name: 'Goblin Gamble', level: 1 }] });
-    render(
-      <Harness writable={false} text="Cast [[library:spell/Goblin Gamble|the gamble]] or [[library:spell/Nope]]." />,
-    );
-    fireEvent.click(screen.getByRole('link', { name: 'the gamble' }));
-    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'campaign', name: 'Goblin Gamble' });
-    expect(screen.queryByRole('link', { name: 'library:spell/Nope' })).toBeNull();
-    expect(screen.getByText('Nope').className).toContain('text__link--missing');
-    expect(openFile).not.toHaveBeenCalled();
-  });
-
-  it('falls back to the library entry of the same name when the linked file is gone', () => {
-    useItemLibrary.setState({ global: [], campaign: [{ name: 'Silver Dagger', notes: 'Shiny' }] });
-    render(<Harness writable={false} text="[[Silver Dagger]] and [[Goblin]]" />);
-    fireEvent.click(screen.getByRole('link', { name: 'Silver Dagger' }));
-    expect(useLibraryCard.getState().target).toMatchObject({ kind: 'items', name: 'Silver Dagger' });
-    expect(openFile).not.toHaveBeenCalled();
-    // A file of that name still wins.
-    fireEvent.click(screen.getByRole('link', { name: 'Goblin' }));
-    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md', { newTab: false });
   });
 
   it('turns `dice: …` code into a button that opens the dice roller', () => {

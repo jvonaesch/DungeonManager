@@ -4,7 +4,6 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdownLanguage } from './markdownLanguage';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
-import { useLibraryRevision } from '../library/libraryRef';
 import { asksTab, followLink, linkOf, type LinkActions } from './linkActions';
 import { cursorInElement, livePreview, refreshLive } from './livePreview';
 import { tableExtensions, widgetContext } from './tableField';
@@ -111,8 +110,6 @@ export default function LiveEditor({
   onChange: (text: string) => void;
   onBlur?: () => void;
 }) {
-  // Library entries appearing or going change which `[[library:…]]` links are missing.
-  const libraries = useLibraryRevision();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   // The latest props, read by the editor's callbacks.
@@ -275,7 +272,7 @@ export default function LiveEditor({
   // New or removed files change which `[[links]]` are missing.
   useEffect(() => {
     view.current?.dispatch({ effects: refreshLive.of(null) });
-  }, [actions.files, path, libraries]);
+  }, [actions.files, path]);
 
   // Scroll to the heading a link asked for.
   const anchor = useTextUi((s) => s.anchor);

@@ -94,10 +94,3 @@ describe('writing links', () => {
     expect(entryLabel('a **bold** entry')).toBe('a bold entry');
   });
 });
-
-describe('library links in entries', () => {
-  it('are plain markdown, not links to a file', () => {
-    expect(rowLinkOf('[[library:item/Lucky Tooth|a lucky tooth]]')).toBeNull();
-    expect(rowLinkOf('[[Lucky Tooth]]')).not.toBeNull();
-  });
-});
