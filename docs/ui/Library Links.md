@@ -3,13 +3,13 @@ tags: [ui]
 ---
 # Library Links
 
-Back to [[index]] · Code: `src/features/library/` (`LinkedName.tsx`, `LibraryEntryCard.tsx`, `libraryRef.ts`, `libraryCardStore.ts`, `sameNameLinks.ts`, `useDecoupleMissing.ts`, `useSaveToLibrary.ts`), `src/features/text/CollapsibleMarkdown.tsx`
+Back to [[index]] · Code: `src/features/library/` (`LinkedName.tsx`, `LibraryEntryCard.tsx`, `LibraryDialog.tsx`, `libraryRef.ts`, `libraryCardStore.ts`, `sameNameLinks.ts`, `useDecoupleMissing.ts`, `useSaveToLibrary.ts`), `src/features/text/CollapsibleMarkdown.tsx`
 
 What features, items and spells of a [[Stat Sheet View|stat sheet]] share when they are **linked** to the libraries or to cards ([[Feature Links]], [[Item Links]], [[Spell Links]]). The hierarchy is the same everywhere: **global library, campaign library, card index / spell list, stat sheet**.
 
 ## The name is a link
 
-A linked entry shows its name as a link (the library colour, underlined on hover) instead of inline markdown: a click opens its source, which is the card index, spell list or item file in a new tab, or **the library entry as a maximised card** ([[Library Links#The card]]) for a library link; it no longer opens the library search dialog. The click does not fold the row or start a drag. An entry without a link keeps a name that is inline markdown (bold, italic, links). In edit mode a synced entry shows the same link in place of its name field.
+A linked entry shows its name as a link (the library colour, underlined on hover) instead of inline markdown: a click opens its source, which is the card index, spell list or item file in a new tab, or, for a library link, **the library's own edit popup** for the entry (`LibraryEntryEditor` in `LibraryDialog.tsx`, opened with `editLibraryEntry()`; the same popup, title field and *Cancel* / *Save* buttons as editing it in the [[Library]] editor, so the entry opens in edit mode); when the entry no longer exists the read-only maximised card ([[Library Links#The card]]) says so. It no longer opens the library search dialog. The click does not fold the row or start a drag. An entry without a link keeps a name that is inline markdown (bold, italic, links). In edit mode a synced entry shows the same link in place of its name field.
 
 ## The card
 

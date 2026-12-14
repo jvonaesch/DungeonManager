@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCampaign } from '../campaign/campaignStore';
-import { useLibraryCard } from './libraryCardStore';
+import { useLibraryCard, useLibraryEditor } from './libraryCardStore';
+import { useItemLibrary } from './itemLibrary';
+import { useSpellLibrary } from './spellLibrary';
 import { useLibraryPicker } from './libraryPicker';
 import { LinkedName } from './LinkedName';
 import { useWorkspace } from '../workspace/workspaceStore';
@@ -35,8 +37,25 @@ describe('LinkedName', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens the library entry as a maximised card for a library link', () => {
+  it('opens an existing library entry in the library edit popup', () => {
     useLibraryCard.setState({ target: null });
+    useLibraryEditor.setState({ target: null });
+    useItemLibrary.setState({ global: [{ name: 'Rope' }] as never });
+    render(
+      <LinkedName kind="items" link={{ global: 'Rope' }}>
+        Rope
+      </LinkedName>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Rope' }));
+    expect(useLibraryEditor.getState().target).toEqual({ kind: 'items', scope: 'global', name: 'Rope' });
+    expect(useLibraryCard.getState().target).toBeNull();
+    expect(useLibraryPicker.getState().mode).toBeNull();
+    useItemLibrary.setState({ global: [] });
+  });
+
+  it('shows the read-only card when the library entry is gone', () => {
+    useLibraryCard.setState({ target: null });
+    useLibraryEditor.setState({ target: null });
     render(
       <LinkedName kind="items" link={{ global: 'Rope' }}>
         Rope
@@ -44,11 +63,12 @@ describe('LinkedName', () => {
     );
     fireEvent.click(screen.getByRole('link', { name: 'Rope' }));
     expect(useLibraryCard.getState().target).toEqual({ kind: 'items', scope: 'global', name: 'Rope' });
-    expect(useLibraryPicker.getState().mode).toBeNull();
   });
 
   it('falls back to the library entry when the file of a link is gone', () => {
     useLibraryCard.setState({ target: null });
+    useLibraryEditor.setState({ target: null });
+    useSpellLibrary.setState({ campaign: [{ name: 'Fireball' }] as never });
     useCampaign.setState({ tree: [] });
     render(
       <LinkedName kind="spells" link={{ file: 'gone.json', library: 'Fireball' }}>
@@ -56,7 +76,8 @@ describe('LinkedName', () => {
       </LinkedName>,
     );
     fireEvent.click(screen.getByRole('link', { name: 'Fireball' }));
-    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'campaign', name: 'Fireball' });
+    expect(useLibraryEditor.getState().target).toEqual({ kind: 'spells', scope: 'campaign', name: 'Fireball' });
+    useSpellLibrary.setState({ campaign: [] });
   });
 
   it('keeps opening the file while it exists', () => {

@@ -501,3 +501,9 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   align-items: center;
   gap: 6px;
 }
+
+/* The description of a spell card: fully rendered, scrolls when it is taller than the limit. */
+.spell-list__description {
+  max-height: 16em;
+  overflow-y: auto;
+}

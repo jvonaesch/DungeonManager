@@ -19,3 +19,15 @@ export function openLibraryEntry(target: LibraryCardTarget): void {
 export function closeLibraryEntry(): void {
   useLibraryCard.setState({ target: null });
 }
+
+/** The library entry that is open in the library's edit popup (`LibraryEntryEditor`), or null. */
+export const useLibraryEditor = create<{ target: LibraryCardTarget | null }>(() => ({ target: null }));
+
+/** Opens a library entry in the library's own edit popup. See docs/ui/Library Links.md#The name is a link */
+export function editLibraryEntry(target: LibraryCardTarget): void {
+  useLibraryEditor.setState({ target });
+}
+
+export function closeLibraryEditor(): void {
+  useLibraryEditor.setState({ target: null });
+}

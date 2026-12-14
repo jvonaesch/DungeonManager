@@ -29,6 +29,7 @@ import {
   type LibrarySpell,
 } from '../library/spellLibrary';
 import { useSpellLookup } from './useSpellLookup';
+import { LinkedName } from '../library/LinkedName';
 import { isSynced, resolveSpell } from './spellLinks';
 import { spellLinkItems } from './spellLinkMenu';
 import { describeSource, nameEditable, sourceOf, writeSource } from './spellSource';
@@ -400,7 +401,13 @@ function SpellCard({
           />
         ) : (
           <h3 className="card__title tables__name">
-            <InlineMarkdown path={filePath} text={spell.name} />
+            {own.link ? (
+              <LinkedName kind="spells" link={own.link}>
+                {name}
+              </LinkedName>
+            ) : (
+              <InlineMarkdown path={filePath} text={spell.name} />
+            )}
           </h3>
         )}
         {own.link && (
@@ -498,14 +505,16 @@ function SpellCard({
               ))}
             </dl>
           )}
-          <MarkdownField
-            path={filePath}
-            label={`${name} description`}
-            value={spell.description ?? ''}
-            editable={false}
-            empty="No description"
-            compact
-          />
+          <div className="spell-list__description">
+            <MarkdownField
+              path={filePath}
+              label={`${name} description`}
+              value={spell.description ?? ''}
+              editable={false}
+              empty="No description"
+              compact
+            />
+          </div>
           {edit && synced && !source && (
             <p className="text-muted spell__linked-note">
               Updates from its source. Switch that off in the spell&apos;s menu to edit a copy.
