@@ -6,6 +6,7 @@ import { RangeSetBuilder, StateEffect, type EditorState, type Range, type Text }
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { libraryTargetKnown } from '../library/libraryRef';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
 import { EmbedWidget, PictureWidget, RollWidget, pictureOf } from './editorWidgets';
 import { embedOf } from './embeds';
@@ -184,7 +185,7 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
             continue;
           }
         }
-        const found = name ? resolveWikiTarget(name, files, path) : 'self';
+        const found = name ? resolveWikiTarget(name, files, path) || libraryTargetKnown(name) : 'self';
         const open = a + embed + 2;
         const cls = `cm-md-link cm-md-wikilink${found ? '' : ' cm-md-link--missing'}`;
         const attributes = { 'data-link-kind': 'wiki', 'data-link-target': name, 'data-link-heading': heading };
@@ -438,7 +439,12 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
     if (!image) {
       const attributes = { 'data-link-kind': 'markdown', 'data-link-target': href, 'data-link-heading': '' };
       const kind = classifyHref(href);
-      const known = kind.kind === 'file' ? !!resolvePathTarget(kind.path, files, path) : kind.kind !== 'unsafe';
+      const known =
+        kind.kind === 'file'
+          ? !!resolvePathTarget(kind.path, files, path)
+          : kind.kind === 'library'
+            ? libraryTargetKnown(kind.ref)
+            : kind.kind !== 'unsafe';
       out.push(
         Decoration.mark({ class: `cm-md-link${known ? '' : ' cm-md-link--missing'}`, attributes }).range(
           open.to,

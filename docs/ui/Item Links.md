@@ -28,9 +28,10 @@ In the `...` menu of an item (the item card, and a stat sheet item in view and e
 - **Link to library item…** (items without a link): pick an item from the global or campaign library; the item takes its content and updates from it.
 - **Updates from the card index / global library / campaign library** (linked items, a tick when on): switches updating off (the item keeps what it shows as its own, editable copy, the link stays) or on again.
 - **Open card index** / **Open item file** (links to a file): opens it in a new tab.
+- **Fallback library entry**: an item file that is synced to a library item (its own `link`, set by the bookmark) passes that library name on when it is linked: `{ "file": "items/Rope.json", "library": "Rope", "sync": true }`. The file wins while it exists; when it is deleted the link loses `file` ([[Documents#Renames and deletions]]) and keeps following the library entry instead of becoming a plain copy (`itemFileLink()`, `itemLinkSource()`).
 - **Unlink**: removes the link and keeps the content shown now.
 
-Linked items show a small `link` icon and their name is a **link to the source** ([[Library Links]]); the menu also offers a direct link to a library item with the **same name**, *Open library* for library links, and an item whose source is gone is **decoupled** (keeps its content). **Notes are full markdown** (rendered like spell descriptions, editable in the live editor in edit mode); a note that renders on one line is shown under the name, any other folds behind a chevron.
+Linked items show a small `link` icon and their name is a **link to the source** ([[Library Links]]); the menu also offers a direct link to a library item with the **same name**, *Show library entry* for library links (the entry as a maximised card, see [[Library Links#Library card]]), and an item whose source is gone is **decoupled** (keeps its content). **Notes are full markdown** (rendered like spell descriptions, editable in the live editor in edit mode); a note that renders on one line is shown under the name, any other folds behind a chevron.
 
 Linked items show a small `link` icon. On a stat sheet a synced item is read-only (its name and notes), only the quantity stays editable; *Edit* is left out of its menu. *Unpack* uses the contents of the source.
 

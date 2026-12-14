@@ -50,9 +50,9 @@ export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>
       onSelect: () => apply(setSync(spell, !link.sync, lookup)),
     },
     {
-      label: link.file ? 'Open spell list' : 'Open library',
+      label: link.file ? 'Open spell list' : 'Show library entry',
       icon: link.file ? ('scroll' as const) : ('book' as const),
-      onSelect: () => openLinkSource(link),
+      onSelect: () => openLinkSource(link, 'spells'),
     },
     { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkSpell(spell, lookup)) },
   ];

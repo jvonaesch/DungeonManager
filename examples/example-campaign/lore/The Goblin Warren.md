@@ -1,6 +1,6 @@
 # The Goblin Warren
 
-A very basic dungeon crawl for a party of **level 3** characters (Aria, Snik and Dunnock, see [[the-party]]). Expect two to three hours. Short rests between rooms are fine; a long rest is not safe inside the Warren.
+A very basic dungeon crawl for a party of **level 3** characters (Aria, Snik and Dunnock, see [[the-party]]). Expect two to three hours. A one-page summary for the DM is in [[DM Summary]]. Short rests between rooms are fine; a long rest is not safe inside the Warren.
 
 ## Hook
 

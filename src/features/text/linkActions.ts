@@ -5,6 +5,8 @@ import { useWorkspace, wantsBackgroundTab, wantsNewTab, type TabOpen } from '../
 import { classifyHref, listFiles, newNotePath, resolvePathTarget, resolveWikiTarget } from './links';
 import { useTextUi } from './textUi';
 import { focusAnchor } from '../tables/focusAnchor';
+import { findLibraryEntry, isLibraryRef, libraryFallback, parseLibraryRef } from '../library/libraryRef';
+import { openLibraryCard } from '../library/libraryCardStore';
 
 /**
  * What following a link does, shared by the rendered text and the live editor: opening a file (and scrolling to a
@@ -76,12 +78,29 @@ export interface EditorLink {
 export function followLink(link: EditorLink, actions: LinkActions, newTab?: TabOpen): void {
   if (link.kind === 'wiki') {
     if (!link.target) return actions.open('', link.heading);
+    if (isLibraryRef(link.target)) {
+      const ref = parseLibraryRef(link.target);
+      const hit = ref && findLibraryEntry(ref);
+      if (hit) openLibraryCard(hit);
+      return;
+    }
     const found = resolveWikiTarget(link.target, actions.files, actions.path);
     if (found) actions.open(found, link.heading, newTab);
-    else if (actions.writable) actions.create(link.target);
+    else {
+      // No such file: a library entry of that name stands in for it.
+      const fallback = libraryFallback(link.target);
+      if (fallback) openLibraryCard(fallback);
+      else if (actions.writable) actions.create(link.target);
+    }
     return;
   }
   const kind = classifyHref(link.target);
+  if (kind.kind === 'library') {
+    const ref = parseLibraryRef(kind.ref);
+    const hit = ref && findLibraryEntry(ref);
+    if (hit) openLibraryCard(hit);
+    return;
+  }
   if (kind.kind === 'anchor') return actions.open('', kind.heading);
   if (kind.kind === 'external') {
     window.open(kind.url, '_blank', 'noopener,noreferrer');

@@ -8,6 +8,8 @@ import { usePwa } from '../../app/pwa/pwaStore';
 import { useExperimentalEnabled } from './experimental';
 
 import { flushAll } from '../documents/documentStore';
+import { opfsAvailable } from '../campaign/example';
+import { resetExampleCampaign } from '../campaign/exampleReset';
 
 interface Choice<T extends string> {
   value: T;
@@ -260,6 +262,25 @@ export function SettingsDialog() {
               { value: '50', label: '50 files' },
             ]}
           />
+          <div className="setting">
+            <span className="setting__label">Example campaign</span>
+            <div>
+              <button
+                type="button"
+                className="text-button"
+                disabled={!opfsAvailable()}
+                onClick={() => void resetExampleCampaign(() => setOpen(false))}
+              >
+                <Icon name="refresh" size={16} />
+                Reset example campaign…
+              </button>
+            </div>
+            <p className="setting__hint">
+              Rolls the example campaign back to its default: every change you made to it (files, notes, library
+              entries, open tabs) is replaced by the original, and the example opens. Your own campaigns are not
+              touched.
+            </p>
+          </div>
           <Toggle
             label="Show JSON data options"
             hint="Adds Show JSON source to the tile menu of stat sheets, initiative and party files, to view and edit the raw file. Files with problems always open as JSON."

@@ -10,6 +10,7 @@ import { useUi } from '../uiStore';
 import { InstallButton } from '../pwa/InstallButton';
 import { flushAll } from '../../features/documents/documentStore';
 import { confirm } from '../dialogs/confirmStore';
+import { resetExampleCampaign } from '../../features/campaign/exampleReset';
 
 /**
  * "Save as…": saves pending edits, writes the browser campaign to a folder, then offers to delete the copy
@@ -101,7 +102,7 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
                           {
                             label: 'Reset example campaign',
                             icon: 'refresh' as const,
-                            onSelect: () => void useCampaign.getState().openExample(true),
+                            onSelect: () => void resetExampleCampaign(),
                           },
                         ]
                       : []),

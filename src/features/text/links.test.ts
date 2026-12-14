@@ -120,3 +120,13 @@ describe('wikiSuggestions', () => {
     expect(by['b/Same.md']).toBe('b/Same');
   });
 });
+
+describe('library hrefs', () => {
+  it('are their own kind, not unsafe', () => {
+    expect(classifyHref('library:spell/Goblin%20Gamble')).toEqual({
+      kind: 'library',
+      ref: 'library:spell/Goblin%20Gamble',
+    });
+    expect(classifyHref('javascript:x').kind).toBe('unsafe');
+  });
+});

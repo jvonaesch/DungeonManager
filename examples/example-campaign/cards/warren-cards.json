@@ -1,0 +1,44 @@
+{
+  "type": "cardIndex",
+  "version": 1,
+  "name": "Warren Cards",
+  "cards": [
+    { "kind": "stat", "id": "stat-boss", "name": "Goblin Boss", "file": "creatures/goblin-boss.json" },
+    { "kind": "stat", "id": "stat-goblin", "name": "Goblin", "file": "creatures/goblin.json" },
+    { "kind": "stat", "id": "stat-worg", "name": "Worg", "file": "creatures/worg.json" },
+    { "kind": "stat", "id": "stat-snik", "name": "Snik Bramblefoot", "file": "characters/snik-bramblefoot.json" },
+    {
+      "kind": "table",
+      "id": "table-entry",
+      "name": "What the party notices on entering",
+      "rows": [
+        { "id": "e1", "text": "**Entrance:** bones on strings, a tripwire (DC 12 Perception), goblins in the rocks. [[goblin-ambush]]" },
+        { "id": "e2", "text": "**Rat cellar:** rotten barrels, scratching in the walls, a loose stone in the north wall. [[warren-1-rat-cellar]]" },
+        { "id": "e3", "text": "**Guard room:** a long table, dice, a sleeping goblin. [[warren-2-guard-room]]" },
+        { "id": "e4", "text": "**Kennel:** a chained worg and the smell of wet fur. [[warren-3-kennel]]" },
+        { "id": "e5", "text": "**Boss hall:** a throne of cart wheels, the stolen silver. [[warren-4-boss-hall]]" }
+      ]
+    },
+    {
+      "kind": "spell",
+      "id": "spell-gamble",
+      "name": "Goblin Gamble",
+      "level": 1,
+      "link": { "library": "Goblin Gamble", "sync": true }
+    },
+    {
+      "kind": "item",
+      "id": "item-dagger",
+      "name": "Caravan Silver Dagger",
+      "link": { "file": "items/Caravan Silver Dagger.json", "library": "Caravan Silver Dagger", "sync": true }
+    },
+    { "kind": "item", "id": "item-tooth", "name": "Lucky Tooth", "link": { "library": "Lucky Tooth", "sync": true } },
+    {
+      "kind": "feature",
+      "id": "feature-nimble",
+      "name": "Nimble Escape",
+      "description": "Goblins take the Disengage or Hide action as a bonus action on each of their turns. Expect them to run and hide, then strike from cover.",
+      "source": "Goblin"
+    }
+  ]
+}

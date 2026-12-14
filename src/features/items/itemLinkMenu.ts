@@ -51,9 +51,9 @@ export function itemLinkEntries<T extends Linkable>(
       onSelect: () => apply(setItemSync(item, !link.sync, lookup)),
     },
     {
-      label: link.file ? (link.item ? 'Open card index' : 'Open item file') : 'Open library',
+      label: link.file ? (link.item ? 'Open card index' : 'Open item file') : 'Show library entry',
       icon: link.file ? (link.item ? ('cards' as const) : ('chest' as const)) : ('book' as const),
-      onSelect: () => openLinkSource(link),
+      onSelect: () => openLinkSource(link, 'items'),
     },
     { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkItem(item, lookup)) },
   ];

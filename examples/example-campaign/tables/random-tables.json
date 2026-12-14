@@ -95,15 +95,15 @@
         },
         {
           "id": "l2",
-          "text": "A pouch with 2d6 silver pieces and a lucky tooth"
+          "text": "A pouch with 2d6 silver pieces and a [[library:item/Lucky Tooth|lucky tooth]]"
         },
         {
           "id": "l3",
-          "text": "A crude map scrap marking the way to the boss hall"
+          "text": "[[library:item/Crude Map Scrap|A crude map scrap]] marking the way to the boss hall"
         },
         {
           "id": "l4",
-          "text": "A potion of healing in a cracked flask"
+          "text": "[[library:item/Cracked Flask of Healing|A potion of healing in a cracked flask]]"
         },
         {
           "id": "l5",
@@ -111,7 +111,7 @@
         },
         {
           "id": "l6",
-          "text": "A silver dagger stamped with the caravan’s mark"
+          "text": "[[Caravan Silver Dagger|A silver dagger stamped with the caravan’s mark]]"
         }
       ]
     },

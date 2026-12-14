@@ -16,7 +16,9 @@ describe('notes on initiative and party files', () => {
 
 describe('parseDataFile', () => {
   it('accepts every file of the example campaign', () => {
-    const entries = Object.entries(exampleFiles).filter(([path]) => path.endsWith('.json'));
+    const entries = Object.entries(exampleFiles).filter(
+      ([path]) => path.endsWith('.json') && !path.startsWith('.dungeon-manager/'),
+    );
     expect(entries.length).toBeGreaterThan(0);
     for (const [path, text] of entries) expect(parseDataFile(text).status, path).toBe('valid');
   });
@@ -38,6 +40,41 @@ describe('parseDataFile', () => {
     expect(spell?.name).toBe('Goblin Gamble');
     const tables = JSON.parse(exampleFiles['tables/random-tables.json']);
     expect(tables.tables.map((t: { name: string }) => t.name)).toContain('Goblin Gamble sparks');
+  });
+
+  it('keeps the goblin gamble in the campaign spell library, and Snik links to it', () => {
+    const library = JSON.parse(exampleFiles['.dungeon-manager/spell-library.json']);
+    expect(library.spells.map((s: { name: string }) => s.name)).toContain('Goblin Gamble');
+    const snik = JSON.parse(exampleFiles['characters/snik-bramblefoot.json']);
+    const spell = snik.spellcasting.spells.find((s: { name: string }) => s.name === 'Goblin Gamble');
+    expect(spell.link).toEqual({ library: 'Goblin Gamble', sync: true });
+  });
+
+  it('links loot rows to library items and an item file, and has an entry point, a DM summary and a card index', () => {
+    const items = JSON.parse(exampleFiles['.dungeon-manager/item-library.json']).items.map(
+      (i: { name: string }) => i.name,
+    );
+    const tables = JSON.parse(exampleFiles['tables/random-tables.json']);
+    const loot = tables.tables.find((t: { id: string }) => t.id === 'loot');
+    const refs = [...JSON.stringify(loot).matchAll(/\[\[library:item\/([^\]|]+)/g)].map((m) => m[1]);
+    expect(refs.length).toBeGreaterThanOrEqual(3);
+    for (const name of refs) expect(items).toContain(name);
+    expect(JSON.stringify(loot)).toContain('[[Caravan Silver Dagger');
+    expect(Object.keys(exampleFiles)).toEqual(
+      expect.arrayContaining([
+        'Start Here.md',
+        'DM Summary.md',
+        'cards/warren-cards.json',
+        'items/Caravan Silver Dagger.json',
+      ]),
+    );
+    const cards = parseDataFile(exampleFiles['cards/warren-cards.json']);
+    expect(cards.status === 'valid' && cards.type).toBe('cardIndex');
+  });
+
+  it('has no two example files whose names differ only by letter case', () => {
+    const lower = Object.keys(exampleFiles).map((p) => p.toLowerCase());
+    expect(new Set(lower).size).toBe(lower.length);
   });
 
   it('accepts newly created files', () => {

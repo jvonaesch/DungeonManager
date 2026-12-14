@@ -244,3 +244,41 @@
   margin: 0;
   font-size: 0.8rem;
 }
+
+/* A library entry as a maximised card (LibraryCardPopup): docs/ui/Library Links.md#Library card */
+.library-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: min(60ch, 100%);
+}
+
+.library-card__meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.library-card__details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 14px;
+  margin: 0;
+}
+
+.library-card__details > div {
+  display: contents;
+}
+
+.library-card__details dt {
+  color: var(--color-text-muted);
+}
+
+.library-card__details dd {
+  margin: 0;
+}
+
+.library-card__list {
+  margin: 0;
+  padding-left: 1.4em;
+}

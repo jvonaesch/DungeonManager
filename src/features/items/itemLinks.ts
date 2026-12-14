@@ -32,7 +32,9 @@ const key = (name: string) => name.trim().toLocaleLowerCase();
 /** The item a link points at, without following its own link. */
 export function itemLinkSource(link: ItemLink, lookup: ItemLookup): Source | undefined {
   if (link.file && link.item) return lookup.card(link.file, link.item);
-  if (link.file) return lookup.file(link.file);
+  // A link to an item file may also name the library entry the file is synced to: it takes over when the file is gone.
+  const file = link.file ? lookup.file(link.file) : undefined;
+  if (file) return file;
   if (link.global) return lookup.global(link.global);
   if (link.library) return lookup.library(link.library);
   return undefined;
@@ -74,7 +76,15 @@ export const cardLink = (file: string, item: string, sync = true): ItemLink => (
   ...(sync ? { sync } : {}),
 });
 /** A link to an item file. */
-export const itemFileLink = (file: string, sync = true): ItemLink => ({ file, ...(sync ? { sync } : {}) });
+export function itemFileLink(file: string, sync = true, syncedTo?: ItemLink): ItemLink {
+  // Keeps the library entry the file is synced to as a fallback, for when the file is deleted (see `itemLinkSource`).
+  const fallback = syncedTo?.global
+    ? { global: syncedTo.global }
+    : syncedTo?.library
+      ? { library: syncedTo.library }
+      : {};
+  return { file, ...fallback, ...(sync ? { sync } : {}) };
+}
 /** A link to an item of the campaign library. */
 export const libraryItemLink = (name: string, sync = true): ItemLink => ({
   library: name,
@@ -88,7 +98,7 @@ export const globalItemLink = (name: string, sync = true): ItemLink => ({
 
 /** What a link points at, for messages: `global library`, `campaign library` or `card index`. */
 export const itemLinkWhere = (link: ItemLink) =>
-  link.global ? 'global library' : link.file ? (link.item ? 'card index' : 'item file') : 'campaign library';
+  link.file ? (link.item ? 'card index' : 'item file') : link.global ? 'global library' : 'campaign library';
 
 /** Changes whether a linked item follows its source: switching it off keeps what is shown as the item's own copy. */
 export function setItemSync<T extends Linkable>(item: T, sync: boolean, lookup: ItemLookup): T {

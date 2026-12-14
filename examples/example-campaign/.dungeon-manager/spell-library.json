@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "spells": [
+    {
+      "name": "Goblin Gamble",
+      "level": 1,
+      "description": "Snik’s own invention. Make a ranged spell attack against a creature. On a hit it takes 2d6 force damage, then roll on the table and apply the sparks.\n\n![[random-tables#Goblin Gamble sparks]]",
+      "damage": "2d6",
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S, M (a lucky tooth)",
+      "duration": "Instantaneous",
+      "source": "The Goblin Warren"
+    }
+  ]
+}

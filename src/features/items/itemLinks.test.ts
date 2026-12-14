@@ -110,6 +110,18 @@ describe('item files', () => {
     expect(resolveItem({ name: 'Keep', link: itemFileLink('missing.json') }, withFiles).name).toBe('Keep');
   });
 
+  it('fall back to the library item an item file is synced to when the file is gone', () => {
+    const synced = itemFileLink('items/gone.json', true, { library: 'Rope', sync: true });
+    expect(synced).toEqual({ file: 'items/gone.json', library: 'Rope', sync: true });
+    const lookup = makeItemLookup({}, [{ name: 'Rope', notes: 'From the library' }]);
+    expect(resolveItem({ name: 'Old', link: synced }, lookup)).toMatchObject({ notes: 'From the library' });
+    // While the file exists it wins.
+    expect(
+      resolveItem<EquipmentItem>({ name: 'Old', link: { ...synced, file: 'items/rope.json' } }, withFiles).notes,
+    ).toBe('Hempen, 50 ft');
+    expect(itemFileLink('a.json', true, { global: 'G' })).toEqual({ file: 'a.json', global: 'G', sync: true });
+  });
+
   it('decouple keeps what is shown and lists the files a link points at', () => {
     const item: EquipmentItem = { name: 'Old', link: itemFileLink('items/rope.json') };
     expect(unlinkItem(item, withFiles)).toEqual({ name: 'Rope', notes: 'Hempen, 50 ft' });

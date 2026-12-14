@@ -804,7 +804,9 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           />
                           {synced ? (
                             <span className="feature__name feature__name--linked">
-                              <LinkedName link={own.link}>{plainName(feature.name)}</LinkedName>
+                              <LinkedName link={own.link} kind="features">
+                                {plainName(feature.name)}
+                              </LinkedName>
                               {feature.source && (
                                 <span className="text-muted">
                                   {' · '}
@@ -914,7 +916,9 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           <span className="feature__name">
                             <strong>
                               {own.link ? (
-                                <LinkedName link={own.link}>{plainName(feature.name) || 'Unnamed feature'}</LinkedName>
+                                <LinkedName link={own.link} kind="features">
+                                  {plainName(feature.name) || 'Unnamed feature'}
+                                </LinkedName>
                               ) : feature.name ? (
                                 <InlineMarkdown path={path} text={feature.name} />
                               ) : (
@@ -1186,7 +1190,9 @@ function EquipmentCard({
         await useDocuments.getState().load(p);
         const doc = useDocuments.getState().docs[p];
         if (doc?.parsed.status === 'valid' && doc.parsed.type === 'item')
-          added.push(linkedSheetItem(doc.parsed.data as ItemFile, itemFileLink(p)));
+          added.push(
+            linkedSheetItem(doc.parsed.data as ItemFile, itemFileLink(p, true, (doc.parsed.data as ItemFile).link)),
+          );
       }
       if (added.length) set({ equipment: [...latestItems.current, ...added] });
     })();
@@ -1369,7 +1375,9 @@ function EquipmentCard({
                 />
                 {synced ? (
                   <span className="item__name">
-                    <LinkedName link={linked}>{plainName(item.name)}</LinkedName>
+                    <LinkedName link={linked} kind="items">
+                      {plainName(item.name)}
+                    </LinkedName>
                   </span>
                 ) : (
                   <InlineField
@@ -1462,7 +1470,9 @@ function EquipmentCard({
                     {...(live ? { draggable: true, onDragStart: startItemDrag(i), onDragEnd: endItemDrag(i) } : {})}
                   >
                     {linked ? (
-                      <LinkedName link={linked}>{plainName(item.name)}</LinkedName>
+                      <LinkedName link={linked} kind="items">
+                        {plainName(item.name)}
+                      </LinkedName>
                     ) : (
                       <InlineMarkdown path={path} text={item.name} />
                     )}
@@ -1949,7 +1959,9 @@ function SpellcastingCard({
                     />
                     {synced ? (
                       <span className="spell__name spell__name--linked">
-                        <LinkedName link={own.link}>{plainName(spell.name)}</LinkedName>
+                        <LinkedName link={own.link} kind="spells">
+                          {plainName(spell.name)}
+                        </LinkedName>
                       </span>
                     ) : (
                       <InlineField
@@ -2121,7 +2133,9 @@ function SpellcastingCard({
                           <Icon name="chevron-right" size={12} className="icon spell__chevron" />
                           <span className="spell__name">
                             {sc.spells[i].link ? (
-                              <LinkedName link={sc.spells[i].link}>{plainName(spell.name)}</LinkedName>
+                              <LinkedName link={sc.spells[i].link} kind="spells">
+                                {plainName(spell.name)}
+                              </LinkedName>
                             ) : (
                               <InlineMarkdown path={path} text={spell.name} />
                             )}

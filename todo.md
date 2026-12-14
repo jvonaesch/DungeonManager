@@ -4,6 +4,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - [x] Update the readme
 - [x] Example campaign reworked into a basic level 3 goblin dungeon crawl: lore texts, goblin mage Snik with the *Goblin Gamble* spell (random table in its description), four creatures, five encounters
+- [x] Example campaign expanded: *Goblin Gamble* in the campaign spell library (Snik's spell links to it), item library, an item file, a card index of the key foes / spell / items, loot rows that link to library items, `Start Here.md` (entry point) and `DM Summary.md` (one-page DM summary) in the root
+- [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first)
 
 ## Stat Sheet
 
@@ -93,7 +95,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-
+- [x] Markdown links into the libraries (`[[library:spell/Goblin Gamble]]`, `[text](library:Name)`, `[[` completion), see docs/ui/Library Links.md#Links in texts
+- [x] Clicking a library-linked name (or a library link in a text) opens the entry as a maximised card instead of the library dialog
+- [x] A library-synced item file is linked as the file; when it is deleted the link falls back to the library entry (`[[Name]]` of a missing file shows the library entry of that name)
 
 ## Mobile
 
@@ -283,6 +287,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 
 ## Suggested
 
+- Library: embed an entry inline (`![[library:spell/Goblin Gamble]]`) like a card of a card index
+- Library: a card for stat sheet templates that can create the file from the popup (today it only names the template)
+- Library: link spell lists, features and sheets that are synced to a library entry the way item files are (fallback entry when the file is deleted)
 - Cards: an Enlarge popup for spell, random table, feature and stat cards of a card index too (only item cards have one)
 - Tables: render table names as inline markdown (strikethrough, links) too
 - Random tables: put the caret where an entry was clicked when its editor opens (it starts at the beginning now)

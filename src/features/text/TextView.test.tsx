@@ -14,6 +14,9 @@ import { useMenuStore } from '../../app/menu/menuStore';
 import { useTextUi } from './textUi';
 import { useRoller } from '../dice/rollerStore';
 import '../documents/references';
+import { useLibraryCard } from '../library/libraryCardStore';
+import { useSpellLibrary } from '../library/spellLibrary';
+import { useItemLibrary } from '../library/itemLibrary';
 
 let fs: MemoryFs;
 const openFile = vi.fn();
@@ -95,6 +98,35 @@ describe('TextView (read-only)', () => {
     fireEvent.click(screen.getByRole('link', { name: 'goblin' }));
     expect(openFile).toHaveBeenLastCalledWith('notes/Goblin.md', { newTab: true });
     useSettings.setState({ alwaysNewTab: false });
+  });
+
+  it('opens [[library:kind/Name]] and [text](library:Name) links as a maximised library card', () => {
+    useSpellLibrary.setState({ global: [], campaign: [{ name: 'Goblin Gamble', level: 1 }] });
+    render(
+      <Harness
+        writable={false}
+        text="Cast [[library:spell/Goblin Gamble|the gamble]] or [this](library:Goblin%20Gamble) or [[library:spell/Nope]]."
+      />,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'the gamble' }));
+    expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'campaign', name: 'Goblin Gamble' });
+    useLibraryCard.setState({ target: null });
+    fireEvent.click(screen.getByRole('link', { name: 'this' }));
+    expect(useLibraryCard.getState().target?.name).toBe('Goblin Gamble');
+    expect(screen.queryByRole('link', { name: 'library:spell/Nope' })).toBeNull();
+    expect(screen.getByText('Nope').className).toContain('text__link--missing');
+    expect(openFile).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the library entry of the same name when the linked file is gone', () => {
+    useItemLibrary.setState({ global: [], campaign: [{ name: 'Silver Dagger', notes: 'Shiny' }] });
+    render(<Harness writable={false} text="[[Silver Dagger]] and [[Goblin]]" />);
+    fireEvent.click(screen.getByRole('link', { name: 'Silver Dagger' }));
+    expect(useLibraryCard.getState().target).toMatchObject({ kind: 'items', name: 'Silver Dagger' });
+    expect(openFile).not.toHaveBeenCalled();
+    // A file of that name still wins.
+    fireEvent.click(screen.getByRole('link', { name: 'Goblin' }));
+    expect(openFile).toHaveBeenCalledWith('notes/Goblin.md', { newTab: false });
   });
 
   it('turns `dice: …` code into a button that opens the dice roller', () => {

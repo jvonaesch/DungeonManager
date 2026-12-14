@@ -4,6 +4,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { useDocuments } from '../documents/documentStore';
 import type { LinkActions } from './linkActions';
 import { resolveWikiTarget, wikiSuggestions } from './links';
+import { librarySuggestions } from '../library/libraryRef';
 import { anchorsOf, headingTexts, isLinkable } from './anchors';
 
 /**
@@ -72,13 +73,24 @@ export function wikiCompletion(getActions: () => LinkActions, ownText?: () => st
     return {
       from: match.from + 2,
       filter: true,
-      options: wikiSuggestions(files, path).map((s) => ({
-        label: s.insert,
-        displayLabel: s.label,
-        detail: s.folder,
-        type: /\.(md|markdown)$/i.test(s.path) ? 'text' : 'variable',
-        apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
-      })),
+      options: [
+        ...wikiSuggestions(files, path).map((s) => ({
+          label: s.insert,
+          displayLabel: s.label,
+          detail: s.folder,
+          type: /\.(md|markdown)$/i.test(s.path) ? 'text' : 'variable',
+          apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
+        })),
+        // Entries of the libraries: `[[library:spell/Goblin Gamble]]`, listed after the files.
+        ...librarySuggestions().map((s) => ({
+          label: s.insert,
+          displayLabel: s.label,
+          detail: s.detail,
+          type: 'keyword',
+          boost: -1,
+          apply: (view: EditorView, _c: unknown, from: number, to: number) => apply(view, from, to, s.insert),
+        })),
+      ],
     };
   };
 }

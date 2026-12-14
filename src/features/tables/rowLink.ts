@@ -1,6 +1,7 @@
 import { classifyHref, resolvePathTarget, resolveWikiTarget, wikiInsertFor } from '../text/links';
 import { inlineText, parseInline } from '../text/markdown';
 import { isLinkable } from '../text/anchors';
+import { isLibraryRef } from '../library/libraryRef';
 
 /**
  * Entries of a random table are markdown. An entry is a **link** when its whole text is one markdown link to a file of
@@ -27,7 +28,8 @@ export function rowLinkOf(text: string): RowLink | null {
   if (nodes.length !== 1) return null;
   const node = nodes[0];
   if (node.type === 'wikilink') {
-    if (!node.target && !node.heading) return null;
+    // `[[library:spell/Name]]` is a link into a library: it shows a card, not a file, so the entry stays plain markdown.
+    if ((!node.target && !node.heading) || isLibraryRef(node.target)) return null;
     return {
       wiki: true,
       target: node.target,

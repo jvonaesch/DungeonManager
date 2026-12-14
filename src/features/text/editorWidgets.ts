@@ -26,6 +26,7 @@ import type { EmbedTarget } from './embeds';
 import { mountEmbed, mountRoll } from './mountEmbed';
 import type { DiceRoll } from '../dice/dice';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { libraryTargetKnown } from '../library/libraryRef';
 
 /**
  * Things the live editor draws instead of text: pictures and tables. They are plain DOM (never HTML from the file),
@@ -201,12 +202,16 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
         break;
       case 'link': {
         const kind = classifyHref(node.href);
-        const missing = kind.kind === 'file' && !resolvePathTarget(kind.path, ctx.files, ctx.path);
+        const missing =
+          kind.kind === 'library'
+            ? !libraryTargetKnown(kind.ref)
+            : kind.kind === 'file' && !resolvePathTarget(kind.path, ctx.files, ctx.path);
         link(parent, node.children, { kind: 'markdown', target: node.href, heading: '' }, missing);
         break;
       }
       case 'wikilink': {
-        const missing = !!node.target && !resolveWikiTarget(node.target, ctx.files, ctx.path);
+        const missing =
+          !!node.target && !resolveWikiTarget(node.target, ctx.files, ctx.path) && !libraryTargetKnown(node.target);
         const label = node.alias || [node.target, node.heading].filter(Boolean).join(' > ');
         link(
           parent,

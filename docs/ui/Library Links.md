@@ -9,7 +9,25 @@ What features, items and spells of a [[Stat Sheet View|stat sheet]] share when t
 
 ## The name is a link
 
-A linked entry shows its name as a link (the library colour, underlined on hover) instead of inline markdown: a click opens its source, which is the card index or spell list file in a new tab, or the library dialog for a library link. The click does not fold the row or start a drag. An entry without a link keeps a name that is inline markdown (bold, italic, links). In edit mode a synced entry shows the same link in place of its name field.
+A linked entry shows its name as a link (the library colour, underlined on hover) instead of inline markdown: a click opens its source, which is the card index or spell list file in a new tab, or for a library link the entry as a [[#Library card|maximised card]] (the library dialog only where the kind of entry is not known). The click does not fold the row or start a drag. An entry without a link keeps a name that is inline markdown (bold, italic, links). In edit mode a synced entry shows the same link in place of its name field.
+
+## Library card
+
+`LibraryCardPopup.tsx` (open with `openLibraryCard()` from `libraryCardStore.ts`, mounted once in `App.tsx`) shows one library entry large, in a [[Popup]]: a **spell** with level, damage and casting details and its rendered description, a **feature** or **item** with its markdown text (and pack contents), a **random table** with its rows, a **stat sheet template** with its summary. The title says the kind and name, the first line the library it comes from (the global one is looked up first unless the link names the campaign library). When the entry is gone the popup says so and offers *Open the library*. Clicks on linked names (stat sheets, cards, item files), the *Show library entry* menu entries and the library links of texts all open it.
+
+## Links in texts
+
+Texts, inline markdown fields and random table entries can link into the libraries (`libraryRef.ts`):
+
+| Syntax | Meaning |
+| --- | --- |
+| `[[library:spell/Goblin Gamble]]` | The spell of that name; the kind word is `feature`, `spell`, `item`, `table` or `sheet` (plural and `creature` / `character` work too) |
+| `[[library:item/Lucky Tooth\|a lucky tooth]]` | With an alias |
+| `[[library:Goblin Gamble]]`, `[text](library:Goblin%20Gamble)` | Without a kind: spells, items, features, tables, then sheets are searched; names with spaces in `[text](…)` links are percent-encoded or in `<…>` |
+
+A click opens the entry as a [[#Library card]]; a link that finds no entry is dimmed like a missing note. `[[` offers the entries as `library:kind/Name` after the files. The links update when the libraries load or change. In a [[Random Tables View|random table]] such an entry stays plain markdown (the card is not a file, so it has no file icon), so a loot row can be `A pouch and [[library:item/Lucky Tooth|a lucky tooth]]`.
+
+**Linking a library-synced document.** A file that is synced to a library entry (an item file with its bookmark) is still linked **as the file**: `[[Caravan Silver Dagger]]` opens the item file, and an item card or sheet item linking to it also remembers the library name ([[Item Links]]). If the file is deleted the link falls back to the library: a `[[Name]]` with no file shows the library entry **of the same name** as a card, and a sheet item or card keeps following the library entry instead of becoming a copy.
 
 ## Link options
 

@@ -2,11 +2,15 @@
  * The bundled example campaign (examples/example-campaign), copied into the browser's private storage (OPFS)
  * so it can be explored and edited without picking a folder. See docs/concepts/Campaign Vault.md#Example campaign
  */
-const files = import.meta.glob('/examples/example-campaign/**/*.{json,md}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+// The second pattern is for the hidden `.dungeon-manager/` folder (the example's libraries): a `**` skips dot folders.
+const files = import.meta.glob(
+  ['/examples/example-campaign/**/*.{json,md}', '/examples/example-campaign/.dungeon-manager/*.json'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+) as Record<string, string>;
 
 export const exampleFiles: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, text]) => [path.replace('/examples/example-campaign/', ''), text]),
