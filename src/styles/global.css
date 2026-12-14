@@ -1469,6 +1469,8 @@ select {
 }
 
 .popup__title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 1.6rem; /* as large as a file title (.text__title) */
 }
