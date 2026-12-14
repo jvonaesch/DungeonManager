@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MarkdownField } from '../text/MarkdownField';
 import { Icon } from '../../icons/Icon';
 import type { Feature } from '../../types/statSheet';
@@ -64,6 +64,9 @@ const PLACEHOLDERS: Record<SrdGroup, string> = {
 };
 
 const LOADING = { status: 'loading' } as const;
+/** Touch screens: focusing the field by itself would raise the keyboard over the results. */
+const TOUCH_QUERY = '(pointer: coarse)';
+
 const NONE: ListState = { status: 'ready', refs: [] };
 
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; refs: SrdHit[] };
@@ -89,6 +92,7 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
   const scope = sourceOpen5e(source);
   const open5eKinds = scope ? open5eCategories(kind, category) : [];
   const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
   const [retry, setRetry] = useState(0);
   // The loaded list belongs to one edition, category and attempt; anything else is still loading.
   const listKey = `${edition}/${category}/${retry}`;
@@ -118,6 +122,15 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
       current = false;
     };
   }, [edition, category, searchesSrd, listKey, kind]);
+
+  // Focus the field once the dialog is open. `autoFocus` runs while the parent dialog is still closed (its
+  // showModal() comes after this component mounts) and showModal() then moves the focus to the close button, which
+  // on phones dismisses the keyboard again. Not on touch screens, where it would cover the results.
+  useEffect(() => {
+    if (window.matchMedia?.(TOUCH_QUERY).matches) return;
+    const frame = requestAnimationFrame(() => searchRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   // Open5e: searched on the server once typing pauses.
   const open5eQuery = query.trim().length >= OPEN5E_MIN_QUERY && open5eKinds.length ? query.trim() : '';
@@ -251,7 +264,11 @@ export function SrdSearch({ kind, actions }: { kind: SrdGroup; actions: (item: S
         aria-label="Search the SRD"
         placeholder={PLACEHOLDERS[kind]}
         value={query}
-        autoFocus
+        ref={searchRef}
+        enterKeyHint="search"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
         onChange={(e) => {
           setQuery(e.target.value);
           setShown(PAGE);

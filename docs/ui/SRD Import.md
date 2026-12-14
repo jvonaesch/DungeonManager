@@ -15,7 +15,7 @@ Open the [[Library]] (toolbar, or *Add from library* / *Add spell from library* 
 2. For features, pick the **category**: *All categories* (default), *Feats*, *Class features*, *Eldritch invocations* or *Backgrounds*. Spells and creatures have no category.
    - With *All*, each result line starts with where it comes from (*SRD 5.2 · Feats · …*), so entries that exist in both editions (e.g. Grappler) can be told apart. Same names are listed 2014 first.
    - *All* leaves out what the API does not have (2024 invocations); only picking *2024* and *Eldritch invocations* explicitly explains that they are missing.
-3. Type in the search field: results whose name contains every word, sorted by name. The first 20 are shown (*Show more* adds 20); under each name a short line says what it is (e.g. *General feat · Level 4+*, *Barbarian (Berserker) 3*, *Eldritch invocation · 5th level · Pact of the Blade*, *Level 3 Evocation*) and the start of its text.
+3. Type in the search field: results whose name contains every word, sorted by name. The first 20 are shown (*Show more* adds 20); under each name a short line says what it is (e.g. *General feat · Level 4+*, *Barbarian (Berserker) 3*, *Eldritch invocation · 5th level · Pact of the Blade*, *Level 3 Evocation*) and the start of its text. The field is focused once the dialog is open (not on touch screens, where the keyboard would cover the results; tap it). It is a plain controlled `<input type="search">` that stays mounted while typing; autocorrect and spell check are off.
 4. Click a result to read the whole text and save or add it.
 
 Without a connection the panel says it could not reach the API, with a *Try again* button. Answers are cached until the app is closed.
