@@ -144,13 +144,12 @@ export interface StatSheetViewProps {
   onChange: (next: StatSheet) => void;
 }
 
-/** A listed spell as a plain spell, without its list id. */
+/** A listed spell as a spell of a sheet, without its list id; only a link to a library stays (a dragged library entry). */
 function withoutId(spell: Parameters<typeof spellForSheet>[0]) {
-  const { id: _id, prepared: _prepared, link: _link, ...rest } = spell;
+  const { id: _id, prepared: _prepared, link, ...rest } = spell;
   void _id;
   void _prepared;
-  void _link;
-  return rest;
+  return link?.library || link?.global ? { ...rest, link } : rest;
 }
 
 export function StatSheetView({ path, sheet, mode, writable, onChange }: StatSheetViewProps) {
@@ -1953,7 +1952,7 @@ function SpellcastingCard({
             update({
               spells: [
                 ...sc.spells,
-                // From the library (no file) the spell is a plain copy; there is no list spell to follow.
+                // From the library (no file) the spell keeps its library link (or is a plain copy when it has none).
                 dragged.file ? spellForSheet(dragged.spell, dragged.file) : withoutId(dragged.spell),
               ],
             });

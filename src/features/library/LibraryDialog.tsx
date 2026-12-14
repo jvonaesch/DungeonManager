@@ -529,7 +529,7 @@ function SavedEntries<T extends Entry>({
                       <li
                         key={entry.name}
                         className="feature-library__item"
-                        {...(draggable ? libraryDragProps(kind, entry) : {})}
+                        {...(draggable ? libraryDragProps(kind, entry, section.scope) : {})}
                       >
                         <button
                           type="button"

@@ -240,6 +240,12 @@ export function SettingsDialog() {
             checked={settings.libraryAsTab}
             onChange={(libraryAsTab) => settings.update({ libraryAsTab })}
           />
+          <Toggle
+            label="Link entries dragged from the library"
+            hint="Features, spells and items dragged out of the library tab stay linked to their library entry and follow its changes. Off: they are plain copies."
+            checked={settings.linkLibraryDrops}
+            onChange={(linkLibraryDrops) => settings.update({ linkLibraryDrops })}
+          />
           <Segmented<Settings['srdDrop']>
             label="Dragging SRD entries into a card index"
             hint="Ask: a popup offers the choices. Card: the entry is stored in the card. File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and the card links to it. An entry that can't be made that way asks instead."
