@@ -399,3 +399,43 @@ describe('item files dropped into a card index', () => {
     useDocuments.setState({ docs: {} } as never);
   });
 });
+
+describe('any file dropped into a card index', () => {
+  it('becomes a file card previewing the file, with an enlarge button and a link to the file', async () => {
+    const { DRAG_TYPE } = await import('../campaign/actions');
+    const { useCampaign } = await import('../campaign/campaignStore');
+    useCampaign.setState({
+      tree: [],
+    } as never);
+    useDocuments.setState({
+      docs: {
+        'notes/notes.md': {
+          text: '# Notes\n\nThe cellar is damp.',
+          parsed: { status: 'unknown' },
+          lastModified: 0,
+          dirty: false,
+          saving: false,
+          error: null,
+          conflict: false,
+        },
+      },
+    } as never);
+    latest = undefined;
+    const { container } = render(<Harness />);
+    const data = { types: [DRAG_TYPE], getData: () => 'notes/notes.md', dropEffect: 'copy' };
+    await act(async () => {
+      fireEvent.drop(container.firstElementChild!, { dataTransfer: data });
+    });
+    expect(latest!.cards.at(-1)).toMatchObject({ kind: 'file', file: 'notes/notes.md', name: 'notes' });
+    expect(screen.getByText('The cellar is damp.')).toBeInTheDocument();
+    expect(screen.getByTitle('Open the original file')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enlarge notes' })).toBeInTheDocument();
+    // The same file is not added twice.
+    await act(async () => {
+      fireEvent.drop(container.firstElementChild!, { dataTransfer: data });
+    });
+    expect(latest!.cards.filter((c) => c.kind === 'file')).toHaveLength(1);
+    useDocuments.setState({ docs: {} } as never);
+    useCampaign.setState({ tree: [] } as never);
+  });
+});

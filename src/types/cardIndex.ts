@@ -26,12 +26,28 @@ export const statCardSchema = z.looseObject({
   name: z.string(),
 });
 
+/**
+ * A file card shows any file of the campaign (a text, initiative, party, tables file, ...) as a preview of that file's
+ * own view; it keeps no copy. `heading` narrows it to a heading of a text or one card / table / spell of a file.
+ */
+export const fileCardSchema = z.looseObject({
+  kind: z.literal('file'),
+  id: z.string(),
+  /** Path (relative to the campaign root) of the file shown. */
+  file: z.string(),
+  /** The file's name as last seen, shown while the file is not loaded or when it is missing. */
+  name: z.string(),
+  /** A heading of a text, or the name of one table, spell or card of the file: only that part is shown. */
+  heading: z.string().optional(),
+});
+
 export const cardSchema = z.discriminatedUnion('kind', [
   tableCardSchema,
   spellCardSchema,
   featureCardSchema,
   itemCardSchema,
   statCardSchema,
+  fileCardSchema,
 ]);
 export type Card = z.infer<typeof cardSchema>;
 export type CardKind = Card['kind'];
@@ -40,6 +56,7 @@ export type SpellCard = z.infer<typeof spellCardSchema>;
 export type FeatureCard = z.infer<typeof featureCardSchema>;
 export type ItemCard = z.infer<typeof itemCardSchema>;
 export type StatCard = z.infer<typeof statCardSchema>;
+export type FileCard = z.infer<typeof fileCardSchema>;
 
 export const cardIndexSchema = z.looseObject({
   type: z.literal('cardIndex'),
@@ -54,7 +71,7 @@ export function newCardIndex(name: string): CardIndex {
   return { type: 'cardIndex', version: 1, name, cards: [] };
 }
 
-export const CARD_KINDS: readonly CardKind[] = ['table', 'spell', 'feature', 'item', 'stat'];
+export const CARD_KINDS: readonly CardKind[] = ['table', 'spell', 'feature', 'item', 'stat', 'file'];
 
 /** What each kind is called, singular, for menus and messages. */
 export const cardKindLabels: Record<CardKind, string> = {
@@ -63,4 +80,5 @@ export const cardKindLabels: Record<CardKind, string> = {
   feature: 'Feature',
   item: 'Item',
   stat: 'Stat sheet',
+  file: 'File',
 };

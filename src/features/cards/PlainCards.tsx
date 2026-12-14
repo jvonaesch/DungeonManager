@@ -3,13 +3,15 @@ import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-shee
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
-import type { FeatureCard, ItemCard, StatCard } from '../../types/cardIndex';
+import type { FeatureCard, FileCard, ItemCard, StatCard } from '../../types/cardIndex';
 import type { StatSheet } from '../../types/statSheet';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
-import { useWorkspace } from '../workspace/workspaceStore';
+import { useWorkspace, type TabOpen } from '../workspace/workspaceStore';
 import { asksTab } from '../text/linkActions';
+import { EmbedPreview } from '../text/EmbedPreview';
+import { fileTypeIcon, useFileType } from '../campaign/fileType';
 import { InlineField } from '../text/InlineField';
 import type { FocusHandle } from '../text/InlineEditor';
 import { InlineMarkdown } from '../text/TextView';
@@ -555,6 +557,50 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
           )}
         </>
       )}
+    </PlainCard>
+  );
+}
+
+/**
+ * A file card: the preview of any file of the campaign, drawn like the `![[File]]` tile but inside the card's frame.
+ * The name opens the file, the Enlarge button shows the preview in a popup. The card keeps no copy of the file.
+ */
+export function FileCardView({ card, actions }: { card: FileCard; actions: PlainCardActions }) {
+  const { live } = actions;
+  const { file, heading } = card;
+  const type = useFileType(file);
+  const name = card.name || displayName(file);
+  const open = (newTab: TabOpen) => useWorkspace.getState().openFile(file, { newTab });
+  const target = { file, heading: heading ?? '' };
+  const preview = <EmbedPreview frameless target={target} open={(_t, newTab) => open(newTab)} />;
+  return (
+    <PlainCard
+      cardId={card.id}
+      name={name}
+      live={live}
+      dragTitle="Drag to reorder, into another card index, or into an initiative, party or table like its file"
+      onDragStart={(e) => e.dataTransfer.setData('application/x-dungeon-manager-path', file)}
+      menu={[
+        { label: 'Open file', icon: 'file', onSelect: () => open(false) },
+        { label: 'Open in new tab', icon: 'file', onSelect: () => open(true) },
+        ...endEntries(actions, 'file card'),
+      ]}
+      title={
+        <>
+          <Icon name={fileTypeIcon(type)} size={16} />
+          <button
+            type="button"
+            className="card-index__link"
+            onClick={(e) => open(asksTab(e))}
+            title="Open the original file"
+          >
+            {name}
+          </button>
+        </>
+      }
+      large={preview}
+    >
+      {preview}
     </PlainCard>
   );
 }

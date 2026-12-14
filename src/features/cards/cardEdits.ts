@@ -6,6 +6,7 @@ import type {
   ItemCard,
   SpellCard,
   StatCard,
+  FileCard,
   TableCard,
 } from '../../types/cardIndex';
 import type { SpellList } from '../../types/spellList';
@@ -42,7 +43,7 @@ export function cardsOf<K extends CardKind>(file: CardIndex, kind: K): Extract<C
 export const freshId = (file: CardIndex, kind: CardKind) => newId(kind, ids(file));
 
 /** A blank card of a kind. Stat cards need a sheet: use `statCard`. */
-export function newCard(file: CardIndex, kind: Exclude<CardKind, 'stat'>): Card {
+export function newCard(file: CardIndex, kind: Exclude<CardKind, 'stat' | 'file'>): Card {
   const id = newId(kind, ids(file));
   switch (kind) {
     case 'table':
@@ -184,6 +185,17 @@ export function itemCard(
 /** A stat card for a stat sheet of the campaign. */
 export function statCard(file: CardIndex, path: string, sheet: Pick<StatSheet, 'name'>): StatCard {
   return { kind: 'stat', id: newId('stat', ids(file)), file: path, name: sheet.name.trim() };
+}
+
+/** A file card for any file of the campaign (optionally only a heading or one card of it). */
+export function fileCard(file: CardIndex, path: string, name: string, heading?: string): FileCard {
+  return {
+    kind: 'file',
+    id: newId('file', ids(file)),
+    file: path,
+    name: name.trim(),
+    ...(heading ? { heading } : {}),
+  };
 }
 
 /** A spell from a library, another file or a stat sheet as a card of `file`: fresh id, no `prepared`, only a library link. */
