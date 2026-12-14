@@ -47,7 +47,6 @@ import {
 } from '../features/featureSource';
 import { LinkedName } from '../library/LinkedName';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
-import { CollapsibleMarkdown } from '../text/CollapsibleMarkdown';
 import { useItemLibrary } from '../library/itemLibrary';
 import { globalItemLink, isItemSynced, itemLinkSource, libraryItemLink, resolveItem } from '../items/itemLinks';
 import { itemLinkEntries } from '../items/itemLinkMenu';
@@ -403,7 +402,11 @@ export function ItemCardView({
           onChange={(notes) => change({ notes: notes || undefined })}
         />
       ) : (
-        card.notes && <CollapsibleMarkdown path={path} label={`${name} notes`} value={card.notes} />
+        card.notes && (
+          <div className="card-index__description">
+            <MarkdownField path={path} label={`${name} notes`} value={card.notes} editable={false} />
+          </div>
+        )
       )}
       {contents}
     </PlainCard>
