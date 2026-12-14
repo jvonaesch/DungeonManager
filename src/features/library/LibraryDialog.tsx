@@ -731,10 +731,10 @@ function EntryEditor<T extends Entry>({
         onClose={onDone}
         footer={
           <>
-            <button type="button" className="text-button" onClick={onDone}>
+            <button key="close" type="button" className="text-button" onClick={onDone}>
               Close
             </button>
-            <button type="button" className="mana-button" onClick={() => setEditing(true)}>
+            <button key="edit" type="button" className="mana-button" onClick={() => setEditing(true)}>
               <Icon name="pencil" size={14} />
               {adapter.editable ? 'Edit' : 'Rename'}
             </button>
@@ -766,10 +766,10 @@ function EntryEditor<T extends Entry>({
       }
       footer={
         <>
-          <button type="button" className="text-button" onClick={onDone}>
+          <button key="cancel" type="button" className="text-button" onClick={onDone}>
             Cancel
           </button>
-          <button type="submit" form={formId} className="mana-button">
+          <button key="save" type="submit" form={formId} className="mana-button">
             {oldName === null ? `Create ${adapter.noun}` : 'Save'}
           </button>
         </>

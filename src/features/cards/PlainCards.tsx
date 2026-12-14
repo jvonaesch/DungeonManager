@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 're
 import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
+import { EntryBody } from '../library/LibraryEntryCard';
 import { Popup } from '../../app/dialogs/Popup';
 import type { FeatureCard, FileCard, ItemCard, StatCard } from '../../types/cardIndex';
 import type { StatSheet } from '../../types/statSheet';
@@ -86,10 +87,10 @@ interface FrameProps {
 
 /** The Edit / Done editing toggle shown in the header of an enlarged card. */
 export function PopupEditButton({ editing, onToggle }: { editing: boolean; onToggle: () => void }) {
+  const label = editing ? 'Done editing' : 'Edit';
   return (
-    <button type="button" className="text-button popup__edit" onClick={onToggle}>
-      <Icon name={editing ? 'check' : 'pencil'} size={14} />
-      {editing ? 'Done editing' : 'Edit'}
+    <button type="button" className="icon-button" title={label} onClick={onToggle}>
+      <Icon name={editing ? 'check' : 'pencil'} label={label} />
     </button>
   );
 }
@@ -216,15 +217,20 @@ export function FeatureCardView({
       live={live}
       editToggle={live && !tabEdit ? { editing, onToggle: actions.onToggleEdit } : undefined}
       large={
-        <MarkdownField
-          path={path}
-          label={`${name} description`}
-          placeholder="Description (markdown)"
-          value={card.description}
-          editable={fields}
-          empty="No description"
-          onChange={(description) => change({ description })}
-        />
+        fields ? (
+          <MarkdownField
+            path={path}
+            label={`${name} description`}
+            placeholder="Description (markdown)"
+            value={card.description}
+            editable
+            onChange={(description) => change({ description })}
+          />
+        ) : (
+          <div className="library-card" data-kind="features">
+            <EntryBody kind="features" entry={featureOfCard(card)} />
+          </div>
+        )
       }
       dragTitle="Drag to reorder, into another card index or onto a stat sheet"
       onDragStart={(e) =>
@@ -359,8 +365,8 @@ export function ItemCardView({
       live={live}
       editToggle={live && !tabEdit ? { editing, onToggle: actions.onToggleEdit } : undefined}
       large={
-        <>
-          {fields ? (
+        fields ? (
+          <>
             <MarkdownField
               path={path}
               label={`${name} notes`}
@@ -369,17 +375,13 @@ export function ItemCardView({
               editable
               onChange={(notes) => change({ notes: notes || undefined })}
             />
-          ) : (
-            <MarkdownField
-              path={path}
-              label={`${name} notes`}
-              value={card.notes ?? ''}
-              editable={false}
-              empty="No notes"
-            />
-          )}
-          {contents}
-        </>
+            {contents}
+          </>
+        ) : (
+          <div className="library-card" data-kind="items">
+            <EntryBody kind="items" entry={itemOfCard(card)} />
+          </div>
+        )
       }
       dragTitle="Drag to reorder, into another card index or onto a stat sheet"
       onDragStart={(e) =>
