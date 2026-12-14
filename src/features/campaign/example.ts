@@ -79,18 +79,38 @@ export function addMissingEntries(stored: string, bundled: string): string | nul
 }
 
 /**
+ * Removes the example folder. When the browser refuses (a file is still open somewhere), its entries are removed one
+ * by one instead, so no old file survives except the ones that really are locked (those are overwritten afterwards).
+ */
+async function removeExampleFolder(root: FileSystemDirectoryHandle): Promise<void> {
+  try {
+    await root.removeEntry(EXAMPLE_FOLDER, { recursive: true });
+    return;
+  } catch (e) {
+    if ((e as Error).name === 'NotFoundError') return;
+  }
+  try {
+    const folder = await root.getDirectoryHandle(EXAMPLE_FOLDER);
+    for await (const key of folder.keys()) await folder.removeEntry(key, { recursive: true }).catch(() => undefined);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+/**
  * Returns the example folder in OPFS, creating it with the bundled files on first use (or when `reset`). A folder made
  * by an older version lacks library files added since: the cards and sheets linked to them would show no content, so
  * missing `.dungeon-manager/` files are added (existing files, and files the user deleted elsewhere, are left alone).
  */
 export async function exampleFolder(reset = false): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
-  if (reset) await root.removeEntry(EXAMPLE_FOLDER, { recursive: true }).catch(() => undefined);
+  if (reset) await removeExampleFolder(root);
   let fresh = true;
   for await (const key of root.keys()) if (key === EXAMPLE_FOLDER) fresh = false;
   const folder = await root.getDirectoryHandle(EXAMPLE_FOLDER, { create: true });
+  // A reset writes every bundled file again, even when the old folder could not be removed completely.
   for (const [path, text] of Object.entries(exampleFiles)) {
-    if (fresh) await writeFile(folder, path, text);
+    if (fresh || reset) await writeFile(folder, path, text);
     else if (path.startsWith('.dungeon-manager/')) {
       const stored = await readFile(folder, path);
       const next = stored === null ? text : addMissingEntries(stored, text);
