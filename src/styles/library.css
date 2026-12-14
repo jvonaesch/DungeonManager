@@ -216,7 +216,9 @@
 }
 
 .srd-search .text-button,
-.srd-search .mana-button {
+.srd-search .mana-button,
+.popup__footer .text-button,
+.popup__footer .mana-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
