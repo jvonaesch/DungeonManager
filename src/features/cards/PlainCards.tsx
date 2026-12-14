@@ -160,6 +160,7 @@ function PlainCard({
       {large && (
         <Popup
           open={enlarged}
+          titleIcon="cards"
           title={name}
           onClose={() => setEnlarged(false)}
           headerActions={editToggle && <PopupEditButton {...editToggle} />}

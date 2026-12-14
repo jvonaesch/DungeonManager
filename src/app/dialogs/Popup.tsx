@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../icons/Icon';
+import type { IconName } from '../../icons/icons';
 
 /**
  * A generic large popup: a modal dialog with a title, a close button (also Esc or a click on the backdrop) and
@@ -16,6 +17,7 @@ export function Popup({
   footer,
   titleField,
   headerActions,
+  titleIcon,
 }: {
   open: boolean;
   title: string;
@@ -28,6 +30,8 @@ export function Popup({
   /** Makes the title itself an input (e.g. the name of an entry being edited) instead of plain text. */
   /** Buttons in the header next to the close button, e.g. the Edit toggle of a card. */
   headerActions?: ReactNode;
+  /** A small icon left of the title: `cards` for a card, `book` for a library entry. */
+  titleIcon?: IconName;
   titleField?: { value: string; onChange: (value: string) => void; label: string; placeholder?: string };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -51,6 +55,7 @@ export function Popup({
           <header className="popup__header">
             {titleField ? (
               <h2 className="popup__title popup__title--field">
+                {titleIcon && <Icon name={titleIcon} size={22} className="popup__title-icon" />}
                 <input
                   className="popup__title-input"
                   aria-label={titleField.label}
@@ -68,7 +73,10 @@ export function Popup({
                 />
               </h2>
             ) : (
-              <h2 className="popup__title">{title}</h2>
+              <h2 className="popup__title">
+                {titleIcon && <Icon name={titleIcon} size={22} className="popup__title-icon" />}
+                {title}
+              </h2>
             )}
             {headerActions}
             <button type="button" className="icon-button" title="Close" onClick={onClose}>

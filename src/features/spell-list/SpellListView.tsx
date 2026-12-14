@@ -535,6 +535,7 @@ function SpellCard({
       {body}
       <Popup
         open={enlarged}
+        titleIcon="cards"
         title={name}
         onClose={() => setEnlarged(false)}
         headerActions={live && !tabEdit ? <PopupEditButton editing={editing} onToggle={onToggleEdit} /> : undefined}

@@ -6,6 +6,8 @@ A generic large modal dialog: title, close button (×, Esc or a click on the bac
 
 `titleField` turns the title into an input (value, change handler, label), used by the library entry editor for the entry's name.
 
+`titleIcon` shows a small icon left of the title, vertically centred with the text: `cards` on enlarged cards and embeds ([[Card Index View]], [[Spell List View]]), `book` on [[Library]] entry popups, so the two kinds are easy to tell apart.
+
 `footer` pins buttons (save, cancel, add…) to the bottom, below the scrolling body (`.popup__footer`); used by the [[Library]] entry popups and the [[SRD Import]] result popups.
 
 `headerActions` puts buttons in the header next to the close button, e.g. the Edit toggle of an enlarged card ([[Card Index View]], [[Spell List View]]).

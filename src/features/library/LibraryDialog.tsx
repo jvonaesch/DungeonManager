@@ -634,6 +634,7 @@ function SavedEntries<T extends Entry>({
       {previewing && (
         <Popup
           open
+          titleIcon="book"
           title={previewing.entry.name}
           onClose={() => setPreviewing(null)}
           footer={
@@ -727,6 +728,7 @@ function EntryEditor<T extends Entry>({
     return (
       <Popup
         open
+        titleIcon="book"
         title={entry.name}
         onClose={onDone}
         footer={
@@ -752,6 +754,7 @@ function EntryEditor<T extends Entry>({
   return (
     <Popup
       open
+      titleIcon="book"
       title={oldName ?? `New ${adapter.noun}`}
       onClose={onDone}
       titleField={
