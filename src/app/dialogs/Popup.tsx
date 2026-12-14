@@ -53,6 +53,13 @@ export function Popup({
                   aria-label={titleField.label}
                   placeholder={titleField.placeholder}
                   value={titleField.value}
+                  type="text"
+                  name="popup-title"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   autoFocus
                   onChange={(e) => titleField.onChange(e.target.value)}
                 />
