@@ -499,6 +499,16 @@
   padding-right: 10px;
 }
 
+/* The focus frame wraps the whole pill chip, not the bare input inside it. */
+.tag--input:focus-within {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.tag--input .tag__input:focus-visible {
+  outline: none;
+}
+
 .tag__input {
   min-width: 0;
   padding: 0;
