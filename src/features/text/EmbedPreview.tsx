@@ -43,6 +43,9 @@ const MAX_DEPTH = 2;
 const LibraryChain = createContext<string[]>([]);
 const chainKey = (h: LibraryHit) => `${h.kind}:${h.scope}:${h.name.trim().toLocaleLowerCase()}`;
 
+/** Set for the preview of a file card: the card draws the head (title, enlarge), the preview only its body. */
+const FramelessContext = createContext(false);
+
 const noop = () => undefined;
 
 /** What a press on an embed tells: the modifier keys. */
@@ -51,11 +54,28 @@ type Press = { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean };
 export function EmbedPreview({
   target,
   open,
+  frameless = false,
 }: {
   target: EmbedTarget;
   open: (target: EmbedTarget, newTab: TabOpen) => void;
+  /** Without the tile's head (title, type, enlarge button): the body of the file's view only. */
+  frameless?: boolean;
 }) {
   const depth = useContext(DepthContext);
+  const inner = <EmbedBody target={target} open={open} depth={depth} />;
+  // Always set, so an embed inside a file card's preview keeps its own head.
+  return <FramelessContext.Provider value={frameless}>{inner}</FramelessContext.Provider>;
+}
+
+function EmbedBody({
+  target,
+  open,
+  depth,
+}: {
+  target: EmbedTarget;
+  open: (target: EmbedTarget, newTab: TabOpen) => void;
+  depth: number;
+}) {
   if (target.library) return <LibraryEmbed hit={target.library} depth={depth} />;
   if (depth >= MAX_DEPTH)
     return (
@@ -270,7 +290,9 @@ function Shell({
   children?: ReactNode;
 }) {
   const [popup, setPopup] = useState(false);
+  const frameless = useContext(FramelessContext);
   const body = loading ? <p className="embed__loading">Loading…</p> : children;
+  if (frameless) return <div className="embed__body embed__body--file">{body}</div>;
   return (
     <div className="embed__panel">
       <div className="embed__head">

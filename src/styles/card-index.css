@@ -154,3 +154,10 @@
   max-height: 16em;
   overflow-y: auto;
 }
+
+/* A file card: the preview of the file's own view inside the card's frame; long previews scroll. */
+.card-index__item[data-card-kind='file'] .embed__body--file {
+  max-height: 20rem;
+  padding: 0;
+  font-size: 0.9em;
+}

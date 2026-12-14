@@ -26,6 +26,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Card Index
 
+- [x] Any file type can be dragged into a card index as a file card previewing the file's view, with an Enlarge button and a link to the original file
 - [ ] Table entries that stand for another table of the same card index
 
 ## Rests & Parties
@@ -180,5 +181,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Library: live updating of the library link colour in the editor when a library loads later
 - Library: edit an entry from its maximised card
 - [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)
+- Card index: file cards for pictures, and a way to pick a heading or card to show when dropping a file (now only by editing `heading`)
 - Library: drag stat sheet entries from the library tab into the sidebar to create a file from the template
 - Library: dragged entries could stay linked to the library entry (follow edits) instead of plain copies

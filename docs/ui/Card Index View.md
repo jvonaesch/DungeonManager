@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Shows a [[Card Index Format|Card Index]] file · Code: `src/features/cards/` (`CardIndexView.tsx`, `PlainCards.tsx`, `cardEdits.ts`, `cardMenu.ts`, `useCopyDrop.ts`) · Styles: `src/styles/card-index.css`, `src/styles/tables.css`
 
-The tab view of card index files: **the whole file is one list, and each entry is a card of any kind**: a [[Random Tables View|random table]], a [[Spell List View|spell]], a feature, an item or a stat sheet. It is built like the [[Spell List View]] and the [[Random Tables View]]: columns, drag and drop, one pencil and one `...` menu per card, and the library at the top of the storage hierarchy. Create a file with the toolbar's **New card index** button (`cards` icon, [[Window Layout#Toolbar]]) or **New Card Index** in the sidebar's new-file menu.
+The tab view of card index files: **the whole file is one list, and each entry is a card of any kind**: a [[Random Tables View|random table]], a [[Spell List View|spell]], a feature, an item, a stat sheet or **any other file** (shown as a preview). It is built like the [[Spell List View]] and the [[Random Tables View]]: columns, drag and drop, one pencil and one `...` menu per card, and the library at the top of the storage hierarchy. Create a file with the toolbar's **New card index** button (`cards` icon, [[Window Layout#Toolbar]]) or **New Card Index** in the sidebar's new-file menu.
 
 ## Card kinds
 
@@ -17,6 +17,7 @@ All kinds are *cards*: one frame with a draggable head (title, options menu), th
 | Spell | The spell card of the [[Spell List View]]: roll button, casting details, markdown description; [[Spell Links]] to the library and from stat sheets. | save to library |
 | Feature | Source and the markdown description ([[Markdown Fields]]), as on a stat sheet. | save to library (feature library) |
 | Item | Notes (in view mode fully rendered, scrolling inside the card when long) and the contents of a pack; an **Enlarge** button in the head (`expand` icon) opens the notes in a [[Popup]] (editable in edit mode, both stay in sync). **No quantity**: items are counted only on stat sheets, so an item dragged in leaves its quantity behind and one dragged onto a sheet arrives with a quantity of 1. | save to library (item library), [[Item Links]] to the libraries and from stat sheets |
+| File | A preview of any other file of the campaign (a text, initiative, party, tables, spell list or card index file ...) in its own **view mode**, read-only, exactly like the `![[File]]` tile of [[Text View#Embeds]] but inside the card's frame (`FileCardView` in `PlainCards.tsx`, the body of `EmbedPreview` with `frameless`). The name in the head (with the file type's icon) **opens the original file** (Ctrl / Cmd for a new tab); the **Enlarge** button (`expand` icon) shows the preview in a [[Popup]]; long previews scroll inside the card. The optional `heading` of the card narrows it to a heading or one table / spell / card. The card keeps no copy; a file that is missing says so. | Open file, Open in new tab |
 | Stat sheet | The stat block of a campaign stat sheet, drawn like a member of a [[Party View|party]]: portrait, name (opens the sheet), armor class, summary line, hit points and the button bar (status effects, concentration, spells, features, resources). HP, conditions, concentration and resource use are written to the stat sheet. | |
 
 How a card is drawn: the table and spell cards are rendered by their own views, each inside a one-card file (`miniTables()`, `miniSpells()` in `cardEdits.ts`); an edit of the card is written back into the index (`tableFromMini()`, `spellFromMini()`), and a card that leaves its mini file (removed, or moved into a tables or spell list file) is removed from the index.
@@ -27,7 +28,7 @@ The same CSS columns as the [[Spell List View#Layout]]: at least 300 px wide, ev
 
 ## Adding
 
-Below the cards: **Add card** (a menu: *Random table*, *Spell*, *Feature*, *Item*; the new feature or item opens for typing) and **Add from library** (*Random table…*, *Spell…*, *Feature…*, *Item…*, from the pickers of the [[Library]]; the chosen entry is copied into the index). Stat sheets are added by **dragging** them in (see below).
+Below the cards: **Add card** (a menu: *Random table*, *Spell*, *Feature*, *Item*; the new feature or item opens for typing) and **Add from library** (*Random table…*, *Spell…*, *Feature…*, *Item…*, from the pickers of the [[Library]]; the chosen entry is copied into the index). Stat sheets and other files are added by **dragging** them in (see below).
 
 ## The `...` menu and the pencil
 
@@ -46,6 +47,7 @@ Drag a card by its head. The drop target decides the effect:
 - **Into another card index file** (a second tile): the card is **moved** (the source removes it when the drag ends).
 - **Into a *Random Tables* file or a *Spell List* file**: table and spell cards move there, exactly as between those files ([[Random Tables View]], [[Spell List View#Moving]]). Tables and spells dragged from those files into an index become cards; a sheet spell dragged in is copied and the sheet's spell linked to the new card ([[Spell Links]]).
 - **Onto a stat sheet** ([[Stat Sheet View#Dragging cards]]): a spell card is added to the Spellcasting card **linked** to the card; a feature card is **copied** to the sheet's features, an item card is added to its equipment **linked** to the card ([[Item Links]]). Features and items of a stat sheet can be dragged into an index (copied; the sheet's item then links to the new card).
+- **Other files**: drag any file from the sidebar (not a folder or a picture) into the index to add a file card previewing it (a file already shown by a file card is not added twice). Item files become linked item cards and stat sheets stat cards, as before. A file card dragged out behaves like its file.
 - **Stat sheets**: drag a stat sheet file from the sidebar, or a member card of a [[Party View|party]], into the index to add a stat card. A stat card dragged out behaves like the sheet's file (initiative, party, a table entry).
 
 Drops that make no sense (rows of a table, for example) are left to the card under the pointer, so rows move within their table as usual. Files dropped on the rows of a table card still link the rows.
