@@ -631,7 +631,7 @@ function AddMember({
           <span className="text-muted">Ad hoc</span>
           <input
             className="text-input"
-            placeholder="Name"
+            placeholder="Participant name"
             value={adHoc}
             onChange={(e) => setAdHoc(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addAdHoc()}

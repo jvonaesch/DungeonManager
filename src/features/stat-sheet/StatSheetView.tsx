@@ -244,7 +244,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           <div className="sheet__name-row">
             {/* Click to rename; dragging the name drags the sheet, like its file in the sidebar (Stat Sheet View.md#Dragging the name). */}
             <TitleField
-              label="Name"
+              label="Sheet name"
               value={sheet.name}
               fallback="Unnamed"
               editable={live}

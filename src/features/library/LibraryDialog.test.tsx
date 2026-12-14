@@ -85,7 +85,7 @@ describe('feature library dialog', () => {
 
     // New campaign feature.
     fireEvent.click(within(campaign).getByRole('button', { name: 'New feature', hidden: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Feature name', hidden: true }), {
       target: { value: 'Pack Tactics' },
     });
     const box = await screen.findByRole('textbox', { name: 'Description', hidden: true });
@@ -100,7 +100,7 @@ describe('feature library dialog', () => {
     // Edit (and rename) a global feature.
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: /^Rage/, hidden: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Feature name', hidden: true }), {
       target: { value: 'Rage (2024)' },
     });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
@@ -435,7 +435,7 @@ describe('spell library', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Spells', hidden: true }));
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: 'New spell', hidden: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Spell name', hidden: true }), {
       target: { value: 'Shield' },
     });
     fireEvent.change(screen.getByRole('combobox', { name: 'Spell level', hidden: true }), {
