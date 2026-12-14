@@ -79,11 +79,11 @@ describe('stat sheet library', () => {
     expect(within(global).getByText(/Creature · CR 1\/4/)).toBeInTheDocument();
 
     fireEvent.click(within(global).getByRole('button', { name: /^Goblin/, hidden: true }));
-    expect(within(global).queryByRole('textbox', { name: 'Description', hidden: true })).not.toBeInTheDocument();
-    fireEvent.change(within(global).getByRole('textbox', { name: 'Name', hidden: true }), {
+    expect(screen.queryByRole('textbox', { name: 'Description', hidden: true })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name', hidden: true }), {
       target: { value: 'Goblin Scout' },
     });
-    await act(async () => fireEvent.click(within(global).getByRole('button', { name: 'Save', hidden: true })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
     expect(useSheetLibrary.getState().global).toMatchObject([{ name: 'Goblin Scout', armorClass: 15 }]);
   });
 
@@ -99,7 +99,8 @@ describe('stat sheet library', () => {
     );
     act(() => startCreateFromLibrary(''));
     expect(screen.getByRole('heading', { name: 'New stat sheet from library', hidden: true })).toBeInTheDocument();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Goblin/, hidden: true })));
+    fireEvent.click(screen.getByRole('button', { name: /^Goblin/, hidden: true }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Use this stat sheet', hidden: true })));
 
     // The name field proposes the sheet's name; Enter keeps it.
     const input = screen.getByDisplayValue('Goblin');
@@ -137,7 +138,8 @@ describe('stat sheet library', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
     fireEvent.change(screen.getByLabelText('Number of creatures from the library'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Choose…' }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Goblin/, hidden: true })));
+    fireEvent.click(screen.getByRole('button', { name: /^Goblin/, hidden: true }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Use this stat sheet', hidden: true })));
     expect(latest.participants).toMatchObject([
       { name: 'Goblin 1', armorClass: 15, hp: { current: 7, max: 7 } },
       { name: 'Goblin 2', armorClass: 15, hp: { current: 7, max: 7 } },

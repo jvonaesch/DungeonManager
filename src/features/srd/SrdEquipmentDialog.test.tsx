@@ -94,7 +94,7 @@ describe('SRD equipment on the stat sheet', () => {
         hidden: true,
       }),
     );
-    expect(screen.getByText(/Contains: Backpack, Torch ×10/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Contains: Backpack, Torch ×10/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Add to sheet', hidden: true }));
     const pack = {
       name: "Explorer's Pack",

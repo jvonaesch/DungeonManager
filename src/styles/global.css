@@ -1479,3 +1479,12 @@ select {
   padding: 16px 20px;
   overflow-y: auto;
 }
+
+.popup__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 20px;
+  border-top: var(--stroke) solid var(--color-border);
+}

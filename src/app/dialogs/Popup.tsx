@@ -13,6 +13,7 @@ export function Popup({
   onClose,
   children,
   maximised = false,
+  footer,
 }: {
   open: boolean;
   title: string;
@@ -20,6 +21,8 @@ export function Popup({
   children: ReactNode;
   /** Fills almost the whole window, for a card that is opened to be read. */
   maximised?: boolean;
+  /** Buttons pinned to the bottom of the popup, below the scrolling body (save, cancel, add…). */
+  footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -46,6 +49,7 @@ export function Popup({
             </button>
           </header>
           <div className="popup__body">{children}</div>
+          {footer && <footer className="popup__footer">{footer}</footer>}
         </>
       )}
     </dialog>,

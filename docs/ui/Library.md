@@ -25,8 +25,8 @@ In [[Stat Sheet View#Modes|edit mode]], the *Features & Traits* and *Spellcastin
 
 The pick dialog (title *Add from library*) has two views:
 
-- **Saved** lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (for spells also the level, e.g. "cantrip" or "level 3"); all words must match. Clicking an entry adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again.
-- **Search the SRD** searches the D&D 5e SRD and A5e and other third-party books on Open5e ([[SRD Import#Sources]]). *Add to sheet* on a result adds it and saves it to the campaign library (unless the campaign has an entry with that name).
+- **Saved** lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (for spells also the level, e.g. "cantrip" or "level 3"); all words must match. Clicking an entry opens it in a [[Popup]] (like the *Enlarge* button of a card) with the entry's text and, in its footer, *Cancel* and *Use this feature* (or spell, item, table, stat sheet); *Use this …* adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again.
+- **Search the SRD** searches the D&D 5e SRD and A5e and other third-party books on Open5e ([[SRD Import#Sources]]). Clicking a result opens a read-only [[Popup]] with its text; *Add to sheet* in the popup's footer adds it and saves it to the campaign library (unless the campaign has an entry with that name).
 
 ## Stat sheets
 
@@ -65,7 +65,7 @@ The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] op
 With the setting *Open the library in a tab* (see [[Settings]]) `manageLibrary()` adds a single *Library* tab to the active tile (or focuses it if open) instead of opening the dialog. The tab shows the same content (`LibraryPanel`) and is saved with the layout. The phone layout always uses the dialog. Pick dialogs (add to a sheet, new file from library) stay popups.
 
 - **New feature** / **New spell** in the header of *This campaign* or *All campaigns* adds an entry there (name, source, description; spells also a level from cantrip to 9, damage or healing dice such as `8d6`, the casting details and a *Concentration* checkbox).
-- Clicking an entry opens it in an inline editor; *Save* writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
+- Clicking an entry opens it in an editable [[Popup]] (also *New …*); the buttons are in its footer: *Save* (*Create feature* etc. for a new entry) writes it back (renames included), *Cancel* discards. Names must stay unique in each library.
 - The book / bookmark button next to an entry copies it into the other library (asks before replacing an entry with the same name there).
 - The trash button deletes it, after a confirmation dialog that says which library it is deleted from and that this cannot be undone. Enter confirms the deletion, Escape or *Cancel* keeps the entry.
 - In *Search the SRD*, a result can be saved to the campaign or the global library ([[SRD Import#Saving results]]).
@@ -118,7 +118,7 @@ Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates
 | `tableLibrary.ts` | The random table library (`useTableLibrary`, `LibraryTable`, `toLibraryTable` (name and row texts only), `fromLibraryTable` (a copy with fresh ids for a tables file), `tableSummary`, …); its config sets `copyOnUse: false` |
 | `libraryPicker.ts` | Dialog state: `openFeatureLibrary(onPick)` / `openSpellLibrary(onPick)` (pick for a sheet), `openSheetLibrary(onPick, title)` (pick a stat sheet template), `openTableLibrary(onPick)` (pick a random table), `manageLibrary()` (toolbar, edit mode), `closeLibrary()` |
 | `LibraryPanel.tsx` | The library as a dockview tab (component `library`), rendering `LibraryContent` |
-| `LibraryDialog.tsx` | The dialog (kind and view switches, pick and edit mode, inline entry editor), mounted once in `App.tsx` |
+| `LibraryDialog.tsx` | The dialog (kind and view switches, pick and edit mode, entry popup (editor or preview)), mounted once in `App.tsx` |
 | `SaveToLibraryButton.tsx` | The bookmark button next to the sheet's name and in the head of a table card |
 | `useSaveToLibrary.ts` | The save menu entries and "Saved to …" note shared by the bookmark button and the feature / spell row menu |
 
