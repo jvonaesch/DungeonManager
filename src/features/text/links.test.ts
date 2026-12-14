@@ -57,6 +57,16 @@ describe('resolvePathTarget', () => {
   });
 });
 
+describe('classifyHref (library)', () => {
+  it('classifies library: hrefs and decodes percent-encoding', () => {
+    expect(classifyHref('library:spell/Goblin%20Gamble')).toEqual({
+      kind: 'library',
+      target: 'library:spell/Goblin Gamble',
+    });
+    expect(classifyHref('Library:Rope')).toEqual({ kind: 'library', target: 'Library:Rope' });
+  });
+});
+
 describe('classifyHref', () => {
   it('separates web, file, anchor and unsafe links', () => {
     expect(classifyHref('https://example.com')).toEqual({ kind: 'external', url: 'https://example.com' });

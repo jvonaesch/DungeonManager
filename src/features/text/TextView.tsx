@@ -316,6 +316,7 @@ function MarkdownLink({ href, label, ctx }: { href: string; label: ReactNode; ct
         {label}
       </span>
     );
+  if (kind.kind === 'library') return <LibraryLink target={kind.target} label={label} />;
   if (kind.kind === 'external')
     return (
       <a className="text__link text__link--external" href={kind.url} target="_blank" rel="noopener noreferrer">
