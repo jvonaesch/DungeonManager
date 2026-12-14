@@ -2,6 +2,7 @@ import type { RollTable } from '../../types/tables';
 import { roll } from '../dice/dice';
 import { MAX_REROLLS, rowForRoll, tableDice } from '../tables/tableDice';
 import { isPicture } from './editorWidgets';
+import { isLibraryTarget, resolveLibraryTarget, type LibraryHit } from '../library/libraryRef';
 import { resolveWikiTarget } from './links';
 import { sameHeading } from './markdown';
 
@@ -16,10 +17,18 @@ export interface EmbedTarget {
   file: string;
   /** Heading of a text or name of a table; empty for the whole file. */
   heading: string;
+  /** Set for `![[library:table/Name]]`: the library entry shown instead of a file (`file` then holds the `library:` text). */
+  library?: LibraryHit;
 }
 
 /** The file (and heading or table) of `![[raw]]`, or null when it is no file of the campaign or a picture. */
 export function embedOf(raw: string, files: string[], from: string): EmbedTarget | null {
+  const libraryName = raw.split('|')[0].trim();
+  // `![[library:table/Name]]`: an entry of the libraries (campaign before global), not a file.
+  if (isLibraryTarget(libraryName)) {
+    const library = resolveLibraryTarget(libraryName);
+    return library ? { file: libraryName, heading: '', library } : null;
+  }
   const [name, ...rest] = raw.split('|')[0].split('#');
   const file = name.trim() ? resolveWikiTarget(name, files, from) : from;
   if (!file || isPicture(file)) return null;

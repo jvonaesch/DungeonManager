@@ -64,7 +64,12 @@ export class EmbedWidget extends WidgetType {
     super();
   }
   eq(other: EmbedWidget) {
-    return other.target.file === this.target.file && other.target.heading === this.target.heading;
+    return (
+      other.target.file === this.target.file &&
+      other.target.heading === this.target.heading &&
+      other.target.library?.scope === this.target.library?.scope &&
+      other.target.library?.kind === this.target.library?.kind
+    );
   }
   toDOM(view: EditorView) {
     const host = document.createElement('div');
