@@ -31,3 +31,7 @@ Like [[Random Tables View|moving tables]]:
 `![[Wizard spells]]` shows the whole file in view mode, `![[Wizard spells#Fire Bolt]]` one spell as a card; a file with only one spell is shown like that card. `[[Wizard spells#Fire Bolt]]` links and the `#` completion take spell names; renaming a spell updates the links (see [[Text View#Embeds]]).
 
 Following a `[[Wizard spells#Fire Bolt|Fire Bolt]]` link scrolls to the spell's card and lets it flash ([[Text View#Links]]).
+
+## Enlarging
+
+Every spell card has an **Enlarge** button (`expand` icon) in its head that shows the spell in a [[Popup]]. The popup has an **Edit / Done editing** button in its header (not when the whole file is in edit mode) that toggles the same edit state as the card, so the spell can be edited enlarged. See [[Card Index View]].

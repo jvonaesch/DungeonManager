@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
+import { Popup } from '../../app/dialogs/Popup';
+import { PopupEditButton } from '../cards/PlainCards';
 import type { ListedSpell, SpellList } from '../../types/spellList';
 import type { SheetMode } from '../settings/settingsStore';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
@@ -306,6 +308,7 @@ function SpellCard({
   const name = plainName(spell.name).trim() || 'Untitled spell';
   const details = spellDetailRows(spell);
   const draggingSelf = useRef(false);
+  const [enlarged, setEnlarged] = useState(false);
   const library = useSaveToLibrary<LibrarySpell>(spell, useSpellLibrary);
   /** The options of the `...` button; a right click on the card shows them too, followed by the library entries. */
   const optionItems = (): MenuEntry[] => [
@@ -325,6 +328,86 @@ function SpellCard({
     'separator' as const,
     { label: 'Remove spell', icon: 'trash' as const, danger: true, onSelect: onRemove },
   ];
+
+  const body = (
+    <>
+      fields ? (
+      <>
+        <div className="spell__details-edit">
+          <TextField
+            label={`${name} damage`}
+            placeholder="Roll, e.g. 8d6"
+            value={spell.damage ?? ''}
+            invalid={!!spell.damage && !parseNotation(spell.damage).ok}
+            editable
+            onChange={(damage) => change({ damage: damage || undefined })}
+            className="sheet__short-input"
+          />
+          {SPELL_DETAIL_KEYS.map((key) => (
+            <TextField
+              key={key}
+              label={`${name} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
+              placeholder={SPELL_DETAIL_LABELS[key]}
+              value={spell[key] ?? ''}
+              editable
+              onChange={(value) => change({ [key]: value || undefined })}
+            />
+          ))}
+          <label className="sheet__inline">
+            <input
+              type="checkbox"
+              checked={!!spell.concentration}
+              onChange={(e) => change({ concentration: e.target.checked || undefined })}
+            />
+            Concentration
+          </label>
+        </div>
+        <MarkdownField
+          path={filePath}
+          label={`${name} description`}
+          placeholder="Description (markdown)"
+          value={spell.description ?? ''}
+          editable
+          compact
+          onChange={(description) => change({ description: description || undefined })}
+        />
+      </>
+      ) : (
+      <>
+        {spell.damage && (
+          <p className="spell-list__roll">
+            <RollableNotation notation={spell.damage} label={name} name={spell.name} />
+          </p>
+        )}
+        {details.length > 0 && (
+          <dl className="spell__details">
+            {details.map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-muted">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="spell-list__description">
+          <MarkdownField
+            path={filePath}
+            label={`${name} description`}
+            value={spell.description ?? ''}
+            editable={false}
+            empty="No description"
+            compact
+          />
+        </div>
+        {edit && synced && !source && (
+          <p className="text-muted spell__linked-note">
+            Updates from its source. Switch that off in the spell&apos;s menu to edit a copy.
+          </p>
+        )}
+      </>
+      )
+    </>
+  );
 
   return (
     <li
@@ -434,6 +517,14 @@ function SpellCard({
           <span className="text-muted spell-list__level">{spellLevelLabel(spell.level)}</span>
         )}
         <SaveToLibraryButton<LibrarySpell> entry={spell} library={useSpellLibrary} noun="spell" />
+        <button
+          type="button"
+          className="icon-button icon-button--small card-index__enlarge"
+          title="Enlarge"
+          onClick={() => setEnlarged(true)}
+        >
+          <Icon name="expand" size={14} label={`Enlarge ${name}`} />
+        </button>
         {live && (
           <button
             type="button"
@@ -447,81 +538,15 @@ function SpellCard({
         )}
       </header>
 
-      {fields ? (
-        <>
-          <div className="spell__details-edit">
-            <TextField
-              label={`${name} damage`}
-              placeholder="Roll, e.g. 8d6"
-              value={spell.damage ?? ''}
-              invalid={!!spell.damage && !parseNotation(spell.damage).ok}
-              editable
-              onChange={(damage) => change({ damage: damage || undefined })}
-              className="sheet__short-input"
-            />
-            {SPELL_DETAIL_KEYS.map((key) => (
-              <TextField
-                key={key}
-                label={`${name} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
-                placeholder={SPELL_DETAIL_LABELS[key]}
-                value={spell[key] ?? ''}
-                editable
-                onChange={(value) => change({ [key]: value || undefined })}
-              />
-            ))}
-            <label className="sheet__inline">
-              <input
-                type="checkbox"
-                checked={!!spell.concentration}
-                onChange={(e) => change({ concentration: e.target.checked || undefined })}
-              />
-              Concentration
-            </label>
-          </div>
-          <MarkdownField
-            path={filePath}
-            label={`${name} description`}
-            placeholder="Description (markdown)"
-            value={spell.description ?? ''}
-            editable
-            compact
-            onChange={(description) => change({ description: description || undefined })}
-          />
-        </>
-      ) : (
-        <>
-          {spell.damage && (
-            <p className="spell-list__roll">
-              <RollableNotation notation={spell.damage} label={name} name={spell.name} />
-            </p>
-          )}
-          {details.length > 0 && (
-            <dl className="spell__details">
-              {details.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted">{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <div className="spell-list__description">
-            <MarkdownField
-              path={filePath}
-              label={`${name} description`}
-              value={spell.description ?? ''}
-              editable={false}
-              empty="No description"
-              compact
-            />
-          </div>
-          {edit && synced && !source && (
-            <p className="text-muted spell__linked-note">
-              Updates from its source. Switch that off in the spell&apos;s menu to edit a copy.
-            </p>
-          )}
-        </>
-      )}
+      {body}
+      <Popup
+        open={enlarged}
+        title={name}
+        onClose={() => setEnlarged(false)}
+        headerActions={live && !tabEdit ? <PopupEditButton editing={editing} onToggle={onToggleEdit} /> : undefined}
+      >
+        <div className="card-index__large">{body}</div>
+      </Popup>
     </li>
   );
 }

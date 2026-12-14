@@ -8,6 +8,8 @@ A generic large modal dialog: title, close button (×, Esc or a click on the bac
 
 `footer` pins buttons (save, cancel, add…) to the bottom, below the scrolling body (`.popup__footer`); used by the [[Library]] entry popups and the [[SRD Import]] result popups.
 
+`headerActions` puts buttons in the header next to the close button, e.g. the Edit toggle of an enlarged card ([[Card Index View]], [[Spell List View]]).
+
 `maximised` makes it fill almost the whole window (`.popup--maximised`), used by the [[Library Links#The card|library entry card]].
 
 Used by the notes of a stat sheet ([[Stat Sheet View#Notes]]).

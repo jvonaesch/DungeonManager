@@ -133,6 +133,7 @@ describe('random table library', () => {
     expect(within(global).getByText(/1d2 · 2 rows/)).toBeInTheDocument();
 
     fireEvent.click(within(global).getByRole('button', { name: /^Rumours/, hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit', hidden: true }));
     expect(screen.getByRole('listitem', { name: 'Rumours', hidden: true })).toHaveTextContent('Goblins in the hills');
     fireEvent.click(screen.getByRole('button', { name: 'Add a row to Rumours', hidden: true }));
     await typeInRow('Row 3', 'A dragon was seen');

@@ -15,6 +15,7 @@ export function Popup({
   maximised = false,
   footer,
   titleField,
+  headerActions,
 }: {
   open: boolean;
   title: string;
@@ -25,6 +26,8 @@ export function Popup({
   /** Buttons pinned to the bottom of the popup, below the scrolling body (save, cancel, add…). */
   footer?: ReactNode;
   /** Makes the title itself an input (e.g. the name of an entry being edited) instead of plain text. */
+  /** Buttons in the header next to the close button, e.g. the Edit toggle of a card. */
+  headerActions?: ReactNode;
   titleField?: { value: string; onChange: (value: string) => void; label: string; placeholder?: string };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -67,6 +70,7 @@ export function Popup({
             ) : (
               <h2 className="popup__title">{title}</h2>
             )}
+            {headerActions}
             <button type="button" className="icon-button" title="Close" onClick={onClose}>
               <Icon name="close" label={`Close ${title}`} />
             </button>

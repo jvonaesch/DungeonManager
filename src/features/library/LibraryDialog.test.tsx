@@ -100,6 +100,7 @@ describe('feature library dialog', () => {
     // Edit (and rename) a global feature.
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
     fireEvent.click(within(global).getByRole('button', { name: /^Rage/, hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit', hidden: true }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Feature name', hidden: true }), {
       target: { value: 'Rage (2024)' },
     });
@@ -136,6 +137,9 @@ describe('feature library dialog', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     fireEvent.click(screen.getByRole('button', { name: /^Rage/, hidden: true }));
+    // An existing entry opens to be read, with an Edit button.
+    expect(screen.queryByRole('button', { name: 'Save', hidden: true })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit', hidden: true }));
     expect(screen.getByRole('button', { name: 'Save', hidden: true }).closest('.popup__footer')).not.toBeNull();
   });
 

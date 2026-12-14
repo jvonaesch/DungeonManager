@@ -136,6 +136,15 @@ describe('CardIndexView', () => {
     expect(within(popup).getByText('Hempen')).toBeInTheDocument();
   });
 
+  it('edits an enlarged item card from the Edit button in the popup', async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge Rope' }));
+    const popup = document.querySelector<HTMLElement>('dialog[aria-label="Rope"]')!;
+    fireEvent.click(within(popup).getByRole('button', { name: 'Edit', hidden: true }));
+    expect(within(popup).getByRole('button', { name: 'Done editing', hidden: true })).toBeInTheDocument();
+    expect(await within(popup).findByLabelText('Rope notes')).toBeInTheDocument();
+  });
+
   it('shows an item card description fully rendered in a scrollable block', () => {
     render(<Harness />);
     const block = document.querySelector('[aria-label="Rope"] .card-index__description');
