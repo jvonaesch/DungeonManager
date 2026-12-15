@@ -8,18 +8,6 @@
     { "kind": "stat", "id": "stat-worg", "name": "Worg", "file": "creatures/worg.json" },
     { "kind": "stat", "id": "stat-snik", "name": "Snik Bramblefoot", "file": "characters/snik-bramblefoot.json" },
     {
-      "kind": "table",
-      "id": "table-entry",
-      "name": "What the party notices on entering",
-      "rows": [
-        { "id": "e1", "text": "**Entrance:** bones on strings, a tripwire (DC 12 Perception), goblins in the rocks. [[goblin-ambush]]" },
-        { "id": "e2", "text": "**Rat cellar:** rotten barrels, scratching in the walls, a loose stone in the north wall. [[warren-1-rat-cellar]]" },
-        { "id": "e3", "text": "**Guard room:** a long table, dice, a sleeping goblin. [[warren-2-guard-room]]" },
-        { "id": "e4", "text": "**Kennel:** a chained worg and the smell of wet fur. [[warren-3-kennel]]" },
-        { "id": "e5", "text": "**Boss hall:** a throne of cart wheels, the stolen silver. [[warren-4-boss-hall]]" }
-      ]
-    },
-    {
       "kind": "spell",
       "id": "spell-gamble",
       "name": "Goblin Gamble",
