@@ -1,29 +1,14 @@
+
+Drop any ticked off entries!
+
 # Roadmap
 
 Work items that build up to the standard described in [project.md](project.md). Phases are roughly ordered; tick items off and keep the docs in sync (see [Documentation Guidelines](docs/conventions/Documentation%20Guidelines.md)).
 
-- [x] Update the readme
-- [x] Example campaign reworked into a basic level 3 goblin dungeon crawl: lore texts, goblin mage Snik with the *Goblin Gamble* spell (random table in its description), four creatures, five encounters
-- [x] Example campaign expanded: *Goblin Gamble* in the campaign spell library (Snik's spell links to it), item library, an item file, a card index of the key foes / spell / items, loot rows that link to library items, `Start Here.md` (entry point) and `DM Summary.md` (one-page DM summary) in the root
-- [x] Library: pressing an entry opens it in a popup (editable in the library editor, a preview with *Use this …* in the pick dialogs, read-only for SRD results) with its buttons (save, cancel, create, add) at the bottom
-- [x] Library links without alias show only the entry name (`[[library:spell/Water Walk]]` → "Water Walk"; see docs/ui/Library Links.md#Links in text)
-- [x] Library entries can embed other library entries (`![[library:table/Name]]`, any kind, campaign before global, cycle guard); the example's Goblin Gamble embeds the library table *Goblin Gamble sparks* (see docs/ui/Library Links.md#Embeds)
-- [x] Fixed: the production build left the example's `.dungeon-manager/` library files out of the bundle (Vite glob skips dot folders), so a fresh browser had empty libraries; `exhaustive: true` plus a build test
-- [x] Settings → Files: *Open the library in a tab* shows the library as a tab instead of the popup (on by default; a saved off is switched on once)
-- [x] Library: edit popups lose their extra colour and frame and the title is the name field; in the library tab features, spells, items and tables can be dragged into card indexes, stat sheets, spell lists and tables files
-- [x] Popup titles (library, enlarged cards, SRD) use the file title size; name inputs carry kind-specific labels ("Feature name", "Sheet name"…) so browsers skip address autofill; card index icons are centred on the title
-- [x] Settings → Files: *Reset example campaign…* rolls the example back to its default (asks first); the reset always rewrites the library files, so the library shows the bundled entries right after it
-- [x] Library items and stat sheets can be dragged from the library tab into the sidebar (folder, root or a file row, which creates the file in that file's folder) to create that file, and a stat sheet dropped on an initiative or party row asks whether to create a file or add it ad hoc; features, items, spells and tables dragged onto a card index row, stat sheet row, spell list row or tables row (sidebar or tab header) are added to it
-- [x] Library: SRD results can be dragged (library tab) into card indexes; a popup asks whether to store the entry in a card, create a file (items, creatures) or save it to the campaign library and link the card, with a default in Settings → Files. Library edit popup titles are larger and no longer trigger address autofill
-- [x] Library: features, spells and items dragged out of the library tab stay linked to their entry by default (synced, fall back to the library); Settings → Files *Link entries dragged from the library* turns it off for plain copies
-- [x] Library: SRD results of a kind with a file type (items, creatures) have *Create item* / *Create stat sheet* in the popup footer next to the save buttons; the footer buttons' icons are aligned with their text
-- [x] Popups: enlarged cards show a card icon and library popups a book icon left of the title
-- [x] Card popouts: features and spells have the Enlarge button, and the enlarged popup has its own Edit / Done editing button; library entry popups open in view mode with an Edit button
-- [x] Library: random tables are edited in the library editor as the table card in edit mode (name, die, rows) instead of a raw text box with one row per line
 
 ## Stat Sheet
 
-
+- Add the ability to drag and drop to reorder/swap proficiencies and languages (also between characters)
 
 ## Initiative
 
@@ -31,12 +16,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Spell List
 
-- [ ] Android app: check where the global library ends up on a real phone (no installation folder; app storage)
+
 
 ## Card Index
 
-- [x] Any file type can be dragged into a card index as a file card previewing the file's view, with an Enlarge button and a link to the original file
-- [ ] Table entries that stand for another table of the same card index
+
 
 ## Rests & Parties
 
@@ -53,21 +37,15 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Desktop App
 
 - [ ] Check the first start of the macOS package on real machines
-- [ ] Auto-updater: create the update signing key and add the `UPDATE_SIGNING_KEY` secret (see docs/setup/Auto Updates.md#One-time setup)
-- [ ] Auto-updater: check a real update on Windows (setup and script installs), Linux and macOS
+- [ ] Check mac and Linux updaters
 
 ## Library
 
-
+- when updating a library item's name, relink all linked cards and files. 
 
 ## Mobile
 
-- [ ] Phone: an empty strip may still show at the top in some Android browsers, and the floating buttons may move with the page (on hold; check on a real phone)
-- [ ] Android app: check on a real phone (folder picking and file operations, reopening, a cloud folder, export, app-stored campaigns, system bars)
-- [ ] Android app: add the signing key secrets so new APKs install over old ones (see docs/setup/Android App.md#Signing); uninstall the old app once after that
-and every step has a time limit with a visible error
-- [ ] Android app: check the in-app update on a real phone (download, "install unknown apps" permission, install over the old app)
-- [ ] Android app: replace the signing key that was committed to the repository, and update the secrets
+
 
 ## Random tables
 
@@ -83,7 +61,7 @@ and every step has a time limit with a visible error
 
 ## Campaign & Content Library
 
-- [ ] Re-check the API for 2024 eldritch invocations and enable the category once they exist (checked 2026-12-08: still only the warlock's *Eldritch Invocations* feature, no options)
+
 
 ## Editing
 
