@@ -23,7 +23,7 @@ A short rest between rooms is fine. A long rest is not safe inside the warren.
 
 ## 3. What the party sees
 
-Read or paraphrase this as the heroes arrive. There is nothing to roll here: every room always looks the same.
+Read or paraphrase this as the heroes arrive.
 
 - **Entrance:** bones hanging on strings, a tripwire across the path, goblins hiding in the rocks.
 - **Rat cellar:** rotten barrels, scratching inside the walls, one loose stone in the north wall.

@@ -11,7 +11,7 @@ A small, loud, smug goblin with a bent crown made from a cooking pot. He rose by
 
 ## What he wants
 
-- To keep the stolen caravan silver. He does not know it is cursed (it is not).
+- To keep the stolen caravan silver, which he guards on his throne.
 - To be called **Chief Gribblesnout the Magnificent**.
 - To find the apprentice who ran off with his best spellbook, which is [[snik-bramblefoot|Snik]]'s doing.
 
