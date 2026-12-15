@@ -368,7 +368,7 @@
   display: none;
 }
 
-/* A random table in a popup: one card exactly as wide as its content (up to a readable width), so the popup is never larger than the table. */
+/* A random table in a popup: one card that fills the width of its popup, so table and popup always match in size. */
 .library-card[data-kind='tables'] {
   padding-block: 0 4px;
 }
@@ -376,8 +376,7 @@
 .library-card[data-kind='tables'] .tables__list {
   column-width: auto;
   column-count: 1;
-  width: fit-content;
-  max-width: min(34rem, calc(100vw - 96px));
+  width: 100%;
   margin: 0;
 }
 
