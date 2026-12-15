@@ -1,9 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MarkdownField } from '../text/MarkdownField';
 import { embedOf } from '../text/embeds';
 import { LibraryEntryCard } from './LibraryEntryCard';
-import { closeLibraryEntry, openLibraryEntry } from './libraryCardStore';
+import { closeLibraryEditor, closeLibraryEntry, openLibraryEntry, useLibraryEditor } from './libraryCardStore';
 import { useFeatureLibrary } from './featureLibrary';
 import { useItemLibrary } from './itemLibrary';
 import { useSpellLibrary } from './spellLibrary';
@@ -13,6 +13,7 @@ const table = (name: string, ...rows: string[]) => ({ name, rows: rows.map((text
 
 beforeEach(() => {
   closeLibraryEntry();
+  closeLibraryEditor();
   useFeatureLibrary.setState({ global: [], campaign: [] });
   useItemLibrary.setState({ global: [], campaign: [] });
   useSpellLibrary.setState({ global: [], campaign: [] });
@@ -42,6 +43,13 @@ describe('embeds of library entries inside library entries', () => {
     render(<MarkdownField value="Roll.\n\n![[library:table/Goblin Gamble sparks]]" editable={false} label="d" />);
     expect(screen.getByText('Green sparks')).toBeInTheDocument();
     expect(screen.getByText('A loud bang')).toBeInTheDocument();
+  });
+
+  it('opens the library popup (with its Edit button) when the title of an embedded table is pressed', () => {
+    useTableLibrary.setState({ global: [], campaign: [table('Sparks', 'Pop')] });
+    const { container } = render(<MarkdownField value="![[library:table/Sparks]]" editable={false} label="d" />);
+    fireEvent.click(container.querySelector('.tables__name')!);
+    expect(useLibraryEditor.getState().target).toEqual({ kind: 'tables', scope: 'campaign', name: 'Sparks' });
   });
 
   it('draws the body of another kind of entry, from the global library when the campaign has none', () => {

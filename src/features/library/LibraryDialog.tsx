@@ -735,6 +735,7 @@ function EntryEditor<T extends Entry>({
         titleIcon="book"
         title={entry.name}
         onClose={onDone}
+        fit={table}
         footer={
           <>
             <button key="close" type="button" className="text-button" onClick={onDone}>
