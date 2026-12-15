@@ -14,7 +14,7 @@ Welcome! This is a small, ready-to-run adventure for three level 3 heroes, and a
 | The heroes | [[the-party]] ([[aria-windrunner|Aria]], [[snik-bramblefoot|Snik]], [[dunnock-ironhide|Dunnock]]) |
 | The first fight | [[goblin-ambush]] |
 | The monsters, a spell and some items as quick cards | [[warren-cards]] |
-| Dice tables for loot, rumours and spooky noises | [[random-tables]] |
+| Dice tables for loot, rumours and spooky noises | [[random-tables]] (a card index) |
 
 The **sidebar** on the left lists every file of the campaign. Click one to open it, and drag it to the side to see two things next to each other, for example the adventure on one side and the fight on the other.
 

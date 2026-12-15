@@ -23,6 +23,12 @@ export const dataFileSchemas = {
 } as const;
 
 export type DataFileType = keyof typeof dataFileSchemas;
+
+/**
+ * Deprecated file types: existing files keep opening and saving, but they are no longer offered when creating files
+ * and get no new features; new work goes into the card index. See docs/concepts/Data Files.md#Deprecated types
+ */
+export const deprecatedDataFileTypes: readonly DataFileType[] = ['tables', 'spellList'];
 export type DataFile = z.infer<(typeof dataFileSchemas)[DataFileType]>;
 
 export const dataFileLabels: Record<DataFileType, string> = {

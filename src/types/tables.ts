@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Random Tables: a file of roll tables. Each table is rolled on with one die that has as many sides as the
+ * Random Tables (DEPRECATED, no new features: use the table cards of a card index): a file of roll tables. Each table is rolled on with one die that has as many sides as the
  * table has rows (1d<n>) or with dice of its own, and the rolled row is highlighted. See docs/data/Random Tables Format.md
  */
 export const tableRowSchema = z.looseObject({

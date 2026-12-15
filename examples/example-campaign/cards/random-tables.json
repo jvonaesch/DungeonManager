@@ -1,9 +1,10 @@
 {
-  "type": "tables",
+  "type": "cardIndex",
   "version": 1,
   "name": "Random Tables",
-  "tables": [
+  "cards": [
     {
+      "kind": "table",
       "id": "weather",
       "name": "Weather on the road",
       "rows": [
@@ -34,6 +35,7 @@
       ]
     },
     {
+      "kind": "table",
       "id": "rumours",
       "name": "Tavern rumours",
       "rows": [
@@ -56,6 +58,7 @@
       ]
     },
     {
+      "kind": "table",
       "id": "gamble",
       "name": "Goblin Gamble sparks",
       "rows": [
@@ -86,6 +89,7 @@
       ]
     },
     {
+      "kind": "table",
       "id": "loot",
       "name": "Warren loot",
       "rows": [
@@ -116,6 +120,7 @@
       ]
     },
     {
+      "kind": "table",
       "id": "warren-noises",
       "name": "Warren noises",
       "rows": [

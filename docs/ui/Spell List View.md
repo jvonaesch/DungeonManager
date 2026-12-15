@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Shows a [[Spell List Format|Spell List]] file · Code: `src/features/spell-list/` (`SpellListView.tsx`, `spellListEdits.ts`) · Styles: `src/styles/spell-list.css`, `src/styles/tables.css`
 
-Spell list files stay fully supported, but there are no buttons or menu entries to create new ones any more (use a [[Card Index View|card index]], which holds spells too). The tab view of spell list files: **the whole file is one spell list, and each spell is a card**, built like the [[Random Tables View]] (file with table cards) and sharing its card layout. It does not replace the [[Library#Spells|spell library]]. 
+**Deprecated: this view gets no new features.** Spell list files stay supported, but there are no buttons or menu entries to create new ones any more (use a [[Card Index View|card index]], which holds spells too). The tab view of spell list files: **the whole file is one spell list, and each spell is a card**, built like the [[Random Tables View]] (file with table cards) and sharing its card layout. It does not replace the [[Library#Spells|spell library]]. 
 
 ## Layout
 
