@@ -12,6 +12,6 @@ A generic large modal dialog: title, close button (×, Esc or a click on the bac
 
 `headerActions` puts buttons in the header next to the close button, e.g. the Edit toggle of an enlarged card ([[Card Index View]], [[Spell List View]]).
 
-`maximised` makes it fill almost the whole window (`.popup--maximised`), used by the [[Library Links#The card|library entry card]].
+`maximised` makes it fill almost the whole window (`.popup--maximised`), used by the [[Library Links#The card|library entry card]]. `fit` makes it only as large as its content, without the body's minimum height (`.popup--fit`); the library card of a random table uses it.
 
 Used by the notes of a stat sheet ([[Stat Sheet View#Notes]]).

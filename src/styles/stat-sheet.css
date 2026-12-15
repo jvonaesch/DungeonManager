@@ -1424,3 +1424,9 @@ button.spell__conc:hover {
 .item__notes {
   min-width: 0;
 }
+
+/* The default picture of an item: a chest icon, sized to the picture's frame. */
+.portrait__chest {
+  width: 55%;
+  height: 55%;
+}

@@ -935,6 +935,7 @@ function TableCard({
           onTableDragEnd();
         }}
       >
+        <Icon name="table" size={16} className="card-index__lead" />
         {live ? (
           // Click the name to rename it where it is written, like a document title.
           <TitleField

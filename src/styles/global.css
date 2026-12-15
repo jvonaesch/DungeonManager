@@ -1498,3 +1498,15 @@ select {
   padding: 10px 20px;
   border-top: var(--stroke) solid var(--color-border);
 }
+
+/* A popup that is only as large as its content, e.g. a library table: no minimum height, no extra white space. */
+.dialog.popup.popup--fit {
+  width: fit-content;
+  min-width: min(22rem, calc(100vw - 32px));
+  max-width: min(900px, calc(100vw - 32px));
+}
+
+.popup--fit .popup__body {
+  flex: 0 1 auto;
+  min-height: 0;
+}

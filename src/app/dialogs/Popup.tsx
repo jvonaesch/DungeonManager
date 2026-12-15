@@ -14,6 +14,7 @@ export function Popup({
   onClose,
   children,
   maximised = false,
+  fit = false,
   footer,
   titleField,
   headerActions,
@@ -25,6 +26,8 @@ export function Popup({
   children: ReactNode;
   /** Fills almost the whole window, for a card that is opened to be read. */
   maximised?: boolean;
+  /** Only as large as its content (a random table), without the minimum height of the body. */
+  fit?: boolean;
   /** Buttons pinned to the bottom of the popup, below the scrolling body (save, cancel, add…). */
   footer?: ReactNode;
   /** Makes the title itself an input (e.g. the name of an entry being edited) instead of plain text. */
@@ -45,7 +48,7 @@ export function Popup({
   return createPortal(
     <dialog
       ref={ref}
-      className={maximised ? 'dialog popup popup--maximised' : 'dialog popup'}
+      className={`dialog popup${maximised ? ' popup--maximised' : ''}${fit ? ' popup--fit' : ''}`}
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}

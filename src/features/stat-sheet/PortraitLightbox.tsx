@@ -13,12 +13,15 @@ import '../../styles/stat-sheet.css';
 export function PortraitLightbox({
   url,
   initial,
+  chest = false,
   alt,
   open,
   onClose,
 }: {
   url: string | null | undefined;
   initial: string;
+  /** Shows a chest icon instead of the initial (an item's picture). */
+  chest?: boolean;
   alt: string;
   open: boolean;
   onClose: () => void;
@@ -45,7 +48,11 @@ export function PortraitLightbox({
             <img src={url} alt={alt} className="portrait-lightbox__image" />
           ) : (
             <span className="portrait portrait-lightbox__initial" role="img" aria-label={alt}>
-              <span className="portrait__initial">{initial}</span>
+              {chest ? (
+                <Icon name="chest" className="portrait__chest" />
+              ) : (
+                <span className="portrait__initial">{initial}</span>
+              )}
             </span>
           )}
           <button type="button" className="icon-button portrait-lightbox__close" title="Close" onClick={onClose}>

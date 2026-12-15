@@ -5,7 +5,7 @@ tags: [ui]
 
 Back to [[index]] · Code: `src/features/items/ItemFileView.tsx` · Format: [[Item Format]]
 
-The view of an **Item file** (icon `chest`, see [[Icons]]). From top to bottom: the **link options**, the **picture** and name, the **description** (the main body of the page) and the **pack contents**.
+The view of an **Item file** (icon `chest`, see [[Icons]]). From top to bottom: the **link options**, the **picture** (a `chest` icon on the picture background when there is none, instead of an initial) and name, the **description** (the main body of the page) and the **pack contents**.
 
 - **New item**: toolbar button (`chest`) and *New Item* in the sidebar's *New file* menu ([[Window Layout]]). *Add from library → Item from library…* / *Item from SRD…* create an item file from a [[Library|library]] item (name asked first) or an SRD equipment / magic item ([[Window Layout#Add from library]]).
 - **Opens in edit mode** like a text ([[Text View]]); *View* in the tile menu shows the rendered description. Edit mode makes the name (the title, which renames the file with the *Rename files with their documents* setting, [[Documents#Document titles]]), the description, the picture and the pack contents editable.
