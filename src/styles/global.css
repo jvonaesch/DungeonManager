@@ -1499,11 +1499,9 @@ select {
   border-top: var(--stroke) solid var(--color-border);
 }
 
-/* A popup that is only as large as its content, e.g. a library table: no minimum height, no extra white space. */
+/* A popup that is only as tall as its content, e.g. a library table: no minimum height. Its width is generous; the table inside fills it, so both are wide with room and both slim on a narrow window. */
 .dialog.popup.popup--fit {
-  width: fit-content;
-  min-width: min(16rem, calc(100vw - 32px));
-  max-width: min(900px, calc(100vw - 32px));
+  width: min(44rem, calc(100vw - 32px));
 }
 
 .popup--fit .popup__body {
