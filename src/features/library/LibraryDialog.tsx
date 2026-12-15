@@ -4,6 +4,7 @@ import { Icon } from '../../icons/Icon';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { libraryDragProps } from './libraryDrag';
 import { Popup } from '../../app/dialogs/Popup';
+import { useFocusWhenOpen } from '../../app/dialogs/useFocusWhenOpen';
 import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { newItemFile } from '../../types/item';
@@ -500,6 +501,9 @@ function SavedEntries<T extends Entry>({
     await adapter.useStore.getState().save(target, entry);
   }
 
+  const searchRef = useRef<HTMLInputElement>(null);
+  useFocusWhenOpen(searchRef);
+
   // The global library is the top of the hierarchy, so it comes first.
   const sections: { scope: LibraryScope; title: string; hint: string; all: T[] }[] = [
     {
@@ -527,8 +531,8 @@ function SavedEntries<T extends Entry>({
         autoComplete="off"
         aria-label={`Search ${plural}`}
         placeholder={`Search ${plural}…`}
+        ref={searchRef}
         value={query}
-        autoFocus
         onChange={(e) => setQuery(e.target.value)}
       />
       {empty && !manage ? (
