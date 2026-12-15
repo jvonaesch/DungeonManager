@@ -1,10 +1,10 @@
 # DM Summary: The Goblin Warren
 
-**Level 3, three heroes, two to three hours.** Back to [[Start Here]] · Full text: [[The Goblin Warren]].
+**Three level 3 heroes, two to three hours.** Back to [[Start Here]] · The full adventure: [[The Goblin Warren]].
 
 ## 1. The story in one breath
 
-Goblins have raided the caravans on the old trade road, and the last one vanished with a shipment of silver. The trail leads to a hillside cave, the warren of **Chief Gribblesnout the Magnificent** ([[Gribblesnout the Goblin Boss]]). He keeps the silver on his throne of cart wheels and does not know that one of his goblins, [[snik-bramblefoot|Snik]], is the apprentice who ran off with his spellbook (now in the party).
+Goblins have been robbing caravans on the old trade road, and the latest one vanished with a shipment of silver. The trail leads to a hillside cave, the warren of **Chief Gribblesnout the Magnificent** ([[Gribblesnout the Goblin Boss]]). He keeps the silver on his throne of cart wheels. He does not know that [[snik-bramblefoot|Snik]], one of the heroes, is the apprentice who ran off with his spellbook.
 
 > [!note] Tone
 > Light, loud and a little silly. The goblins argue, brag and lose. Let the players enjoy being clever.
@@ -19,32 +19,40 @@ Goblins have raided the caravans on the old trade road, and the last one vanishe
 | 4 | Worg kennel | [[warren-3-kennel]] | Medium | The worg's chain (AC 15, 5 HP) |
 | 5 | Boss hall | [[warren-4-boss-hall]] | Hard | The stolen silver |
 
-Short rests between rooms are fine; a long rest is not safe inside the warren.
+A short rest between rooms is fine. A long rest is not safe inside the warren.
 
-## 3. At the table
+## 3. What the party sees
 
-The foes, the key items and the party's spell as cards ([[warren-cards]]):
+Read or paraphrase this as the heroes arrive. There is nothing to roll here: every room always looks the same.
+
+- **Entrance:** bones hanging on strings, a tripwire across the path, goblins hiding in the rocks.
+- **Rat cellar:** rotten barrels, scratching inside the walls, one loose stone in the north wall.
+- **Guard room:** a long table covered in dice, and a goblin asleep on a tipped-over stool.
+- **Kennel:** a chained worg and the smell of wet fur.
+- **Boss hall:** a throne of cart wheels, with the stolen silver piled behind it.
+
+## 4. At the table
+
+The monsters and Snik's spell as quick cards ([[warren-cards]]):
 
 ![[warren-cards#Goblin Gamble]]
 
-![[warren-cards#What the party notices on entering]]
-
-Roll the loot after every cleared room:
+Roll for treasure after each cleared room, since what a goblin kept in his boot is up to luck:
 
 ![[random-tables#Warren loot]]
 
-The rows link to items: [[library:item/Lucky Tooth]], [[library:item/Crude Map Scrap]], [[library:item/Cracked Flask of Healing]] and the [[Caravan Silver Dagger]].
+Some rows link to items. Click one to show it to a player: [[library:item/Lucky Tooth]], [[library:item/Crude Map Scrap]], [[library:item/Cracked Flask of Healing]] and the [[Caravan Silver Dagger]].
 
-## 4. Gribblesnout
+## 5. Gribblesnout
 
-- AC 17, 21 HP ([[goblin-boss]]). Lets the goblins go first, uses *Redirect Attack* when targeted, flees to the kennel below 8 HP.
-- Offer him a title and he listens for a round (DC 12 Persuasion, once).
-- Goblin names for weapons and the writing on the walls: [[Goblin Tongue]].
+- Armor Class 17, 21 hit points ([[goblin-boss]]). He lets the goblins go first, uses *Redirect Attack* when someone targets him, and flees to the kennel when he drops below 8 hit points.
+- If a hero offers him a grand title, he listens for a round (DC 12 Persuasion, once).
+- What the goblins scratch on the walls is explained in [[Goblin Tongue]].
 
-## 5. Goblin Gamble
+## 6. Goblin Gamble
 
-Snik's spell ([[library:spell/Goblin Gamble]]): ranged spell attack, 2d6 force damage on a hit, then roll the sparks (`dice: 1d6 | Sparks`) on the table *Goblin Gamble sparks*. The spell, the table and the item *Lucky Tooth* are all in the libraries, so any other sheet can use them.
+Snik's spell ([[library:spell/Goblin Gamble]]) is a ranged spell attack. On a hit the target takes 2d6 force damage, then roll the sparks (`dice: 1d6 | Sparks`) on the table *Goblin Gamble sparks* to see what extra mischief happens. The spell, the table and the *Lucky Tooth* live in the campaign's libraries, so any other character can use them too.
 
-## 6. Reward
+## 7. Reward
 
-The silver from the boss hall, whatever the loot table gave, and the thanks of the caravan guild. Write what happened in [[Session Notes]].
+The silver from the boss hall, whatever the loot rolls gave, and the thanks of the caravan guild. Write down what happened in [[Session Notes]].

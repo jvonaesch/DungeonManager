@@ -1,32 +1,31 @@
 # Start here: The Goblin Warren
 
-Welcome to the example campaign of Dungeon Manager. This note is the **entry point**: every link below opens something to try. Everything in this folder can be edited, and *Settings → Files → Reset example campaign* brings it back to the original.
+Welcome! This is a small, ready-to-run adventure for three level 3 heroes, and a tour of Dungeon Manager at the same time. Everything here is yours to change. If you break something, open *Settings → Files → Reset example campaign* and it comes back as it was.
 
-> [!tip] Running the game? Read [[DM Summary]] first
-> One page with the plot, the five rooms, the monsters, the loot and the tricks Gribblesnout plays.
+> [!tip] Short on time? Read [[DM Summary]]
+> One page with the story, the five rooms, the monsters, the loot and Gribblesnout's tricks. It is all you need to run the evening.
 
-## Open these first
+## Where everything is
 
 | What | Where |
 | --- | --- |
 | The adventure, room by room | [[The Goblin Warren]] |
-| The DM's one-page summary | [[DM Summary]] |
+| The one-page summary | [[DM Summary]] |
 | The heroes | [[the-party]] ([[aria-windrunner|Aria]], [[snik-bramblefoot|Snik]], [[dunnock-ironhide|Dunnock]]) |
-| First fight, with dice and conditions | [[goblin-ambush]] |
-| The foes and their key items at a glance | [[warren-cards]] |
-| Random tables (weather, rumours, sparks, loot, noises) | [[random-tables]] |
+| The first fight | [[goblin-ambush]] |
+| The monsters, a spell and some items as quick cards | [[warren-cards]] |
+| Dice tables for loot, rumours and spooky noises | [[random-tables]] |
 
-## Things to try
+The **sidebar** on the left lists every file of the campaign. Click one to open it, and drag it to the side to see two things next to each other, for example the adventure on one side and the fight on the other.
 
-1. **Roll initiative.** Open [[goblin-ambush]], press the dice button and play a few turns.
-2. **Roll on a table.** Open [[random-tables]] and roll *Warren loot*. Several rows are **links**: the lucky tooth, the map scrap and the potion are entries of the *item library*, and the silver dagger links to an item file. Click one to see it as a card.
-3. **Cast Goblin Gamble.** Snik's spell comes from the *spell library*: [[library:spell/Goblin Gamble]] opens it as a card. Roll the sparks from the table it embeds.
-4. **Link into the library yourself.** Type `[[library:` in any text and pick an entry, or write `[[library:item/Lucky Tooth|a lucky tooth]]`. The kind (`spell`, `item`, `feature`, `table`, `sheet`) is optional.
-5. **Delete a file, keep the link.** Delete `items/Caravan Silver Dagger.json`: the dagger card in [[warren-cards]] was linked to that file, and falls back to the library entry of the same name.
-6. **Embed things.** Section 3 of [[DM Summary]] embeds a table and a card; hover them and use the enlarge button.
+## Five things to try
 
-## Quick rolls
+1. **Run a fight.** Open [[goblin-ambush]], press the dice button to roll initiative for everyone and step through the turns. Hit points, conditions and the turn order are tracked for you.
+2. **Roll for treasure.** Open [[random-tables]] and roll *Warren loot*. Some results are links: click the lucky tooth or the potion to see it as an item card you can hand to a player.
+3. **Look at a spell.** Snik's signature spell is [[library:spell/Goblin Gamble]]. Its card has a table of side effects built in, so you can roll the sparks right there.
+4. **Link your own things.** While writing a note, type `[[library:` and pick a spell, item or table from the list. You can also write the link by hand, always with what it is, like `[[library:item/Lucky Tooth|a lucky tooth]]`. The part after the `|` is the text players see.
+5. **Roll from your notes.** A line like `dice: d20+2 | Perception` becomes a button that rolls the dice. Try it: spot the tripwire at the cave mouth with `dice: d20+2 | Perception`, or roll Goblin Gamble damage with `dice: 2d6 | Goblin Gamble`.
 
-Spot the tripwire: `dice: d20+2 | Perception`. Goblin Gamble damage: `dice: 2d6 | Goblin Gamble`.
+## When you are ready
 
-![[random-tables#Goblin Gamble sparks]]
+Write down what your table did in [[Session Notes]], then change the goblins, the loot and the rooms until the warren is your own.
