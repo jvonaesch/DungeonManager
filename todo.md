@@ -44,7 +44,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-- [x] Renaming a library entry relinks all linked features, spells, items and cards (links in markdown texts are not rewritten yet)
+
 
 ## Mobile
 
@@ -52,7 +52,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Random tables
 
-
+- Make random table cards linkable and open library entry on linked cards (no change in title color when linked), just as with items and spells. 
 
 ## Text notes
 
@@ -68,8 +68,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Editing
 
-- Add small hover previews when the curser is static for a moment next to the cursor if a linked item has a card/doc type that is known how to render. 
+- Add small hover previews when the cursor is static for a moment next to the cursor if a linked item has a card/doc type that is known how to render. 
 - implement editing single spells, features, attacks from right click, and have a right click option to 'add new'. 
+- Make any spells/features linked to cards fall back to library if the card is deleted and was linked to library
+- Do the drag & drop overhaul
 
 ## Settings
 
