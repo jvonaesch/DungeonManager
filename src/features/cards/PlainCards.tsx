@@ -522,19 +522,21 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
       title={
         <>
           {sheet && <Avatar name={name} sheet={sheet} />}
-          {file ? (
-            <button
-              type="button"
-              className="card-index__link combatant__name combatant__name--link"
-              onClick={(e) => open(e)}
-              title="Open the stat sheet"
-            >
-              {name}
-            </button>
-          ) : (
-            name
-          )}
-          {file && sheet && <SheetSourceIcon path={file} synced />}
+          <span className="card-index__namewrap">
+            {file ? (
+              <button
+                type="button"
+                className="card-index__link combatant__name combatant__name--link"
+                onClick={(e) => open(e)}
+                title="Open the stat sheet"
+              >
+                {name}
+              </button>
+            ) : (
+              name
+            )}
+            {file && sheet && <SheetSourceIcon path={file} synced />}
+          </span>
         </>
       }
       extras={
@@ -617,6 +619,7 @@ export function FileCardView({ card, actions }: { card: FileCard; actions: Plain
   const preview = <EmbedPreview frameless target={target} open={(_t, newTab) => open(newTab)} />;
   return (
     <PlainCard
+      lead={<Icon name={fileTypeIcon(type)} size={16} className="card-index__lead" />}
       cardId={card.id}
       name={name}
       live={live}
@@ -628,17 +631,14 @@ export function FileCardView({ card, actions }: { card: FileCard; actions: Plain
         ...endEntries(actions, 'file card'),
       ]}
       title={
-        <>
-          <Icon name={fileTypeIcon(type)} size={16} />
-          <button
-            type="button"
-            className="card-index__link"
-            onClick={(e) => open(asksTab(e))}
-            title="Open the original file"
-          >
-            {name}
-          </button>
-        </>
+        <button
+          type="button"
+          className="card-index__link"
+          onClick={(e) => open(asksTab(e))}
+          title="Open the original file"
+        >
+          {name}
+        </button>
       }
       large={preview}
     >
