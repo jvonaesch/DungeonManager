@@ -1004,6 +1004,28 @@ describe('reordering by pulling', () => {
     expect(onChange.mock.lastCall![0].equipment.map((i: { name: string }) => i.name)).toEqual(['Torch', 'Rope']);
   });
 
+  it('reorders attacks by dragging in view mode, and offers Move and Remove on right-click', () => {
+    const sheet: StatSheet = {
+      ...aria,
+      attacks: [
+        { name: 'Bite', toHit: 4, damage: '1d6' },
+        { name: 'Claw', toHit: 4, damage: '1d4' },
+      ],
+    };
+    const onChange = renderSheet('view', sheet);
+    const dt = dataTransfer();
+    fireEvent.dragStart(screen.getByText('Claw').closest('li')!, { dataTransfer: dt });
+    const target = screen.getByText('Bite').closest('li')!;
+    fireEvent.dragOver(target, { dataTransfer: dt });
+    fireEvent.drop(target, { dataTransfer: dt });
+    expect(onChange.mock.lastCall![0].attacks.map((a: { name: string }) => a.name)).toEqual(['Claw', 'Bite']);
+    fireEvent.contextMenu(screen.getByText('Bite').closest('li')!);
+    const items = useMenuStore.getState().open!.items as { label: string; onSelect: () => void }[];
+    expect(items.map((i) => i.label)).toEqual(expect.arrayContaining(['Move up', 'Move down', 'Remove attack']));
+    act(() => items.find((i) => i.label === 'Remove attack')!.onSelect());
+    expect(onChange.mock.lastCall![0].attacks.map((a: { name: string }) => a.name)).toEqual(['Claw']);
+  });
+
   it('moves a feature by dragging its row in view mode, and offers Move up / down on right-click', () => {
     const sheet: StatSheet = {
       ...aria,
