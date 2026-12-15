@@ -66,7 +66,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Editing
 
-
+- Add small hover previews when the curser is static for a moment next to the cursor if a linked item has a card/doc type that is known how to render. 
+- implement editing single spells, features, attacks from right click, and have a right click option to 'add new'. 
 
 ## Settings
 
