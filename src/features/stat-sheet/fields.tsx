@@ -1,5 +1,6 @@
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { openMenu } from '../../app/menu/menuStore';
+import { TAG_DRAG_TYPE, dropTag, readTagDrag } from './tagDrag';
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import { useRoller } from '../dice/rollerStore';
@@ -253,8 +254,14 @@ export function TagList({
   onInputDone,
   contextRemove,
   inlineAdd,
+  dragFile,
 }: {
   label: string;
+  /**
+   * The file the list belongs to: chips can then be dragged to reorder them, onto another sheet's list of the same
+   * name to copy them there (see `tagDrag.ts`).
+   */
+  dragFile?: string;
   items: string[];
   /**
    * Add new entries through a small round plus button after the last chip, which turns into a text chip. Replaces the
@@ -283,6 +290,16 @@ export function TagList({
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [dropAt, setDropAt] = useState<{ index: number; after: boolean } | null>(null);
+  const drop = (e: DragEvent, index: number) => {
+    const drag = dragFile ? readTagDrag(e.dataTransfer.getData(TAG_DRAG_TYPE)) : null;
+    setDropAt(null);
+    if (!dragFile || !drag || drag.label !== label) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = dropTag(items, index, drag, dragFile);
+    if (next) onChange(next);
+  };
   const add = () => {
     const value = text.trim();
     if (value && !items.includes(value)) onChange([...items, value]);
@@ -295,11 +312,46 @@ export function TagList({
   return (
     <div className="tags">
       {items.length > 0 || inlineAdd ? (
-        <ul className="tags__list" aria-label={label}>
-          {items.map((item) => (
+        <ul
+          className="tags__list"
+          aria-label={label}
+          {...(dragFile
+            ? {
+                onDragOver: (e: DragEvent) => {
+                  if (!e.dataTransfer.types.includes(TAG_DRAG_TYPE)) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                },
+                onDrop: (e: DragEvent) => drop(e, items.length - 1),
+                onDragLeave: (e: DragEvent) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropAt(null);
+                },
+              }
+            : {})}
+        >
+          {items.map((item, index) => (
             <li
               key={item}
-              className={`tag ${itemClassName?.(item) ?? ''}`}
+              className={`tag ${itemClassName?.(item) ?? ''}${dropAt?.index === index ? (dropAt.after ? ' tag--drop-after' : ' tag--drop-before') : ''}`}
+              {...(dragFile
+                ? {
+                    draggable: true,
+                    onDragStart: (e: DragEvent) => {
+                      e.dataTransfer.effectAllowed = 'copyMove';
+                      e.dataTransfer.setData(TAG_DRAG_TYPE, JSON.stringify({ file: dragFile, label, item }));
+                    },
+                    onDragEnd: () => setDropAt(null),
+                    onDragOver: (e: DragEvent) => {
+                      if (!e.dataTransfer.types.includes(TAG_DRAG_TYPE)) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const box = e.currentTarget.getBoundingClientRect();
+                      const after = e.clientX > box.left + box.width / 2;
+                      setDropAt((cur) => (cur?.index === index && cur.after === after ? cur : { index, after }));
+                    },
+                    onDrop: (e: DragEvent) => drop(e, dropAt?.index === index && dropAt.after ? index : index - 1),
+                  }
+                : {})}
               {...(contextRemove
                 ? {
                     onContextMenu: (e: MouseEvent) => {

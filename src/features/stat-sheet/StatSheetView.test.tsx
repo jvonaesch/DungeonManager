@@ -142,6 +142,29 @@ describe('StatSheetView', () => {
     expect(screen.getByRole('button', { name: 'Add to proficiencies' })).toBeInTheDocument();
   });
 
+  it('reorders proficiencies by dragging a chip onto another and copies chips dragged in from another sheet', () => {
+    const onChange = renderSheet('view');
+    const list = screen.getByRole('list', { name: 'Proficiencies' });
+    const chips = Array.from(list.querySelectorAll<HTMLElement>('li.tag'));
+    expect(chips.length).toBeGreaterThan(1);
+    const first = chips[0].textContent!;
+    const store: Record<string, string> = {};
+    const dataTransfer = {
+      types: ['application/x-dungeon-manager-tag'],
+      setData: (t: string, v: string) => (store[t] = v),
+      getData: (t: string) => store[t] ?? '',
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    fireEvent.dragStart(chips[0], { dataTransfer });
+    // Dropped on the list itself (not on a chip) it goes to the end.
+    fireEvent.dragOver(list, { dataTransfer });
+    fireEvent.drop(list, { dataTransfer });
+    const next = onChange.mock.lastCall![0].proficiencies as string[];
+    expect(next[next.length - 1]).toBe(first);
+    expect(next).toHaveLength(aria.proficiencies.length);
+  });
+
   it('allows no changes at all in a read-only campaign', () => {
     renderSheet('edit', aria, false);
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);

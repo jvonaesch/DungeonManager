@@ -405,6 +405,15 @@
   font-size: 0.9rem;
 }
 
+/* A chip dragged over another one: a line on the side where it would land. */
+.tag--drop-before {
+  box-shadow: -3px 0 0 var(--color-mana-1);
+}
+
+.tag--drop-after {
+  box-shadow: 3px 0 0 var(--color-mana-1);
+}
+
 .tag:not(:has(.tag__remove)) {
   padding-right: 10px;
 }
