@@ -785,7 +785,7 @@
 }
 
 .embed__body--card .tables__card {
-  padding: 0;
+  padding: 0 10px; /* the one inset of everything in a card: head, text, properties, nested cards; the rows bleed out of it (below) */
   border: 0;
   border-radius: 0;
 }
@@ -807,17 +807,26 @@
   font-size: inherit;
 }
 
-/* No side padding on the body, so the separator lines of the rows run all the way to the frame; the title and the row texts bring their own inset. */
+/* No side padding on the body, so the separator lines of the rows run all the way to the frame; the card itself insets its content by 10px and the rows cancel that inset. */
 .embed__panel--card .embed__body {
   padding: 6px 0;
 }
 
-.embed__panel--card .tables__card-head {
-  padding-inline: 10px;
+.embed .embed__panel--card .tables__card .tables__rows {
+  margin-inline: -10px; /* beats `.text__body .embed .tables__rows` below */
 }
 
 .embed__panel--card .tables__row {
   padding-inline: 10px;
+}
+
+/* A spell's roll and property list sit on the same left edge as the title and the description. */
+.embed__panel--card .spell-list__roll .roll {
+  margin-inline-start: -6px;
+}
+
+.embed__panel--card .spell__details {
+  margin-inline-start: 0;
 }
 
 .embed__panel--card .tables__row:last-child {
