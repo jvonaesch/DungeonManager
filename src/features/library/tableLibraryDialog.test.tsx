@@ -131,6 +131,9 @@ describe('random table library', () => {
       { name: 'Rumours', rows: [{ text: 'The miller is a spy' }, { text: 'Goblins in the hills' }] },
     ]);
     expect(within(global).getByText(/1d2 · 2 rows/)).toBeInTheDocument();
+    // Saving keeps the popup open, in view mode.
+    expect(screen.getByRole('button', { name: 'Edit', hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
 
     fireEvent.click(within(global).getByRole('button', { name: /^Rumours/, hidden: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit', hidden: true }));
@@ -139,5 +142,6 @@ describe('random table library', () => {
     await typeInRow('Row 3', 'A dragon was seen');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
     expect(useTableLibrary.getState().global[0].rows).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Edit', hidden: true })).toBeInTheDocument();
   });
 });

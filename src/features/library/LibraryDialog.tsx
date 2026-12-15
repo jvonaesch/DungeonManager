@@ -243,6 +243,7 @@ export function LibraryEntryEditor() {
       entry={entry}
       oldName={entry.name}
       onDone={closeLibraryEditor}
+      onSaved={(name) => target && useLibraryEditor.setState({ target: { ...target, name } })}
     />
   );
 }
@@ -631,6 +632,7 @@ function SavedEntries<T extends Entry>({
                 entry={entry}
                 oldName={editing.name}
                 onDone={() => setEditing(null)}
+                onSaved={(name) => setEditing((e) => e && { ...e, name })}
               />
             )
           );
@@ -677,19 +679,25 @@ function EntryEditor<T extends Entry>({
   entry,
   oldName,
   onDone,
+  onSaved,
 }: {
   adapter: Adapter<T>;
   scope: LibraryScope;
   entry: T;
   oldName: string | null;
   onDone: () => void;
+  /** Called after a save with the name the entry has in the library now (it may have been renamed). */
+  onSaved: (name: string) => void;
 }) {
   const formId = useId();
   const [draft, setDraft] = useState(entry);
+  // The entry as last saved (shown in view mode) and its name in the library; saving keeps the popup open in view mode.
+  const [shown, setShown] = useState(entry);
+  const [savedName, setSavedName] = useState(oldName);
   // An existing entry opens to be read, with an Edit button; a new one opens straight in the form.
   const [editing, setEditing] = useState(oldName === null);
   const error = adapter.useStore((st) => st.error);
-  const what = oldName ?? `new ${adapter.noun}`;
+  const what = savedName ?? `new ${adapter.noun}`;
   const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
   const table = adapter.noun === 'table';
   const item = adapter.noun === 'item';
@@ -716,15 +724,20 @@ function EntryEditor<T extends Entry>({
     const store = adapter.useStore.getState();
     const list = scope === 'global' ? store.global : store.campaign;
     const name = table ? tableFile.tables[0].name : draft.name;
-    if (oldName === null && adapter.has(list, name)) {
+    if (savedName === null && adapter.has(list, name)) {
       adapter.useStore.setState({
         error: `The library already has a ${adapter.noun} called “${name.trim()}”.`,
       });
       return;
     }
     const next = table ? (tableEntry(tableFile) as unknown as T) : draft;
-    const ok = oldName === null ? await store.save(scope, next) : await store.update(scope, oldName, next);
-    if (ok) onDone();
+    const ok = savedName === null ? await store.save(scope, next) : await store.update(scope, savedName, next);
+    if (ok) {
+      setShown(next);
+      setSavedName(next.name);
+      setEditing(false);
+      onSaved(next.name);
+    }
   }
 
   const kind = (adapter.noun === 'stat sheet' ? 'sheets' : `${adapter.noun}s`) as LibraryKind;
@@ -733,7 +746,7 @@ function EntryEditor<T extends Entry>({
       <Popup
         open
         titleIcon="book"
-        title={entry.name}
+        title={shown.name}
         onClose={onDone}
         fit={table}
         footer={
@@ -750,7 +763,7 @@ function EntryEditor<T extends Entry>({
       >
         <div className="library-card" data-kind={kind}>
           <p className="library-card__where text-muted">{libraryName(scope)}</p>
-          <EntryBody kind={kind} entry={entry} />
+          <EntryBody kind={kind} entry={shown} />
         </div>
       </Popup>
     );
@@ -760,8 +773,9 @@ function EntryEditor<T extends Entry>({
     <Popup
       open
       titleIcon="book"
-      title={oldName ?? `New ${adapter.noun}`}
+      title={savedName ?? `New ${adapter.noun}`}
       onClose={onDone}
+      fit={table}
       titleField={
         table
           ? undefined
@@ -778,7 +792,8 @@ function EntryEditor<T extends Entry>({
             Cancel
           </button>
           <button key="save" type="submit" form={formId} className="mana-button">
-            {oldName === null ? `Create ${adapter.noun}` : 'Save'}
+            <Icon name="check" size={14} />
+            {savedName === null ? `Create ${adapter.noun}` : 'Save'}
           </button>
         </>
       }

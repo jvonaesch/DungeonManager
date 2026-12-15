@@ -373,13 +373,15 @@
   padding-block: 0 4px;
 }
 
-.library-card[data-kind='tables'] .tables__list {
+.library-card[data-kind='tables'] .tables__list,
+.feature-library__editor .tables__list {
   column-width: auto;
   column-count: 1;
   width: 100%;
   margin: 0;
 }
 
-.library-card[data-kind='tables'] .tables__list > .tables__card {
+.library-card[data-kind='tables'] .tables__list > .tables__card,
+.feature-library__editor .tables__list > .tables__card {
   margin-block-end: 0;
 }
