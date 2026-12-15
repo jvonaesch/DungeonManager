@@ -96,6 +96,9 @@ describe('feature library dialog', () => {
       { name: 'Pack Tactics', description: 'Advantage near allies.' },
     ]);
     expect(await fs.exists(FEATURE_LIBRARY_FILE)).toBe(true);
+    // Saving keeps the popup open, in view mode.
+    expect(screen.getByRole('button', { name: 'Edit', hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
 
     // Edit (and rename) a global feature.
     const global = screen.getByRole('region', { name: 'All campaigns', hidden: true });
@@ -106,6 +109,8 @@ describe('feature library dialog', () => {
     });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save', hidden: true })));
     expect(useFeatureLibrary.getState().global).toEqual([{ name: 'Rage (2024)', description: 'Old' }]);
+    expect(screen.getByRole('button', { name: 'Edit', hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
 
     // Copy the campaign feature to the global library.
     await act(async () =>
