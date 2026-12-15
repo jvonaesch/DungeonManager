@@ -107,23 +107,70 @@
  */
 .tables__name {
   font-family: var(--font-body);
-  font-size: inherit;
+  font-size: var(--title-size, inherit);
+  line-height: var(--title-lh, 1.3);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
-/* The icon (or the item's picture) left of a card title, centred with the text. */
+/*
+ * Icons and pictures in a card head are centred with the first line of the title, even when the title wraps:
+ * `--title-size` is the title's font size, `--title-lh` its line height (unitless). Item and stat cards set a larger size.
+ */
+.tables__card-head {
+  --title-lh: 1.3;
+}
+
+.card-index__item[data-card-kind='item'] .tables__card-head,
+.card-index__item[data-card-kind='stat'] .tables__card-head {
+  --title-size: 1.15rem;
+}
+
+/* Item and stat cards: the font of the names in the stat sheet cards (heading font, as in a party or initiative). */
+.card-index__item[data-card-kind='item'] .tables__name,
+.card-index__item[data-card-kind='stat'] .tables__name {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text-strong);
+}
+
+/* The icon (or the item's picture) left of a card title, centred with the first line of the text. */
 .card-index__lead {
   flex: none;
+  align-self: flex-start;
+  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 16px) / 2);
   color: var(--color-text-muted);
 }
 
 .portrait.card-index__thumb {
+  align-self: flex-start;
   width: 28px;
   height: 28px;
+  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 28px) / 2);
   border-radius: 7px;
+}
+
+/* The link icon after a title (spell, feature, item). */
+.tables__card-head > .spell__link-icon {
+  align-self: flex-start;
+  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 12px) / 2);
+}
+
+/* The name of a stat card with its source icon: the icon is centred with the first line of the name. */
+.card-index__namewrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card-index__namewrap .combatant__source {
+  align-items: center;
+  height: calc(var(--title-lh) * var(--title-size, 1em));
 }
 
 .secondary-button.tables__roll {
