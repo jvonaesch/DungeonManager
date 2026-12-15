@@ -1,4 +1,6 @@
 import { onPathEvent } from '../campaign/events';
+import { onLibraryRename } from '../library/libraryStore';
+import { renameLibraryLinks, type LinkRename } from '../library/renameLinks';
 import { useCampaign } from '../campaign/campaignStore';
 import { basename, displayName, isInside, isMarkdownPath, rebasePath } from '../campaign/fs/paths';
 import type { CampaignFs, TreeNode } from '../campaign/fs/types';
@@ -332,6 +334,20 @@ async function rewriteAll(
   }
   return updated;
 }
+
+/**
+ * After a library entry was renamed: the links of stat sheet features, spells and items and of card index cards that
+ * name it follow (`renameLibraryLinks()`). Returns how many files changed. See docs/ui/Library Links.md#Renaming
+ */
+export function updateLibraryLinks(fs: CampaignFs, rename: LinkRename): Promise<number> {
+  return rewriteAll(fs, (data) => renameLibraryLinks(data, rename));
+}
+
+onLibraryRename((rename) => {
+  const fs = useCampaign.getState().fs;
+  if (!fs) return;
+  void Promise.resolve().then(() => updateLibraryLinks(fs, rename));
+});
 
 /** Runs after the other listeners (open tabs and documents follow the move or deletion first). */
 onPathEvent((event) => {

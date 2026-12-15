@@ -3,7 +3,7 @@ tags: [ui]
 ---
 # Library Links
 
-Back to [[index]] · Code: `src/features/library/` (`LinkedName.tsx`, `LibraryEntryCard.tsx`, `LibraryDialog.tsx`, `libraryRef.ts`, `libraryCardStore.ts`, `sameNameLinks.ts`, `useDecoupleMissing.ts`, `useSaveToLibrary.ts`), `src/features/text/CollapsibleMarkdown.tsx`
+Back to [[index]] · Code: `src/features/library/` (`LinkedName.tsx`, `LibraryEntryCard.tsx`, `LibraryDialog.tsx`, `libraryRef.ts`, `libraryCardStore.ts`, `sameNameLinks.ts`, `useDecoupleMissing.ts`, `useSaveToLibrary.ts`, `renameLinks.ts`), `src/features/text/CollapsibleMarkdown.tsx`
 
 What features, items and spells of a [[Stat Sheet View|stat sheet]] share when they are **linked** to the libraries or to cards ([[Feature Links]], [[Item Links]], [[Spell Links]]). The hierarchy is the same everywhere: **global library, campaign library, card index / spell list, stat sheet**.
 
@@ -50,6 +50,10 @@ and for a linked entry: whether it **updates from its source**, **Open card inde
 ## Fallback to the library
 
 A stat sheet item or spell that is linked to a **card, item file or list spell which itself follows a library entry** keeps linking to the file (not straight to the library), but also remembers the library entry (`global` / `library` next to `file`, written by `libraryFallback()` when an item card, item file or list spell is dropped onto a sheet or card index). While the file, card or spell exists nothing changes; when it is **removed** the link falls back to the library entry (`effectiveItemLink()`, `effectiveLink()` and `effectiveFeatureLink()`): the content is read from the library entry, the name opens its card, and only when that is gone too the entry is decoupled (next section).
+
+## Renaming
+
+Renaming a library entry (in the library editor) relinks everything that named it: the `link.library` / `link.global` of the features, spells and items of every stat sheet and the cards of every card index in the campaign follow the new name (`renameLibraryLinks()` in `renameLinks.ts`, announced by `onLibraryRename()` in `libraryStore.ts`, applied to all JSON files by `updateLibraryLinks()` in `documents/references.ts`; open files go through the document store, so it can be undone). Only the campaign library's links change for a campaign library entry and only global links for a global one; links in markdown texts (`[[library:…]]`) are not rewritten. Tables and stat sheets are not linked by name this way.
 
 ## Source gone: decoupled
 

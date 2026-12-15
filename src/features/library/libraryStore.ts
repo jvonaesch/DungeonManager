@@ -87,6 +87,20 @@ export function libraryHelpers<T extends { name: string }>(config: LibraryConfig
   return helpers;
 }
 
+/** A library entry that was renamed; its links in the campaign's files follow (see `updateLibraryLinks`). */
+export interface LibraryRename {
+  /** The library's noun: `feature`, `spell`, `item`, `table` or `stat sheet`. */
+  noun: string;
+  scope: LibraryScope;
+  from: string;
+  to: string;
+}
+const renameListeners = new Set<(rename: LibraryRename) => void>();
+export function onLibraryRename(listener: (rename: LibraryRename) => void): () => void {
+  renameListeners.add(listener);
+  return () => renameListeners.delete(listener);
+}
+
 export interface LibraryState<T> {
   /** Library of the open campaign (empty without one). */
   campaign: T[];
@@ -182,11 +196,17 @@ export function createLibraryStore<T extends { name: string }>(config: LibraryCo
               return false;
             }
             const next = h.upsert(h.remove(list, oldName), entry);
+            const renamed = oldName.trim() !== entry.name.trim();
+            const announce = () =>
+              renamed && renameListeners.forEach((l) => l({ noun: config.noun, scope, from: oldName, to: entry.name }));
             if (scope === 'global') {
               set({ global: next, error: null });
+              announce();
               return true;
             }
-            return writeCampaign(next);
+            const ok = await writeCampaign(next);
+            if (ok) announce();
+            return ok;
           },
 
           use: async (scope, entry) => {

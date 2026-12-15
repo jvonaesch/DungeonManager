@@ -41,7 +41,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-- when updating a library item's name, relink all linked cards and files. 
+- [x] Renaming a library entry relinks all linked features, spells, items and cards (links in markdown texts are not rewritten yet)
 
 ## Mobile
 
