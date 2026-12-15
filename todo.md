@@ -99,7 +99,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - [ ] Desktop: cache the Electron download in the Desktop workflow (`actions/cache` on the Electron cache folder)
 - [ ] CI: run the voluntary tests automatically on pull requests that change `.tsx` files (as a non-blocking check)
 - [ ] Desktop: build `dist/` once and share it with the four package jobs as an artifact instead of building it on every runner
-- [ ] Mobile: Android workflow: drop the leftover debug step "Check keystore fingerprint", which fails when the signing secrets are missing
+- [x] Mobile: Android workflow: drop the leftover debug step "Check keystore fingerprint", which fails when the signing secrets are missing
 - [ ] Mobile: full-screen dialogs (settings, library, dice roller with its common rolls panel) on phones
 - [x] Mobile: SRD search field no longer loses focus/keyboard when its dialog opens (focused after `showModal()`, skipped on touch screens)
 - [ ] Mobile: touch input (long-press for context menus, *Move to…* and *Add to initiative…* instead of drag & drop, 44 px targets under `pointer: coarse`)
@@ -166,7 +166,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Item file: *Link to item file…* picker in the item menu of sheets and cards (today by dragging the file)
 - Item file: a button to turn an item card or sheet item into an item file
 - Library: live updating of the library link colour in the editor when a library loads later
-- [ ] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)
+- [x] Mobile: same focus fix for the library and campaign picker search fields (`autoFocus` before `showModal()`)
 - Card index: file cards for pictures, and a way to pick a heading or card to show when dropping a file (now only by editing `heading`)
 - Cards: drag cards (not only library entries) from a card index onto sidebar rows of card indexes, spell lists and tables files
 - Library: dragged entries could stay linked to the library entry (follow edits) instead of plain copies

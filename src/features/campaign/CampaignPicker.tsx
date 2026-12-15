@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFocusWhenOpen } from '../../app/dialogs/useFocusWhenOpen';
 import { Icon } from '../../icons/Icon';
 import { useCampaign } from './campaignStore';
 import { browserStorageWritable, fallbackHint, folderLimitReason } from './browserSupport';
@@ -9,6 +10,8 @@ import { basename, validateName } from './fs/paths';
 function CreateCampaignForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('New Campaign');
   const [problem, setProblem] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  useFocusWhenOpen(nameRef);
   return (
     <form
       className="campaign-picker__create"
@@ -28,8 +31,8 @@ function CreateCampaignForm({ onDone }: { onDone: () => void }) {
       <input
         id="new-campaign-name"
         className="text-input"
+        ref={nameRef}
         value={name}
-        autoFocus
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => {
           setName(e.target.value);
