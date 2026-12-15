@@ -20,7 +20,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Card Index
 
-
+- [x] Table entries that stand for another table of the same card index (the entry's icon shows and rolls the sibling table card; a card view no longer swallows focus requests meant for other cards)
 
 ## Rests & Parties
 

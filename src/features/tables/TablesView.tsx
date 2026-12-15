@@ -12,7 +12,9 @@ import { useCampaign } from '../campaign/campaignStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
-import { loadTablesFile } from './remoteTable';
+import { loadCardIndexFile, loadOpenCardIndex, loadTablesFile } from './remoteTable';
+import { asTables } from '../cards/cardEdits';
+import { useDocuments } from '../documents/documentStore';
 import { useTableFocus } from './tableFocus';
 import { focusAnchor } from './focusAnchor';
 import { updateTableLinks } from '../documents/references';
@@ -257,7 +259,8 @@ export function TablesView({ path, tables: stored, mode, writable, onChange, bar
   // A table of this file that was asked for (by a link in this or another file) is shown once it is on screen.
   const asked = useTableFocus((s) => s.pending[path]);
   useEffect(() => {
-    if (asked === undefined) return;
+    // A one-table card of a card index leaves requests for the other cards alone (they share the index's path).
+    if (asked === undefined || (bare && !file.tables.some((t) => t.id === asked))) return;
     const frame = requestAnimationFrame(() => {
       const id = useTableFocus.getState().take(path);
       if (id !== null) showTable(id);
@@ -271,12 +274,16 @@ export function TablesView({ path, tables: stored, mode, writable, onChange, bar
    * on too.
    */
   const showLinked = async (target: string, heading: string, rollIt: boolean) => {
-    const other = target === path ? latest.current : await loadTablesFile(target);
-    const table = other && findTable(other, heading);
+    // In this file's own tables first; a card index draws each table card as a one-table file, so its other table
+    // cards (and the table cards of another card index) are found by loading the whole file.
+    const own = target === path ? findTable(latest.current, heading) : null;
+    const index = own ? null : await loadCardIndexFile(target);
+    const other = own ? latest.current : ((await loadTablesFile(target)) ?? (index && asTables(index)));
+    const table = own ?? (other && findTable(other, heading));
     if (table) useTableFocus.getState().request(target, table.id);
-    else if (target !== path) void focusAnchor(target, heading);
+    else void focusAnchor(target, heading);
     useWorkspace.getState().openFile(target, { newTab: true });
-    if (table && rollIt) roll(table, other.name.trim() || (target === path ? title : target));
+    if (table && rollIt) roll(table, other?.name.trim() || (target === path ? title : target));
   };
 
   const insertRow = (table: RollTable, index: number) => {
@@ -587,8 +594,14 @@ function RowTarget({
   const link = useMemo(() => rowLinkOf(text), [text]);
   const target = link ? resolveRowLink(link, files, path) : null;
   const type = useFileType(target ?? undefined);
+  // In a card index only the table cards are tables (a spell or feature card keeps the file icon).
+  const tableCard = useDocuments((s) => {
+    if (!link?.heading || !target || type !== 'cardIndex') return false;
+    const doc = loadOpenCardIndex(s.docs[target]?.text);
+    return !!doc && !!findTable(asTables(doc), link.heading);
+  });
   if (!link || !target) return null;
-  if (link.heading && type === 'tables')
+  if (link.heading && (type === 'tables' || tableCard))
     return (
       <button
         type="button"
