@@ -1502,7 +1502,7 @@ select {
 /* A popup that is only as large as its content, e.g. a library table: no minimum height, no extra white space. */
 .dialog.popup.popup--fit {
   width: fit-content;
-  min-width: min(22rem, calc(100vw - 32px));
+  min-width: min(16rem, calc(100vw - 32px));
   max-width: min(900px, calc(100vw - 32px));
 }
 
