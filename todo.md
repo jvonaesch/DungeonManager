@@ -17,6 +17,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Spell List
 
+- [x] Random Tables and Spell List file types are deprecated (no new features; the example's random tables are now a card index)
+
 
 
 ## Card Index
@@ -161,10 +163,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 
 - Cards: an Enlarge popup for spell, random table, feature and stat cards of a card index too (only item cards have one)
 - Tables: render table names as inline markdown (strikethrough, links) too
-- Random tables: put the caret where an entry was clicked when its editor opens (it starts at the beginning now)
-- Random tables: when a linked file is deleted, turn its entries into plain text instead of leaving a missing link
 - Initiative / Party: Ctrl / Cmd while dropping a row or member on another one duplicates it (e.g. three goblins)
-- Random tables / spell list: focus the spell when a random table entry linked to a spell list is clicked
 - Item file: *Link to item file…* picker in the item menu of sheets and cards (today by dragging the file)
 - Item file: a button to turn an item card or sheet item into an item file
 - Library: live updating of the library link colour in the editor when a library loads later

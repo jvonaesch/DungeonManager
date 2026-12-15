@@ -54,8 +54,8 @@ describe('parseDataFile', () => {
     const items = JSON.parse(exampleFiles['.dungeon-manager/item-library.json']).items.map(
       (i: { name: string }) => i.name,
     );
-    const tables = JSON.parse(exampleFiles['tables/random-tables.json']);
-    const loot = tables.tables.find((t: { id: string }) => t.id === 'loot');
+    const tables = JSON.parse(exampleFiles['cards/random-tables.json']);
+    const loot = tables.cards.find((t: { id: string }) => t.id === 'loot');
     const refs = [...JSON.stringify(loot).matchAll(/\[\[library:item\/([^\]|]+)/g)].map((m) => m[1]);
     expect(refs.length).toBeGreaterThanOrEqual(3);
     for (const name of refs) expect(items).toContain(name);

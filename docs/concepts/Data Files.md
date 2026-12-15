@@ -42,8 +42,8 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 | `statSheet` | [[Stat Sheet Format]] | [[Stat Sheet View]] |
 | `initiative` | [[Initiative Format]] | [[Initiative View]] |
 | `party` | [[Party Format]] | [[Party View]] |
-| `tables` | [[Random Tables Format]] | [[Random Tables View]] |
-| `spellList` | [[Spell List Format]] | [[Spell List View]] |
+| `tables` (deprecated) | [[Random Tables Format]] | [[Random Tables View]] |
+| `spellList` (deprecated) | [[Spell List Format]] | [[Spell List View]] |
 | `cardIndex` | [[Card Index Format]] | [[Card Index View]] |
 | `item` | [[Item Format]] | [[Item View]] |
 
@@ -56,3 +56,7 @@ Each type has a **zod schema** in `src/types/` (`statSheetSchema`, `initiativeSc
 
 ## Related
 - [[Campaign Vault]]
+
+## Deprecated types
+
+`tables` ([[Random Tables Format]]) and `spellList` ([[Spell List Format]]) files are **deprecated**: existing files keep opening, saving and linking, but they are not offered when creating files and **get no new features**. Hold tables and spells in a [[Card Index Format|card index]] (`table` and `spell` cards) instead. The list lives in `deprecatedDataFileTypes` (`src/types/dataFile.ts`). The example campaign's random tables are a card index (`cards/random-tables.json`).

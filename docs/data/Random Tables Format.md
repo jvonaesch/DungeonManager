@@ -5,6 +5,8 @@ tags: [data]
 
 Back to [[index]] · Part of [[Data Files]] · Code: `src/types/tables.ts` · Shown in [[Random Tables View]]
 
+**Deprecated:** this file type still opens and saves, but it is no longer offered when creating files and gets no new features. Use *table* cards in a [[Card Index Format|card index]] instead (the fields of a table are the same).
+
 A Random Tables file holds several **roll tables**. Each table is rolled on with one die that has as many sides as the table has rows (1d*n*), so a roll of 1 is the first row, or with dice of its own (`dice`), where the first row is the lowest possible roll. `type` is `"tables"`, `version` is `1`.
 
 ## Fields
@@ -72,7 +74,7 @@ Before entries were markdown, a row linked with fields: `file` (a campaign file)
 }
 ```
 
-In the example, the last weather row is a link to the second table (a linked entry). The example campaign has a longer version as `tables/random-tables.json`.
+In the example, the last weather row is a link to the second table (a linked entry). The example campaign has a longer version as the card index `cards/random-tables.json` (the same tables as `table` cards).
 
 ## Related
 - [[Random Tables View]]

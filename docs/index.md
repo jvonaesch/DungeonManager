@@ -67,8 +67,8 @@ flowchart LR
 - [[Stat Sheet Format]]
 - [[Initiative Format]]
 - [[Party Format]]
-- [[Random Tables Format]]
-- [[Spell List Format]]: spell list files, one card per spell (no longer offered when creating files)
+- [[Random Tables Format]]: deprecated, use a card index
+- [[Spell List Format]]: spell list files, one card per spell (deprecated, no longer offered when creating files)
 - [[Card Index Format]]: card index files, one list of cards of any kind (tables, spells, features, items, stat sheets)
 - [[Item Format]]: item files, one item with notes that stat sheets and card indexes can link to
 
