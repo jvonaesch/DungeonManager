@@ -44,7 +44,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Library
 
-
+- Always link files when created using 'from library'
 
 ## Mobile
 
@@ -56,11 +56,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Text notes
 
-
-
-## Canvas
-
-
+- When multiple preview cards are linked on one line, try to display them next to each other, unless there is no space in which case you render them in separate lines as is currently. 
 
 ## Campaign & Content Library
 
@@ -72,6 +68,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - implement editing single spells, features, attacks from right click, and have a right click option to 'add new'. 
 - Make any spells/features linked to cards fall back to library if the card is deleted and was linked to library
 - Do the drag & drop overhaul
+- Prevent markdown tables to ever show up as laid out symbols - move the cursor outside of the table if needed. 
+- In markdown when text is selected, place *, _ or parentheses/braces/brackets on both sides of the selection. If typed on their own, these symbols should write their counterpart and place the cursor in the middle. 
+- Make sure the autocomplete doesn't double-place the closing brackets if already present. 
 
 ## Settings
 
