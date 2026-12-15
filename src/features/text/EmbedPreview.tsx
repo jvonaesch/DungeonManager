@@ -21,7 +21,7 @@ import type { ItemFile } from '../../types/item';
 import { ItemFileView } from '../items/ItemFileView';
 import { sectionOf, type EmbedTarget } from './embeds';
 import { EntryBody } from '../library/LibraryEntryCard';
-import { openLibraryEntry } from '../library/libraryCardStore';
+import { editLibraryEntry, openLibraryEntry } from '../library/libraryCardStore';
 import { libraryEntryOf, useLibraryVersion, KIND_NOUN, type LibraryHit } from '../library/libraryRef';
 import { fromLibraryTable, type LibraryTable } from '../library/tableLibrary';
 import { asksTab, useLinkActions } from './linkActions';
@@ -328,8 +328,9 @@ function Shell({
 function LibraryEmbed({ hit, depth }: { hit: LibraryHit; depth: number }) {
   useLibraryVersion();
   const chain = useContext(LibraryChain);
-  const onOpen = () => openLibraryEntry(hit);
   const entry = libraryEntryOf(hit.kind, hit.scope, hit.name);
+  // A table's title opens the library's own popup (read-only, with an Edit button); a missing entry the plain card.
+  const onOpen = () => (entry && hit.kind === 'tables' ? editLibraryEntry(hit) : openLibraryEntry(hit));
   const type = KIND_NOUN[hit.kind];
   if (!entry)
     return (
