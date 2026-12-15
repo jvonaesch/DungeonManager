@@ -3,6 +3,17 @@ import { Icon } from '../../icons/Icon';
 import { ConcentrationMark } from './ConcentrationMark';
 import { FoldToggle } from './FoldToggle';
 import { copyItem, moveItems, useFoldedRows } from './foldRows';
+import {
+  ATTACK_DRAG_TYPE,
+  endAttackDrag,
+  insertAttack,
+  isOwnAttackDrag,
+  markAttackTaken,
+  startAttackDrag,
+  readAttackDrag,
+  withoutAttack,
+} from './attackDrag';
+import { moveOrCopy } from '../workspace/dragCopy';
 import { RowMenu } from './RowMenu';
 import { useRowReorder } from './useRowReorder';
 import {
@@ -187,6 +198,62 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
     featureFolds.copied(from, to);
     set({ features: copyItem(sheet.features, from, to) });
   };
+  const moveAttack = (from: number, to: number) => {
+    attackFolds.move(from, to);
+    set({ attacks: moveItems(sheet.attacks, from, to) });
+  };
+  /** Ctrl / Cmd while dropping an attack on another one duplicates it there. */
+  const copyAttack = (from: number, to: number) => {
+    attackFolds.copied(from, to);
+    set({ attacks: copyItem(sheet.attacks, from, to) });
+  };
+  const attackDrag = useRowReorder(sheet.attacks.length, moveAttack, copyAttack);
+  const [attackOver, setAttackOver] = useState(false);
+  /** Attacks dragged from another sheet land before the row they are dropped on (or at the end); Ctrl / Cmd copies. */
+  const takeAttack = (e: DragEvent, at: number) => {
+    const dragged = readAttackDrag(e.dataTransfer.getData(ATTACK_DRAG_TYPE));
+    if (dragged && dragged.file !== path) {
+      set({ attacks: insertAttack(sheet.attacks, at, dragged.attack) });
+      markAttackTaken();
+    }
+  };
+  const foreignAttack = (e: DragEvent) => live && !isOwnAttackDrag() && e.dataTransfer.types.includes(ATTACK_DRAG_TYPE);
+  const attackDrop = (at: number) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!foreignAttack(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = moveOrCopy(e);
+      setAttackOver(true);
+    },
+    onDrop: (e: DragEvent) => {
+      setAttackOver(false);
+      if (!foreignAttack(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      takeAttack(e, at);
+    },
+  });
+  /** What a drag of attack `i` carries, and how it ends: moved to another sheet (no Ctrl / Cmd), it leaves this one. */
+  const attackData = (i: number) => ({
+    draggable: live,
+    onDragStart: (e: DragEvent) => {
+      startAttackDrag();
+      attackDrag.handleProps(i).onDragStart(e);
+      e.dataTransfer.setData(ATTACK_DRAG_TYPE, JSON.stringify({ file: path, index: i, attack: sheet.attacks[i] }));
+      e.dataTransfer.effectAllowed = 'copyMove';
+    },
+    onDragEnd: (e: DragEvent) => {
+      attackDrag.handleProps(i).onDragEnd();
+      const taken = endAttackDrag();
+      if (!taken || e.dataTransfer.dropEffect !== 'move') return;
+      const rest = withoutAttack(sheet.attacks, i, sheet.attacks[i]);
+      if (rest) {
+        attackFolds.remove(i);
+        set({ attacks: rest });
+      }
+    },
+  });
   const featureDrag = useRowReorder(sheet.features.length, moveFeature, copyFeature);
   // Features that link to a library feature or a feature card show the content of their source (see Feature Links).
   const featureLookup = useFeatureLookup(sheet.features);
@@ -644,7 +711,18 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
         </div>
 
         <div className="sheet__column">
-          <Card title="Attacks">
+          <Card
+            title="Attacks"
+            drop={{
+              over: attackOver,
+              props: {
+                ...attackDrop(sheet.attacks.length),
+                onDragLeave: (e: DragEvent) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAttackOver(false);
+                },
+              },
+            }}
+          >
             {sheet.attacks.length === 0 && !edit && <p className="text-muted sheet__empty">No attacks</p>}
             {sheet.attacks.length > 0 && (
               <ul className="attacks">
@@ -716,7 +794,34 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       )}
                     </li>
                   ) : (
-                    <li key={i} className="attack">
+                    <li
+                      key={i}
+                      className={`attack${live ? attackDrag.rowClass(i) : ''}`}
+                      {...(live
+                        ? {
+                            ...attackDrag.rowProps(i),
+                            ...attackDrop(i),
+                            ...attackData(i),
+                            onDragOver: (e: DragEvent) => {
+                              attackDrag.rowProps(i).onDragOver(e);
+                              attackDrop(i).onDragOver(e);
+                            },
+                            onDrop: (e: DragEvent) => {
+                              attackDrag.rowProps(i).onDrop(e);
+                              attackDrop(i).onDrop(e);
+                            },
+                            title: 'Drag to reorder, or onto another stat sheet (Ctrl / Cmd copies)',
+                            onContextMenu: (e: React.MouseEvent) =>
+                              openMoveMenu(e, plainName(attack.name), i, sheet.attacks.length, moveAttack, {
+                                label: 'Remove attack',
+                                onSelect: () => {
+                                  attackFolds.remove(i);
+                                  set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
+                                },
+                              }),
+                          }
+                        : {})}
+                    >
                       <span className="attack__name">
                         <InlineMarkdown path={path} text={attack.name} />
                       </span>

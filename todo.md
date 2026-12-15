@@ -8,6 +8,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Stat Sheet
 
+- [x] Attacks: right-click menu (move up / down, remove) and drag to reorder, also between sheets (moves, Ctrl / Cmd copies)
 - [x] Drag and drop to reorder proficiencies and languages (chips move within the list, and are copied onto another sheet's list)
 
 ## Initiative

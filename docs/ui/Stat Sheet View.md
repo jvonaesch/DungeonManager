@@ -140,6 +140,10 @@ Every roll value is a button (mana-coloured, underlined in high contrast) that o
 
 Advantage and disadvantage are chosen in the popup ([[Dice Roller#Common rolls]], or [[Dice Roller#Advanced: typed rolls, keep highest or lowest]]). Notation that cannot be read is shown as plain text, and edit mode marks such fields in red.
 
+### Attacks
+
+In view mode (writable campaign) an attack row can be **dragged** onto another attack of the same sheet to move it there (a line shows where it lands; Ctrl / Cmd duplicates it next to the row instead), and **right-clicked** for *Move up*, *Move down* and *Remove attack* (`openMoveMenu`, `attackDrag` in `StatSheetView.tsx`). Dragged onto the *Attacks* card of **another sheet** (another tab or tile; onto a row it lands before that row, otherwise at the end) the attack **moves** there: the target inserts it and the source removes it when the drag ends with the *move* effect. Holding Ctrl / Cmd copies instead, and the source keeps it. The drag carries `application/x-dungeon-manager-attack` (JSON `{ file, index, attack }`, `attackDrag.ts`; the source only removes the attack if another sheet took it and it is unchanged). Edit mode keeps the plain inline editor and has no drag or menu.
+
 ## Dragging the name
 
 The sheet's **name** at the top can be dragged (view and edit mode; a click without dragging edits it): it carries the sheet file like a drag from the sidebar, so it drops onto an [[Initiative View]] or [[Party View]], their tabs or their files in the sidebar ([[Window Layout#Sidebar]]), and adds the sheet there. The [[Party View#Into an initiative|party name]] works the same way.
