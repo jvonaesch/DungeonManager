@@ -8,7 +8,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Stat Sheet
 
-- Add the ability to drag and drop to reorder/swap proficiencies and languages (also between characters)
+- [x] Drag and drop to reorder proficiencies and languages (chips move within the list, and are copied onto another sheet's list)
 
 ## Initiative
 

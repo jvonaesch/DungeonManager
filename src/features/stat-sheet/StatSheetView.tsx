@@ -773,6 +773,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           <Card title="Proficiencies & Languages">
             <TagList
               label="Proficiencies"
+              dragFile={live ? path : undefined}
               items={sheet.proficiencies}
               editable={edit}
               contextRemove={live && !edit}
