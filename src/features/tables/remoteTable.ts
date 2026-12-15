@@ -54,3 +54,13 @@ export async function loadTableName(path: string, id: string): Promise<string | 
   const card = (await loadCardIndexFile(path))?.cards.find((c) => c.id === id);
   return card && 'name' in card ? card.name.trim() || null : null;
 }
+
+/** A card index parsed from document text (nothing for text that is not one). */
+export function loadOpenCardIndex(text: string | undefined): CardIndex | null {
+  try {
+    const parsed = cardIndexSchema.safeParse(JSON.parse(text ?? ''));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}

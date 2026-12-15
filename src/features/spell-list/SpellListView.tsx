@@ -93,7 +93,8 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
   const root = useRef<HTMLDivElement>(null);
   const asked = useTableFocus((s) => s.pending[path]);
   useEffect(() => {
-    if (asked === undefined) return;
+    // A one-spell card of a card index leaves requests for the other cards alone (they share the index's path).
+    if (asked === undefined || (bare && !file.spells.some((s) => s.id === asked))) return;
     const frame = requestAnimationFrame(() => {
       const id = useTableFocus.getState().take(path);
       const el = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-spell-id]') ?? []).find(

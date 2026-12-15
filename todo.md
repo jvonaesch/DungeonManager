@@ -36,7 +36,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Card Index
 
 - [x] Any file type can be dragged into a card index as a file card previewing the file's view, with an Enlarge button and a link to the original file
-- [ ] Table entries that stand for another table of the same card index
+- [x] Table entries that stand for another table of the same card index (the entry's icon shows and rolls the sibling table card; a card view no longer swallows focus requests meant for other cards)
 
 ## Rests & Parties
 

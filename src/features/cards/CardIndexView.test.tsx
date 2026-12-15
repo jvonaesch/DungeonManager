@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { CardIndexView } from './CardIndexView';
@@ -466,5 +466,48 @@ describe('SRD results dropped on a card index', () => {
     fireEvent.drop(area, { dataTransfer: data });
     await waitFor(() => expect(latest?.cards.at(-1)).toMatchObject({ kind: 'feature', name: 'Rage' }));
     useSettings.setState({ srdDrop: 'ask' });
+  });
+});
+
+describe('table entries that stand for another table of the same card index', () => {
+  const linked: CardIndex = {
+    ...newCardIndex('Odds and ends'),
+    cards: [
+      {
+        kind: 'table',
+        id: 'w',
+        name: 'Weather',
+        rows: [
+          { id: 'w1', text: 'Sun' },
+          { id: 'w2', text: '[[#Loot|Loot]]' },
+          { id: 'w3', text: '[[#Shield|Shield]]' },
+        ],
+      },
+      { kind: 'table', id: 'd', name: 'Loot', rows: [{ id: 'r1', text: 'A coin' }] },
+      { kind: 'spell', id: 'c', name: 'Shield', level: 1, description: 'A barrier of force.' },
+    ],
+  };
+  beforeEach(() => {
+    useDocuments.setState({
+      docs: {
+        'cards/odds.json': {
+          text: JSON.stringify(linked),
+          parsed: { status: 'valid', type: 'cardIndex', data: linked },
+        },
+      },
+    } as never);
+  });
+
+  it('show the sibling table card from the entry icon', async () => {
+    render(<Harness initial={linked} />);
+    const weather = screen.getByRole('listitem', { name: 'Weather' });
+    // Only the table entry gets the table icon; the spell entry keeps its file icon.
+    await waitFor(() =>
+      expect(within(weather).getAllByRole('button', { name: /Show and roll the table/ })).toHaveLength(1),
+    );
+    const scroll = vi.fn();
+    document.querySelector<HTMLElement>('[data-table-id="d"]')!.scrollIntoView = scroll;
+    fireEvent.click(within(weather).getByRole('button', { name: /Show and roll the table/ }));
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
   });
 });
