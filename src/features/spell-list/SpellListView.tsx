@@ -454,6 +454,7 @@ function SpellCard({
           onDragEnd();
         }}
       >
+        <Icon name="scroll" size={16} className="card-index__lead" />
         {fields && (!source || nameEditable(source)) ? (
           <InlineField
             path={filePath}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 're
 import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
+import { PortraitButton } from '../stat-sheet/PortraitButton';
 import { EntryBody } from '../library/LibraryEntryCard';
 import { Popup } from '../../app/dialogs/Popup';
 import type { FeatureCard, FileCard, ItemCard, StatCard } from '../../types/cardIndex';
@@ -69,6 +70,8 @@ interface FrameProps {
   dragTitle: string;
   /** Extra drag data set when the head is dragged (besides the card itself, set by the index). */
   onDragStart?: (e: DragEvent) => void;
+  /** The picture or the type's icon left of the title, centred with it. */
+  lead?: ReactNode;
   /** Elements in the head between the title and the options button. */
   extras?: ReactNode;
   title: ReactNode;
@@ -97,6 +100,7 @@ function PlainCard({
   menu,
   dragTitle,
   onDragStart,
+  lead,
   extras,
   title,
   children,
@@ -132,6 +136,7 @@ function PlainCard({
           onDragStart?.(e);
         }}
       >
+        {lead}
         <div className="card__title tables__name card-index__title">{title}</div>
         {extras}
         {large && (
@@ -208,6 +213,7 @@ export function FeatureCardView({
   });
   return (
     <PlainCard
+      lead={<Icon name="bolt" size={16} className="card-index__lead" />}
       cardId={card.id}
       name={name}
       live={live}
@@ -350,6 +356,14 @@ export function ItemCardView({
   );
   return (
     <PlainCard
+      lead={
+        <PortraitButton
+          name={name}
+          portrait={(card as { picture?: string }).picture}
+          noun="picture"
+          className="card-index__thumb"
+        />
+      }
       cardId={card.id}
       name={name}
       live={live}

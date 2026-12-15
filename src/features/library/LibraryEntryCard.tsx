@@ -30,7 +30,14 @@ export function LibraryEntryCard() {
   const entry = target ? libraryEntryOf(target.kind, target.scope, target.name) : undefined;
   const title = target?.name ?? '';
   return (
-    <Popup open={!!target} titleIcon="book" title={title} onClose={closeLibraryEntry} maximised>
+    <Popup
+      open={!!target}
+      titleIcon="book"
+      title={title}
+      onClose={closeLibraryEntry}
+      maximised={target?.kind !== 'tables'}
+      fit={target?.kind === 'tables'}
+    >
       {target && (
         <div className="library-card" data-kind={target.kind}>
           <p className="library-card__where text-muted">

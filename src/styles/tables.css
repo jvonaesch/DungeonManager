@@ -101,6 +101,31 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * The title of every card (random table, spell, feature, item, stat block, file): the look of a heading (body font,
+ * bold, spaced capitals, muted) at the size of the text of an inline preview. Edit fields inherit it (see below).
+ */
+.tables__name {
+  font-family: var(--font-body);
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* The icon (or the item's picture) left of a card title, centred with the text. */
+.card-index__lead {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.portrait.card-index__thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
 .secondary-button.tables__roll {
   flex: none;
   gap: 4px;
