@@ -7,6 +7,8 @@ import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import { clearSrdCache } from './srdApi';
 import { useSrdPrefs } from './srdPrefs';
 import { closeSrdEquipment, pickedItem } from './equipmentPicker';
+import { LibraryDialog } from '../library/LibraryDialog';
+import { closeLibrary } from '../library/libraryPicker';
 import { MenuHost } from '../../app/menu/MenuHost';
 
 /** Picks an entry of an item's ⋯ menu. */
@@ -49,6 +51,7 @@ beforeEach(() => {
   localStorage.clear();
   clearSrdCache();
   closeSrdEquipment();
+  closeLibrary();
   useSrdPrefs.setState({ source: '2014' });
   vi.stubGlobal(
     'fetch',
@@ -65,6 +68,7 @@ function renderSheet(sheet: StatSheet) {
     <>
       <StatSheetView path="a.json" sheet={sheet} mode="edit" writable onChange={onChange} />
       <SrdEquipmentDialog />
+      <LibraryDialog />
       <MenuHost />
     </>,
   );
@@ -83,8 +87,9 @@ describe('SRD equipment on the stat sheet', () => {
   it('adds a pack from the SRD and unpacks it into its contents', async () => {
     const sheet = newStatSheet('Aria');
     const { onChange, view } = renderSheet(sheet);
-    fireEvent.click(screen.getByRole('button', { name: 'Add from SRD' }));
-    expect(screen.getByRole('heading', { name: 'Add equipment from the SRD', hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library (items)' }));
+    expect(screen.getByRole('heading', { name: 'Add from library', hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Search the SRD', hidden: true }));
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
       target: { value: 'explorer' },
     });
@@ -95,7 +100,7 @@ describe('SRD equipment on the stat sheet', () => {
       }),
     );
     expect(screen.getAllByText(/Contains: Backpack, Torch ×10/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Add to sheet', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use this item', hidden: true }));
     const pack = {
       name: "Explorer's Pack",
       quantity: 1,
@@ -195,7 +200,7 @@ describe('SRD equipment on the stat sheet', () => {
         ],
       }),
     );
-    expect(screen.getByRole('button', { name: 'Add from SRD' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add from library (items)' })).toBeInTheDocument();
   });
 
   it('keeps the item list read-only on a sheet that cannot be written', () => {

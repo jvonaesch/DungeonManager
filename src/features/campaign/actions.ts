@@ -9,10 +9,8 @@ import { copyItems, cutItems, hasCopied, pasteItems } from './copyPaste';
 import type { TreeNode } from './fs/types';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { openItemLibrary, openSheetLibrary } from '../library/libraryPicker';
-import { openSrdEquipment } from '../srd/equipmentPicker';
 import { newItemFile, type ItemFile } from '../../types/item';
 import type { StatSheet } from '../../types/statSheet';
-import { openSrdCreatures } from '../srd/creaturePicker';
 
 /** Shared file actions for the sidebar buttons, the context menu and keyboard shortcuts. */
 export function startCreate(
@@ -43,19 +41,6 @@ export function startCreateItemFromLibrary(parent?: string) {
         ...itemStats(item),
       }),
     'campaign',
-  );
-}
-
-/** Picks an item from the SRD equipment and magic items and writes it as a new item file in `parent`. */
-export function createItemFromSrd(parent?: string) {
-  const folder = parent ?? useCampaign.getState().currentFolder();
-  openSrdEquipment(
-    async ({ name, notes, contents, ...rest }) => {
-      const file = { ...newItemFile(name), notes, contents, ...itemStats(rest) };
-      const path = await useCampaign.getState().createFileWith(folder, name, file);
-      if (path) useWorkspace.getState().openFile(path, { mode: 'edit' });
-    },
-    { file: true },
   );
 }
 
@@ -101,19 +86,13 @@ export function selectionMenu(paths: string[]): MenuEntry[] {
 }
 
 /**
- * The *Add from library* group: items and stat sheets from the library (opening on the campaign library) or the SRD.
+ * The *Add from library* group: items and stat sheets from the library (opening on the campaign library)  (their popup has *Search the SRD*).
  * Menus nest one level only, so folder menus list it next to *New file*.
  */
 export function addFromLibraryMenu(parent?: string): MenuEntry[] {
   return [
     { label: 'Item from library…', icon: 'chest', onSelect: () => startCreateItemFromLibrary(parent) },
-    { label: 'Item from SRD…', icon: 'chest', onSelect: () => createItemFromSrd(parent) },
     { label: 'Stat Sheet from library…', icon: 'user', onSelect: () => startCreateFromLibrary(parent) },
-    {
-      label: 'Stat Sheet from SRD…',
-      icon: 'user',
-      onSelect: () => openSrdCreatures({ target: 'file', parent: parent ?? useCampaign.getState().currentFolder() }),
-    },
   ];
 }
 

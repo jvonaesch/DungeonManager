@@ -81,7 +81,8 @@ All operations are described in [[Campaign Vault#File operations]].
 
 A group of four entries that create a file from existing content (`addFromLibraryMenu()` in `features/campaign/actions.ts`):
 
-- **Item from library…** opens the [[Library]] dialog on the Items library, **Item from SRD…** the SRD equipment search ([[SRD Import#Equipment]]); both create an [[Item View|item file]].
-- **Stat Sheet from library…** opens the library dialog on stat sheets, **Stat Sheet from SRD…** the SRD creature search ([[SRD Import#Creatures]]).
+- **Item from library…** opens the [[Library]] dialog on the Items library and creates an [[Item View|item file]] from the pick (name asked first).
+- **Stat Sheet from library…** opens the library dialog on stat sheets.
+- There are no separate *from SRD* entries: both popups have the **Search the SRD** switch, whose results are picked with *Use this item* / *Use this creature* ([[SRD Import#Equipment]], [[SRD Import#Creatures]]).
 
 The library pickers open on the saved entries with **this campaign's library first** (the global one second). Where it is: a submenu (`book` icon) at the end of the sidebar header's *New file* menu, next to *New file* in the folder and root context menus (menus nest one level only), and the toolbar's *Add from library* button (`bookmark`, disabled without a writable campaign; creates in the current folder). It replaces the former *New Stat Sheet from library…* and *from SRD…* entries.

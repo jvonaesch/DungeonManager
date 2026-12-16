@@ -26,6 +26,7 @@ Items work like the [[Spell Links|spell links]]: an item can be **linked** to an
 In the `...` menu of an item (the item card, and a stat sheet item in view and edit mode). A **linked** item shows one entry, a submenu named **Linked to "<name>" in <library>** (or *Linked to "<file>" (item file / card index)*) that holds the options below, so the link options stay together. When the item *updates from* a library, that library's *Save to / Update in …* entry is left out of its menus and bookmark, as the item already is that entry:
 
 - **Link to library item…** (items without a link): pick an item from the global or campaign library; the item takes its content and updates from it.
+- **Link to item file “<name>”** (stat sheet items without a link): shown only when the campaign has an [[Item View|item file]] whose file name matches the item's name (case ignored). Links the item to that file, synced (`itemFileEntries` in `itemLinkMenu.ts`, found by `useItemFileMatches`).
 - **Updates from the card index / global library / campaign library** (linked items, a tick when on): switches updating off (the item keeps what it shows as its own, editable copy, the link stays) or on again.
 - **Open card index** / **Open item file** (links to a file): opens it in a new tab.
 - **Unlink**: removes the link and keeps the content shown now.

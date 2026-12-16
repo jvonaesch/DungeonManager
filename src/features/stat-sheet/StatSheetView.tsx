@@ -95,7 +95,7 @@ import { HitDiceRows } from './HitDiceRows';
 import { RestButtons } from './RestButtons';
 import { useTimedNote } from './useTimedNote';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
-import { openFeatureLibrary, openSpellLibrary } from '../library/libraryPicker';
+import { openFeatureLibrary, openItemLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useFeatureLookup } from '../features/useFeatureLookup';
 import {
@@ -146,10 +146,9 @@ import { toLibraryItem, useItemLibrary } from '../library/itemLibrary';
 import { itemToFile } from '../items/itemToFile';
 import { saveToLibraryEntries } from '../library/useSaveToLibrary';
 import { ItemStatPills } from '../items/ItemFieldBar';
-import { itemLinkEntries } from '../items/itemLinkMenu';
-import { useItemLookup } from '../items/useItemLookup';
+import { itemFileEntries, itemLinkEntries } from '../items/itemLinkMenu';
+import { useItemFileMatches, useItemLookup } from '../items/useItemLookup';
 import { combineDrops, useCopyDrop } from '../cards/useCopyDrop';
-import { openSrdEquipment } from '../srd/equipmentPicker';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
@@ -1474,6 +1473,7 @@ function EquipmentCard({
   });
   // Items that link to a library item or an item card show the content of their source (see Item Links).
   const itemLookup = useItemLookup(items);
+  const fileMatches = useItemFileMatches(items);
   const shown = useMemo(() => items.map((i) => resolveItem(i, itemLookup)), [items, itemLookup]);
   const campaignItemsLoaded = useItemLibrary((s) => s.loaded);
   // An item whose source is gone (deleted from the library or its card index) keeps its content and loses the link.
@@ -1575,7 +1575,20 @@ function EquipmentCard({
     itemFolds.remove(i);
     set({ equipment: items.filter((_, j) => j !== i) });
   };
-  const addFromSrd = () => openSrdEquipment((item) => set({ equipment: [...items, item] }));
+  // The library popup also searches the SRD (*Search the SRD*); an SRD item arrives without a scope and stays unlinked.
+  const addFromLibrary = () =>
+    openItemLibrary((item, scope) =>
+      set({
+        equipment: [
+          ...latestItems.current,
+          {
+            ...item,
+            quantity: 1,
+            ...(scope ? { link: scope === 'global' ? globalItemLink(item.name) : libraryItemLink(item.name) } : {}),
+          },
+        ],
+      }),
+    );
   // Unpack (packs only) and Remove sit in a small menu, so the list stays calm and nothing is removed by a stray click.
   const [renaming, setRenaming] = useState<number | null>(null);
   // Enter, Escape and leaving the field each end a rename once, whatever fires first.
@@ -1606,6 +1619,9 @@ function EquipmentCard({
               },
             },
           ]),
+      ...itemFileEntries(items[i], fileMatches[items[i].name.trim().toLocaleLowerCase()], (next) =>
+        set({ equipment: items.map((x, j) => (j === i ? next : x)) }),
+      ),
       ...itemLinkEntries(items[i], itemLookup, (next) => set({ equipment: items.map((x, j) => (j === i ? next : x)) })),
       ...(live && hasAttackDamage(item)
         ? [
@@ -1926,9 +1942,14 @@ function EquipmentCard({
           >
             Add item
           </AddButton>
-          <button type="button" className="text-button sheet__add" onClick={addFromSrd}>
+          <button
+            type="button"
+            className="text-button sheet__add"
+            aria-label="Add from library (items)"
+            onClick={addFromLibrary}
+          >
             <Icon name="book" size={14} />
-            Add from SRD
+            Add from library
           </button>
         </div>
       )}
@@ -1954,9 +1975,14 @@ function EquipmentCard({
           <button type="submit" className="icon-button icon-button--small" title="Add item" disabled={!newItem.trim()}>
             <Icon name="plus" size={14} label="Add item" />
           </button>
-          <button type="button" className="text-button sheet__add" onClick={addFromSrd}>
+          <button
+            type="button"
+            className="text-button sheet__add"
+            aria-label="Add from library (items)"
+            onClick={addFromLibrary}
+          >
             <Icon name="book" size={14} />
-            Add from SRD
+            Add from library
           </button>
         </form>
       )}

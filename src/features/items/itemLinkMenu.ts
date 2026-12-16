@@ -8,6 +8,7 @@ import { openLinkSource } from '../library/LinkedName';
 import { sameNameEntries } from '../library/sameNameLinks';
 import {
   ITEM_LINKED_FIELDS,
+  itemFileLink,
   globalItemLink,
   itemLinkWhere,
   libraryItemLink,
@@ -15,6 +16,29 @@ import {
   unlinkItem,
   type ItemLookup,
 } from './itemLinks';
+
+/**
+ * The entry that links an unlinked item to the item file of the campaign with the same name (`file`, found by
+ * `useItemFileMatches`); the item follows the file and shows its content. None without such a file or once linked.
+ * See docs/ui/Item Links.md#Same name
+ */
+export function itemFileEntries<T extends Linkable>(
+  item: T,
+  file: string | undefined,
+  apply: (next: T) => void,
+): MenuEntry[] {
+  if (!file || item.link) return [];
+  return [
+    {
+      label: `Link to item file “${displayName(file)}”`,
+      icon: 'chest',
+      onSelect: () => {
+        const base = Object.fromEntries(ITEM_LINKED_FIELDS.map((f) => [f, undefined]));
+        apply({ ...item, ...base, name: item.name, link: itemFileLink(file, true) } as T);
+      },
+    },
+  ];
+}
 
 type Linkable = Pick<EquipmentItem, 'name' | 'link'>;
 

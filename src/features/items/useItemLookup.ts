@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { CardIndex } from '../../types/cardIndex';
 import type { ParsedFile } from '../../types/dataFile';
@@ -7,6 +7,8 @@ import type { EquipmentItem } from '../../types/statSheet';
 import { useDocuments } from '../documents/documentStore';
 import { documentPanels, useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
 import { useItemLibrary } from '../library/itemLibrary';
+import { findItemFile } from './itemToFile';
+import { useCampaign } from '../campaign/campaignStore';
 import { linkedItemFiles, makeItemLookup, resolveItem, type ItemLookup } from './itemLinks';
 
 /** A card index or item file document, or undefined for any other document. */
@@ -76,4 +78,34 @@ export function useItemLookup(items: readonly Pick<EquipmentItem, 'link'>[]): It
 export function useResolvedItems<T extends Pick<EquipmentItem, 'name' | 'link'>>(items: readonly T[]): T[] {
   const lookup = useItemLookup(items);
   return useMemo(() => items.map((i) => resolveItem(i, lookup)), [items, lookup]);
+}
+
+/**
+ * Paths of the campaign's item files that have the same name as an unlinked item, by lower-cased item name (for the
+ * *Link to item file* entry). Looked up when the items' names or the campaign's files change.
+ */
+export function useItemFileMatches(items: readonly Pick<EquipmentItem, 'name' | 'link'>[]): Record<string, string> {
+  const tree = useCampaign((s) => s.tree);
+  const names = items
+    .filter((i) => !i.link && i.name.trim())
+    .map((i) => i.name.trim().toLocaleLowerCase())
+    .filter((n, i, all) => all.indexOf(n) === i)
+    .sort()
+    .join('\n');
+  const [found, setFound] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const next: Record<string, string> = {};
+      for (const name of names ? names.split('\n') : []) {
+        const path = await findItemFile(name);
+        if (path) next[name] = path;
+      }
+      if (live) setFound(next);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [names, tree]);
+  return found;
 }
