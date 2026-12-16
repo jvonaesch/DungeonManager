@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rangeBetween, toggled, topLevel, visiblePaths } from './selection';
+import { neighbour, rangeBetween, toggled, topLevel, visiblePaths } from './selection';
 import type { TreeNode } from './fs/types';
 
 const tree: TreeNode[] = [
@@ -55,5 +55,20 @@ describe('selection', () => {
       'aria.json',
       'creatures-2/x.json',
     ]);
+  });
+});
+
+describe('neighbour', () => {
+  const rows = ['a', 'b', 'c'];
+  it('moves up and down and stops at the ends', () => {
+    expect(neighbour(rows, 'b', 1)).toBe('c');
+    expect(neighbour(rows, 'b', -1)).toBe('a');
+    expect(neighbour(rows, 'c', 1)).toBe('c');
+    expect(neighbour(rows, 'a', -1)).toBe('a');
+  });
+  it('starts at the first row when there is no current one', () => {
+    expect(neighbour(rows, null, 1)).toBe('a');
+    expect(neighbour(rows, 'gone', 1)).toBe('a');
+    expect(neighbour([], 'a', 1)).toBeNull();
   });
 });

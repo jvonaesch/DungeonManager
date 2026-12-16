@@ -7,6 +7,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import type { SyntaxNode } from '@lezer/common';
 import { isLibraryTarget, parseLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
+import { previewAttributes } from './hoverPreview';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
 import { EmbedWidget, PictureWidget, RollWidget, pictureOf } from './editorWidgets';
 import { embedOf } from './embeds';
@@ -192,7 +193,20 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
             : resolveWikiTarget(name, files, path);
         const open = a + embed + 2;
         const cls = `cm-md-link cm-md-wikilink${found ? '' : ' cm-md-link--missing'}`;
-        const attributes = { 'data-link-kind': 'wiki', 'data-link-target': name, 'data-link-heading': heading };
+        const attributes = {
+          'data-link-kind': 'wiki',
+          'data-link-target': name,
+          'data-link-heading': heading,
+          ...previewAttributes(
+            !found
+              ? null
+              : found === 'self'
+                ? { file: path, heading }
+                : typeof found === 'string'
+                  ? { file: found, heading }
+                  : { library: name },
+          ),
+        };
         const showAlias = pipe >= 0 && !touched(a, b);
         // `[[library:spell/Water Walk]]` without alias shows just the name: the prefix is hidden like an alias target.
         const libName = pipe < 0 && !embed && isLibraryTarget(name) ? parseLibraryTarget(name)?.name : undefined;
@@ -444,8 +458,19 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
     syntax(open.from, open.to, 0, node);
     if (open.to >= close.from) return;
     if (!image) {
-      const attributes = { 'data-link-kind': 'markdown', 'data-link-target': href, 'data-link-heading': '' };
       const kind = classifyHref(href);
+      const attributes = {
+        'data-link-kind': 'markdown',
+        'data-link-target': href,
+        'data-link-heading': '',
+        ...previewAttributes(
+          kind.kind === 'file'
+            ? { file: resolvePathTarget(kind.path, files, path), heading: kind.heading }
+            : kind.kind === 'library'
+              ? { library: kind.target }
+              : null,
+        ),
+      };
       const known =
         kind.kind === 'file'
           ? !!resolvePathTarget(kind.path, files, path)

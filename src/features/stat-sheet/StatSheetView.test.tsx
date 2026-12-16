@@ -1182,6 +1182,57 @@ describe('reordering by pulling', () => {
       expect(onChange.mock.lastCall![0].spellcasting.spells.map((sp: { name: string }) => sp.name)).toEqual(['Bless']);
     });
 
+    it('edits a single attack, feature and spell from the right-click menu, and Done ends it', () => {
+      renderSheet('view', {
+        ...aria,
+        attacks: [{ name: 'Bite', toHit: 4, damage: '1d6' }],
+        features: [{ name: 'Darkvision', description: 'See.' }],
+        spellcasting: { ability: 'wis', slots: [], spells: [{ name: 'Bless', level: 1 }] },
+      });
+      expect(screen.queryByRole('textbox', { name: 'Attack name' })).not.toBeInTheDocument();
+      fireEvent.contextMenu(screen.getByText('Bite').closest('li')!);
+      act(() => pick('Edit attack'));
+      expect(screen.getByRole('textbox', { name: 'Attack name' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Done editing attack' }));
+      expect(screen.queryByRole('textbox', { name: 'Attack name' })).not.toBeInTheDocument();
+
+      fireEvent.contextMenu(screen.getByText('Darkvision').closest('li')!);
+      act(() => pick('Edit feature'));
+      expect(screen.getByRole('textbox', { name: 'Feature name' })).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('textbox', { name: 'Feature name' })).not.toBeInTheDocument();
+
+      fireEvent.contextMenu(screen.getByText('Bless').closest('li')!);
+      act(() => pick('Edit spell'));
+      expect(screen.getByRole('textbox', { name: 'Spell name' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Done editing spell' }));
+      expect(screen.queryByRole('textbox', { name: 'Spell name' })).not.toBeInTheDocument();
+    });
+
+    it('adds a new attack, feature or spell from the right-click menu', () => {
+      const onChange = renderSheet('view', {
+        ...aria,
+        attacks: [{ name: 'Bite', toHit: 4, damage: '1d6' }],
+        features: [{ name: 'Darkvision', description: 'See.' }],
+        spellcasting: { ability: 'wis', slots: [], spells: [{ name: 'Bless', level: 1 }] },
+      });
+      fireEvent.contextMenu(screen.getByText('Bite').closest('li')!);
+      act(() => pick('Add attack'));
+      expect(onChange.mock.lastCall![0].attacks).toHaveLength(2);
+      fireEvent.contextMenu(screen.getByText('Darkvision').closest('li')!);
+      act(() => pick('Add feature'));
+      expect(onChange.mock.lastCall![0].features).toHaveLength(2);
+      fireEvent.contextMenu(screen.getByText('Bless').closest('li')!);
+      act(() => pick('Add spell'));
+      expect(onChange.mock.lastCall![0].spellcasting.spells).toHaveLength(2);
+    });
+
+    it('offers Add on the empty space of a card', () => {
+      renderSheet('view', { ...aria, attacks: [] });
+      fireEvent.contextMenu(screen.getByRole('region', { name: 'Attacks' }));
+      expect(menu().map((i) => (i === 'separator' ? i : i.label))).toEqual(['Add attack']);
+    });
+
     it('removes a proficiency or language', () => {
       const onChange = renderSheet('view', { ...aria, proficiencies: ['Common', 'Elvish'] });
       fireEvent.contextMenu(screen.getByText('Common').closest('li')!);

@@ -36,3 +36,11 @@ export function toggled(selection: string[], path: string): string[] {
 export function topLevel(paths: string[]): string[] {
   return paths.filter((p) => !paths.some((other) => other !== p && isInside(p, other)));
 }
+
+/** The row `delta` rows below (positive) or above `from` in the shown rows, kept inside the list; the first row if `from` is not shown. */
+export function neighbour(visible: string[], from: string | null, delta: number): string | null {
+  if (!visible.length) return null;
+  const i = from === null ? -1 : visible.indexOf(from);
+  if (i === -1) return visible[0];
+  return visible[Math.min(visible.length - 1, Math.max(0, i + delta))];
+}

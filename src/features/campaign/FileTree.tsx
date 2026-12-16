@@ -15,7 +15,7 @@ import {
   selectionMenu,
 } from './actions';
 import { copyInto, copyItems, cutItems, pasteItems } from './copyPaste';
-import { rangeBetween, topLevel, visiblePaths } from './selection';
+import { neighbour, rangeBetween, topLevel, visiblePaths } from './selection';
 import { dirname, displayName, isInside, isMarkdownPath } from './fs/paths';
 import type { TreeNode } from './fs/types';
 import { useWorkspace, wantsNewTab } from '../workspace/workspaceStore';
@@ -102,7 +102,16 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
     return selection.length > 1 && selection.includes(node.path) ? selection : [node.path];
   };
 
+  /** Middle click on a file opens it in a new tab in the background (Ctrl+click is the multi-select). */
+  const onAuxClick = (e: MouseEvent) => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    if (!isDir) useWorkspace.getState().openFile(node.path, { newTab: 'background' });
+  };
+
   const onClick = (e: MouseEvent) => {
+    // Shift+click must not select text between the rows.
+    if (e.shiftKey) window.getSelection()?.removeAllRanges();
     const c = useCampaign.getState();
     if (!isDir && wantsNewTab(e)) {
       select(node.path);
@@ -128,7 +137,20 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
     else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v')
       void pasteItems(isDir ? node.path : dirname(node.path));
     else if (e.key === 'Escape' && useCampaign.getState().selection.length > 1) select(node.path);
-    else if (isDir && e.key === 'ArrowRight') toggleExpanded(node.path, true);
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') {
+      // Every row that is shown, the current row stays the current one.
+      const c = useCampaign.getState();
+      c.selectRange(visiblePaths(tree, c.expanded), node.path);
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // Arrows move to the next row; with Shift the selection grows from its anchor to that row.
+      const c = useCampaign.getState();
+      const visible = visiblePaths(tree, c.expanded);
+      const next = neighbour(visible, node.path, e.key === 'ArrowDown' ? 1 : -1);
+      if (!next) return;
+      if (e.shiftKey) c.selectRange(rangeBetween(visible, c.anchor ?? node.path, next), next);
+      else select(next);
+      focusRow(e.currentTarget, next);
+    } else if (isDir && e.key === 'ArrowRight') toggleExpanded(node.path, true);
     else if (isDir && e.key === 'ArrowLeft') toggleExpanded(node.path, false);
     else return;
     e.preventDefault();
@@ -207,6 +229,10 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
             e.dataTransfer.effectAllowed = 'copyMove';
           }}
           onClick={onClick}
+          // Stops the browser's autoscroll circle on a middle press.
+          onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+          onAuxClick={onAuxClick}
+          data-path={node.path}
           onDoubleClick={(e) => !isDir && useWorkspace.getState().openFile(node.path, { newTab: wantsNewTab(e) })}
           onKeyDown={onKeyDown}
           onContextMenu={(e) => {
@@ -346,4 +372,11 @@ function NameInput({
       />
     </div>
   );
+}
+
+/** Moves the keyboard focus to the row of `path` (a row next to `from`, inside the same tree). */
+function focusRow(from: Element, path: string) {
+  const root = from.closest('.file-tree-root');
+  const rows = root?.querySelectorAll<HTMLElement>('[data-path]');
+  rows?.forEach((row) => row.dataset.path === path && row.focus());
 }

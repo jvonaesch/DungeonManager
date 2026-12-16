@@ -70,6 +70,7 @@ import {
   type CardViewState,
 } from './cardFilter';
 import { cardLink, markSheetItemLink } from '../items/itemLinks';
+import { libraryFallback } from '../library/libraryRef';
 import { FeatureCardView, FileCardView, ItemCardView, PictureCardView, StatCardView } from './PlainCards';
 import type { PlainCardActions } from './cardMenu';
 import '../../styles/stat-sheet.css';
@@ -252,7 +253,12 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
       : null;
     if (sheetSpell) {
       const spell = spellCard(current, sheetSpell.spell);
-      markSheetSpellLink(sheetSpell.file, sheetSpell.index, { file: path, spell: spell.id, sync: true });
+      markSheetSpellLink(sheetSpell.file, sheetSpell.index, {
+        file: path,
+        spell: spell.id,
+        ...libraryFallback(sheetSpell.spell.link),
+        sync: true,
+      });
       return put(addCard(current, spell, at));
     }
     const spell = data.types.includes(SPELL_DRAG_TYPE) ? readSpellDrag(data.getData(SPELL_DRAG_TYPE)) : null;

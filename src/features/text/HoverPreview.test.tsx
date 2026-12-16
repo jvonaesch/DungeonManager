@@ -1,0 +1,52 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { HoverPreview } from './HoverPreview';
+import { useDocuments } from '../documents/documentStore';
+import { HOVER_DELAY } from './hoverPreview';
+
+vi.mock('./EmbedPreview', () => ({
+  EmbedPreview: ({ target }: { target: { file: string } }) => <div>preview of {target.file}</div>,
+}));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.spyOn(useDocuments.getState(), 'load').mockResolvedValue(undefined as never);
+});
+afterEach(() => vi.useRealTimers());
+
+const link = (attrs = 'data-preview-file="Note.md" data-preview-heading=""') => {
+  document.body.insertAdjacentHTML('beforeend', `<a id="l" ${attrs}>x</a>`);
+  return document.getElementById('l')!;
+};
+
+describe('HoverPreview', () => {
+  it('shows a preview once the pointer rests on a link, and hides it when the pointer moves', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(HOVER_DELAY + 10);
+    });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('preview of Note.md');
+    fireEvent.mouseMove(a, { clientX: 120, clientY: 90 });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    a.remove();
+  });
+
+  it('shows nothing when the pointer keeps moving or the link has no preview', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 10, clientY: 10 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY - 100));
+    fireEvent.mouseMove(a, { clientX: 60, clientY: 60 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY - 100));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    a.remove();
+    const plain = link('data-x="1"');
+    fireEvent.mouseMove(plain, { clientX: 5, clientY: 5 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    plain.remove();
+  });
+});

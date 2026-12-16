@@ -34,10 +34,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Editing
 
-- Add small hover previews when the cursor is static for a moment next to the cursor if a linked item has a card/doc type that is known how to render. 
-- implement editing single spells, features, attacks from right click, and have a right click option to 'add new'. 
-- Make any spells/features linked to cards fall back to library if the card is deleted and was linked to library
-- Do the drag & drop overhaul
 - Prevent markdown tables to ever show up as laid out symbols - move the cursor outside of the table if needed. 
 - In markdown when text is selected, place *, _ or parentheses/braces/brackets on both sides of the selection. If typed on their own, these symbols should write their counterpart and place the cursor in the middle. 
 - Make sure the autocomplete doesn't double-place the closing brackets if already present. 
@@ -45,12 +41,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 - Tables: select multiple cells to delete all of them or copy a sub-table that can be pasted
 - Markdown: attack and item notes (one-line fields) take inline markdown; library list previews and SRD search previews still show raw text
 - Markdown/inline markdown: `action`, `bonus action` etc, render as bold text. When rendered on a character sheet or card, it becomes a pressable button - that character's respective action resource for that turn is used. Same goes for `resource: <res name>` or `spell: <level, (optional) ability>`. Adding `; <quantity>` at the end consumes multiple. 
-
-## Sidebar
-
-- Fix an issue where the sidebar gets a blue selection outline and doesn't lose it
-- Sidebar: keyboard multi-select (Shift+arrows to extend, Ctrl+A for all shown rows)
-- Sidebar: middle click on a file opens it in a new background tab (Ctrl+click is the multi-select)
 
 ## Settings 
 
@@ -62,6 +52,10 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
 
 - Text: backlinks panel (which notes link to this one) and a search over note text
+
+## Later: Editing
+
+- Do the drag & drop overhaul
 
 ## Later: Suggested
 
@@ -102,4 +96,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted
 - Example campaign: a second small adventure (e.g. a haunted watchtower) to show a map picture and a handout
 - Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
+- Text: hover previews also for the linked names of stat sheet features, spells and items (today only links in texts)
 - Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries

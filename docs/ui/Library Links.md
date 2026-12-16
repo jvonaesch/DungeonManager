@@ -49,7 +49,7 @@ and for a linked entry: whether it **updates from its source**, **Open card inde
 
 ## Fallback to the library
 
-A stat sheet item or spell that is linked to a **card, item file or list spell which itself follows a library entry** keeps linking to the file (not straight to the library), but also remembers the library entry (`global` / `library` next to `file`, written by `libraryFallback()` when an item card, item file or list spell is dropped onto a sheet or card index). While the file, card or spell exists nothing changes; when it is **removed** the link falls back to the library entry (`effectiveItemLink()`, `effectiveLink()` and `effectiveFeatureLink()`): the content is read from the library entry, the name opens its card, and only when that is gone too the entry is decoupled (next section).
+A stat sheet item or spell that is linked to a **card, item file or list spell which itself follows a library entry** keeps linking to the file (not straight to the library), but also remembers the library entry (`global` / `library` next to `file`, written by `libraryFallback()` when an item card, item file or list spell is dropped onto a sheet or card index, and when a sheet spell that follows a library spell is dropped into a spell list or card index, where the sheet's spell is linked to the new card). While the file, card or spell exists nothing changes; when it is **removed** the link falls back to the library entry (`effectiveItemLink()`, `effectiveLink()` and `effectiveFeatureLink()`): the content is read from the library entry, the name opens its card, and only when that is gone too the entry is decoupled (next section).
 
 ## Renaming
 

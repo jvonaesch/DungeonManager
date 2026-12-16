@@ -63,6 +63,7 @@ import {
 import {
   AddButton,
   DeathSavesTrack,
+  DoneButton,
   NumberField,
   Pips,
   RemoveButton,
@@ -74,6 +75,7 @@ import {
 import { NotesPanel } from './MarkdownNotes';
 import { MarkdownField } from '../text/MarkdownField';
 import { useFocusNew } from './useFocusNew';
+import { useRowEdit } from './useRowEdit';
 import { PortraitField } from './PortraitField';
 import { DRAG_TYPE, draggedPaths } from '../campaign/actions';
 import type { ItemFile } from '../../types/item';
@@ -217,6 +219,29 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const focusNew = useFocusNew();
   /** Attack details (damage type, notes) fold out on their own in edit mode; new attacks start folded out. */
   const attackFolds = useFoldedRows();
+  const attackEdit = useRowEdit();
+  const featureEdit = useRowEdit();
+  /** Right-click *Edit …* / *Add …* in view mode: the row shows its edit form until it is done. */
+  const startAttackEdit = (i: number) => {
+    attackFolds.expand(i);
+    attackEdit.start(i);
+  };
+  const startFeatureEdit = (i: number) => {
+    featureFolds.expand(i);
+    featureEdit.start(i);
+  };
+  const addAttack = () => {
+    const i = sheet.attacks.length;
+    focusNew.request(`attack:${i}`);
+    set({ attacks: [...sheet.attacks, { name: '', toHit: 0, damage: '' }] });
+    startAttackEdit(i);
+  };
+  const addFeature = () => {
+    const i = sheet.features.length;
+    focusNew.request(`feature:${i}`);
+    set({ features: [...sheet.features, { name: '', description: '' }] });
+    startFeatureEdit(i);
+  };
   /** Features start collapsed: one open at a time in view mode, each on its own in edit mode. */
   const featureFolds = useFoldedRows();
   const moveFeature = (from: number, to: number) => {
@@ -784,6 +809,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
         <div className="sheet__column">
           <Card
             title="Attacks"
+            onAdd={live && !edit ? { label: 'Add attack', onSelect: addAttack } : undefined}
             drop={{
               over: attackOver,
               props: {
@@ -798,7 +824,7 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             {sheet.attacks.length > 0 && (
               <ul className="attacks">
                 {sheet.attacks.map((attack, i) =>
-                  edit ? (
+                  edit || attackEdit.is(i) ? (
                     <li key={i} className="attack attack--edit">
                       <div className="attack__head">
                         <FoldToggle
@@ -839,9 +865,11 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                           label={`Remove ${plainName(attack.name) || 'attack'}`}
                           onClick={() => {
                             attackFolds.remove(i);
+                            attackEdit.reset();
                             set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
                           }}
                         />
+                        {!edit && <DoneButton label="Done editing attack" onClick={attackEdit.stop} />}
                       </div>
                       {attackFolds.isExpanded(i) && (
                         <div className="attack__details-edit">
@@ -883,13 +911,27 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                             },
                             title: 'Drag to reorder, or onto another stat sheet (Ctrl / Cmd copies)',
                             onContextMenu: (e: React.MouseEvent) =>
-                              openMoveMenu(e, plainName(attack.name), i, sheet.attacks.length, moveAttack, {
-                                label: 'Remove attack',
-                                onSelect: () => {
-                                  attackFolds.remove(i);
-                                  set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
+                              openMoveMenu(
+                                e,
+                                plainName(attack.name),
+                                i,
+                                sheet.attacks.length,
+                                (from, to) => {
+                                  attackEdit.reset();
+                                  moveAttack(from, to);
                                 },
-                              }),
+                                {
+                                  label: 'Remove attack',
+                                  onSelect: () => {
+                                    attackFolds.remove(i);
+                                    set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
+                                  },
+                                },
+                                [
+                                  { label: 'Edit attack', icon: 'pencil', onSelect: () => startAttackEdit(i) },
+                                  { label: 'Add attack', icon: 'plus', onSelect: addAttack },
+                                ],
+                              ),
                           }
                         : {})}
                     >
@@ -962,32 +1004,51 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
           {(edit || character || sheet.equipment?.length || sheet.currency) && (
             <EquipmentCard path={path} sheet={sheet} edit={edit} live={live} set={set} />
           )}
-          <Card title="Features & Traits" drop={featureDrop}>
+          <Card
+            title="Features & Traits"
+            drop={featureDrop}
+            onAdd={live && !edit ? { label: 'Add feature', onSelect: addFeature } : undefined}
+          >
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
             <ul className="features">
               {shownFeatures.map((feature, i) => {
                 const own = sheet.features[i];
                 const synced = isFeatureSynced(own);
+                const editing = edit || featureEdit.is(i);
                 return (
                   <li
                     key={i}
-                    className={`feature${edit && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${live ? featureDrag.rowClass(i) : ''}`}
+                    className={`feature${editing && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${live ? featureDrag.rowClass(i) : ''}`}
                     {...(live ? featureDrag.rowProps(i) : {})}
-                    {...(live && !edit
+                    {...(live && !editing
                       ? {
                           title: 'Drag to reorder, or into a card index or onto a stat sheet',
                           onContextMenu: (e: React.MouseEvent) =>
-                            openMoveMenu(e, plainName(feature.name), i, sheet.features.length, moveFeature, {
-                              label: 'Remove feature',
-                              onSelect: () => {
-                                featureFolds.remove(i);
-                                set({ features: sheet.features.filter((_, j) => j !== i) });
+                            openMoveMenu(
+                              e,
+                              plainName(feature.name),
+                              i,
+                              sheet.features.length,
+                              (from, to) => {
+                                featureEdit.reset();
+                                moveFeature(from, to);
                               },
-                            }),
+                              {
+                                label: 'Remove feature',
+                                onSelect: () => {
+                                  featureFolds.remove(i);
+                                  set({ features: sheet.features.filter((_, j) => j !== i) });
+                                },
+                              },
+                              [
+                                { label: 'Edit feature', icon: 'pencil', onSelect: () => startFeatureEdit(i) },
+                                { label: 'Add feature', icon: 'plus', onSelect: addFeature },
+                              ],
+                            ),
                         }
                       : {})}
                   >
-                    {edit ? (
+                    {editing ? (
                       <>
                         <div className="feature__head">
                           <FoldToggle
@@ -1065,9 +1126,11 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                             }}
                             onRemove={() => {
                               featureFolds.remove(i);
+                              featureEdit.reset();
                               set({ features: sheet.features.filter((_, j) => j !== i) });
                             }}
                           />
+                          {!edit && <DoneButton label="Done editing feature" onClick={featureEdit.stop} />}
                         </div>
                         {featureFolds.isExpanded(i) && (
                           <MarkdownField
@@ -1999,9 +2062,11 @@ function SpellcastingCard({
   const focusNew = useFocusNew();
   // View mode: at most one spell open. Edit mode: each spell's details fold on their own (new spells start open).
   const folds = useFoldedRows();
+  const rowEdit = useRowEdit();
   const sc = sheet.spellcasting;
   const moveSpell = (from: number, to: number) => {
     if (!sc) return;
+    rowEdit.reset();
     folds.move(from, to);
     set({ spellcasting: { ...sc, spells: moveItems(sc.spells, from, to) } });
   };
@@ -2077,14 +2142,173 @@ function SpellcastingCard({
     update({ spells: sc.spells.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const removeSpell = (i: number) => {
     folds.remove(i);
+    rowEdit.reset();
     update({ spells: sc.spells.filter((_, j) => j !== i) });
   };
   const attack = spellAttackBonus(sheet, sc.ability);
   const levels = [...new Set(shown.map((s) => s.level))].sort((a, b) => a - b);
   const slots = [...sc.slots].sort((a, b) => a.level - b.level);
 
+  /** The edit form of spell `i` (all spells in edit mode, one spell while it is edited from its right-click menu). */
+  const startSpellEdit = (i: number) => {
+    folds.expand(i);
+    rowEdit.start(i);
+  };
+  /** Right-click *Add spell* in view mode: a new level 1 spell opens in its edit form. */
+  const addSpell = () => {
+    const i = sc.spells.length;
+    focusNew.request(`spell:${i}`);
+    update({ spells: [...sc.spells, { name: '', level: 1 }] });
+    startSpellEdit(i);
+  };
+  const editRow = (own: Spell, i: number) => {
+    const spell = shown[i];
+    const synced = isSynced(own);
+    // A synced spell is edited at its source (see Spell Links); one whose source can't be found is read-only.
+    const source = synced ? spellSourceOf(own, lookup) : undefined;
+    const fields = !synced || !!source;
+    const change = (patch: Partial<Spell>) => (source ? void writeSpellSource(source, patch) : setSpell(i, patch));
+    const handle = spellHandle(i);
+    return (
+      <li
+        key={i}
+        className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}${spellDrag.rowClass(i)}`}
+        {...spellDrag.rowProps(i)}
+      >
+        <div className="spell__head">
+          <FoldToggle
+            expanded={folds.isExpanded(i)}
+            name={plainName(spell.name) || 'spell'}
+            onToggle={() => folds.toggle(i)}
+          />
+          {synced && (!source || !spellNameEditable(source)) ? (
+            <span className="spell__name spell__name--linked">
+              <LinkedName kind="spells" link={own.link}>
+                {plainName(spell.name)}
+              </LinkedName>
+            </span>
+          ) : (
+            <InlineField
+              path={path}
+              label="Spell name"
+              className="spell__name-input"
+              value={spell.name}
+              editable
+              focusRef={focusNew.ref(`spell:${i}`)}
+              onChange={(name) => change({ name })}
+            />
+          )}
+          {own.link && (
+            <Icon
+              name="link"
+              size={12}
+              className="spell__link-icon"
+              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
+            />
+          )}
+          <span className="attack__field">
+            <span className="text-muted">Level</span>
+            <NumberField
+              label={`${plainName(spell.name)} level`}
+              value={spell.level}
+              min={0}
+              max={9}
+              editable={fields}
+              onChange={(level) => change({ level })}
+            />
+          </span>
+          <RowMenu
+            entry={spell}
+            noun="spell"
+            library={useSpellLibrary}
+            index={i}
+            count={sc.spells.length}
+            onMove={moveSpell}
+            handleProps={handle}
+            extraItems={spellLinkItems(own, lookup, (next) => setSpell(i, next))}
+            onSaved={(scope) =>
+              !own.link &&
+              setSpell(i, {
+                link: scope === 'global' ? globalLink(spell.name.trim()) : libraryLink(spell.name.trim()),
+              })
+            }
+            onRemove={() => removeSpell(i)}
+          />
+          {!edit && <DoneButton label="Done editing spell" onClick={rowEdit.stop} />}
+        </div>
+        {folds.isExpanded(i) && !fields && (
+          <>
+            {spellDetailRows(spell).length > 0 && (
+              <dl className="spell__details">
+                {spellDetailRows(spell).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-muted">{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <MarkdownField
+              path={path}
+              label={`${plainName(spell.name)} description`}
+              value={spell.description ?? ''}
+              editable={false}
+              empty="No description"
+              compact
+            />
+            <p className="text-muted spell__linked-note">
+              Updates from its source. Switch that off in the spell's menu to edit a copy.
+            </p>
+          </>
+        )}
+        {folds.isExpanded(i) && fields && (
+          <>
+            <div className="spell__details-edit">
+              <TextField
+                label={`${plainName(spell.name)} damage`}
+                placeholder="Roll, e.g. 8d6"
+                value={spell.damage ?? ''}
+                invalid={!!spell.damage && !parseNotation(spell.damage).ok}
+                editable
+                onChange={(damage) => change({ damage: damage || undefined })}
+                className="sheet__short-input"
+              />
+              {SPELL_DETAIL_KEYS.map((key) => (
+                <TextField
+                  key={key}
+                  label={`${plainName(spell.name)} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
+                  placeholder={SPELL_DETAIL_LABELS[key]}
+                  value={spell[key] ?? ''}
+                  editable
+                  onChange={(value) => change({ [key]: value || undefined })}
+                />
+              ))}
+              <label className="sheet__inline">
+                <input
+                  type="checkbox"
+                  checked={!!spell.concentration}
+                  onChange={(e) => change({ concentration: e.target.checked || undefined })}
+                />
+                Concentration
+              </label>
+            </div>
+            <MarkdownField
+              path={path}
+              label={`${plainName(spell.name)} description`}
+              placeholder="Description (markdown)"
+              value={spell.description ?? ''}
+              editable
+              compact
+              onChange={(description) => change({ description: description || undefined })}
+            />
+          </>
+        )}
+      </li>
+    );
+  };
+
   return (
-    <Card title="Spellcasting">
+    <Card title="Spellcasting" onAdd={live && !edit ? { label: 'Add spell', onSelect: addSpell } : undefined}>
       <div className="spell-stats">
         <span className="stat__inline">
           <span className="text-muted">Ability</span>
@@ -2230,153 +2454,7 @@ function SpellcastingCard({
         }}
       >
         {edit ? (
-          <ul className="spells__list">
-            {sc.spells.map((own, i) => {
-              const spell = shown[i];
-              const synced = isSynced(own);
-              // A synced spell is edited at its source (see Spell Links); one whose source can't be found is read-only.
-              const source = synced ? spellSourceOf(own, lookup) : undefined;
-              const fields = !synced || !!source;
-              const change = (patch: Partial<Spell>) =>
-                source ? void writeSpellSource(source, patch) : setSpell(i, patch);
-              const handle = spellHandle(i);
-              return (
-                <li
-                  key={i}
-                  className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}${spellDrag.rowClass(i)}`}
-                  {...spellDrag.rowProps(i)}
-                >
-                  <div className="spell__head">
-                    <FoldToggle
-                      expanded={folds.isExpanded(i)}
-                      name={plainName(spell.name) || 'spell'}
-                      onToggle={() => folds.toggle(i)}
-                    />
-                    {synced && (!source || !spellNameEditable(source)) ? (
-                      <span className="spell__name spell__name--linked">
-                        <LinkedName kind="spells" link={own.link}>
-                          {plainName(spell.name)}
-                        </LinkedName>
-                      </span>
-                    ) : (
-                      <InlineField
-                        path={path}
-                        label="Spell name"
-                        className="spell__name-input"
-                        value={spell.name}
-                        editable
-                        focusRef={focusNew.ref(`spell:${i}`)}
-                        onChange={(name) => change({ name })}
-                      />
-                    )}
-                    {own.link && (
-                      <Icon
-                        name="link"
-                        size={12}
-                        className="spell__link-icon"
-                        label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-                      />
-                    )}
-                    <span className="attack__field">
-                      <span className="text-muted">Level</span>
-                      <NumberField
-                        label={`${plainName(spell.name)} level`}
-                        value={spell.level}
-                        min={0}
-                        max={9}
-                        editable={fields}
-                        onChange={(level) => change({ level })}
-                      />
-                    </span>
-                    <RowMenu
-                      entry={spell}
-                      noun="spell"
-                      library={useSpellLibrary}
-                      index={i}
-                      count={sc.spells.length}
-                      onMove={moveSpell}
-                      handleProps={handle}
-                      extraItems={spellLinkItems(own, lookup, (next) => setSpell(i, next))}
-                      onSaved={(scope) =>
-                        !own.link &&
-                        setSpell(i, {
-                          link: scope === 'global' ? globalLink(spell.name.trim()) : libraryLink(spell.name.trim()),
-                        })
-                      }
-                      onRemove={() => removeSpell(i)}
-                    />
-                  </div>
-                  {folds.isExpanded(i) && !fields && (
-                    <>
-                      {spellDetailRows(spell).length > 0 && (
-                        <dl className="spell__details">
-                          {spellDetailRows(spell).map(([label, value]) => (
-                            <div key={label}>
-                              <dt className="text-muted">{label}</dt>
-                              <dd>{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                      <MarkdownField
-                        path={path}
-                        label={`${plainName(spell.name)} description`}
-                        value={spell.description ?? ''}
-                        editable={false}
-                        empty="No description"
-                        compact
-                      />
-                      <p className="text-muted spell__linked-note">
-                        Updates from its source. Switch that off in the spell's menu to edit a copy.
-                      </p>
-                    </>
-                  )}
-                  {folds.isExpanded(i) && fields && (
-                    <>
-                      <div className="spell__details-edit">
-                        <TextField
-                          label={`${plainName(spell.name)} damage`}
-                          placeholder="Roll, e.g. 8d6"
-                          value={spell.damage ?? ''}
-                          invalid={!!spell.damage && !parseNotation(spell.damage).ok}
-                          editable
-                          onChange={(damage) => change({ damage: damage || undefined })}
-                          className="sheet__short-input"
-                        />
-                        {SPELL_DETAIL_KEYS.map((key) => (
-                          <TextField
-                            key={key}
-                            label={`${plainName(spell.name)} ${SPELL_DETAIL_LABELS[key].toLowerCase()}`}
-                            placeholder={SPELL_DETAIL_LABELS[key]}
-                            value={spell[key] ?? ''}
-                            editable
-                            onChange={(value) => change({ [key]: value || undefined })}
-                          />
-                        ))}
-                        <label className="sheet__inline">
-                          <input
-                            type="checkbox"
-                            checked={!!spell.concentration}
-                            onChange={(e) => change({ concentration: e.target.checked || undefined })}
-                          />
-                          Concentration
-                        </label>
-                      </div>
-                      <MarkdownField
-                        path={path}
-                        label={`${plainName(spell.name)} description`}
-                        placeholder="Description (markdown)"
-                        value={spell.description ?? ''}
-                        editable
-                        compact
-                        onChange={(description) => change({ description: description || undefined })}
-                      />
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <ul className="spells__list">{sc.spells.map((own, i) => editRow(own, i))}</ul>
         ) : (
           levels.map((level) => (
             <div key={level} className="spells__level">
@@ -2385,104 +2463,113 @@ function SpellcastingCard({
                 {shown
                   .map((spell, i) => ({ spell, i }))
                   .filter(({ spell }) => spell.level === level)
-                  .map(({ spell, i }) => (
-                    <li
-                      key={i}
-                      className={`spell${spellDrag.rowClass(i)}`}
-                      title={live ? 'Drag to reorder within the level, or onto a spell list' : undefined}
-                      {...(live ? { ...spellDrag.rowProps(i), ...spellHandle(i) } : {})}
-                      onContextMenu={(e) => {
-                        if (!live) return;
-                        e.preventDefault();
-                        // Up and down move past the neighbouring spell of the same level (the level is the group).
-                        const same = shown.flatMap((x, j) => (x.level === spell.level ? [j] : []));
-                        const at = same.indexOf(i);
-                        openMenu(
-                          { x: e.clientX, y: e.clientY },
-                          [
-                            {
-                              label: 'Move up',
-                              icon: 'chevron-up',
-                              disabled: at <= 0,
-                              onSelect: () => moveSpell(i, same[at - 1]),
-                            },
-                            {
-                              label: 'Move down',
-                              icon: 'chevron-down',
-                              disabled: at >= same.length - 1,
-                              onSelect: () => moveSpell(i, same[at + 1]),
-                            },
-                            'separator',
-                            { label: 'Remove spell', icon: 'trash', danger: true, onSelect: () => removeSpell(i) },
-                          ],
-                          `${plainName(spell.name)} options`,
-                        );
-                      }}
-                    >
-                      <details open={folds.open === i}>
-                        <summary
-                          onClick={(e) => {
-                            // Controlled: opening one spell closes the others.
-                            e.preventDefault();
-                            folds.toggleOpen(i);
-                          }}
-                        >
-                          <Icon name="chevron-right" size={12} className="icon spell__chevron" />
-                          <span className="spell__name">
-                            {sc.spells[i].link ? (
-                              <LinkedName kind="spells" link={sc.spells[i].link}>
-                                {plainName(spell.name)}
-                              </LinkedName>
-                            ) : (
-                              <InlineMarkdown path={path} text={spell.name} />
+                  .map(({ spell, i }) =>
+                    rowEdit.is(i) ? (
+                      editRow(sc.spells[i], i)
+                    ) : (
+                      <li
+                        key={i}
+                        className={`spell${spellDrag.rowClass(i)}`}
+                        title={live ? 'Drag to reorder within the level, or onto a spell list' : undefined}
+                        {...(live ? { ...spellDrag.rowProps(i), ...spellHandle(i) } : {})}
+                        onContextMenu={(e) => {
+                          if (!live) return;
+                          e.preventDefault();
+                          // Up and down move past the neighbouring spell of the same level (the level is the group).
+                          const same = shown.flatMap((x, j) => (x.level === spell.level ? [j] : []));
+                          const at = same.indexOf(i);
+                          openMenu(
+                            { x: e.clientX, y: e.clientY },
+                            [
+                              { label: 'Edit spell', icon: 'pencil', onSelect: () => startSpellEdit(i) },
+                              { label: 'Add spell', icon: 'plus', onSelect: addSpell },
+                              'separator',
+                              {
+                                label: 'Move up',
+                                icon: 'chevron-up',
+                                disabled: at <= 0,
+                                onSelect: () => moveSpell(i, same[at - 1]),
+                              },
+                              {
+                                label: 'Move down',
+                                icon: 'chevron-down',
+                                disabled: at >= same.length - 1,
+                                onSelect: () => moveSpell(i, same[at + 1]),
+                              },
+                              'separator',
+                              { label: 'Remove spell', icon: 'trash', danger: true, onSelect: () => removeSpell(i) },
+                            ],
+                            `${plainName(spell.name)} options`,
+                          );
+                        }}
+                      >
+                        <details open={folds.open === i}>
+                          <summary
+                            onClick={(e) => {
+                              // Controlled: opening one spell closes the others.
+                              e.preventDefault();
+                              folds.toggleOpen(i);
+                            }}
+                          >
+                            <Icon name="chevron-right" size={12} className="icon spell__chevron" />
+                            <span className="spell__name">
+                              {sc.spells[i].link ? (
+                                <LinkedName kind="spells" link={sc.spells[i].link}>
+                                  {plainName(spell.name)}
+                                </LinkedName>
+                              ) : (
+                                <InlineMarkdown path={path} text={spell.name} />
+                              )}
+                            </span>
+                            {sc.spells[i].link && (
+                              <Icon
+                                name="link"
+                                size={12}
+                                className="spell__link-icon"
+                                label={
+                                  sc.spells[i].link?.sync ? 'Updates from its source' : 'Linked, keeps its own copy'
+                                }
+                              />
                             )}
-                          </span>
-                          {sc.spells[i].link && (
-                            <Icon
-                              name="link"
-                              size={12}
-                              className="spell__link-icon"
-                              label={sc.spells[i].link?.sync ? 'Updates from its source' : 'Linked, keeps its own copy'}
-                            />
+                          </summary>
+                          {spellDetailRows(spell).length > 0 && (
+                            <dl className="spell__details">
+                              {spellDetailRows(spell).map(([label, value]) => (
+                                <div key={label}>
+                                  <dt className="text-muted">{label}</dt>
+                                  <dd>{value}</dd>
+                                </div>
+                              ))}
+                            </dl>
                           )}
-                        </summary>
-                        {spellDetailRows(spell).length > 0 && (
-                          <dl className="spell__details">
-                            {spellDetailRows(spell).map(([label, value]) => (
-                              <div key={label}>
-                                <dt className="text-muted">{label}</dt>
-                                <dd>{value}</dd>
-                              </div>
-                            ))}
-                          </dl>
+                          <MarkdownField
+                            path={path}
+                            label={`${plainName(spell.name)} description`}
+                            value={spell.description ?? ''}
+                            editable={false}
+                            empty="No description"
+                            compact
+                          />
+                        </details>
+                        {/* The roll comes first, left of the Concentrate button. */}
+                        {spell.damage && (
+                          <RollableNotation
+                            notation={spell.damage}
+                            label={`${who} · ${plainName(spell.name)}`}
+                            name={spell.name}
+                          />
                         )}
-                        <MarkdownField
-                          path={path}
-                          label={`${plainName(spell.name)} description`}
-                          value={spell.description ?? ''}
-                          editable={false}
-                          empty="No description"
-                          compact
-                        />
-                      </details>
-                      {/* The roll comes first, left of the Concentrate button. */}
-                      {spell.damage && (
-                        <RollableNotation
-                          notation={spell.damage}
-                          label={`${who} · ${plainName(spell.name)}`}
-                          name={spell.name}
-                        />
-                      )}
-                      {spell.concentration && (
-                        <ConcentrationMark
-                          spell={plainName(spell.name)}
-                          active={sheet.concentration === plainName(spell.name)}
-                          editable={live}
-                          onChange={(concentration) => set({ concentration })}
-                        />
-                      )}
-                    </li>
-                  ))}
+                        {spell.concentration && (
+                          <ConcentrationMark
+                            spell={plainName(spell.name)}
+                            active={sheet.concentration === plainName(spell.name)}
+                            editable={live}
+                            onChange={(concentration) => set({ concentration })}
+                          />
+                        )}
+                      </li>
+                    ),
+                  )}
               </ul>
             </div>
           ))
@@ -2522,11 +2609,14 @@ function openMoveMenu(
   count: number,
   onMove: (from: number, to: number) => void,
   remove?: { label: string; onSelect: () => void },
+  /** Entries before Move up (Edit …, Add …). */
+  first: MenuEntry[] = [],
 ) {
   e.preventDefault();
   openMenu(
     { x: e.clientX, y: e.clientY },
     [
+      ...(first.length ? [...first, 'separator' as const] : []),
       { label: 'Move up', icon: 'chevron-up', disabled: index <= 0, onSelect: () => onMove(index, index - 1) },
       {
         label: 'Move down',
@@ -2544,14 +2634,36 @@ function Card({
   title,
   children,
   drop,
+  onAdd,
 }: {
   title: string;
   children: ReactNode;
+  /** Right-click on the card (not on a row) offers this entry, e.g. *Add attack* (view mode). */
+  onAdd?: { label: string; onSelect: () => void };
   /** Makes the card a drop target (see `useCopyDrop`); it is outlined while something is dragged over it. */
   drop?: { over: boolean; props: Record<string, unknown> };
 }) {
   return (
-    <section className={`card${drop?.over ? ' card--drop' : ''}`} aria-label={title} {...drop?.props}>
+    <section
+      className={`card${drop?.over ? ' card--drop' : ''}`}
+      aria-label={title}
+      {...drop?.props}
+      onContextMenu={
+        onAdd
+          ? (e) => {
+              if (e.defaultPrevented) return;
+              const target = e.target as HTMLElement;
+              if (target.closest('input, textarea, [contenteditable=true], .cm-editor')) return;
+              e.preventDefault();
+              openMenu(
+                { x: e.clientX, y: e.clientY },
+                [{ label: onAdd.label, icon: 'plus', onSelect: onAdd.onSelect }],
+                `${title} options`,
+              );
+            }
+          : undefined
+      }
+    >
       <h3 className="card__title">{title}</h3>
       {children}
     </section>
