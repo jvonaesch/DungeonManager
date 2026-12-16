@@ -31,12 +31,10 @@ describe('contextMenu', () => {
 });
 
 describe('addFromLibraryMenu', () => {
-  it('offers items and stat sheets from the library and the SRD', () => {
+  it('offers items and stat sheets from the library (the popup searches the SRD)', () => {
     expect(addFromLibraryMenu().map((i) => i !== 'separator' && i.label)).toEqual([
       'Item from library…',
-      'Item from SRD…',
       'Stat Sheet from library…',
-      'Stat Sheet from SRD…',
     ]);
   });
 

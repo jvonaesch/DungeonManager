@@ -41,6 +41,14 @@ export function isProficientWith(
   });
 }
 
+/** Whether the sheet has the *Martial Weapons* proficiency, which covers every weapon (simple ones too). */
+export function hasMartialWeapons(proficiencies: readonly string[]): boolean {
+  return proficiencies.some((p) => {
+    const w = words(p);
+    return w.includes('martial') && w.includes('weapon');
+  });
+}
+
 /** Whether the item is a ranged weapon: a range such as 80/320, or a "ranged" tag. */
 function isRanged(item: EquipmentItem): boolean {
   return /\d+\s*\/\s*\d+/.test(item.range ?? '') || !!item.tags?.some((t) => /\branged\b/i.test(t));
@@ -88,7 +96,7 @@ export const hasAttackDamage = (item: EquipmentItem): boolean => !!item.damage?.
 export function itemAttack(sheet: StatSheet, item: EquipmentItem, proficient?: boolean): ItemAttack | null {
   const damage = parseItemDamage(item.damage);
   if (!damage) return null;
-  const guessed = isProficientWith(sheet.proficiencies, item);
+  const guessed = hasMartialWeapons(sheet.proficiencies) || isProficientWith(sheet.proficiencies, item);
   const prof = proficient ?? guessed;
   const mod = modifierOf(sheet, attackAbility(sheet, item));
   const dice = /^\d*d\d+/.test(damage.dice) && mod !== 0 ? addFlat(damage.dice, mod) : damage.dice;
