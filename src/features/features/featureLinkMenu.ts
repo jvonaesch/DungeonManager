@@ -53,17 +53,25 @@ export function featureLinkEntries<T extends Linkable>(
     ];
   }
   const where = featureLinkWhere(link);
+  // Everything about the link sits in one submenu named after what the feature is linked to.
+  const target = link.global ?? link.library ?? '';
   return [
     {
-      label: link.sync ? `Updates from the ${where}` : `Keeps its own copy (${where} link)`,
-      icon: link.sync ? 'check' : 'link',
-      onSelect: () => apply(setFeatureSync(feature, !link.sync, lookup)),
+      label: link.file ? `Linked to "${feature.name}" (feature card)` : `Linked to "${target}" in ${where}`,
+      icon: 'link',
+      submenu: [
+        {
+          label: link.sync ? `Updates from the ${where}` : `Keeps its own copy (${where} link)`,
+          icon: link.sync ? 'check' : 'link',
+          onSelect: () => apply(setFeatureSync(feature, !link.sync, lookup)),
+        },
+        {
+          label: link.file ? 'Open card index' : 'Open library entry',
+          icon: link.file ? ('cards' as const) : ('book' as const),
+          onSelect: () => openLinkSource(link, 'features'),
+        },
+        { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkFeature(feature, lookup)) },
+      ],
     },
-    {
-      label: link.file ? 'Open card index' : 'Open library entry',
-      icon: link.file ? 'cards' : 'book',
-      onSelect: () => openLinkSource(link, 'features'),
-    },
-    { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkFeature(feature, lookup)) },
   ];
 }

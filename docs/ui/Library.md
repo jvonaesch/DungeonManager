@@ -48,6 +48,10 @@ Items (a rope, a lantern, an equipment pack) can be kept in the library to make 
 - **Using**: **Add from library > Item…** at the bottom of a card index copies the item into the index as a card.
 - **Editing**: in the library editor, *Items* lists both libraries; **New item** adds one (name and notes), clicking an item edits it. **Search the SRD** searches SRD equipment and magic items ([[SRD Import#Equipment]]): in the editor a result can be saved to either library, or (with a campaign open) written as a new item file with *Create item*; in the pick dialogs (item card in a card index, *Item from library…*) *Use this item* picks it directly as an unlinked copy.
 
+## Files
+
+When a library popup picks an entry (not when it edits the libraries) and the campaign is open, a third section **In campaign files** comes below the global and campaign libraries as soon as the search has two letters. It looks lazily, one file after the other and after a short typing pause, through the item files, the item, spell and feature cards of the card indices and the items, spells and features of the stat sheets of the campaign (the stat sheet files themselves for stat sheets); names must match every word of the search, item files also by file name. Each hit shows where it is (*Item file*, *Card index*, *Stat sheet* and the path); using it adds a copy. Parsed files are cached until their modification time changes (`fileSearch.ts`). Random tables have no file search.
+
 ## Random tables
 
 Roll tables of a [[Random Tables View|tables file]] (weather, rumours, loot, …) can be kept in the library to use them in other tables files and, through the global library, in other campaigns. A library table keeps its **name**, its **die** (when it has one of its own, with what a roll without a row does, [[Random Tables View#Dice]]) and the **text of its rows** in roll order. Entries that are a link to a file ([[Random Tables View#File entries]]) keep their label but not the link, since that file belongs to one campaign folder.

@@ -11,6 +11,7 @@ import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { newItemFile } from '../../types/item';
 import type { Feature, StatSheet } from '../../types/statSheet';
+import { searchFiles, type FileHit } from './fileSearch';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { pickedItem } from '../srd/equipmentPicker';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
@@ -450,6 +451,79 @@ export function LibraryContent({
   );
 }
 
+/**
+ * *In campaign files*, below the two libraries: entries whose name matches the search, found lazily in the campaign's
+ * item files, card indices and stat sheets (one file after the other while the list fills). Picking one uses a copy.
+ * See docs/ui/Library.md#Files
+ */
+function FileResults({ kind, query, onPick }: { kind: LibraryKind; query: string; onPick: (entry: Entry) => void }) {
+  const text = query.trim();
+  const key = `${kind}\n${text}`;
+  const [result, setResult] = useState<{ key: string; hits: FileHit[]; done: boolean }>({
+    key: '',
+    hits: [],
+    done: false,
+  });
+  // Results of an earlier search are not shown for the current one.
+  const current = result.key === key ? result : { hits: [] as FileHit[], done: false };
+  const hits = current.hits;
+  const searching = text.length >= 2 && !current.done;
+  useEffect(() => {
+    if (text.length < 2) return;
+    let stop = false;
+    // Wait for a pause in typing, so every keystroke does not start a new scan.
+    const timer = setTimeout(() => {
+      void searchFiles(
+        kind,
+        text,
+        (found) => !stop && setResult({ key, hits: found, done: false }),
+        () => stop,
+      ).then(() => !stop && setResult((r) => ({ key, hits: r.key === key ? r.hits : [], done: true })));
+    }, 250);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [kind, text, key]);
+  if (text.length < 2) return null;
+  return (
+    <section className="feature-library__section" aria-label="In campaign files">
+      <div className="feature-library__section-head">
+        <h3>In campaign files</h3>
+      </div>
+      <p className="text-muted feature-library__hint">
+        Item files, card indices and stat sheets of this campaign. Using one adds a copy.
+      </p>
+      {hits.length === 0 ? (
+        <p className="text-muted feature-library__none" role="status">
+          {searching ? 'Searching files…' : 'No matches'}
+        </p>
+      ) : (
+        <ul>
+          {hits.map((hit, i) => (
+            <li key={`${hit.file}:${hit.card ?? i}`} className="feature-library__item">
+              <button type="button" className="feature-library__pick" onClick={() => onPick(hit.entry as Entry)}>
+                <span className="feature-library__name">
+                  <strong>{hit.entry.name}</strong>
+                  <span className="text-muted">
+                    {' '}
+                    · {hit.origin} {hit.file}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+          {searching && (
+            <li className="text-muted feature-library__none" role="status">
+              Searching files…
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** The saved entries of both libraries, with search; edit buttons in manage mode. */
 function SavedEntries<T extends Entry>({
   kind,
@@ -631,6 +705,16 @@ function SavedEntries<T extends Entry>({
             </section>
           );
         })
+      )}
+      {onPick && hasCampaign && kind !== 'tables' && (
+        <FileResults
+          kind={kind}
+          query={query}
+          onPick={(entry) => {
+            onPick(entry as T);
+            close();
+          }}
+        />
       )}
       {editing &&
         (() => {

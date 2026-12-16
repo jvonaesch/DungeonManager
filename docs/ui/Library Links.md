@@ -43,6 +43,10 @@ The `...` menu of a feature, item or spell offers, for an entry without a link:
 
 and for a linked entry: whether it **updates from its source**, **Open card index / spell list / library entry** and **Unlink** (keeps the content shown now).
 
+## Right-click menu
+
+Items, spells and features share one layout for their link options in the right-click menus on a stat sheet (view mode, and the `...` menu in edit mode; `layoutLinkMenu` in `linkMenuLayout.ts`): right under *Edit* the **single most important** option, in this order: the entry's own *Linked to …* submenu when it is linked; else **link to the file** with the same name (an item file, or an item, spell or feature card of a card index); else **link to the library** entry with the same name; else *Make item file* (items) or *Link to library …*. Everything else goes into a **File** submenu (other file options, *Make item file*) and a **Library** submenu (the other same-name entries, *Link to library …*, *Save to / Update in … library*); empty submenus are left out. Spells with a damage text also get *Add attack roll* ([[Stat Sheet View#Attacks from items]]). The file match is looked up lazily in the card indices of the campaign (`useSameNameCards` in `cardFileLinks.ts`).
+
 ## Saving to a library links
 
 *Save to global library* / *Save to campaign library* on a feature, spell or item of a stat sheet (`...` menu) also **links** the entry to what it saved (updating from it). An entry that already has a link keeps it. Features and items link to the global library directly, so picking a global entry copies nothing into the campaign library.

@@ -46,6 +46,8 @@ describe('feature library dialog', () => {
     const elf = { ...newStatSheet('Aria'), features: [{ name: 'Darkvision', description: '60 ft.', source: 'Elf' }] };
     renderSheet(elf);
     fireEvent.click(screen.getByRole('button', { name: 'Darkvision actions' }));
+    // Library options sit in the *Library* submenu.
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Library' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to global library' })));
     expect(screen.getByText('Saved to global library')).toBeInTheDocument();
     expect(useFeatureLibrary.getState().global).toHaveLength(1);
@@ -461,6 +463,8 @@ describe('spell library', () => {
     };
     renderSheet(sheet);
     fireEvent.click(screen.getByRole('button', { name: 'Light actions' }));
+    // Library options sit in the *Library* submenu.
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Library' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to campaign library' })));
     expect(useSpellLibrary.getState().campaign).toEqual([{ name: 'Light', level: 0 }]);
   });
