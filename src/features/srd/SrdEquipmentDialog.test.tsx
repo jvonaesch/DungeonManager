@@ -100,6 +100,8 @@ describe('SRD equipment on the stat sheet', () => {
       name: "Explorer's Pack",
       quantity: 1,
       notes: 'Backpack, Torch ×10',
+      cost: '10 gp',
+      tags: ['equipment packs'],
       contents: [
         { name: 'Backpack', quantity: 1 },
         { name: 'Torch', quantity: 10 },

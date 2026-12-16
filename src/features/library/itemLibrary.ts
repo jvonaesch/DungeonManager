@@ -1,4 +1,5 @@
 import { equipmentItemSchema, type PackContent } from '../../types/statSheet';
+import { itemStats } from '../items/itemFields';
 import { createLibraryStore, libraryHelpers, type LibraryConfig } from './libraryStore';
 
 /**
@@ -12,6 +13,13 @@ export interface LibraryItem {
   name: string;
   notes?: string;
   contents?: PackContent[];
+  damage?: string;
+  armorClass?: string;
+  range?: string;
+  cost?: string;
+  weight?: string;
+  rarity?: string;
+  tags?: string[];
 }
 
 const librarySchema = equipmentItemSchema.omit({ quantity: true, link: true });
@@ -21,6 +29,7 @@ export function toLibraryItem(item: LibraryItem & { quantity?: number }): Librar
   const entry: LibraryItem = { name: item.name.trim() };
   if (item.notes?.trim()) entry.notes = item.notes.trim();
   if (item.contents?.length) entry.contents = item.contents;
+  Object.assign(entry, itemStats(item));
   return entry;
 }
 
@@ -31,7 +40,8 @@ const config: LibraryConfig<LibraryItem> = {
   noun: 'item',
   schema: librarySchema as unknown as LibraryConfig<LibraryItem>['schema'],
   normalize: toLibraryItem,
-  searchText: (i) => `${i.name} ${i.notes ?? ''} ${(i.contents ?? []).map((c) => c.name).join(' ')}`,
+  searchText: (i) =>
+    `${i.name} ${i.notes ?? ''} ${(i.contents ?? []).map((c) => c.name).join(' ')} ${(i.tags ?? []).join(' ')} ${i.rarity ?? ''}`,
   // Items link to the global library directly (it is the top of the hierarchy), so using one copies nothing.
   copyOnUse: false,
 };

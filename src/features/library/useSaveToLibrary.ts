@@ -15,6 +15,8 @@ export function useSaveToLibrary<T extends { name: string }>(
   library: UseBoundStore<StoreApi<LibraryState<T>>>,
   /** Called after the entry was saved, e.g. to link the saved entry to the library it went into. */
   onSaved?: (scope: LibraryScope) => void,
+  /** A library to leave out of the menu (the one the entry already updates from). */
+  hide?: LibraryScope,
 ) {
   const [saved, setSaved] = useState<LibraryScope | null>(null);
   const hasCampaign = useCampaign((s) => !!s.fs);
@@ -42,8 +44,10 @@ export function useSaveToLibrary<T extends { name: string }>(
   const disabled = !entry.name.trim();
   // The global library is the top of the hierarchy, so it is listed first.
   const items: MenuEntry[] = [
-    { label: menuLabel('global'), icon: 'book' as const, disabled, onSelect: () => void save('global') },
-    ...(hasCampaign
+    ...(hide !== 'global'
+      ? [{ label: menuLabel('global'), icon: 'book' as const, disabled, onSelect: () => void save('global') }]
+      : []),
+    ...(hasCampaign && hide !== 'campaign'
       ? [{ label: menuLabel('campaign'), icon: 'bookmark' as const, disabled, onSelect: () => void save('campaign') }]
       : []),
   ];
@@ -59,6 +63,8 @@ export function saveToLibraryEntries<T extends { name: string }>(
   entry: T,
   library: UseBoundStore<StoreApi<LibraryState<T>>>,
   onSaved?: (scope: LibraryScope) => void,
+  /** A library to leave out of the menu (the one the entry already updates from). */
+  hide?: LibraryScope,
 ): MenuEntry[] {
   const { campaign, global } = library.getState();
   const hasCampaign = !!useCampaign.getState().fs;
@@ -71,8 +77,10 @@ export function saveToLibraryEntries<T extends { name: string }>(
     if (await library.getState().save(scope, entry)) onSaved?.(scope);
   };
   return [
-    { label: label('global'), icon: 'book', disabled, onSelect: () => void save('global') },
-    ...(hasCampaign
+    ...(hide !== 'global'
+      ? [{ label: label('global'), icon: 'book' as const, disabled, onSelect: () => void save('global') }]
+      : []),
+    ...(hasCampaign && hide !== 'campaign'
       ? [{ label: label('campaign'), icon: 'bookmark' as const, disabled, onSelect: () => void save('campaign') }]
       : []),
   ];

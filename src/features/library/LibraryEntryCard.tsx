@@ -5,6 +5,7 @@ import { MarkdownField } from '../text/MarkdownField';
 import { closeLibraryEntry, useLibraryCard } from './libraryCardStore';
 import { KIND_NOUN, libraryEntryOf } from './libraryRef';
 import { useFeatureLibrary } from './featureLibrary';
+import { itemStatRows } from '../items/itemFields';
 import { useItemLibrary, type LibraryItem } from './itemLibrary';
 import { useSheetLibrary, sheetSummary } from './sheetLibrary';
 import { spellDetailRows, spellLevelLabel, useSpellLibrary, type LibrarySpell } from './spellLibrary';
@@ -104,6 +105,7 @@ export function EntryBody({ kind, entry }: { kind: LibraryKind; entry: unknown }
       const i = entry as LibraryItem;
       return (
         <>
+          <Rows rows={itemStatRows(i)} />
           <Markdown text={i.notes} />
           {!!i.contents?.length && (
             <>

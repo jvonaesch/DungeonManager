@@ -1,4 +1,5 @@
 import type { EquipmentItem, Feature, PackContent } from '../../types/statSheet';
+import { itemStats, rarityInText, type ItemStats } from '../items/itemFields';
 import { parseNotation } from '../dice/notation';
 import { SPELL_DETAIL_KEYS, type LibrarySpell, type SpellDetailKey } from '../library/spellLibrary';
 
@@ -500,13 +501,19 @@ function equipmentKind(edition: SrdEdition, doc: SrdDoc): string {
   );
 }
 
+/** The cost ("15 gp") and weight ("3 lb.") of an item. */
+function costAndWeight(doc: SrdDoc): { cost: string; weight: string } {
+  const cost = doc.cost as { quantity?: number; unit?: string } | undefined;
+  return {
+    cost: cost && typeof cost.quantity === 'number' ? `${cost.quantity} ${cost.unit ?? 'gp'}` : '',
+    weight: typeof doc.weight === 'number' && doc.weight > 0 ? `${doc.weight} lb.` : '',
+  };
+}
+
 /** "15 gp · 3 lb." */
 function price(doc: SrdDoc): string {
-  const cost = doc.cost as { quantity?: number; unit?: string } | undefined;
-  const parts: string[] = [];
-  if (cost && typeof cost.quantity === 'number') parts.push(`${cost.quantity} ${cost.unit ?? 'gp'}`);
-  if (typeof doc.weight === 'number' && doc.weight > 0) parts.push(`${doc.weight} lb.`);
-  return parts.join(' · ');
+  const { cost, weight } = costAndWeight(doc);
+  return [cost, weight].filter(Boolean).join(' · ');
 }
 
 const rangeText = (value: unknown): string => {
@@ -514,12 +521,13 @@ const rangeText = (value: unknown): string => {
   return r?.normal && r.long ? `${r.normal}/${r.long}` : '';
 };
 
-/** "1d8 slashing · Versatile (1d10) · Mastery: Sap" */
-function weaponStats(doc: SrdDoc): string {
+/** A weapon's damage ("1d8 slashing") and its other stats ("Versatile (1d10) · Mastery: Sap"). */
+function weaponStats(doc: SrdDoc): { damage: string; rest: string } {
   const damage = doc.damage as { damage_dice?: string; damage_type?: { name?: string } } | undefined;
   const parts: string[] = [];
-  if (damage?.damage_dice)
-    parts.push(`${damage.damage_dice} ${str(damage.damage_type?.name).toLocaleLowerCase()}`.trim());
+  const damageText = damage?.damage_dice
+    ? `${damage.damage_dice} ${str(damage.damage_type?.name).toLocaleLowerCase()}`.trim()
+    : '';
   const twoHanded = (doc.two_handed_damage as { damage_dice?: string } | undefined)?.damage_dice;
   for (const p of (doc.properties as { index?: string; name?: string }[] | undefined) ?? []) {
     const extra =
@@ -534,24 +542,23 @@ function weaponStats(doc: SrdDoc): string {
   }
   const mastery = refName(doc.mastery);
   if (mastery) parts.push(`Mastery: ${mastery}`);
-  return parts.filter(Boolean).join(' · ');
+  return { damage: damageText, rest: parts.filter(Boolean).join(' · ') };
 }
 
-/** "AC 14 + Dex (max 2) · Stealth disadvantage", "+2 AC" for shields. */
-function armorStats(doc: SrdDoc): string {
+/** Armor: its armor class ("14 + Dex (max 2)", "+2" for shields) and the rest ("Str 15 · Stealth disadvantage"). */
+function armorStats(doc: SrdDoc): { armorClass: string; rest: string } {
   const ac = doc.armor_class as { base?: number; dex_bonus?: boolean; max_bonus?: number } | undefined;
-  if (!ac || typeof ac.base !== 'number') return '';
+  if (!ac || typeof ac.base !== 'number') return { armorClass: '', rest: '' };
   const shield = /shield/i.test(doc.name) || str(doc.armor_category) === 'Shield';
-  const parts = [
-    shield
-      ? `+${ac.base} AC`
-      : ac.dex_bonus
-        ? `AC ${ac.base} + Dex${ac.max_bonus ? ` (max ${ac.max_bonus})` : ''}`
-        : `AC ${ac.base}`,
-  ];
+  const armorClass = shield
+    ? `+${ac.base}`
+    : ac.dex_bonus
+      ? `${ac.base} + Dex${ac.max_bonus ? ` (max ${ac.max_bonus})` : ''}`
+      : `${ac.base}`;
+  const parts: string[] = [];
   if (typeof doc.str_minimum === 'number' && doc.str_minimum > 0) parts.push(`Str ${doc.str_minimum}`);
   if (doc.stealth_disadvantage === true) parts.push('Stealth disadvantage');
-  return parts.join(' · ');
+  return { armorClass, rest: parts.join(' · ') };
 }
 
 /** The items of an equipment pack, or none. */
@@ -580,10 +587,23 @@ export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc):
   if (category === 'magic-items') {
     const kind = magicItemKind(edition, doc);
     const text = cleanText(doc.desc).split('\n').slice(1).join('\n');
-    return { name, quantity: 1, notes: kind || undefined, description: [kind, text].filter(Boolean).join('\n') };
+    const rarity = rarityInText(kind);
+    return {
+      name,
+      quantity: 1,
+      notes: kind || undefined,
+      ...(rarity ? { rarity } : {}),
+      description: [kind, text].filter(Boolean).join('\n'),
+    };
   }
   const contents = packContents(doc);
-  const stats = contents.length ? contentsText(contents) : weaponStats(doc) || armorStats(doc);
+  const weapon = weaponStats(doc);
+  const armor = armorStats(doc);
+  const acText = armor.armorClass.startsWith('+') ? `${armor.armorClass} AC` : `AC ${armor.armorClass}`;
+  const stats = contents.length
+    ? contentsText(contents)
+    : [weapon.damage, weapon.rest].filter(Boolean).join(' · ') ||
+      [armor.armorClass && acText, armor.rest].filter(Boolean).join(' · ');
   const extra = cleanText(doc.special ?? doc.notes);
   const description = [
     [equipmentKind(edition, doc), price(doc)].filter(Boolean).join(' · '),
@@ -594,9 +614,31 @@ export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc):
     .filter(Boolean)
     .join('\n');
   const item: SrdItem = { name, quantity: typeof doc.quantity === 'number' ? doc.quantity : 1, description };
-  if (stats) item.notes = stats;
+  // What fits a stat field goes there; the notes keep the rest (properties, mastery, strength, stealth).
+  const notes = contents.length ? stats : weapon.damage || weapon.rest ? weapon.rest : armor.rest;
+  if (notes) item.notes = notes;
   if (contents.length) item.contents = contents;
+  Object.assign(item, itemStats(statFieldsOf(edition, doc, weapon, armor)));
   return item;
+}
+
+/** The structured stat fields of SRD equipment: damage, armor class, range, cost, weight and a tag for its kind. */
+function statFieldsOf(
+  edition: SrdEdition,
+  doc: SrdDoc,
+  weapon: { damage: string },
+  armor: { armorClass: string },
+): ItemStats {
+  const { cost, weight } = costAndWeight(doc);
+  const kind = equipmentKind(edition, doc).trim().toLocaleLowerCase();
+  return {
+    damage: weapon.damage,
+    armorClass: armor.armorClass,
+    range: rangeText(doc.range) || rangeText(doc.throw_range),
+    cost,
+    weight,
+    tags: kind ? [kind] : undefined,
+  };
 }
 
 const packKey = (name: string) => name.toLocaleLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();

@@ -18,9 +18,18 @@ import { usePortraitBanner } from '../stat-sheet/portraitBanner';
 import { openSrdEquipment } from '../srd/equipmentPicker';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import { MarkdownField } from '../text/MarkdownField';
-import { globalItemLink, isItemSynced, itemLinkSource, libraryItemLink, resolveItem } from './itemLinks';
+import {
+  globalItemLink,
+  isItemSynced,
+  itemLinkSource,
+  libraryItemLink,
+  resolveItem,
+  syncedLibraryOf,
+} from './itemLinks';
 import { itemLinkEntries } from './itemLinkMenu';
 import { itemNameEditable, itemSourceOf, writeItemSource } from './itemSource';
+import { useItemFields } from './ItemFieldBar';
+import { rarityOf } from './itemFields';
 import { useItemLookup } from './useItemLookup';
 import '../../styles/tables.css';
 
@@ -99,10 +108,16 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
     const name = libraryEntry.name;
     onChange({ ...latest.current, link: scope === 'global' ? globalItemLink(name) : libraryItemLink(name) });
   };
+  const statFields = useItemFields({
+    item,
+    edit: fields,
+    onChange: (patch) => change(patch as Partial<ItemFile>),
+    path,
+  });
   const nameEditable = fields && (!source || itemNameEditable(source));
 
   return (
-    <div className="tables card-index sheet sheet--view item-file">
+    <div className="tables card-index sheet sheet--view item-file" data-rarity={rarityOf(item)}>
       {linkEntries.length > 0 && (
         <div className="item-file__links" role="group" aria-label="Item links">
           {linkEntries.map((entry, i) =>
@@ -158,6 +173,7 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
               library={useItemLibrary}
               noun="item"
               onSaved={linkAfterSave}
+              hide={syncedLibraryOf(own)}
             />
             {/* Toggles whether the item is a pack; shows its contents at the bottom. */}
             <button
@@ -170,7 +186,10 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
             >
               <Icon name="pack" size={14} label="Pack" />
             </button>
+            {/* Turns the optional stat fields and tags on. */}
+            {statFields.buttons}
           </p>
+          {statFields.widgets}
         </div>
       </header>
       <div className="item-file__body">

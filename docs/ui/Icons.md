@@ -42,7 +42,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `chevron-up` | Up arrow of number fields in the [[Stat Sheet View]] (with `chevron-down`) |
 | `stop` | **Stop** button of the [[Dice Roller]] when *Keep rolling* is on |
 | `eye` | *View* side of the stat sheet Edit/View toggle (the *Edit* side uses `pencil`) |
-| `image` | Choosing a portrait in the [[Stat Sheet View#Portrait]] |
+| `image` | Choosing a portrait in the [[Stat Sheet View#Portrait]]; picture cards of a [[Card Index View#Picture cards|card index]] |
 | `star` | Inspiration in the [[Stat Sheet View]] (filled when inspired) |
 | `expand` | *Enlarge* button of embedded previews ([[Text View#Embeds]]) and of the stat sheet's Notes card ([[Stat Sheet View#Notes]]); opens a [[Popup]] |
 | `braces` | *Show JSON source* in the tile menu (with *Show JSON data options* on) |
@@ -58,6 +58,8 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `heart` | Hit points in the [[Initiative View]] |
 | `download` | **Install app** button ([[PWA and Release#Install]]), *Export as .zip* in the campaign menu |
 | `unpack` | *Unpack* in the ⋯ menu of an equipment pack in the [[Stat Sheet View#Equipment]] (open box with an arrow out) |
+| `nametag` | Tags of an item ([[Item Fields]]; a label with lines of text) |
+| `coin` | Cost of an item ([[Item Fields]]) |
 | `pack` | Pack toggle next to the bookmark of an item file ([[Item View]]; closed box) |
 | `check` | *Ready to work offline* notice |
 | `d20` | App mark on the welcome tile, toolbar **Roll dice** button, the [[Dice Roller]]'s roll button |

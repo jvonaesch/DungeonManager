@@ -69,14 +69,14 @@ What is saved:
 
 | SRD entry | Stat sheet item |
 | --- | --- |
-| Weapon | Notes: damage and type, properties with their ranges or two-handed damage, and the 2024 mastery, e.g. *1d4 piercing · Finesse · Light · Thrown (20/60)*, *1d8 slashing · Versatile (1d10) · Mastery: Sap*. |
-| Armor, shield | Notes: *AC 16*, *AC 11 + Dex*, *AC 14 + Dex (max 2)* or *+2 AC*, plus *Str 13* and *Stealth disadvantage* where they apply. |
-| Equipment pack | Notes: the contents (*Backpack, Bedroll, Torch ×10, …*); the item also keeps them in `contents` so it can be **unpacked** into its items ([[Stat Sheet View#Equipment]]). |
+| Weapon | Fields: *damage* (*1d8 slashing*), *range* (ranged weapons), *cost*, *weight* and a tag with the kind. Notes: the properties with their ranges or two-handed damage, and the 2024 mastery, e.g. *Finesse · Light · Thrown (20/60)*, *Versatile (1d10) · Mastery: Sap*. |
+| Armor, shield | Fields: *armor class* (*16*, *11 + Dex*, *14 + Dex (max 2)* or *+2*), *cost*, *weight*, a kind tag. Notes: *Str 13* and *Stealth disadvantage* where they apply. |
+| Equipment pack | Fields: *cost*, tag. Notes: the contents (*Backpack, Bedroll, Torch ×10, …*); the item also keeps them in `contents` so it can be **unpacked** into its items ([[Stat Sheet View#Equipment]]). |
 | Ammunition | Quantity of the bundle (20 arrows, 50 needles). |
-| Magic item | Notes: kind and rarity, e.g. *Wondrous item, uncommon*. |
+| Magic item | Notes: kind and rarity, e.g. *Wondrous item, uncommon*; field: *rarity*. |
 | Anything else | Name, quantity 1, no notes. |
 
-The full text (description, special rules) is shown in the search but not copied to the sheet; the notes stay one line. Hand-typed packs are looked up by name (`findPack()`): the remembered edition, or 2024 first and then 2014 with any other source.
+The fields are the optional stat fields and tags of [[Item Fields]] (the search panel's text still shows everything in one line). The full text (description, special rules) is shown in the search but not copied to the sheet; the notes stay one line. Hand-typed packs are looked up by name (`findPack()`): the remembered edition, or 2024 first and then 2014 with any other source.
 
 Text is converted to plain text: 2014 paragraphs become lines, the 2024 text loses its indentation and `**bold**` markers.
 

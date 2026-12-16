@@ -1,3 +1,4 @@
+import { itemStats } from '../items/itemFields';
 import type { MenuEntry } from '../../app/menu/menuStore';
 import { findNode, useCampaign } from './campaignStore';
 import { topLevel } from './selection';
@@ -34,7 +35,13 @@ export function startCreateFromLibrary(parent?: string) {
 /** Picks an item from the library (the campaign library listed first), then asks for the name of the new item file. */
 export function startCreateItemFromLibrary(parent?: string) {
   openItemLibrary(
-    (item) => startCreate('item', parent, { ...newItemFile(item.name), notes: item.notes, contents: item.contents }),
+    (item) =>
+      startCreate('item', parent, {
+        ...newItemFile(item.name),
+        notes: item.notes,
+        contents: item.contents,
+        ...itemStats(item),
+      }),
     'campaign',
   );
 }
@@ -43,8 +50,9 @@ export function startCreateItemFromLibrary(parent?: string) {
 export function createItemFromSrd(parent?: string) {
   const folder = parent ?? useCampaign.getState().currentFolder();
   openSrdEquipment(
-    async ({ name, notes, contents }) => {
-      const path = await useCampaign.getState().createFileWith(folder, name, { ...newItemFile(name), notes, contents });
+    async ({ name, notes, contents, ...rest }) => {
+      const file = { ...newItemFile(name), notes, contents, ...itemStats(rest) };
+      const path = await useCampaign.getState().createFileWith(folder, name, file);
       if (path) useWorkspace.getState().openFile(path, { mode: 'edit' });
     },
     { file: true },

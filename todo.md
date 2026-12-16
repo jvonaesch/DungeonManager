@@ -47,17 +47,6 @@ Work items that build up to the standard described in [project.md](project.md). 
     - When the icon button is toggled, show a portrait image on the left of the title which can be edited in edit mode like character portraits
 - Default-off option to show front matter (as an associative table at the top of a document)
 
-## Items
-
-- Add optional damage/AC/range/rarity etc... fields from common items which can be added via icon buttons next to the pack field, and set them for SRD imports. Rarity should change the item's picture frame color, all these fields should display in little widgets on top (except contents, stays as is). 
-- Add tags to item, using a similar widget to proficiencies & languages. Weapon/armor/gear/tool types go here (martial weapon, not 'weapon type: martial weapon').
-- Item file: a button to turn an item card or sheet item into an item file (right click/menus)
-
-## Card Index
-
-- Card index: filter and sort the cards by kind or name, and a search box
-- picture cards (any relevant image file type)
-
 ## Editing
 
 - Add small hover previews when the cursor is static for a moment next to the cursor if a linked item has a card/doc type that is known how to render. 
@@ -81,6 +70,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Settings 
 
 - Settings: a search box that filters settings across all tabs
+- Add color/font themes which can be imported as json (or css, what's better?), and implement a first futuristic theme as an alternative for the default current one. 
 
 ## Later: Game Systems
 
@@ -95,6 +85,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - (Stat Sheet: show which encounters a sheet is part of)
 - (Stat Sheet: weight and carrying capacity for equipment)
 - (Lazy-load views to shrink the main bundle (dockview and zod make up most of it))
+- Card index: *Add card → Picture…* that picks an image file from the campaign or uploads one (today pictures come from dragging them in)
+- Card index: keep the search, kind filter and sort per tab between sessions
+- Items: show damage, armor class and rarity as small pills in the one-line rows of a stat sheet's equipment
 - Desktop: remember window size, position and maximised state between starts
 - Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
 - Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)

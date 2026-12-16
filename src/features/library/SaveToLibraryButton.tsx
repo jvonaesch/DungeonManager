@@ -13,14 +13,17 @@ export function SaveToLibraryButton<T extends { name: string }>({
   library,
   noun = 'feature',
   onSaved,
+  hide,
 }: {
   entry: T;
   library: UseBoundStore<StoreApi<LibraryState<T>>>;
   noun?: string;
   /** Called after saving, e.g. to link the saved entry to the library it went into. */
   onSaved?: (scope: LibraryScope) => void;
+  /** A library to leave out of the menu, e.g. the one the entry updates from. */
+  hide?: LibraryScope;
 }) {
-  const { items, saved, note } = useSaveToLibrary(feature, library, onSaved);
+  const { items, saved, note } = useSaveToLibrary(feature, library, onSaved, hide);
   const label = `Save ${feature.name || noun} to the library`;
 
   return (

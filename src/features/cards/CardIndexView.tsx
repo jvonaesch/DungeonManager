@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
-import type { Card, CardIndex, CardKind } from '../../types/cardIndex';
+import { cardKindLabels, type Card, type CardIndex, type CardKind } from '../../types/cardIndex';
 import type { RollTable } from '../../types/tables';
 import type { SheetMode } from '../settings/settingsStore';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
@@ -14,7 +14,6 @@ import { MEMBER_DRAG_TYPE, readMemberDrag } from '../party/partyMembers';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { useCampaign } from '../campaign/campaignStore';
 import { listFiles, wikiInsertFor } from '../text/links';
-import { isPicture } from '../text/editorWidgets';
 import { TablesView } from '../tables/TablesView';
 import { SpellListView } from '../spell-list/SpellListView';
 import { useTableFocus } from '../tables/tableFocus';
@@ -61,8 +60,17 @@ import {
   updateCard,
 } from './cardEdits';
 import { addFileCards, listFolders } from './addFileCards';
+import {
+  CARD_SORTS,
+  isCardViewActive,
+  kindsIn,
+  noCardView,
+  visibleCards,
+  type CardSort,
+  type CardViewState,
+} from './cardFilter';
 import { cardLink, markSheetItemLink } from '../items/itemLinks';
-import { FeatureCardView, FileCardView, ItemCardView, StatCardView } from './PlainCards';
+import { FeatureCardView, FileCardView, ItemCardView, PictureCardView, StatCardView } from './PlainCards';
 import type { PlainCardActions } from './cardMenu';
 import '../../styles/stat-sheet.css';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
@@ -146,7 +154,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
   }, [asked, path, file.cards.length]);
 
   const put = (next: CardIndex) => onChange(next);
-  const addNew = (kind: Exclude<CardKind, 'stat' | 'file'>) => {
+  const addNew = (kind: Exclude<CardKind, 'stat' | 'file' | 'picture'>) => {
     const card = newCard(latest.current, kind);
     focus.request(`card:${card.id}`);
     if (kind === 'feature' || kind === 'item') setEditingOf(card.id, true);
@@ -267,13 +275,18 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
 
     const member = data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null;
     if (member?.member.statSheet) return void addSheets([member.member.statSheet], at);
-    // Files only (no folders, no pictures), and not this index itself.
+    // Files only (no folders), and not this index itself.
     const folders = new Set(listFolders(useCampaign.getState().tree));
-    const paths = draggedPaths(data).filter((p) => p !== path && !folders.has(p) && !isPicture(p));
+    const paths = draggedPaths(data).filter((p) => p !== path && !folders.has(p));
     if (paths.length) void addSheets(paths, at);
   };
 
   const cards = file.cards;
+  // Search, kind filter and sort only change what is shown; the file keeps its order.
+  const [view, setView] = useState<CardViewState>(noCardView);
+  const shownCards = useMemo(() => visibleCards(cards, view), [cards, view]);
+  const filtering = isCardViewActive(view);
+  const kinds = useMemo(() => kindsIn(cards), [cards]);
   const addMenu = (e: { currentTarget: HTMLElement }) => {
     const items: MenuEntry[] = [
       { label: 'Random table', icon: 'table', onSelect: () => addNew('table') },
@@ -335,18 +348,81 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
         </header>
       )}
 
+      {!bare && cards.length > 1 && (
+        <div className="card-index__toolbar" role="search">
+          <label className="card-index__search">
+            <Icon name="eye" size={14} />
+            <input
+              type="search"
+              className="text-input"
+              aria-label="Search cards"
+              placeholder="Search cards"
+              value={view.query}
+              onChange={(e) => setView({ ...view, query: e.target.value })}
+            />
+          </label>
+          {kinds.length > 1 && (
+            <div className="card-index__kinds" role="group" aria-label="Filter by kind">
+              {kinds.map((kind) => {
+                const on = view.kinds.includes(kind);
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={`tag card-index__kind${on ? ' card-index__kind--on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() =>
+                      setView({ ...view, kinds: on ? view.kinds.filter((k) => k !== kind) : [...view.kinds, kind] })
+                    }
+                  >
+                    {cardKindLabels[kind]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <label className="card-index__sort">
+            <Icon name="sort" size={14} />
+            <select
+              className="text-input"
+              aria-label="Sort cards"
+              value={view.sort}
+              onChange={(e) => setView({ ...view, sort: e.target.value as CardSort })}
+            >
+              {CARD_SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {filtering && (
+            <>
+              <span className="text-muted card-index__count" aria-live="polite">
+                {shownCards.length} of {cards.length}
+              </span>
+              <button type="button" className="text-button" onClick={() => setView(noCardView)}>
+                Clear
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {cards.length === 0 ? (
         <p className="text-muted tables__empty">
           No cards yet.{live ? ' Add one with the buttons below, or drag cards and stat sheets here.' : ''}
         </p>
+      ) : shownCards.length === 0 ? (
+        <p className="text-muted tables__empty">No card matches the search.</p>
       ) : (
         <ul className="tables__list card-index__list">
-          {cards.map((card, i) => (
+          {shownCards.map((card) => (
             <CardItem
               key={card.id}
               card={card}
               path={path}
-              index={i}
+              index={cards.indexOf(card)}
               count={cards.length}
               tabEdit={tabEdit}
               editing={editing.has(card.id)}
@@ -357,7 +433,7 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
               onReplace={(next) => put(next ? replaceCard(latest.current, next) : removeCard(latest.current, card.id))}
               onPatch={(patch) => put(updateCard(latest.current, card.id, patch))}
               onRemove={() => put(removeCard(latest.current, card.id))}
-              onMove={(by) => put(moveCard(latest.current, card.id, i + by))}
+              onMove={(by) => put(moveCard(latest.current, card.id, cards.indexOf(card) + by))}
               onDrop={(data, zone) => drop(data, { id: card.id, zone })}
               onDragEnd={() => {
                 const key = `${path}\n${card.id}`;
@@ -518,6 +594,14 @@ function CardItem({
       )}
       {card.kind === 'stat' && <StatCardView card={card} actions={actions} />}
       {card.kind === 'file' && <FileCardView card={card} actions={actions} />}
+      {card.kind === 'picture' && (
+        <PictureCardView
+          card={card}
+          actions={actions}
+          focusRef={focus.ref(`card:${card.id}`)}
+          onChange={(patch) => onPatch(patch)}
+        />
+      )}
     </li>
   );
 }

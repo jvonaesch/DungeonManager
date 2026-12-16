@@ -579,3 +579,107 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   max-height: 16em;
   overflow-y: auto;
 }
+
+/* Optional item stat fields and tags (docs/ui/Item Fields.md): widgets on top, the rarity colours the picture frame. */
+.item-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.item-fields__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.item-fields__widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  font-size: 0.85rem;
+}
+
+.item-fields__label {
+  color: var(--color-text-muted);
+}
+
+.item-fields__value {
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.item-fields__input {
+  width: 9em;
+  padding-block: 0;
+}
+
+.item-fields__widget[data-rarity='common'] {
+  --rarity: var(--rarity-common);
+}
+.item-fields__widget[data-rarity='uncommon'] {
+  --rarity: var(--rarity-uncommon);
+}
+.item-fields__widget[data-rarity='rare'] {
+  --rarity: var(--rarity-rare);
+}
+.item-fields__widget[data-rarity='very rare'] {
+  --rarity: var(--rarity-very-rare);
+}
+.item-fields__widget[data-rarity='legendary'] {
+  --rarity: var(--rarity-legendary);
+}
+.item-fields__widget[data-rarity='artifact'] {
+  --rarity: var(--rarity-artifact);
+}
+
+.item-fields__widget[data-rarity] {
+  border-color: var(--rarity);
+  color: var(--rarity);
+}
+
+.item-fields__widget[data-rarity] .item-fields__value {
+  color: inherit;
+  text-transform: capitalize;
+}
+
+/* The picture frame takes the item's rarity colour. */
+[data-rarity='common'] {
+  --rarity: var(--rarity-common);
+}
+[data-rarity='uncommon'] {
+  --rarity: var(--rarity-uncommon);
+}
+[data-rarity='rare'] {
+  --rarity: var(--rarity-rare);
+}
+[data-rarity='very rare'] {
+  --rarity: var(--rarity-very-rare);
+}
+[data-rarity='legendary'] {
+  --rarity: var(--rarity-legendary);
+}
+[data-rarity='artifact'] {
+  --rarity: var(--rarity-artifact);
+}
+
+.item-file[data-rarity] .portrait,
+.card-index__plain[data-rarity] .portrait {
+  border-color: var(--rarity);
+  box-shadow: 0 0 0 1px var(--rarity);
+}
+
+.item-fields__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.item-fields__add {
+  color: var(--color-text-muted);
+}

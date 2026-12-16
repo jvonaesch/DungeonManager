@@ -67,6 +67,36 @@ beforeEach(() => {
 });
 
 describe('CardIndexView', () => {
+  it('searches, filters by kind and sorts the cards without changing the file', () => {
+    render(<Harness />);
+    const names = () =>
+      Array.from(document.querySelectorAll('.card-index__item')).map((e) => e.getAttribute('data-card-kind'));
+    expect(names()).toEqual(['feature', 'item', 'spell', 'table', 'stat']);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search cards' }), { target: { value: 'rope' } });
+    expect(names()).toEqual(['item']);
+    expect(screen.getByText('1 of 5')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Spell' }));
+    expect(names()).toEqual(['spell']);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort cards' }), { target: { value: 'kind' } });
+    expect(names()).toEqual(['table', 'spell', 'feature', 'item', 'stat']);
+    expect(latest).toBeUndefined();
+  });
+
+  it('shows a picture card with its caption', () => {
+    render(
+      <Harness
+        initial={{
+          ...newCardIndex('Maps'),
+          cards: [{ kind: 'picture', id: 'p', name: 'Coast', file: 'maps/coast.png', caption: 'North shore' }],
+        }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Coast' })).toBeTruthy();
+    expect(screen.getByText('North shore')).toBeTruthy();
+  });
+
   it('shows a card of every kind', () => {
     render(<Harness />);
     expect(screen.getByText('5 cards')).toBeTruthy();

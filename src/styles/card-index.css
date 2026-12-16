@@ -160,3 +160,70 @@
   padding: 0;
   font-size: 0.9em;
 }
+
+/* A picture card: the image at full width of the card (docs/ui/Card Index View.md). */
+.card-index__picture {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  cursor: zoom-in;
+}
+
+.card-index__picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 28em;
+  border-radius: inherit;
+  object-fit: contain;
+}
+
+.card-index__picture-missing,
+.card-index__caption {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+/* Search, kind filter and sort above the cards (docs/ui/Card Index View.md#Search, filter and sort). */
+.card-index__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block-start: 12px;
+}
+
+.card-index__search,
+.card-index__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+}
+
+.card-index__search .text-input {
+  width: 14em;
+}
+
+.card-index__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card-index__kind {
+  cursor: pointer;
+}
+
+.card-index__kind--on {
+  border-color: var(--color-mana-1);
+  background: var(--color-mana-soft);
+  color: var(--color-mana-1);
+}
+
+.card-index__count {
+  font-size: 0.85rem;
+}

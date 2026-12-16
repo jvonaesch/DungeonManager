@@ -7,11 +7,13 @@ import type {
   SpellCard,
   StatCard,
   FileCard,
+  PictureCard,
   TableCard,
 } from '../../types/cardIndex';
 import type { SpellList } from '../../types/spellList';
 import type { EquipmentItem, Feature, ItemLink, Spell, StatSheet } from '../../types/statSheet';
 import type { RollTable, Tables } from '../../types/tables';
+import { itemStats, type ItemStats } from '../items/itemFields';
 import type { LibrarySpell } from '../library/spellLibrary';
 import { listedSpell } from '../spell-list/spellListEdits';
 import { copyTable, newId } from '../tables/tableEdits';
@@ -43,7 +45,7 @@ export function cardsOf<K extends CardKind>(file: CardIndex, kind: K): Extract<C
 export const freshId = (file: CardIndex, kind: CardKind) => newId(kind, ids(file));
 
 /** A blank card of a kind. Stat cards need a sheet: use `statCard`. */
-export function newCard(file: CardIndex, kind: Exclude<CardKind, 'stat' | 'file'>): Card {
+export function newCard(file: CardIndex, kind: Exclude<CardKind, 'stat' | 'file' | 'picture'>): Card {
   const id = newId(kind, ids(file));
   switch (kind) {
     case 'table':
@@ -172,11 +174,18 @@ export function featureCard(file: CardIndex, feature: Feature): FeatureCard {
  */
 export function itemCard(
   file: CardIndex,
-  item: { name: string; notes?: string; contents?: EquipmentItem['contents']; quantity?: number; link?: ItemLink },
+  item: ItemStats & {
+    name: string;
+    notes?: string;
+    contents?: EquipmentItem['contents'];
+    quantity?: number;
+    link?: ItemLink;
+  },
 ): ItemCard {
   const card: ItemCard = { name: item.name, kind: 'item', id: newId('item', ids(file)) };
   if (item.notes) card.notes = item.notes;
   if (item.contents) card.contents = item.contents;
+  Object.assign(card, itemStats(item));
   // A link to a library item or an item file is kept; a link to a card of an index only stays with its sheet item.
   if (item.link?.library || item.link?.global || (item.link?.file && !item.link.item)) card.link = item.link;
   return card;
@@ -185,6 +194,11 @@ export function itemCard(
 /** A stat card for a stat sheet of the campaign. */
 export function statCard(file: CardIndex, path: string, sheet: Pick<StatSheet, 'name'>): StatCard {
   return { kind: 'stat', id: newId('stat', ids(file)), file: path, name: sheet.name.trim() };
+}
+
+/** A picture card for an image file of the campaign. */
+export function pictureCard(file: CardIndex, path: string, name: string): PictureCard {
+  return { kind: 'picture', id: newId('picture', ids(file)), file: path, name: name.trim() };
 }
 
 /** A file card for any file of the campaign (optionally only a heading or one card of it). */

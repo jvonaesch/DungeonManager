@@ -154,7 +154,11 @@ describe('Open5e items', () => {
     expect(open5eItem(hit('items', shortsword))).toEqual({
       name: 'Shortsword',
       quantity: 1,
-      notes: '1d6 piercing · Finesse · Thrown (range 20/60) · Mastery: Vex',
+      notes: 'Finesse · Thrown (range 20/60) · Mastery: Vex',
+      damage: '1d6 piercing',
+      cost: '10 gp',
+      weight: '2 lb.',
+      tags: ['martial weapon'],
       description:
         'Martial weapon · 10 gp · 2 lb.\n1d6 piercing · Finesse · Thrown (range 20/60) · Mastery: Vex\nA short sword.\nA5e · Monstrous Menagerie',
     });
@@ -171,9 +175,14 @@ describe('Open5e items', () => {
         strength_score_required: 15,
       },
     };
-    expect(open5eItem(hit('items', splint)).notes).toBe('AC 17 · Str 15 · Stealth disadvantage');
+    expect(open5eItem(hit('items', splint))).toMatchObject({
+      armorClass: '17',
+      notes: 'Str 15 · Stealth disadvantage',
+    });
     expect(describeOpen5eItem(splint)).toBe('Heavy armor');
-    expect(open5eItem(hit('items', { name: 'Shield', armor: { ac_base: 2, category: 'shield' } })).notes).toBe('+2 AC');
+    expect(open5eItem(hit('items', { name: 'Shield', armor: { ac_base: 2, category: 'shield' } })).armorClass).toBe(
+      '+2',
+    );
   });
 
   it('gives magic items their kind and rarity as notes', () => {
@@ -186,6 +195,7 @@ describe('Open5e items', () => {
     };
     expect(open5eItem(hit('magicitems', cloak))).toMatchObject({
       notes: 'Wondrous Item, rare (requires attunement)',
+      rarity: 'rare',
       description: 'Wondrous Item, rare (requires attunement)\nYou blend in.\nA5e · Monstrous Menagerie',
     });
   });

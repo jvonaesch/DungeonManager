@@ -13,7 +13,7 @@ Items work like the [[Spell Links|spell links]]: an item can be **linked** to an
 | `library` | Name of an item in the **campaign item library**. |
 | `file`, `item` | Path of a card index file and the `id` of the item card in it. |
 | `file` (no `item`) | Path of an **item file** ([[Item Format]], [[Item View]]). |
-| `sync` | `true`: the item **updates**, it shows the content of its source (`name`, `notes`, `contents`) and its own copy is ignored. Absent: it keeps its own copy and only remembers where it came from. |
+| `sync` | `true`: the item **updates**, it shows the content of its source (`name`, `notes`, `contents`, the stat fields and `tags` of [[Item Fields]]) and its own copy is ignored. Absent: it keeps its own copy and only remembers where it came from. |
 
 **The quantity is never linked.** It only exists on stat sheets and stays the sheet item's own value, whatever the source says (item cards and library items have none).
 
@@ -23,7 +23,7 @@ Items work like the [[Spell Links|spell links]]: an item can be **linked** to an
 
 ## Link options
 
-In the `...` menu of an item (the item card, and a stat sheet item in view and edit mode):
+In the `...` menu of an item (the item card, and a stat sheet item in view and edit mode). A **linked** item shows one entry, a submenu named **Linked to "<name>" in <library>** (or *Linked to "<file>" (item file / card index)*) that holds the options below, so the link options stay together. When the item *updates from* a library, that library's *Save to / Update in …* entry is left out of its menus and bookmark, as the item already is that entry:
 
 - **Link to library item…** (items without a link): pick an item from the global or campaign library; the item takes its content and updates from it.
 - **Updates from the card index / global library / campaign library** (linked items, a tick when on): switches updating off (the item keeps what it shows as its own, editable copy, the link stays) or on again.

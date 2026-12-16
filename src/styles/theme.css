@@ -20,6 +20,12 @@
   --color-on-mana: #0f141b;
   --color-danger: #e38585;
   --color-crit: #e7c26a;
+  --rarity-common: #9aa4b2;
+  --rarity-uncommon: #5fbf7a;
+  --rarity-rare: #5b9bf0;
+  --rarity-very-rare: #b27af0;
+  --rarity-legendary: #f0a04b;
+  --rarity-artifact: #e7c26a;
   --color-focus: #8cc8ea;
   --shadow-dialog: 0 18px 48px rgb(0 0 0 / 0.45);
   color-scheme: dark;
@@ -41,6 +47,12 @@
   --color-on-mana: #ffffff;
   --color-danger: #b23b3b;
   --color-crit: #855800;
+  --rarity-common: #5d6674;
+  --rarity-uncommon: #1f7a3a;
+  --rarity-rare: #1f5fc2;
+  --rarity-very-rare: #7a3fc2;
+  --rarity-legendary: #b5560a;
+  --rarity-artifact: #855800;
   --color-focus: #2f7fae;
   --shadow-dialog: 0 18px 48px rgb(30 41 59 / 0.22);
   color-scheme: light;

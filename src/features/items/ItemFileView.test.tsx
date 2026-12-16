@@ -145,4 +145,32 @@ describe('ItemFileView', () => {
     expect(save).toHaveBeenCalledWith('global', { name: 'Lamp', notes: 'Bright.' });
     expect(onChange.mock.calls[0][0].link).toEqual({ global: 'Lamp', sync: true });
   });
+  it('shows the stat fields and the rarity on the page, and turns fields on in edit mode', () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <ItemFileView
+        path="items/sword.json"
+        item={{ ...newItemFile('Sword'), damage: '1d8 slashing', rarity: 'rare', tags: ['martial weapon'] }}
+        mode="view"
+        writable
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByText('1d8 slashing')).toBeTruthy();
+    expect(screen.getByText('martial weapon')).toBeTruthy();
+    expect(container.querySelector('.item-file')?.getAttribute('data-rarity')).toBe('rare');
+    expect(screen.queryByRole('button', { name: 'Armor class' })).toBeNull();
+    rerender(
+      <ItemFileView
+        path="items/sword.json"
+        item={{ ...newItemFile('Sword'), damage: '1d8 slashing' }}
+        mode="edit"
+        writable
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Armor class' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Armor class' }), { target: { value: '+2' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ damage: '1d8 slashing', armorClass: '+2' }));
+  });
 });

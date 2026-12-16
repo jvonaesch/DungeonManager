@@ -165,6 +165,16 @@ export const equipmentItemSchema = z.looseObject({
   notes: z.string().optional(),
   /** What an equipment pack holds; such items can be unpacked into these items. */
   contents: z.array(packContentSchema).optional(),
+  /** Optional stat fields, free text (e.g. `1d8 slashing`, `14 + Dex (max 2)`, `80/320`, `15 gp`, `3 lb.`). */
+  damage: z.string().optional(),
+  armorClass: z.string().optional(),
+  range: z.string().optional(),
+  cost: z.string().optional(),
+  weight: z.string().optional(),
+  /** One of `ITEM_RARITIES` (items/itemFields.ts); colours the picture frame of an item. */
+  rarity: z.string().optional(),
+  /** Short labels like a sheet's proficiencies: `martial weapon`, `heavy armor`, `thieves' tools`. */
+  tags: z.array(z.string()).optional(),
   /** Set for items that are linked to a library item or to an item card of a card index. */
   link: itemLinkSchema.optional(),
 });

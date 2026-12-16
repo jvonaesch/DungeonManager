@@ -1,3 +1,4 @@
+import { displayName } from '../campaign/fs/paths';
 import type { MenuEntry } from '../../app/menu/menuStore';
 import type { EquipmentItem } from '../../types/statSheet';
 import { openItemLibrary } from '../library/libraryPicker';
@@ -44,17 +45,26 @@ export function itemLinkEntries<T extends Linkable>(
       { label: 'Link to library item…', icon: 'link', onSelect: () => openItemLibrary(linkTo) },
     ];
   const where = itemLinkWhere(link);
+  // Everything about the link sits in one submenu named after what the item is linked to.
+  const target = link.file ? displayName(link.file) : (link.global ?? link.library ?? '');
+  const title = link.file ? `Linked to "${target}" (${where})` : `Linked to "${target}" in ${where}`;
   return [
     {
-      label: link.sync ? `Updates from the ${where}` : `Keeps its own copy (${where} link)`,
-      icon: link.sync ? 'check' : 'link',
-      onSelect: () => apply(setItemSync(item, !link.sync, lookup)),
+      label: title,
+      icon: 'link',
+      submenu: [
+        {
+          label: link.sync ? `Updates from the ${where}` : `Keeps its own copy (${where} link)`,
+          icon: link.sync ? 'check' : 'link',
+          onSelect: () => apply(setItemSync(item, !link.sync, lookup)),
+        },
+        {
+          label: link.file ? (link.item ? 'Open card index' : 'Open item file') : 'Open library entry',
+          icon: link.file ? (link.item ? ('cards' as const) : ('chest' as const)) : ('book' as const),
+          onSelect: () => openLinkSource(link, 'items'),
+        },
+        { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkItem(item, lookup)) },
+      ],
     },
-    {
-      label: link.file ? (link.item ? 'Open card index' : 'Open item file') : 'Open library entry',
-      icon: link.file ? (link.item ? ('cards' as const) : ('chest' as const)) : ('book' as const),
-      onSelect: () => openLinkSource(link, 'items'),
-    },
-    { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkItem(item, lookup)) },
   ];
 }

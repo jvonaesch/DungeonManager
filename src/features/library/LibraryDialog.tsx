@@ -1,3 +1,4 @@
+import { itemStats } from '../items/itemFields';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { Icon } from '../../icons/Icon';
@@ -343,8 +344,9 @@ export function LibraryContent({
       const { sheet } = item.entry;
       path = await campaignState.createFileWith(folder, sheet.name, sheet);
     } else if (item.kind === 'equipment') {
-      const { name, notes, contents } = item.entry;
-      path = await campaignState.createFileWith(folder, name, { ...newItemFile(name), notes, contents });
+      const { name, notes, contents, ...rest } = item.entry;
+      const file = { ...newItemFile(name), notes, contents, ...itemStats(rest) };
+      path = await campaignState.createFileWith(folder, name, file);
     }
     if (path) useWorkspace.getState().openFile(path, { mode: 'edit' });
   }

@@ -1,3 +1,4 @@
+import { itemStats } from '../items/itemFields';
 import { newItemFile, type ItemFile } from '../../types/item';
 import { statSheetSchema, type StatSheet } from '../../types/statSheet';
 import type { DataFile } from '../../types/dataFile';
@@ -43,10 +44,12 @@ export function fileFromLibraryEntry(
   switch (drag.kind) {
     case 'items': {
       const { notes, contents } = drag.entry as Partial<ItemFile>;
+      const stats = itemStats(drag.entry as Partial<ItemFile>);
       const data: ItemFile = {
         ...newItemFile(name),
         ...(notes ? { notes } : {}),
         ...(contents?.length ? { contents } : {}),
+        ...stats,
       };
       return { name, data };
     }

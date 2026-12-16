@@ -3,6 +3,7 @@ import type { CardIndex, ItemCard } from '../../types/cardIndex';
 import type { ItemFile } from '../../types/item';
 import type { EquipmentItem, ItemLink } from '../../types/statSheet';
 import type { LibraryItem } from '../library/itemLibrary';
+import { ITEM_STAT_KEYS, itemStats } from './itemFields';
 
 /**
  * Item links, like spell links (`spell-list/spellLinks.ts`): an item can stand for an item of the global library, of
@@ -13,7 +14,7 @@ import type { LibraryItem } from '../library/itemLibrary';
  */
 
 /** The fields a link copies from its source (everything but the item's own state: id, quantity, link). */
-export const ITEM_LINKED_FIELDS = ['name', 'notes', 'contents'] as const;
+export const ITEM_LINKED_FIELDS = ['name', 'notes', 'contents', ...ITEM_STAT_KEYS] as const;
 
 type Linkable = Pick<EquipmentItem, 'name' | 'link'>;
 type Source = (LibraryItem | ItemCard | ItemFile) & { link?: ItemLink };
@@ -83,6 +84,16 @@ export function resolveItem<T extends Linkable>(item: T, lookup: ItemLookup, see
   return merged as T;
 }
 
+/** The library an item updates from (a synced link to it), or undefined: saving to that library is redundant. */
+export const syncedLibraryOf = (item: Pick<EquipmentItem, 'link'>): 'global' | 'campaign' | undefined =>
+  !item.link?.sync || item.link.file
+    ? undefined
+    : item.link.global
+      ? 'global'
+      : item.link.library
+        ? 'campaign'
+        : undefined;
+
 /** Whether the link is set and keeps the item up to date. */
 export const isItemSynced = (item: Pick<EquipmentItem, 'link'>) => !!item.link?.sync;
 
@@ -140,6 +151,7 @@ export function linkedSheetItem(
   const item: EquipmentItem = { name: source.name, quantity, link };
   if (source.notes) item.notes = source.notes;
   if (source.contents?.length) item.contents = source.contents;
+  Object.assign(item, itemStats(source));
   return item;
 }
 

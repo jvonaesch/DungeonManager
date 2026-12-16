@@ -119,10 +119,13 @@ import {
   itemLinkSource,
   linkedSheetItem,
   resolveItem,
+  syncedLibraryOf,
   takeSheetItemLink,
 } from '../items/itemLinks';
 import { toLibraryItem, useItemLibrary } from '../library/itemLibrary';
+import { itemToFile } from '../items/itemToFile';
 import { saveToLibraryEntries } from '../library/useSaveToLibrary';
+import { ItemStatPills } from '../items/ItemFieldBar';
 import { itemLinkEntries } from '../items/itemLinkMenu';
 import { useItemLookup } from '../items/useItemLookup';
 import { combineDrops, useCopyDrop } from '../cards/useCopyDrop';
@@ -1388,11 +1391,29 @@ function EquipmentCard({
             },
           ]),
       ...itemLinkEntries(items[i], itemLookup, (next) => set({ equipment: items.map((x, j) => (j === i ? next : x)) })),
-      ...saveToLibraryEntries(toLibraryItem(item), useItemLibrary, (scope) => {
-        if (items[i]?.link) return;
-        const link = scope === 'global' ? globalItemLink(item.name.trim()) : libraryItemLink(item.name.trim());
-        set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
-      }),
+      ...(live
+        ? [
+            {
+              label: 'Make item file',
+              icon: 'chest' as const,
+              disabled: !!items[i]?.link?.file,
+              onSelect: () =>
+                void itemToFile(path, item).then((link) => {
+                  if (link) set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
+                }),
+            },
+          ]
+        : []),
+      ...saveToLibraryEntries(
+        toLibraryItem(item),
+        useItemLibrary,
+        (scope) => {
+          if (items[i]?.link) return;
+          const link = scope === 'global' ? globalItemLink(item.name.trim()) : libraryItemLink(item.name.trim());
+          set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
+        },
+        syncedLibraryOf(items[i]!),
+      ),
       'separator' as const,
       { label: 'Move up', icon: 'chevron-up' as const, disabled: i === 0, onSelect: () => moveItem(i, i - 1) },
       {
@@ -1530,6 +1551,7 @@ function EquipmentCard({
                   />
                 </span>
                 {itemActions(item, i)}
+                <ItemStatPills item={item} />
                 {itemFolds.isExpanded(i) && (
                   <div className="item__notes item__notes--edit">
                     {synced ? (
@@ -1626,6 +1648,7 @@ function EquipmentCard({
                   </span>
                 )}
                 {live && <span className="item__actions">{itemActions(item, i)}</span>}
+                <ItemStatPills item={item} />
                 {item.notes && (
                   <div className="item__notes">
                     <CollapsibleMarkdown path={path} label={`${plainName(item.name)} notes`} value={item.notes} />

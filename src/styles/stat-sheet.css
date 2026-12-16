@@ -1440,3 +1440,11 @@ button.spell__conc:hover {
   width: 55%;
   height: 55%;
 }
+
+/* Stat fields and tags of an item as pills under its name (grid row of a view row, wrapped row in edit mode). */
+.item__stats {
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+}

@@ -8,6 +8,7 @@ import { libraryFeatureLink } from '../features/featureLinks';
 import { itemFileLink, libraryItemLink } from '../items/itemLinks';
 import { libraryLink } from '../spell-list/spellLinks';
 import { hasFeature, useFeatureLibrary } from '../library/featureLibrary';
+import { itemStats } from '../items/itemFields';
 import { hasItem, toLibraryItem, useItemLibrary } from '../library/itemLibrary';
 import { hasSpell, useSpellLibrary } from '../library/spellLibrary';
 import { useSettings, type SrdDropDefault } from '../settings/settingsStore';
@@ -116,8 +117,13 @@ export async function dropSrdEntry(
     return created ? add(statCard(index, created, item.entry.sheet)) : index;
   }
   if (item.kind === 'equipment') {
-    const { name, notes, contents } = withoutDescription(item.entry);
-    const file = { ...newItemFile(name), ...(notes ? { notes } : {}), ...(contents?.length ? { contents } : {}) };
+    const { name, notes, contents, ...rest } = withoutDescription(item.entry);
+    const file = {
+      ...newItemFile(name),
+      ...(notes ? { notes } : {}),
+      ...(contents?.length ? { contents } : {}),
+      ...itemStats(rest),
+    };
     const created = await campaign.createFileWith(parent, name, file);
     if (!created) return index;
     return add(itemCard(index, { ...file, link: itemFileLink(created, true) }));

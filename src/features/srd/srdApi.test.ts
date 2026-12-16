@@ -476,17 +476,27 @@ describe('SRD equipment', () => {
     expect(toItem('2024', 'equipment', longsword2024)).toEqual({
       name: 'Longsword',
       quantity: 1,
-      notes: '1d8 slashing · Versatile (1d10) · Mastery: Sap',
+      notes: 'Versatile (1d10) · Mastery: Sap',
+      damage: '1d8 slashing',
+      cost: '15 gp',
+      weight: '3 lb.',
+      tags: ['martial melee weapons'],
       description: 'Martial Melee Weapons · 15 gp · 3 lb.\n1d8 slashing · Versatile (1d10) · Mastery: Sap',
     });
-    expect(toItem('2014', 'equipment', dagger2014).notes).toBe('1d4 piercing · Finesse · Thrown (20/60)');
+    expect(toItem('2014', 'equipment', dagger2014)).toMatchObject({
+      damage: '1d4 piercing',
+      notes: 'Finesse · Thrown (20/60)',
+    });
     expect(describeDoc('2014', 'equipment', dagger2014)).toBe('Simple Melee weapon · 2 gp · 1 lb.');
   });
 
   it('describes armor and shields', () => {
-    expect(toItem('2014', 'equipment', scaleMail2014).notes).toBe('AC 14 + Dex (max 2) · Stealth disadvantage');
+    expect(toItem('2014', 'equipment', scaleMail2014)).toMatchObject({
+      armorClass: '14 + Dex (max 2)',
+      notes: 'Stealth disadvantage',
+    });
     expect(describeDoc('2014', 'equipment', scaleMail2014)).toBe('Medium armor · 50 gp · 45 lb.');
-    expect(toItem('2024', 'equipment', shield2024).notes).toBe('+2 AC');
+    expect(toItem('2024', 'equipment', shield2024)).toMatchObject({ armorClass: '+2', cost: '10 gp', weight: '6 lb.' });
     expect(describeDoc('2024', 'equipment', shield2024)).toBe('Shields · 10 gp · 6 lb.');
   });
 
@@ -499,6 +509,8 @@ describe('SRD equipment', () => {
         { name: 'Backpack', quantity: 1 },
         { name: 'Torch', quantity: 10 },
       ],
+      cost: '10 gp',
+      tags: ['equipment packs'],
       description: 'Equipment Packs · 10 gp\nContains: Backpack, Torch ×10',
     });
     expect(toItem('2024', 'equipment', arrows2024)).toMatchObject({ name: 'Arrows', quantity: 20 });
@@ -509,6 +521,7 @@ describe('SRD equipment', () => {
       name: 'Ring of Protection',
       quantity: 1,
       notes: 'Ring, rare (requires attunement)',
+      rarity: 'rare',
       description:
         'Ring, rare (requires attunement)\nYou gain a +1 bonus to AC and saving throws while wearing this ring.',
     });

@@ -3,9 +3,11 @@ import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-shee
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
 import { PortraitButton } from '../stat-sheet/PortraitButton';
+import { PortraitLightbox } from '../stat-sheet/PortraitLightbox';
+import { usePortraitUrl } from '../stat-sheet/portrait';
 import { EntryBody } from '../library/LibraryEntryCard';
 import { Popup } from '../../app/dialogs/Popup';
-import type { FeatureCard, FileCard, ItemCard, StatCard } from '../../types/cardIndex';
+import type { FeatureCard, FileCard, ItemCard, PictureCard, StatCard } from '../../types/cardIndex';
 import type { StatSheet } from '../../types/statSheet';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { displayName } from '../campaign/fs/paths';
@@ -47,10 +49,20 @@ import { featureNameEditable, featureSourceOf, writeFeatureSource } from '../fea
 import { LinkedName } from '../library/LinkedName';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import { useItemLibrary } from '../library/itemLibrary';
-import { globalItemLink, isItemSynced, itemLinkSource, libraryItemLink, resolveItem } from '../items/itemLinks';
+import {
+  globalItemLink,
+  isItemSynced,
+  itemLinkSource,
+  libraryItemLink,
+  resolveItem,
+  syncedLibraryOf,
+} from '../items/itemLinks';
 import { itemLinkEntries } from '../items/itemLinkMenu';
 import { itemNameEditable, itemSourceOf, writeItemSource } from '../items/itemSource';
 import { useItemLookup } from '../items/useItemLookup';
+import { useItemFields } from '../items/ItemFieldBar';
+import { rarityOf } from '../items/itemFields';
+import { itemToFile } from '../items/itemToFile';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, featureOfCard, itemOfCard } from './cardEdits';
 import { editEntry, endEntries, libraryEntries, type PlainCardActions } from './cardMenu';
@@ -79,6 +91,8 @@ interface FrameProps {
   cardId: string;
   /** The card's body shown large in a popup; with it the head has an Enlarge button. */
   large?: ReactNode;
+  /** An item's rarity: colours the picture frame. */
+  rarity?: string;
   /** The card's edit toggle, repeated in the enlarged popup (absent when the whole file is in edit mode). */
   editToggle?: { editing: boolean; onToggle: () => void };
 }
@@ -107,6 +121,7 @@ function PlainCard({
   cardId,
   large,
   editToggle,
+  rarity,
 }: FrameProps) {
   const [naming, setNaming] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
@@ -116,6 +131,7 @@ function PlainCard({
       className="card tables__card card-index__plain"
       aria-label={name}
       data-card-id={cardId}
+      data-rarity={rarity}
       tabIndex={-1}
       onContextMenu={(e) => {
         if (!live || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -341,10 +357,16 @@ export function ItemCardView({
     live,
     () => onChange({ link: undefined }),
   );
-  const library = useSaveToLibrary(itemOfCard(card), useItemLibrary, (scope) => {
-    if (own.link) return;
-    onChange({ link: scope === 'global' ? globalItemLink(card.name.trim()) : libraryItemLink(card.name.trim()) });
-  });
+  const statFields = useItemFields({ item: card, edit: fields, onChange: (patch) => change(patch) });
+  const library = useSaveToLibrary(
+    itemOfCard(card),
+    useItemLibrary,
+    (scope) => {
+      if (own.link) return;
+      onChange({ link: scope === 'global' ? globalItemLink(card.name.trim()) : libraryItemLink(card.name.trim()) });
+    },
+    syncedLibraryOf(own),
+  );
   const contents = card.contents && card.contents.length > 0 && (
     <ul className="card-index__contents text-muted">
       {card.contents.map((c, i) => (
@@ -367,10 +389,13 @@ export function ItemCardView({
       cardId={card.id}
       name={name}
       live={live}
+      rarity={rarityOf(card)}
       editToggle={live && !tabEdit ? { editing, onToggle: actions.onToggleEdit } : undefined}
       large={
         fields ? (
           <>
+            {statFields.buttons && <div className="item-fields__buttons">{statFields.buttons}</div>}
+            {statFields.widgets}
             <MarkdownField
               path={path}
               label={`${name} notes`}
@@ -394,6 +419,19 @@ export function ItemCardView({
       menu={[
         editEntry(actions),
         ...(live ? itemLinkEntries(own, lookup, (next) => onChange({ ...next, link: next.link })) : []),
+        ...(live
+          ? [
+              {
+                label: 'Make item file',
+                icon: 'chest' as const,
+                disabled: !!own.link?.file,
+                onSelect: () =>
+                  void itemToFile(path, card).then((link) => {
+                    if (link) onChange({ link });
+                  }),
+              },
+            ]
+          : []),
         ...endEntries(actions, 'item'),
         ...libraryEntries(library.items),
       ]}
@@ -431,10 +469,17 @@ export function ItemCardView({
               label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
             />
           )}
-          <SaveToLibraryButton entry={itemOfCard(card)} library={useItemLibrary} noun="item" />
+          <SaveToLibraryButton
+            entry={itemOfCard(card)}
+            library={useItemLibrary}
+            noun="item"
+            hide={syncedLibraryOf(own)}
+          />
         </>
       }
     >
+      {statFields.buttons && <div className="item-fields__buttons">{statFields.buttons}</div>}
+      {statFields.widgets}
       {fields ? (
         <MarkdownField
           path={path}
@@ -643,6 +688,106 @@ export function FileCardView({ card, actions }: { card: FileCard; actions: Plain
       large={preview}
     >
       {preview}
+    </PlainCard>
+  );
+}
+
+/**
+ * A picture card: an image file of the campaign shown at full width, with an optional caption. Clicking the image
+ * enlarges it; the name opens the image file. The card keeps no copy of the image. See docs/ui/Card Index View.md
+ */
+export function PictureCardView({
+  card,
+  actions,
+  focusRef,
+  onChange,
+}: {
+  card: PictureCard;
+  actions: PlainCardActions;
+  focusRef: (handle: FocusHandle | null) => void;
+  onChange: (patch: Partial<PictureCard>) => void;
+}) {
+  const { live, tabEdit, editing, path } = actions;
+  const edit = tabEdit || (live && editing);
+  const file = card.file;
+  const url = usePortraitUrl(file);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [enlarged, setEnlarged] = useState(false);
+  const shown = url && failed !== url ? url : null;
+  const name = plainName(card.name) || (file ? displayName(file) : 'Picture');
+  const open = (e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }) =>
+    file && useWorkspace.getState().openFile(file, { newTab: asksTab(e) });
+  return (
+    <PlainCard
+      lead={<Icon name="image" size={16} className="card-index__lead" />}
+      cardId={card.id}
+      name={name}
+      live={live}
+      editToggle={live && !tabEdit ? { editing, onToggle: actions.onToggleEdit } : undefined}
+      dragTitle="Drag to reorder, into another card index, or into an initiative, party or table like its file"
+      onDragStart={(e) => file && e.dataTransfer.setData('application/x-dungeon-manager-path', file)}
+      menu={[
+        editEntry(actions),
+        file
+          ? { label: 'Open picture file', icon: 'image', onSelect: () => open({ ctrlKey: false, shiftKey: false }) }
+          : null,
+        file
+          ? { label: 'Open in new tab', icon: 'image', onSelect: () => open({ ctrlKey: true, shiftKey: false }) }
+          : null,
+        ...endEntries(actions, 'picture card'),
+      ]}
+      title={
+        edit ? (
+          <InlineField
+            path={path}
+            label="Picture name"
+            value={card.name}
+            editable
+            focusRef={focusRef}
+            onChange={(next) => onChange({ name: next })}
+          />
+        ) : file ? (
+          <button type="button" className="card-index__link" onClick={(e) => open(e)} title="Open the picture file">
+            {name}
+          </button>
+        ) : (
+          <span>{name}</span>
+        )
+      }
+    >
+      {shown ? (
+        <button
+          type="button"
+          className="card-index__picture"
+          title="Enlarge picture"
+          aria-label={`Enlarge ${name}`}
+          onClick={() => setEnlarged(true)}
+        >
+          <img src={shown} alt={name} onError={() => setFailed(shown)} />
+        </button>
+      ) : (
+        <p className="text-muted card-index__picture-missing">
+          {file ? (url ? 'The picture could not be shown.' : 'Loading the picture…') : 'The picture file is missing.'}
+        </p>
+      )}
+      <PortraitLightbox url={shown} initial="" alt={name} open={enlarged} onClose={() => setEnlarged(false)} />
+      {edit ? (
+        <InlineField
+          path={path}
+          label="Caption"
+          placeholder="Caption"
+          value={card.caption ?? ''}
+          editable
+          className="card-index__caption"
+          onChange={(caption) => onChange({ caption: caption || undefined })}
+        />
+      ) : (
+        card.caption && (
+          <p className="card-index__caption text-muted">
+            <InlineMarkdown path={path} text={card.caption} />
+          </p>
+        )
+      )}
     </PlainCard>
   );
 }

@@ -42,7 +42,7 @@ A [[Card Index View|card index]] takes spells, features, random tables and items
 
 ## Items
 
-Items (a rope, a lantern, an equipment pack) can be kept in the library to make **item cards** ([[Card Index View]]). A library item keeps its **name**, **notes** and the **contents** of a pack, but **no quantity**: only stat sheets count items.
+Items (a rope, a lantern, an equipment pack) can be kept in the library to make **item cards** ([[Card Index View]]). A library item keeps its **name**, **notes**, the **contents** of a pack and its optional stat fields and tags ([[Item Fields]]), but **no quantity**: only stat sheets count items.
 
 - **Saving**: the bookmark in the head of an item card, or *Save to global library* / *Save to campaign library* in its menu or right-click menu. The bookmark of an item file saves it the same way and links the file to the saved entry (see [[Item View]]).
 - **Using**: **Add from library > Item…** at the bottom of a card index copies the item into the index as a card.

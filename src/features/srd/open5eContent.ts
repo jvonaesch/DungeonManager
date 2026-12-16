@@ -2,6 +2,7 @@ import type { AbilityKey, Attack, Feature, Resource, StatSheet } from '../../typ
 import { parseNotation } from '../dice/notation';
 import { ABILITY_ORDER, SKILLS, abilityModifier, derivedProficiencyBonus } from '../stat-sheet/abilities';
 import { documentLabel, open5eText, type Open5eHit } from './open5eApi';
+import { itemStats } from '../items/itemFields';
 import { formatChallengeRating, type SrdItem } from './srdApi';
 import { statBlockText, type SrdCreature } from './srdCreatures';
 
@@ -226,20 +227,24 @@ export function open5eCreature(hit: Open5eHit): SrdCreature {
   return { sheet, description: statBlockText(sheet, kind) };
 }
 
-/** "10 gp · 2 lb." */
-function price(doc: Record<string, unknown>): string {
+/** The cost ("10 gp") and weight ("2 lb.") of an item. */
+function costAndWeight(doc: Record<string, unknown>): { cost: string; weight: string } {
   const cost = Number(str(doc.cost));
   const weight = Number(str(doc.weight));
-  return [
-    cost > 0 ? `${Number(cost.toFixed(2))} gp` : '',
-    weight > 0 ? `${Number(weight.toFixed(3))} ${str(doc.weight_unit) || 'lb'}.` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  return {
+    cost: cost > 0 ? `${Number(cost.toFixed(2))} gp` : '',
+    weight: weight > 0 ? `${Number(weight.toFixed(3))} ${str(doc.weight_unit) || 'lb'}.` : '',
+  };
 }
 
-/** "1d6 piercing · Finesse · Thrown (range 20/60)" */
-function weaponStats(weapon: Record<string, unknown>): string {
+/** "10 gp · 2 lb." */
+function price(doc: Record<string, unknown>): string {
+  const { cost, weight } = costAndWeight(doc);
+  return [cost, weight].filter(Boolean).join(' · ');
+}
+
+/** A weapon's damage ("1d6 piercing") and its properties ("Finesse · Thrown (range 20/60)"). */
+function weaponStats(weapon: Record<string, unknown>): { damage: string; rest: string } {
   const damage = `${str(weapon.damage_dice)} ${refName(weapon.damage_type).toLocaleLowerCase()}`.trim();
   const properties = list(weapon.properties).map((p) => {
     const name = refName(p.property);
@@ -247,30 +252,30 @@ function weaponStats(weapon: Record<string, unknown>): string {
     if (str(obj(p.property).type).toLowerCase() === 'mastery') return `Mastery: ${name}`;
     return detail ? `${name} (${detail})` : name;
   });
-  return [damage, ...properties].filter(Boolean).join(' · ');
+  return { damage, rest: properties.filter(Boolean).join(' · ') };
 }
 
-/** "AC 11 + Dex (max 2) · Str 15 · Stealth disadvantage", "+2 AC" for shields. */
-function armorStats(armor: Record<string, unknown>): string {
+/** Armor: its armor class ("11 + Dex (max 2)", "+2" for shields) and the rest ("Str 15 · Stealth disadvantage"). */
+function armorStats(armor: Record<string, unknown>): { armorClass: string; rest: string } {
   const base = num(armor.ac_base);
   const shield = /shield/i.test(str(armor.category));
-  const ac = shield
+  const armorClass = shield
     ? base !== undefined
-      ? `+${base} AC`
+      ? `+${base}`
       : ''
     : str(armor.ac_display)
-      ? `AC ${str(armor.ac_display)}`
+      ? str(armor.ac_display)
       : base !== undefined
-        ? `AC ${base}${armor.ac_add_dexmod ? ` + Dex${num(armor.ac_cap_dexmod) ? ` (max ${armor.ac_cap_dexmod})` : ''}` : ''}`
+        ? `${base}${armor.ac_add_dexmod ? ` + Dex${num(armor.ac_cap_dexmod) ? ` (max ${armor.ac_cap_dexmod})` : ''}` : ''}`
         : '';
   const strength = num(armor.strength_score_required);
-  return [
-    ac,
+  const rest = [
     strength ? `Str ${strength}` : '',
     armor.grants_stealth_disadvantage === true ? 'Stealth disadvantage' : '',
   ]
     .filter(Boolean)
     .join(' · ');
+  return { armorClass, rest };
 }
 
 /** Whether an Open5e item is magic (it has a rarity). */
@@ -301,17 +306,46 @@ export function describeOpen5eItem(doc: Record<string, unknown>): string {
   return isMagicItem(doc) ? open5eItemKind(doc) : [open5eItemKind(doc), price(doc)].filter(Boolean).join(' · ');
 }
 
-/** An Open5e item or magic item as a stat sheet item; the notes hold its stats or kind and rarity. */
+/** An Open5e item or magic item as a stat sheet item; damage, armor class, cost, ... are fields, the notes hold the rest. */
 export function open5eItem(hit: Open5eHit): SrdItem {
   const doc = hit.doc;
   const weapon = obj(doc.weapon);
   const armor = obj(doc.armor);
-  const stats = Object.keys(weapon).length ? weaponStats(weapon) : Object.keys(armor).length ? armorStats(armor) : '';
-  const notes = isMagicItem(doc) ? [open5eItemKind(doc), stats].filter(Boolean).join(' · ') : stats;
+  const w = Object.keys(weapon).length ? weaponStats(weapon) : null;
+  const ar = Object.keys(armor).length ? armorStats(armor) : null;
+  const armorText = ar?.armorClass
+    ? ar.armorClass.startsWith('+')
+      ? `${ar.armorClass} AC`
+      : `AC ${ar.armorClass}`
+    : '';
+  const stats = w
+    ? [w.damage, w.rest].filter(Boolean).join(' · ')
+    : ar
+      ? [armorText, ar.rest].filter(Boolean).join(' · ')
+      : '';
+  const rest = w ? w.rest : ar ? ar.rest : '';
+  const magic = isMagicItem(doc);
+  const notes = magic ? [open5eItemKind(doc), rest].filter(Boolean).join(' · ') : rest;
   const description = [describeOpen5eItem(doc), stats, open5eText(doc.desc), documentLabel(hit.document)]
     .filter(Boolean)
     .join('\n');
   const item: SrdItem = { name: hit.name, quantity: 1, description };
   if (notes) item.notes = notes;
+  const { cost, weight } = costAndWeight(doc);
+  const longRange = num(weapon.long_range);
+  const range = num(weapon.range) && longRange ? `${num(weapon.range)}/${longRange}` : '';
+  const kind = magic ? '' : open5eItemKind(doc).toLocaleLowerCase();
+  Object.assign(
+    item,
+    itemStats({
+      damage: w?.damage,
+      armorClass: ar?.armorClass,
+      range,
+      cost,
+      weight,
+      rarity: magic ? refName(doc.rarity).toLocaleLowerCase() : undefined,
+      tags: kind ? [kind] : undefined,
+    }),
+  );
   return item;
 }

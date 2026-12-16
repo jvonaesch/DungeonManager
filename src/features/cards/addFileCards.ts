@@ -4,11 +4,12 @@ import type { TreeNode } from '../campaign/fs/types';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
 import { itemFileLink } from '../items/itemLinks';
-import { addCard, fileCard, itemCard, statCard } from './cardEdits';
+import { isPicture } from '../text/editorWidgets';
+import { addCard, fileCard, itemCard, pictureCard, statCard } from './cardEdits';
 
 /**
  * Adds cards for campaign files to a card index: a stat card for a stat sheet, an item card linked to an item file
- * and a file card (a preview of the file's own view) for anything else. A sheet or file that already has a card is
+ * a picture card for an image and a file card (a preview of the file's own view) for anything else. A sheet or file that already has a card is
  * skipped. See docs/data/Card Index Format.md
  */
 export async function addFileCards(index: CardIndex, paths: string[], at?: number): Promise<CardIndex> {
@@ -16,6 +17,12 @@ export async function addFileCards(index: CardIndex, paths: string[], at?: numbe
   const docs = useDocuments.getState();
   let position = at;
   for (const p of paths) {
+    if (isPicture(p)) {
+      if (next.cards.some((c) => c.kind === 'picture' && c.file === p)) continue;
+      next = addCard(next, pictureCard(next, p, displayName(p)), position);
+      if (position !== undefined) position += 1;
+      continue;
+    }
     await docs.load(p);
     const doc = useDocuments.getState().docs[p];
     if (!doc) continue;

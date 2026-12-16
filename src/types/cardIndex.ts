@@ -41,6 +41,18 @@ export const fileCardSchema = z.looseObject({
   heading: z.string().optional(),
 });
 
+/** A picture card shows an image file of the campaign (any picture type) at full width; it keeps no copy of it. */
+export const pictureCardSchema = z.looseObject({
+  kind: z.literal('picture'),
+  id: z.string(),
+  /** Path (relative to the campaign root) of the image; removed when that file is deleted. */
+  file: z.string().optional(),
+  /** The card's title: the file's name when it was added. */
+  name: z.string(),
+  /** A line under the image (inline markdown). */
+  caption: z.string().optional(),
+});
+
 export const cardSchema = z.discriminatedUnion('kind', [
   tableCardSchema,
   spellCardSchema,
@@ -48,6 +60,7 @@ export const cardSchema = z.discriminatedUnion('kind', [
   itemCardSchema,
   statCardSchema,
   fileCardSchema,
+  pictureCardSchema,
 ]);
 export type Card = z.infer<typeof cardSchema>;
 export type CardKind = Card['kind'];
@@ -57,6 +70,7 @@ export type FeatureCard = z.infer<typeof featureCardSchema>;
 export type ItemCard = z.infer<typeof itemCardSchema>;
 export type StatCard = z.infer<typeof statCardSchema>;
 export type FileCard = z.infer<typeof fileCardSchema>;
+export type PictureCard = z.infer<typeof pictureCardSchema>;
 
 export const cardIndexSchema = z.looseObject({
   type: z.literal('cardIndex'),
@@ -71,7 +85,7 @@ export function newCardIndex(name: string): CardIndex {
   return { type: 'cardIndex', version: 1, name, cards: [] };
 }
 
-export const CARD_KINDS: readonly CardKind[] = ['table', 'spell', 'feature', 'item', 'stat', 'file'];
+export const CARD_KINDS: readonly CardKind[] = ['table', 'spell', 'feature', 'item', 'stat', 'file', 'picture'];
 
 /** What each kind is called, singular, for menus and messages. */
 export const cardKindLabels: Record<CardKind, string> = {
@@ -81,4 +95,5 @@ export const cardKindLabels: Record<CardKind, string> = {
   item: 'Item',
   stat: 'Stat sheet',
   file: 'File',
+  picture: 'Picture',
 };
