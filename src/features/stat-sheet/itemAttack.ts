@@ -29,8 +29,16 @@ export function isProficientWith(
   proficiencies: readonly string[],
   item: Pick<EquipmentItem, 'name' | 'tags'>,
 ): boolean {
+  return matchingProficiency(proficiencies, item) !== undefined;
+}
+
+/** The first proficiency of the sheet that covers the item (see `isProficientWith`), as it is written there. */
+export function matchingProficiency(
+  proficiencies: readonly string[],
+  item: Pick<EquipmentItem, 'name' | 'tags'>,
+): string | undefined {
   const terms = [item.name, ...(item.tags ?? [])].map(words).filter((w) => w.length > 0);
-  return proficiencies.some((prof) => {
+  return proficiencies.find((prof) => {
     const profWords = words(prof);
     if (profWords.length === 0) return false;
     return terms.some((term) => {
@@ -43,11 +51,15 @@ export function isProficientWith(
 
 /** Whether the sheet has the *Martial Weapons* proficiency, which covers every weapon (simple ones too). */
 export function hasMartialWeapons(proficiencies: readonly string[]): boolean {
-  return proficiencies.some((p) => {
+  return martialWeapons(proficiencies) !== undefined;
+}
+
+/** The *Martial Weapons* proficiency as it is written on the sheet, if there is one. */
+const martialWeapons = (proficiencies: readonly string[]): string | undefined =>
+  proficiencies.find((p) => {
     const w = words(p);
     return w.includes('martial') && w.includes('weapon');
   });
-}
 
 /** Whether the item is a ranged weapon: a range such as 80/320, or a "ranged" tag. */
 function isRanged(item: EquipmentItem): boolean {
@@ -84,6 +96,8 @@ export interface ItemAttack {
   attack: Attack;
   /** Whether the sheet's proficiencies cover the item (the proficiency bonus is in `toHit`). */
   proficient: boolean;
+  /** The proficiency of the sheet that covers it, as written there (for the *Proficient?* question). */
+  matched?: string;
 }
 
 /** Whether an item can become an attack (it has a damage text). */
@@ -96,7 +110,8 @@ export const hasAttackDamage = (item: EquipmentItem): boolean => !!item.damage?.
 export function itemAttack(sheet: StatSheet, item: EquipmentItem, proficient?: boolean): ItemAttack | null {
   const damage = parseItemDamage(item.damage);
   if (!damage) return null;
-  const guessed = hasMartialWeapons(sheet.proficiencies) || isProficientWith(sheet.proficiencies, item);
+  const matched = martialWeapons(sheet.proficiencies) ?? matchingProficiency(sheet.proficiencies, item);
+  const guessed = matched !== undefined;
   const prof = proficient ?? guessed;
   const mod = modifierOf(sheet, attackAbility(sheet, item));
   const dice = /^\d*d\d+/.test(damage.dice) && mod !== 0 ? addFlat(damage.dice, mod) : damage.dice;
@@ -106,7 +121,7 @@ export function itemAttack(sheet: StatSheet, item: EquipmentItem, proficient?: b
     damage: dice,
   };
   if (damage.type) attack.damageType = damage.type;
-  return { attack, proficient: guessed };
+  return { attack, proficient: guessed, ...(matched ? { matched } : {}) };
 }
 
 /** `1d8` + 3 -> `1d8+3`; `1d8+1` + 3 -> `1d8+4`. */

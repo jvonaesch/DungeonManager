@@ -23,6 +23,8 @@ Items work like the [[Spell Links|spell links]]: an item can be **linked** to an
 
 ## Link options
 
+On a stat sheet the item's `...` menu keeps the link options short: right under *Edit* is the **single most important** one (priority: *Link to item file “…”* when a file with the item's name exists, else *Link to “…” in the campaign/global library* when a library entry has its name, else *Make item file*; a linked item shows its *Linked to …* submenu there instead). Everything else sits in a **File** submenu (other file options, *Make item file*) and a **Library** submenu (*Link to library item…*, the other same-name entries, *Save to / Update in … library*); empty submenus are left out (`itemLinkMenu` in `StatSheetView.tsx`).
+
 In the `...` menu of an item (the item card, and a stat sheet item in view and edit mode). A **linked** item shows one entry, a submenu named **Linked to "<name>" in <library>** (or *Linked to "<file>" (item file / card index)*) that holds the options below, so the link options stay together. When the item *updates from* a library, that library's *Save to / Update in …* entry is left out of its menus and bookmark, as the item already is that entry:
 
 - **Link to library item…** (items without a link): pick an item from the global or campaign library; the item takes its content and updates from it.

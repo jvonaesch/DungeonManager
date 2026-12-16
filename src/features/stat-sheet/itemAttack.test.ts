@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import {
   attackAbility,
+  matchingProficiency,
   hasMartialWeapons,
   hasSpellAttackDamage,
   spellAttack,
@@ -109,5 +110,16 @@ describe('spell attacks', () => {
     expect(spellAttack(fighter, { name: 'Fire Bolt', damage: '1d10' })).toBeNull();
     expect(hasSpellAttackDamage(wizard, { damage: '8d6' })).toBe(true);
     expect(hasSpellAttackDamage(wizard, {})).toBe(false);
+  });
+});
+
+describe('matching proficiency', () => {
+  it('names the proficiency that was found, as written on the sheet', () => {
+    expect(matchingProficiency(fighter.proficiencies, { name: 'Longsword' })).toBe('Longswords');
+    expect(matchingProficiency(['Simple Weapons'], { name: 'Club', tags: ['simple'] })).toBe('Simple Weapons');
+    expect(matchingProficiency([], { name: 'Club' })).toBeUndefined();
+    const odd = { name: 'Odd Blade', damage: '1d6 slashing' };
+    expect(itemAttack(fighter, odd)?.matched).toBe('Martial Weapons');
+    expect(itemAttack({ ...fighter, proficiencies: [] }, odd)?.matched).toBeUndefined();
   });
 });
