@@ -12,6 +12,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { newItemFile } from '../../types/item';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
+import { pickedItem } from '../srd/equipmentPicker';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
 import {
@@ -345,11 +346,15 @@ export function LibraryContent({
       const { sheet } = item.entry;
       path = await campaignState.createFileWith(folder, sheet.name, sheet);
     } else if (item.kind === 'equipment') {
-      const { name, notes, contents, ...rest } = item.entry;
+      const { name, notes, contents, ...rest } = pickedItem(item.entry);
       const file = { ...newItemFile(name), notes, contents, ...itemStats(rest) };
       path = await campaignState.createFileWith(folder, name, file);
     }
-    if (path) useWorkspace.getState().openFile(path, { mode: 'edit' });
+    if (path) {
+      // The new file replaces the popup: it is selected in the sidebar and open for editing.
+      close();
+      useWorkspace.getState().openFile(path, { mode: 'edit' });
+    }
   }
 
   function srdActions(item: SrdEntry) {

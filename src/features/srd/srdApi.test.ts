@@ -490,6 +490,17 @@ describe('SRD equipment', () => {
     expect(describeDoc('2014', 'equipment', dagger2014)).toBe('Simple Melee weapon · 2 gp · 1 lb.');
   });
 
+  it('keeps the prose of an item as text (regression: the description went missing)', () => {
+    const rope = {
+      ...dagger2014,
+      name: 'Rope',
+      desc: ['Hempen rope, 50 feet long.'],
+      damage: undefined,
+      properties: [],
+    };
+    expect(toItem('2014', 'equipment', rope).text).toBe('Hempen rope, 50 feet long.');
+  });
+
   it('describes armor and shields', () => {
     expect(toItem('2014', 'equipment', scaleMail2014)).toMatchObject({
       armorClass: '14 + Dex (max 2)',
@@ -524,6 +535,7 @@ describe('SRD equipment', () => {
       rarity: 'rare',
       description:
         'Ring, rare (requires attunement)\nYou gain a +1 bonus to AC and saving throws while wearing this ring.',
+      text: 'You gain a +1 bonus to AC and saving throws while wearing this ring.',
     });
     expect(describeDoc('2024', 'magic-items', ring2024)).toBe('Ring, Rare (requires attunement)');
   });
