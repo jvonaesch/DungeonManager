@@ -62,6 +62,22 @@ export function parseUseCode(code: string): UseCode | null {
   return null;
 }
 
+/**
+ * The action a casting time asks for, found by keyword: "1 bonus action" → bonus action, "1 reaction, which you take
+ * when …" → reaction, "1 action" → action. Longer times ("1 minute", "10 minutes") and rituals are not an action of the turn.
+ */
+export function castingTimeUse(castingTime: string): UseCode | null {
+  const text = castingTime.trim().toLowerCase();
+  const turn: TurnKind | null = /\bbonus action\b/.test(text)
+    ? 'bonusAction'
+    : /\breaction\b/.test(text)
+      ? 'reaction'
+      : /\baction\b/.test(text)
+        ? 'action'
+        : null;
+  return turn ? { kind: 'turn', turn, quantity: 1, label: TURN_LABELS[turn] } : null;
+}
+
 /** The text a use shows, with the quantity when it is more than one. */
 export const spendText = (use: UseCode) => (use.quantity > 1 ? `${use.label} ×${use.quantity}` : use.label);
 
@@ -124,4 +140,28 @@ export function spendForParticipant(
   if (found.used + use.quantity > found.max) return `Not enough left (${found.max - found.used})`;
   onResource(found.key, found.used + use.quantity);
   return undefined;
+}
+
+/** Whether a resource or slot of the list cannot pay `use` any more (nothing, or less than the quantity, is left). */
+function runOut(resources: { key: string; used: number; max: number }[], use: UseCode): boolean {
+  const found = findResource(resources, use);
+  return !!found && found.used + use.quantity > found.max;
+}
+
+/** Whether `use` is used up on a sheet (resources and slots only; the turn lives in an initiative). */
+export const spentOnSheet = (sheet: StatSheet, use: UseCode): boolean =>
+  use.kind !== 'turn' && runOut(sheetResources(sheet), use);
+
+/** Whether the action of the turn is already used for the participant that follows `sheetPath`. */
+export function turnSpent(init: Initiative, sheetPath: string, turn: TurnKind): boolean {
+  const linked = init.participants.filter((p) => p.statSheet === sheetPath);
+  const active = activeParticipant(init);
+  const target = linked.find((p) => p.id === active?.id) ?? linked[0];
+  return !!target?.turnUsed?.[turn];
+}
+
+/** Whether `use` is used up for a participant or party member: the action of the turn, or the resource or slot. */
+export function spentForParticipant(p: Participant, sheet: StatSheet | undefined, use: UseCode): boolean {
+  if (use.kind === 'turn') return !!p.turnUsed?.[use.turn];
+  return runOut(participantResources(p, sheet), use);
 }

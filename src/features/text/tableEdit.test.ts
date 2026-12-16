@@ -101,6 +101,24 @@ describe('insertTableChange', () => {
     expect(r.out.slice(r.tableFrom).startsWith('| Column 1')).toBe(true);
   });
 
+  it('goes below a table when the position is on one of its lines, never into its middle', () => {
+    const first = '| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |';
+    for (const at of [3, first.indexOf('| 1'), first.indexOf('| 3') + 2, first.length]) {
+      const r = apply(first + '\n\nAfter', at);
+      expect(r.out).toBe(first + '\n\n' + TABLE + '\n\n\nAfter'.slice(1));
+      expect(parseTableSource(first)!.rows).toHaveLength(2);
+    }
+  });
+
+  it('keeps two tables apart when one is added right after another', () => {
+    const first = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+    const once = apply(first, first.length);
+    const twice = apply(once.out, once.out.indexOf('| Column 1'));
+    expect(twice.out).toBe(first + '\n\n' + TABLE + '\n\n' + TABLE + '\n');
+    // Every table line block is separated from the next by an empty line.
+    expect(twice.out.split('\n\n')).toHaveLength(3);
+  });
+
   it('uses an empty line as it is', () => {
     const r = apply('Intro\n\nOutro', 6);
     expect(r.out).toBe('Intro\n\n' + TABLE + '\n\nOutro');

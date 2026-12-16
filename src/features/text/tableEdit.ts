@@ -221,15 +221,29 @@ export function insertTableChange(
 ): { from: number; to: number; insert: string; tableFrom: number; cursor: number } {
   const start = doc.lastIndexOf('\n', pos - 1) + 1;
   const endIdx = doc.indexOf('\n', pos);
-  const end = endIdx < 0 ? doc.length : endIdx;
+  const lineEnd = endIdx < 0 ? doc.length : endIdx;
+  const blank = doc.slice(start, lineEnd).trim() === '';
+  let end = lineEnd;
+  // On a line of another table the new one goes below that whole table, never into the middle of it (which would
+  // merge the two into one broken table).
+  if (!blank && doc.slice(start, lineEnd).trimStart().startsWith('|')) {
+    for (;;) {
+      const next = doc.indexOf('\n', end + 1);
+      const line = doc.slice(end + 1, next < 0 ? doc.length : next);
+      if (end >= doc.length || !line.trimStart().startsWith('|')) break;
+      end = next < 0 ? doc.length : next;
+    }
+  }
   const text = serializeTable(table);
-  const blank = doc.slice(start, end).trim() === '';
   const from = blank ? start : end;
   const prevLine = start > 0 ? doc.slice(doc.lastIndexOf('\n', start - 2) + 1, start - 1) : '';
   const before = blank ? (prevLine.trim() === '' ? '' : '\n') : '\n\n';
-  const insert = before + text + '\n';
+  // Below a line the original line break ends the table; an empty line must follow it unless one does already.
+  const rest = doc.slice(from);
+  const blankFollows = !blank && /^\n[ \t]*(\n|$)/.test(rest);
+  const insert = before + text + (blankFollows ? '' : '\n');
   const tableFrom = from + before.length;
-  return { from, to: from, insert, tableFrom, cursor: from + insert.length };
+  return { from, to: from, insert, tableFrom, cursor: from + insert.length + (blankFollows ? 1 : 0) };
 }
 
 /**

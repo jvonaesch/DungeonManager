@@ -28,7 +28,7 @@ import {
 } from '../initiative/linkedSheets';
 import { effectRoundsAfter } from '../stat-sheet/effectRounds';
 import { ResourcePanel } from '../initiative/ResourcePanel';
-import { spendForParticipant } from '../uses/useCode';
+import { spendForParticipant, spentForParticipant } from '../uses/useCode';
 import { sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary, useSheetLibrary } from '../library/sheetLibrary';
@@ -553,14 +553,17 @@ function MemberCard({
             removeLabel={`Remove ${name} from the party`}
             onUse={
               live
-                ? (use) =>
-                    spendForParticipant(
-                      { ...p, name },
-                      sheet,
-                      use,
-                      (patch) => onUpdate(patch as Partial<PartyMember>),
-                      onResource,
-                    )
+                ? {
+                    spend: (use) =>
+                      spendForParticipant(
+                        { ...p, name },
+                        sheet,
+                        use,
+                        (patch) => onUpdate(patch as Partial<PartyMember>),
+                        onResource,
+                      ),
+                    spent: (use) => spentForParticipant({ ...p, name }, sheet, use),
+                  }
                 : undefined
             }
             resources={

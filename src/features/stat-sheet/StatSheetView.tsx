@@ -76,8 +76,8 @@ import { NotesPanel } from './MarkdownNotes';
 import { MarkdownField } from '../text/MarkdownField';
 import { useFocusNew } from './useFocusNew';
 import { useRowEdit } from './useRowEdit';
-import { UseContext } from '../uses/useContext';
-import { spendOnSheet, spendTurnAction, type UseCode } from '../uses/useCode';
+import { UseContext, type UseApi } from '../uses/useContext';
+import { spendOnSheet, spendTurnAction, spentOnSheet, turnSpent } from '../uses/useCode';
 import { useDocuments } from '../documents/documentStore';
 import { serializeDataFile } from '../../types/dataFile';
 import type { Initiative } from '../../types/initiative';
@@ -197,31 +197,40 @@ export function StatSheetView(props: StatSheetViewProps) {
   useEffect(() => {
     sheetRef.current = sheet;
   });
-  const spend = useMemo(
-    () =>
-      writable
-        ? (use: UseCode) => {
-            if (use.kind === 'turn') {
-              const docs = useDocuments.getState().docs;
-              for (const [file, doc] of Object.entries(docs)) {
-                if (doc.parsed.status !== 'valid' || doc.parsed.type !== 'initiative') continue;
-                const next = spendTurnAction(doc.parsed.data as Initiative, path, use.turn);
-                if (!next) continue;
-                useDocuments.getState().setText(file, serializeDataFile(next));
-                return undefined;
-              }
-              return 'Not in an open initiative';
-            }
-            const result = spendOnSheet(sheetRef.current, use);
-            if ('error' in result) return result.error;
-            onChange(result.sheet);
+  // An initiative that changes (an action used, a turn that starts) redraws the buttons of the sheet.
+  const docs = useDocuments((s) => s.docs);
+  const api = useMemo<UseApi | null>(() => {
+    if (!writable) return null;
+    const initiatives = () =>
+      Object.entries(docs).flatMap(([file, doc]) =>
+        doc.parsed.status === 'valid' && doc.parsed.type === 'initiative'
+          ? [{ file, init: doc.parsed.data as Initiative }]
+          : [],
+      );
+    return {
+      spend: (use) => {
+        if (use.kind === 'turn') {
+          for (const { file, init } of initiatives()) {
+            const next = spendTurnAction(init, path, use.turn);
+            if (!next) continue;
+            useDocuments.getState().setText(file, serializeDataFile(next));
             return undefined;
           }
-        : null,
-    [writable, path, onChange],
-  );
+          return 'Not in an open initiative';
+        }
+        const result = spendOnSheet(sheetRef.current, use);
+        if ('error' in result) return result.error;
+        onChange(result.sheet);
+        return undefined;
+      },
+      spent: (use) =>
+        use.kind === 'turn'
+          ? initiatives().some(({ init }) => turnSpent(init, path, use.turn))
+          : spentOnSheet(sheetRef.current, use),
+    };
+  }, [writable, path, onChange, docs]);
   return (
-    <UseContext.Provider value={spend}>
+    <UseContext.Provider value={api}>
       <StatSheetBody {...props} />
     </UseContext.Provider>
   );

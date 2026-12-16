@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parseUseCode, spendForParticipant, spendOnSheet, spendTurnAction } from './useCode';
+import {
+  castingTimeUse,
+  parseUseCode,
+  spendForParticipant,
+  spendOnSheet,
+  spendTurnAction,
+  spentForParticipant,
+  spentOnSheet,
+  turnSpent,
+} from './useCode';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import type { Initiative } from '../../types/initiative';
 import { parseMarkdown } from './../text/markdown';
@@ -79,5 +88,36 @@ describe('spendForParticipant', () => {
     expect(spendForParticipant(p, sheet(), parseUseCode('resource: Rage; 4')!, none, none)).toBe('Not enough left (3)');
     expect(spendForParticipant(p, undefined, parseUseCode('spell: 1')!, none, none)).toBe('No level 1 spell slots');
     expect(none).not.toHaveBeenCalled();
+  });
+});
+
+describe('used up', () => {
+  const p = { id: 'a', name: 'A', statSheet: 'x.json', turnUsed: { bonusAction: true }, initiative: 1 } as never;
+  it('tells whether a resource, slot or action cannot be spent now', () => {
+    const used = { ...sheet(), resources: [{ name: 'Rage', max: 3, used: 3 }] } as StatSheet;
+    expect(spentOnSheet(used, parseUseCode('resource: Rage')!)).toBe(true);
+    expect(spentOnSheet(sheet(), parseUseCode('resource: Rage; 2')!)).toBe(false);
+    expect(spentOnSheet(sheet(), parseUseCode('resource: Rage; 3')!)).toBe(true);
+    expect(spentOnSheet(sheet(), parseUseCode('resource: Unknown')!)).toBe(false);
+    expect(spentForParticipant(p, sheet(), parseUseCode('bonus action')!)).toBe(true);
+    expect(spentForParticipant(p, sheet(), parseUseCode('action')!)).toBe(false);
+    const init = { round: 1, turn: 0, participants: [p] } as unknown as Initiative;
+    expect(turnSpent(init, 'x.json', 'bonusAction')).toBe(true);
+    expect(turnSpent(init, 'x.json', 'reaction')).toBe(false);
+    expect(turnSpent(init, 'other.json', 'bonusAction')).toBe(false);
+  });
+});
+
+describe('castingTimeUse', () => {
+  it('finds the action by keyword', () => {
+    expect(castingTimeUse('1 action')).toMatchObject({ turn: 'action' });
+    expect(castingTimeUse('1 Bonus Action')).toMatchObject({ turn: 'bonusAction' });
+    expect(castingTimeUse('1 reaction, which you take when you are hit')).toMatchObject({ turn: 'reaction' });
+    expect(castingTimeUse('1 action or 8 hours')).toMatchObject({ turn: 'action' });
+  });
+  it('ignores times that are not an action of the turn', () => {
+    expect(castingTimeUse('10 minutes')).toBeNull();
+    expect(castingTimeUse('1 hour (ritual)')).toBeNull();
+    expect(castingTimeUse('')).toBeNull();
   });
 });

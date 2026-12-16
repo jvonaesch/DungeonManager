@@ -1087,3 +1087,11 @@
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
+
+/* A spending button whose action, resource or slot is used up right now: dimmed and struck through. */
+.text__use--spent {
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}

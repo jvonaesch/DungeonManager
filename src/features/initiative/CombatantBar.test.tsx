@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { CombatantBar } from './CombatantBar';
+import type { UseApi } from '../uses/useContext';
 
-const bar = (onUse?: (use: unknown) => string | undefined) =>
+const bar = (onUse?: UseApi) =>
   render(
     <CombatantBar
       name="Aria"
@@ -20,13 +21,17 @@ const bar = (onUse?: (use: unknown) => string | undefined) =>
 describe('spending codes in the feature list', () => {
   it('are buttons that spend for the character', () => {
     const onUse = vi.fn(() => undefined);
-    bar(onUse);
+    bar({ spend: onUse, spent: (use) => use.kind === 'resource' });
     fireEvent.click(screen.getByRole('button', { name: 'Aria feature list' }));
     fireEvent.click(screen.getByText('Rage'));
     fireEvent.click(screen.getByRole('button', { name: 'Bonus action' }));
     expect(onUse).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'turn', turn: 'bonusAction' }));
     fireEvent.click(screen.getByRole('button', { name: 'Rage ×2' }));
     expect(onUse).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'resource', name: 'Rage', quantity: 2 }));
+    // A used up resource is drawn differently from an available action.
+    expect(screen.getByRole('button', { name: 'Rage ×2' })).toHaveClass('text__use--spent');
+    expect(screen.getByRole('button', { name: 'Bonus action' })).not.toHaveClass('text__use--spent');
+    expect(screen.getByRole('button', { name: 'Rage ×2' })).toHaveAttribute('title', 'Rage ×2 is used up');
   });
 
   it('are bold text without a handler', () => {
@@ -35,5 +40,41 @@ describe('spending codes in the feature list', () => {
     fireEvent.click(screen.getByText('Rage'));
     expect(screen.queryByRole('button', { name: 'Bonus action' })).not.toBeInTheDocument();
     expect(screen.getByText('Bonus action').tagName).toBe('STRONG');
+  });
+});
+
+describe('casting times in the spell list', () => {
+  const withSpell = (castingTime: string, api?: UseApi) =>
+    render(
+      <CombatantBar
+        name="Aria"
+        live
+        statusEffects={[]}
+        onStatusEffects={() => undefined}
+        spells={[{ name: 'Shield', level: 1, castingTime }]}
+        features={[]}
+        concentration={null}
+        onConcentrate={() => undefined}
+        onUse={api}
+      />,
+    );
+  const open = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Aria spell list' }));
+    fireEvent.click(screen.getByText('Shield'));
+  };
+
+  it('is a button that spends the action it names', () => {
+    const spend = vi.fn(() => undefined);
+    withSpell('1 reaction, which you take when hit', { spend, spent: () => false });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: '1 reaction, which you take when hit' }));
+    expect(spend).toHaveBeenCalledWith(expect.objectContaining({ kind: 'turn', turn: 'reaction' }));
+  });
+
+  it('stays plain text for a long casting time', () => {
+    withSpell('10 minutes', { spend: () => undefined, spent: () => false });
+    open();
+    expect(screen.queryByRole('button', { name: '10 minutes' })).not.toBeInTheDocument();
+    expect(screen.getByText('10 minutes')).toBeInTheDocument();
   });
 });

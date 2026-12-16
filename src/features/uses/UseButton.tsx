@@ -3,22 +3,23 @@ import { spendText, type UseCode } from './useCode';
 import { useSpender } from './useContext';
 
 /** A spending code in rendered markdown: a button inside a stat sheet, bold text elsewhere. */
-export function UseButton({ use }: { use: UseCode }) {
-  const spend = useSpender();
+export function UseButton({ use, text }: { use: UseCode; text?: string }) {
+  const api = useSpender();
   const [note, setNote] = useState('');
-  if (!spend) return <strong>{spendText(use)}</strong>;
+  if (!api) return <strong>{text ?? spendText(use)}</strong>;
+  const spent = api.spent(use);
   return (
     <button
       type="button"
-      className={`text__use${note ? ' text__use--failed' : ''}`}
-      title={note || `Spend ${spendText(use)}`}
+      className={`text__use${spent ? ' text__use--spent' : ''}${note ? ' text__use--failed' : ''}`}
+      title={note || (spent ? `${spendText(use)} is used up` : `Spend ${spendText(use)}`)}
       onClick={() => {
-        const error = spend(use);
+        const error = api.spend(use);
         setNote(error ?? '');
         if (error) window.setTimeout(() => setNote(''), 2500);
       }}
     >
-      {spendText(use)}
+      {text ?? spendText(use)}
     </button>
   );
 }
