@@ -1013,6 +1013,16 @@
 }
 
 /* Hover preview of a link (HoverPreview.tsx): a small read-only card next to the pointer. */
+.hover-preview .embed__panel {
+  /* The card scrolls as a whole: a second scroll bar inside the embed would be one too many. */
+  max-height: none;
+  overflow: visible;
+}
+
+.hover-preview .embed__body {
+  overflow: visible;
+}
+
 .hover-preview {
   position: fixed;
   z-index: 60;

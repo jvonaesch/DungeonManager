@@ -78,13 +78,16 @@ describe('HoverPreview', () => {
     fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
     await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
     const card = screen.getByRole('tooltip');
-    // The enlarge button opens a popup (a dialog in the body).
+    // The enlarge button opens a popup (a dialog in the body) a moment after the click.
+    const enlarge = document.createElement('button');
+    enlarge.className = 'embed__enlarge';
+    card.append(enlarge);
+    fireEvent.click(enlarge);
     const dialog = document.createElement('dialog');
     dialog.className = 'popup';
+    await act(async () => void vi.advanceTimersByTime(20));
     dialog.setAttribute('open', '');
     document.body.append(dialog);
-    fireEvent.click(card);
-    await act(async () => void vi.advanceTimersByTime(5));
     fireEvent.mouseMove(document.body, { clientX: 600, clientY: 500 });
     fireEvent.scroll(document.body);
     fireEvent.keyDown(document.body, { key: 'a' });

@@ -26,20 +26,29 @@ export function HoverPreview() {
      * the pointer does; it closes with the first event after the popup is gone.
      */
     let pinned = false;
+    /** Whether the popup has been seen open (it mounts a moment after the click). */
+    let seen = false;
+    let pinnedAt = 0;
     const popupOpen = () => !!document.querySelector('dialog.popup[open]');
     const pinnedNow = () => {
       if (!pinned) return false;
-      if (popupOpen()) return true;
+      if (popupOpen()) {
+        seen = true;
+        return true;
+      }
+      // Not open yet (just clicked): wait a little before deciding that nothing opened.
+      if (!seen && Date.now() - pinnedAt < 1500) return true;
       pinned = false;
       hide();
       return true;
     };
     const onClick = (e: MouseEvent) => {
-      if (!inPreview(e.target)) return;
-      // The popup mounts after the click has been handled.
-      window.setTimeout(() => {
-        if (popupOpen()) pinned = true;
-      });
+      if (!(e.target instanceof Element) || !e.target.closest('.hover-preview .embed__enlarge')) return;
+      pinned = true;
+      seen = false;
+      pinnedAt = Date.now();
+      window.clearTimeout(leaving);
+      leaving = undefined;
     };
     const inPreview = (t: EventTarget | null) => t instanceof Element && !!t.closest('.hover-preview');
     const hide = () => {

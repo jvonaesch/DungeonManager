@@ -115,6 +115,21 @@ describe('table widget', () => {
       expect(v.state.doc.toString()).toContain('| B | C | 6 |\n| 2 | 3 |  |');
     });
 
+    it('dragging out of the cell being edited switches from text to cell selection', () => {
+      const v = open(BIG);
+      const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="0"]')!;
+      cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      const editor = cell.querySelector<HTMLElement>('.cm-editor')!;
+      expect(editor).not.toBeNull();
+      editor.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+      v.dom
+        .querySelector<HTMLElement>('td[data-row="1"][data-col="1"]')!
+        .dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      expect(selected(v)).toEqual(['1', '2', '4', '5']);
+      expect(v.dom.querySelector('.cm-md-table-widget .cm-editor')).toBeNull();
+    });
+
     it('a click without dragging still edits the cell', () => {
       const v = open(BIG);
       const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="0"]')!;

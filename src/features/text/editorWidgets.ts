@@ -527,14 +527,28 @@ export class TableWidget extends WidgetType {
         const k = Number(c.dataset.col);
         c.classList.toggle('is-selected', !!sel && r >= sel.r0 && r <= sel.r1 && k >= sel.c0 && k <= sel.c1);
       });
+    /** Ends the edit of the cell that is open, writing its text back. */
+    let finishOpen: (() => void) | null = null;
     const select = (rect: CellRect | null) => {
       sel = rect;
       paint();
       if (!rect) return;
-      // A cell being edited is finished (its blur writes the text back), the table takes the keyboard.
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && wrap.contains(active)) active.blur();
+      // A cell being edited is finished (its text is written back), the table takes the keyboard.
+      finishOpen?.();
       wrap.focus({ preventScroll: true });
+    };
+    /** While the button stays down, the selection follows the pointer from `from`. */
+    const follow = (from: { row: number; col: number }) => {
+      const move = (m: MouseEvent) => {
+        const over = cellOf(m.target);
+        if (over && wrap.contains(over)) select(rectBetween(from, posOf(over)));
+      };
+      const up = () => {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
     };
     const cellOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('th, td') : null);
     const posOf = (cell: HTMLElement) => ({ row: Number(cell.dataset.row), col: Number(cell.dataset.col) });
@@ -550,6 +564,7 @@ export class TableWidget extends WidgetType {
       const finish = (move?: { row: number; col: number }, addRow = false) => {
         if (done) return;
         done = true;
+        if (finishOpen === finishHere) finishOpen = null;
         const text = escapeCell(sub.state.doc.toString());
         sub.destroy();
         if (text === before && !addRow) {
@@ -568,6 +583,8 @@ export class TableWidget extends WidgetType {
           move,
         );
       };
+      const finishHere = () => finish();
+      finishOpen = finishHere;
       const cols = this.head.length;
       const lastRow = this.rows.length - 1;
       const go = (dx: number): boolean => {
@@ -632,8 +649,30 @@ export class TableWidget extends WidgetType {
       if (e.button !== 0) return;
       const cell = cellOf(e.target);
       const editor = cell?.querySelector<HTMLElement>('.cm-editor');
-      // A click in the cell's editor is the editor's own (caret, selection, links).
-      if (editor && editor.contains(target)) return;
+      // A click in the cell's editor is the editor's own (caret, selection, links); dragging out of the cell
+      // turns the text selection into a selection of cells.
+      if (editor && editor.contains(target)) {
+        if (cell) {
+          const from = posOf(cell);
+          const move = (m: MouseEvent) => {
+            const over = cellOf(m.target);
+            if (!over || over === cell || !wrap.contains(over)) return;
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+            anchor = from;
+            window.getSelection()?.removeAllRanges();
+            select(rectBetween(from, posOf(over)));
+            follow(from);
+          };
+          const up = () => {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+          };
+          document.addEventListener('mousemove', move);
+          document.addEventListener('mouseup', up);
+        }
+        return;
+      }
       e.preventDefault();
       const sub = editor ? EditorView.findFromDOM(editor) : null;
       if (sub) {
