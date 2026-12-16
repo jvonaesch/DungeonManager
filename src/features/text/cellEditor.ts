@@ -4,6 +4,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, type KeyBinding } from '@codemirror/view';
 import { asksTab, followLink, linkOf, type LinkActions } from './linkActions';
 import { livePreview } from './livePreview';
+import { markdownPairing } from './pairing';
 import { markdownLanguage } from './markdownLanguage';
 import { wikiCompletion } from './wikiCompletion';
 
@@ -47,7 +48,7 @@ export function createCellEditor({
           ...defaultKeymap,
           ...historyKeymap,
         ]),
-        EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['['] } }]),
+        markdownPairing,
         // A cell is one line.
         EditorState.transactionFilter.of((tr) => (tr.newDoc.lines > 1 ? [] : tr)),
         EditorView.lineWrapping,

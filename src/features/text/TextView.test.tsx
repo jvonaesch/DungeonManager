@@ -41,9 +41,19 @@ async function editor(container: HTMLElement): Promise<EditorView> {
   return EditorView.findFromDOM(container.querySelector<HTMLElement>('.cm-editor')!)!;
 }
 
-function Harness({ text, path = 'Index.md', writable = true }: { text: string; path?: string; writable?: boolean }) {
+function Harness({
+  text,
+  path = 'Index.md',
+  writable = true,
+  mode,
+}: {
+  text: string;
+  path?: string;
+  writable?: boolean;
+  mode?: 'edit' | 'view';
+}) {
   const [value, setValue] = useState(text);
-  return <TextView path={path} text={value} writable={writable} onChange={setValue} />;
+  return <TextView path={path} text={value} writable={writable} mode={mode} onChange={setValue} />;
 }
 
 describe('TextView (editing)', () => {
@@ -60,6 +70,48 @@ describe('TextView (editing)', () => {
     await editor(container);
     fireEvent.contextMenu(container.querySelector('.text__editor')!);
     expect(useMenuStore.getState().open?.label).toBe('Text actions');
+  });
+});
+
+describe('TextView (picture and tags in the front matter)', () => {
+  const text = '---\ntags: [monster, cave]\nimage: maps/town.png\nrank: 3\n---\n# Hello';
+
+  it('shows the tags and the picture of a note, and the front matter table only when asked', () => {
+    useSettings.setState({ showFrontMatter: false });
+    const { unmount } = render(<Harness mode="view" text={text} />);
+    expect(screen.getByText('monster')).toBeInTheDocument();
+    expect(screen.getByText('cave')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Front matter' })).toBeNull();
+    unmount();
+    useSettings.setState({ showFrontMatter: true });
+    render(<Harness mode="view" text={text} />);
+    const table = screen.getByRole('table', { name: 'Front matter' });
+    expect(table).toHaveTextContent('rank');
+    expect(table).toHaveTextContent('3');
+    useSettings.setState({ showFrontMatter: false });
+  });
+
+  it('hides the tags with their button in edit mode without removing them from the file', async () => {
+    const { container } = render(<Harness text={text} />);
+    const view = await editor(container);
+    fireEvent.click(screen.getByTitle('Hide tags'));
+    expect(screen.queryByText('monster')).toBeNull();
+    expect(view.state.doc.toString()).toBe(text);
+    fireEvent.click(screen.getByTitle('Show tags'));
+    expect(screen.getByText('monster')).toBeInTheDocument();
+  });
+});
+
+describe('TextView (tasks in the rendered text)', () => {
+  it('toggles a task checkbox of the view mode, but not in a read-only campaign', () => {
+    const { unmount } = render(<Harness mode="view" text={'- [ ] one\n- [x] two'} />);
+    const boxes = screen.getAllByRole('checkbox', { name: 'Task' });
+    expect(boxes[0]).not.toBeChecked();
+    fireEvent.click(boxes[0]);
+    expect(screen.getAllByRole('checkbox', { name: 'Task' })[0]).toBeChecked();
+    unmount();
+    render(<Harness writable={false} text={'- [ ] one'} />);
+    expect(screen.getByRole('checkbox', { name: 'Task' })).toBeDisabled();
   });
 });
 
@@ -327,7 +379,7 @@ describe('TextView (editor)', () => {
     expect(view.state.doc.toString()).toBe(text);
   });
 
-  it('draws a table as a table away from the cursor and as text when the cursor is in it', async () => {
+  it('always draws a table as a table and keeps the cursor out of it', async () => {
     const text = '| Name | HP |\n| --- | ---: |\n| Goblin | 7 |\n| [[Goblin]] | **9** |\n\nend';
     const { container } = render(<Harness text={text} />);
     const view = await editor(container);
@@ -337,11 +389,16 @@ describe('TextView (editor)', () => {
     expect(table.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(table.querySelector('strong')).toHaveTextContent('9');
     expect(table.querySelector('[data-link-kind="wiki"]')).toHaveTextContent('Goblin');
-    // A cursor in the table (or at the start of the text) leaves the table drawn until the editor is in use.
-    view.dispatch({ selection: { anchor: 5 } });
-    expect(container.querySelector('.cm-md-table-widget')).not.toBeNull();
+    // A cursor that would land in the table is moved past it: to its end from above, to its start from below.
+    view.dispatch({ selection: { anchor: 0 } });
     view.dispatch({ effects: setFocus.of(true) });
-    expect(container.querySelector('.cm-md-table-widget')).toBeNull();
+    view.dispatch({ selection: { anchor: 5 } });
+    const tableEnd = text.indexOf('\n\nend');
+    expect(view.state.selection.main.head).toBe(tableEnd);
+    view.dispatch({ selection: { anchor: tableEnd + 3 } });
+    view.dispatch({ selection: { anchor: 7 } });
+    expect(view.state.selection.main.head).toBe(0);
+    expect(container.querySelector('.cm-md-table-widget')).not.toBeNull();
     expect(view.state.doc.toString()).toBe(text);
   });
 

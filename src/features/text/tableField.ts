@@ -1,5 +1,5 @@
 import { ensureSyntaxTree } from '@codemirror/language';
-import { Facet, StateEffect, StateField, type EditorState, type Range } from '@codemirror/state';
+import { EditorSelection, EditorState, Facet, StateEffect, StateField, type Range } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
 import { TableWidget } from './editorWidgets';
 import type { LinkActions } from './linkActions';
@@ -20,8 +20,8 @@ const hasFocus = StateField.define<boolean>({
 });
 
 /**
- * Tables are drawn as real tables while the cursor is not in them. A block widget replaces the table's lines, which
- * a view plugin may not do, so this is a state field. See docs/ui/Text View.md#Live editing
+ * Tables are always drawn as real tables, the cursor is kept out of them (`keepOutOfTables`). A block widget replaces
+ * the table's lines, which a view plugin may not do, so this is a state field. See docs/ui/Text View.md#Live editing
  */
 function build(state: EditorState): DecorationSet {
   const tree = ensureSyntaxTree(state, state.doc.length, 50);
@@ -34,10 +34,6 @@ function build(state: EditorState): DecorationSet {
       if (node.name !== 'Table') return;
       const { from, to } = node;
       if (from < fmEnd || state.doc.lineAt(from).from !== from || state.doc.lineAt(to).to !== to) return false;
-      // The cursor in a table shows its markdown lines, but only while the editor has the focus: a text that
-      // opens with its cursor at 0 (or the focus in a table cell) draws a table at the top as a table.
-      if (state.field(hasFocus, false) && state.selection.ranges.some((r) => r.from <= to && r.to >= from))
-        return false;
       const source = state.doc.sliceString(from, to);
       const table = parseMarkdown(source)[0];
       if (table?.type !== 'table') return false;
@@ -65,8 +61,37 @@ export const tableField = StateField.define<DecorationSet>({
   ],
 });
 
+/** The ranges of the drawn tables of a state. */
+function tableRanges(state: EditorState): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  state.field(tableField, false)?.between(0, state.doc.length, (from, to) => {
+    out.push({ from, to });
+  });
+  return out;
+}
+
+/**
+ * The markdown of a table is never shown: a cursor that would land inside a drawn table is moved past it, to its
+ * end when it came from above and to its start when it came from below (so Up and Down step over a table).
+ */
+const keepOutOfTables = EditorState.transactionFilter.of((tr) => {
+  if (!tr.selection || tr.docChanged) return tr;
+  const tables = tableRanges(tr.startState);
+  if (tables.length === 0) return tr;
+  const before = tr.startState.selection.main.head;
+  let moved = false;
+  const ranges = tr.selection.ranges.map((r) => {
+    const t = tables.find((x) => r.empty && r.head > x.from && r.head < x.to);
+    if (!t) return r;
+    moved = true;
+    return EditorSelection.cursor(before <= t.from ? t.to : t.from);
+  });
+  return moved ? [tr, { selection: EditorSelection.create(ranges, tr.selection.mainIndex), sequential: true }] : tr;
+});
+
 /** The table drawing with the focus tracking it depends on. */
 export const tableExtensions = [
+  keepOutOfTables,
   hasFocus,
   // `focus` and `blur` do not bubble, so a text field inside a table cell does not count as the editor's focus.
   EditorView.domEventHandlers({

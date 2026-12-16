@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { usePortraitUrl } from './portrait';
 import { PortraitLightbox } from './PortraitLightbox';
 import { Icon } from '../../icons/Icon';
+import type { IconName } from '../../icons/icons';
 
 /** The initial shown when a portrait has no image (a picture, e.g. an item's, shows a chest icon instead). */
 const portraitInitial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
@@ -19,6 +20,7 @@ export function PortraitButton({
   title,
   label,
   noun = 'portrait',
+  icon = 'chest',
   children,
 }: {
   name: string;
@@ -30,6 +32,8 @@ export function PortraitButton({
   label?: string;
   /** What the image is called in labels: a stat sheet's portrait or an item's picture. */
   noun?: 'portrait' | 'picture';
+  /** The icon a picture without an image shows (a chest for items). */
+  icon?: IconName;
   /** Extra content on top, e.g. the "choose image" overlay. */
   children?: ReactNode;
 }) {
@@ -51,7 +55,7 @@ export function PortraitButton({
         {shown ? (
           <img src={shown} alt="" onError={() => setFailed(shown)} />
         ) : noun === 'picture' ? (
-          <Icon name="chest" className="portrait__chest" aria-hidden="true" />
+          <Icon name={icon} className="portrait__chest" aria-hidden="true" />
         ) : (
           <span className="portrait__initial" aria-hidden="true">
             {initial}

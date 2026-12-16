@@ -35,7 +35,39 @@ export type Block =
 export interface ListItem {
   /** `null` for a plain item, otherwise the state of a `[ ]` / `[x]` task. */
   checked: boolean | null;
+  /** Position of a task among all tasks of the text (document order), for `toggleTask()`. */
+  task?: number;
   children: Block[];
+}
+
+/**
+ * Inline nodes with everything that is clickable or big drawn as plain formatted text: links keep their label,
+ * wiki links their alias or name, dice codes their label, pictures and embeds their alt text. For previews inside
+ * buttons and list rows, where a link would nest a control in a control.
+ */
+export function flattenInline(nodes: Inline[]): Inline[] {
+  return nodes.map((n): Inline => {
+    switch (n.type) {
+      case 'link':
+      case 'bold':
+      case 'italic':
+      case 'strike':
+      case 'mark':
+        return n.type === 'link'
+          ? { type: 'text', text: inlineText(n.children) }
+          : { ...n, children: flattenInline(n.children) };
+      case 'wikilink':
+        return { type: 'text', text: n.alias || n.heading || n.target };
+      case 'roll':
+        return { type: 'text', text: n.label || n.notation };
+      case 'image':
+        return { type: 'text', text: n.alt };
+      case 'embed':
+        return { type: 'text', text: n.target };
+      default:
+        return n;
+    }
+  });
 }
 
 /** Anchor id of a heading: lower case, punctuation dropped, spaces turned into `-`. */
@@ -209,6 +241,9 @@ export function parseMarkdown(text: string): Block[] {
   return parseBlocks(lines.slice(from), ids);
 }
 
+/** Key of the task counter in the map that otherwise counts heading ids (a heading slug never contains a NUL). */
+const TASK_COUNTER = '\0tasks';
+
 function parseBlocks(lines: string[], ids: Map<string, number>): Block[] {
   const blocks: Block[] = [];
   let i = 0;
@@ -291,8 +326,12 @@ function parseBlocks(lines: string[], ids: Map<string, number>): Block[] {
         }
         const task = /^\[([ xX])\]\s+(.*)$/.exec(content);
         const first = task ? task[2] : content;
+        // Tasks are numbered in document order (parents before their nested tasks); the counter lives in `ids`.
+        const taskNumber = task ? (ids.get(TASK_COUNTER) ?? 0) : undefined;
+        if (task) ids.set(TASK_COUNTER, (taskNumber ?? 0) + 1);
         items.push({
           checked: task ? task[1] !== ' ' : null,
+          ...(taskNumber !== undefined ? { task: taskNumber } : {}),
           children: parseBlocks([first, ...innerLines], ids),
         });
       }
@@ -331,6 +370,38 @@ function parseBlocks(lines: string[], ids: Map<string, number>): Block[] {
     blocks.push({ type: 'paragraph', children: parseInline(para.map((l) => l.trim()).join('\n')) });
   }
   return blocks;
+}
+
+/**
+ * The text with task number `n` (see `ListItem.task`) checked or unchecked, or null when there is no such task.
+ * Tasks in fenced code blocks and in the front matter don't count, as for the parser.
+ */
+export function toggleTask(text: string, n: number): string | null {
+  const lines = text.split('\n');
+  let from = 0;
+  if (lines[0]?.trim() === '---') {
+    const end = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(l.replace(/\r$/, '')));
+    if (end > 0) from = end + 1;
+  }
+  let fence: string | null = null;
+  let count = 0;
+  for (let i = from; i < lines.length; i++) {
+    const line = lines[i];
+    const f = /^\s*(?:>\s*)*(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      if (!fence) fence = f[1][0];
+      else if (f[1][0] === fence) fence = null;
+      continue;
+    }
+    if (fence) continue;
+    const m = /^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\]\s)/.exec(line);
+    if (!m) continue;
+    if (count++ === n) {
+      lines[i] = m[1] + (m[2] === ' ' ? 'x' : ' ') + line.slice(m[1].length + 1);
+      return lines.join('\n');
+    }
+  }
+  return null;
 }
 
 /** Headings of a text with their anchor ids (for `[[Note#Heading]]` links). */

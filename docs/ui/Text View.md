@@ -42,6 +42,16 @@ The same editor is used for the **notes** of a [[Stat Sheet View#Notes|stat shee
 
 Not drawn yet: tables inside quotes or lists (kept as text). The bundle is built without `@codemirror/lang-markdown` (it would add the HTML, CSS and JavaScript languages); `LiveEditor.tsx` builds the markdown language from `@lezer/markdown` with the GFM extensions and `listKeys.ts` replaces its Enter handling.
 
+### Typing helpers
+
+- Typing `(`, `[`, `{`, `*` or `_` writes the counterpart and puts the cursor between; with text selected the symbols wrap the selection. Typing the closer in front of an identical one steps over it, and `*|*` followed by `*` becomes `**|**`. (`markdownPairing` in `pairing.ts`, used by the live, inline and table-cell editors.) Autocomplete does not double an existing `]]`.
+- A markdown table is always drawn as a table; a cursor that would land inside one moves to its end (coming from above) or start (from below).
+- Task checkboxes (`- [ ]`) can be toggled in the rendered view too (`toggleTask` in `markdown.ts`); the file changes, so it needs a writable file.
+
+### Picture and tags
+
+In edit mode the header has a picture button and a tag button. The picture (`image:` in the front matter) shows left of the title and is edited like a character portrait; tags (`tags: [a, b]`) are a chip list under the buttons. Toggling a button off only hides the field; the value stays. Front matter handling is in `frontMatter.ts`, the controls in `NoteMeta.tsx`. The setting *Show front matter in notes* (default off) shows the whole front matter as a table at the top of the rendered view.
+
 ### Tables
 
 Markdown (pipe) tables are editable without touching the pipes (not the app's [[Random Tables View|random tables]]). The logic is plain data code in `tableEdit.ts` (parse the lines into raw cell texts, change rows, columns and alignment, write the lines back; `|` typed in a cell is escaped as `\|`); `TableWidget` in `editorWidgets.ts` is the interface:
@@ -100,6 +110,8 @@ Links can point at any file: notes open as texts, JSON files in their own views 
 **Links to missing files** are not errors: they show dimmed with a dashed underline. In a writable campaign, clicking a `[[Name]]` link to a note that does not exist **creates `Name.md`** next to the text (or in the folder the name spells out) and opens it in edit mode, like Obsidian; in read-only campaigns the tooltip just says the file does not exist.
 
 ### Embeds
+
+Several embeds on one line sit next to each other and wrap to separate lines when there is no room.
 
 A link with a leading `!` shows the file instead of linking to it (the Obsidian notation, so it is plain text to other tools). One syntax covers everything, resolved like `[[links]]` (`embedOf()` in `embeds.ts`); pictures keep their own embed ([[#Live editing]]):
 

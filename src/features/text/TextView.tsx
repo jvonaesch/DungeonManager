@@ -1,4 +1,15 @@
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  Fragment,
+  lazy,
+  useContext,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { displayName } from '../campaign/fs/paths';
 import { isImagePath } from '../campaign/fs/paths';
 import { TitleField } from '../documents/TitleField';
@@ -17,10 +28,22 @@ import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
 import { previewAttributes } from './hoverPreview';
 import { asksTab, useLinkActions, type LinkActions } from './linkActions';
-import { calloutOf, headingsOf, parseInline, parseMarkdown, sameHeading, type Block, type Inline } from './markdown';
+import {
+  calloutOf,
+  flattenInline,
+  headingsOf,
+  parseInline,
+  parseMarkdown,
+  sameHeading,
+  toggleTask,
+  type Block,
+  type Inline,
+} from './markdown';
 import { useTextUi } from './textUi';
 import { RollButton } from './RollButton';
-import type { SheetMode } from '../settings/settingsStore';
+import { useSettings, type SheetMode } from '../settings/settingsStore';
+import { FrontMatterTable, useNoteMeta } from './NoteMeta';
+import { PortraitField } from '../stat-sheet/PortraitField';
 import '../../styles/text.css';
 
 // CodeMirror is loaded when the first writable text opens, not with the app.
@@ -57,30 +80,48 @@ export function TextView({
   const setTitle = (value: string) => setTyped({ name, title: value });
   const editing = writable && mode === 'edit';
   const actions = useLinkActions(path, editing);
+  const showFrontMatter = useSettings((s) => s.showFrontMatter);
+  const meta = useNoteMeta(text, editing, onChange);
 
   return (
     <div className="text">
       <div className="text__top">
-        <TitleField
-          label="Document name"
-          value={title}
-          fallback="Unnamed"
-          editable={editing}
-          {...nameField}
-          onChange={setTitle}
-          onCommit={(value, before) => {
-            nameField.onCommit(value, before);
-            setTitle(name);
-          }}
-          className="text__title"
-        />
+        {meta.image && (
+          <PortraitField
+            path={path}
+            name={title || name}
+            image={meta.imagePath}
+            editable={editing}
+            onChange={meta.setImage}
+            noun="picture"
+            icon="text"
+          />
+        )}
+        <div className="text__identity">
+          <TitleField
+            label="Document name"
+            value={title}
+            fallback="Unnamed"
+            editable={editing}
+            {...nameField}
+            onChange={setTitle}
+            onCommit={(value, before) => {
+              nameField.onCommit(value, before);
+              setTitle(name);
+            }}
+            className="text__title"
+          />
+          {meta.buttons}
+          {meta.tags}
+        </div>
       </div>
+      {!editing && showFrontMatter && <FrontMatterTable text={text} />}
       {editing ? (
         <Suspense fallback={<div className="text__editor text__editor--loading" aria-busy="true" />}>
           <LiveEditor path={path} text={text} actions={actions} onChange={onChange} onBlur={onBlur} />
         </Suspense>
       ) : (
-        <Rendered path={path} text={text} actions={actions} />
+        <Rendered path={path} text={text} actions={actions} onToggleTask={writable ? onChange : undefined} />
       )}
     </div>
   );
@@ -88,17 +129,23 @@ export function TextView({
 
 type Ctx = LinkActions;
 
+/** Toggles task number `n` of the text being rendered; null when the text can't be changed. */
+const TaskToggle = createContext<((n: number) => void) | null>(null);
+
 export function Rendered({
   path,
   text,
   actions: ctx,
   scroll = true,
+  onToggleTask,
 }: {
   path: string;
   text: string;
   actions: LinkActions;
   /** Scrolls to the heading a link asked for; off in embedded tiles, which must not take it from the open text. */
   scroll?: boolean;
+  /** Makes the task checkboxes clickable: gets the text with the task toggled. */
+  onToggleTask?: (text: string) => void;
 }) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   const root = useRef<HTMLDivElement>(null);
@@ -117,7 +164,18 @@ export function Rendered({
 
   return (
     <div className="text__body" ref={root}>
-      {blocks.length ? <BlockList blocks={blocks} ctx={ctx} /> : <p className="text-muted">Empty note.</p>}
+      <TaskToggle.Provider
+        value={
+          onToggleTask
+            ? (n) => {
+                const next = toggleTask(text, n);
+                if (next !== null) onToggleTask(next);
+              }
+            : null
+        }
+      >
+        {blocks.length ? <BlockList blocks={blocks} ctx={ctx} /> : <p className="text-muted">Empty note.</p>}
+      </TaskToggle.Provider>
     </div>
   );
 }
@@ -129,6 +187,15 @@ function BlockList({ blocks, ctx }: { blocks: Block[]; ctx: Ctx }) {
         <BlockView key={i} block={block} ctx={ctx} />
       ))}
     </>
+  );
+}
+
+function TaskBox({ checked, task }: { checked: boolean; task?: number }) {
+  const toggle = useContext(TaskToggle);
+  return toggle && task !== undefined ? (
+    <input type="checkbox" checked={checked} aria-label="Task" onChange={() => toggle(task)} />
+  ) : (
+    <input type="checkbox" checked={checked} readOnly disabled aria-label="Task" />
   );
 }
 
@@ -196,9 +263,7 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
         >
           {block.items.map((item, i) => (
             <li key={i}>
-              {item.checked !== null && (
-                <input type="checkbox" checked={item.checked} readOnly disabled aria-label="Task" />
-              )}
+              {item.checked !== null && <TaskBox checked={item.checked} task={item.task} />}
               <BlockList blocks={item.children} ctx={ctx} />
             </li>
           ))}
@@ -244,6 +309,18 @@ export function InlineMarkdown({ path, text }: { path: string; text: string }) {
   const nodes = useMemo(() => parseInline(text), [text]);
   return <Inlines nodes={nodes} ctx={actions} />;
 }
+
+/**
+ * One line of markdown for previews in list rows (library list, SRD search): bold, italic, strikethrough, highlight
+ * and code are formatted; links, dice and pictures show only their text, so nothing clickable sits inside the row's
+ * button. See docs/ui/Markdown Fields.md#Inline fields
+ */
+export function InlinePreview({ text }: { text: string }) {
+  const nodes = useMemo(() => flattenInline(parseInline(text)), [text]);
+  return <Inlines nodes={nodes} ctx={PLAIN_CTX} />;
+}
+
+const PLAIN_CTX: LinkActions = { files: [], path: '', writable: false, open: () => undefined, create: () => undefined };
 
 function Inlines({ nodes, ctx }: { nodes: Inline[]; ctx: Ctx }): ReactNode {
   return (

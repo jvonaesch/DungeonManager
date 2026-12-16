@@ -135,3 +135,40 @@ describe('dice rolls', () => {
     expect(parseInline('`dice: nope`')).toEqual([{ type: 'code', text: 'dice: nope' }]);
   });
 });
+
+describe('task toggling', () => {
+  it('numbers tasks in document order and toggles the line', async () => {
+    const { parseMarkdown, toggleTask } = await import('./markdown');
+    const text =
+      '---\ntitle: x\n---\n- [ ] one\n  - [x] nested\n```\n- [ ] in code\n```\n> - [ ] quoted\n1. [ ] numbered';
+    const tasks: number[] = [];
+    const walk = (blocks: ReturnType<typeof parseMarkdown>) => {
+      for (const b of blocks) {
+        if (b.type === 'list')
+          for (const item of b.items) {
+            if (item.task !== undefined) tasks.push(item.task);
+            walk(item.children);
+          }
+        if (b.type === 'quote') walk(b.children);
+      }
+    };
+    walk(parseMarkdown(text));
+    expect(tasks).toEqual([0, 1, 2, 3]);
+    expect(toggleTask(text, 0)).toContain('- [x] one');
+    expect(toggleTask(text, 1)).toContain('  - [ ] nested');
+    expect(toggleTask(text, 2)).toContain('> - [x] quoted');
+    expect(toggleTask(text, 3)).toContain('1. [x] numbered');
+    expect(toggleTask(text, 2)).toContain('- [ ] in code');
+    expect(toggleTask(text, 4)).toBeNull();
+  });
+});
+
+describe('flattenInline', () => {
+  it('keeps formatting and turns links, dice and pictures into their text', async () => {
+    const { flattenInline, parseInline, inlineText } = await import('./markdown');
+    const nodes = flattenInline(parseInline('**bold [link](a.md)** and [[Goblin|the goblin]] `dice: 1d6 | Hit`'));
+    expect(nodes[0]).toMatchObject({ type: 'bold' });
+    expect(nodes.some((n) => n.type === 'link' || n.type === 'wikilink' || n.type === 'roll')).toBe(false);
+    expect(inlineText(nodes)).toBe('bold link and the goblin Hit');
+  });
+});

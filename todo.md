@@ -22,24 +22,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - Make random table cards linkable and open library entry on linked cards (no change in title color when linked), just as with items and spells. 
 - Tables: render table names as inline markdown (strikethrough, links) too
 
-## Text notes
-
-- When multiple preview cards are linked on one line, try to display them next to each other, unless there is no space in which case you render them in separate lines as is currently. 
-- Allow adding an image (like portraits) to a text note by linking it in front matter. 
-- Add tags to markdown fields. 
-- image and tags can be edited through an image/nametag icon
-    - Tags function like proficiencies/languages when the tag icon is toggled (chip list under the top row of buttons)
-    - When the icon button is toggled, show a portrait image on the left of the title which can be edited in edit mode like character portraits
-- Default-off option to show front matter (as an associative table at the top of a document)
-
 ## Editing
 
-- Prevent markdown tables to ever show up as laid out symbols - move the cursor outside of the table if needed. 
-- In markdown when text is selected, place *, _ or parentheses/braces/brackets on both sides of the selection. If typed on their own, these symbols should write their counterpart and place the cursor in the middle. 
-- Make sure the autocomplete doesn't double-place the closing brackets if already present. 
-- Text: toggle task checkboxes in the read-only view
 - Tables: select multiple cells to delete all of them or copy a sub-table that can be pasted
-- Markdown: attack and item notes (one-line fields) take inline markdown; library list previews and SRD search previews still show raw text
 - Markdown/inline markdown: `action`, `bonus action` etc, render as bold text. When rendered on a character sheet or card, it becomes a pressable button - that character's respective action resource for that turn is used. Same goes for `resource: <res name>` or `spell: <level, (optional) ability>`. Adding `; <quantity>` at the end consumes multiple. 
 
 ## Settings 

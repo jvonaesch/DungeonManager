@@ -5,6 +5,7 @@ import { Icon } from '../../icons/Icon';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { libraryDragProps } from './libraryDrag';
 import { Popup } from '../../app/dialogs/Popup';
+import { InlinePreview } from '../text/TextView';
 import { useFocusWhenOpen } from '../../app/dialogs/useFocusWhenOpen';
 import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
@@ -589,7 +590,11 @@ function SavedEntries<T extends Entry>({
                             <strong>{entry.name}</strong>
                             {meta && <span className="text-muted"> · {meta}</span>}
                           </span>
-                          {preview && <span className="feature-library__description text-muted">{preview}</span>}
+                          {preview && (
+                            <span className="feature-library__description text-muted">
+                              <InlinePreview text={preview} />
+                            </span>
+                          )}
                         </button>
                         {manage && (hasCampaign || section.scope === 'campaign') && (
                           <button

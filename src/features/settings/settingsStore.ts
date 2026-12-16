@@ -41,6 +41,8 @@ export interface Settings {
   deathSavePrompt: ConcentrationPrompt;
   /** The popup asking whether the character is proficient when adding an attack roll from an item (the answer starts as the program's guess). */
   attackProficiencyPrompt: AttackProficiencyPrompt;
+  /** Show the front matter of a note as a table at the top of its rendered text (default off). */
+  showFrontMatter: boolean;
   /** Status effects whose rounds ran out are removed when a new initiative round starts, instead of only marked expired. */
   removeExpiredEffects: boolean;
   /** Initiative cards wrap into several columns on wide tiles (otherwise always one column). */
@@ -86,6 +88,7 @@ export const defaultSettings: Settings = {
   concentrationPrompt: 'hint',
   deathSavePrompt: 'hint',
   attackProficiencyPrompt: 'unsure',
+  showFrontMatter: false,
   removeExpiredEffects: false,
   initiativeColumns: false,
   showImages: false,

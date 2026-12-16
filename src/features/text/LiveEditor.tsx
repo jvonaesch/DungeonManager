@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { markdownPairing } from './pairing';
 import { markdownLanguage } from './markdownLanguage';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
@@ -141,7 +142,7 @@ export default function LiveEditor({
             ...defaultKeymap,
             ...historyKeymap,
           ]),
-          EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['['] } }]),
+          markdownPairing,
           ...(hint ? [placeholder(hint)] : []),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({

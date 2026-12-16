@@ -3,6 +3,7 @@ import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap } 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
+import { markdownPairing } from './pairing';
 import { markdownLanguage } from './markdownLanguage';
 import { asksTab, followLink, linkOf, type LinkActions } from './linkActions';
 import { cursorInElement, livePreview, refreshLive } from './livePreview';
@@ -97,7 +98,7 @@ export default function InlineEditor({
             ...defaultKeymap,
             ...historyKeymap,
           ]),
-          EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['['] } }]),
+          markdownPairing,
           // One line: pasted line breaks become spaces.
           EditorState.transactionFilter.of((tr) => {
             if (!tr.docChanged || !tr.newDoc.toString().includes('\n')) return tr;

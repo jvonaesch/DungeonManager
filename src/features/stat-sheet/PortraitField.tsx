@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { Icon } from '../../icons/Icon';
+import type { IconName } from '../../icons/icons';
 import { deleteUnusedPortrait, savePortrait } from './portrait';
 import { PortraitButton } from './PortraitButton';
 
@@ -16,6 +17,7 @@ export function PortraitField({
   editable,
   onChange,
   noun = 'portrait',
+  icon,
 }: {
   /** The file the image belongs to. */
   path: string;
@@ -25,6 +27,8 @@ export function PortraitField({
   editable: boolean;
   onChange: (image: string | undefined) => void;
   noun?: 'portrait' | 'picture';
+  /** Icon of a picture without an image (default: a chest). */
+  icon?: IconName;
 }) {
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -56,6 +60,7 @@ export function PortraitField({
         name={name}
         portrait={image}
         noun={noun}
+        icon={icon}
         title={`Choose a ${noun} image`}
         label={`Choose ${noun}`}
         onClick={() => input.current?.click()}

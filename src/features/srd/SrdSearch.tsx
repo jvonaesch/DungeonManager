@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Popup } from '../../app/dialogs/Popup';
+import { InlinePreview } from '../text/TextView';
 import { useFocusWhenOpen } from '../../app/dialogs/useFocusWhenOpen';
 import { MarkdownField } from '../text/MarkdownField';
 import { Icon } from '../../icons/Icon';
@@ -426,7 +427,11 @@ function ResultRow({
           <strong>{name}</strong>
           {text && <span className="text-muted"> · {text}</span>}
         </span>
-        {item && <span className="feature-library__description text-muted">{previewText(item)}</span>}
+        {item && (
+          <span className="feature-library__description text-muted">
+            <InlinePreview text={previewText(item)} />
+          </span>
+        )}
         {failed && <span className="text-muted">Could not load the details.</span>}
       </button>
       {expanded && item && (
