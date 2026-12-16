@@ -72,6 +72,16 @@ Besides the stable site the same workflow publishes an **always-latest build of 
 - Set the repository variable `DEPLOY_PAGES` to `false` to stop automatic deploys.
 - Stable is built from a second checkout of `main`, so both builds are checkouts of `main`, so a run by hand from a feature branch still publishes `main`.
 
+### Historical release notes
+
+The prepared summaries for published releases are in `scripts/release-notes-draft.md`. Preview the updates with:
+
+```sh
+node scripts/update-release-notes.mjs --dry-run
+```
+
+Run the script without `--dry-run` to update the releases. It asks for confirmation, checks that the draft tags are published, and verifies the saved notes. You need the GitHub CLI (`gh`) authenticated as an account with permission to edit releases. To skip the interactive confirmation, pass `--yes`.
+
 ### Troubleshooting
 
 **The site is empty.** This happened on the project's own Pages site: the Pages source was still *Deploy from a branch*. GitHub then publishes the repository files as they are (a "pages build and deployment" run after every push to `main`, which overwrites the workflow's deployment). The repository's `index.html` is the un-built development page: it loads `/src/main.tsx`, which does not exist on the server (and would not run in a browser anyway), so nothing renders. Fix: switch the source to *GitHub Actions* as above and run the Deploy workflow once.
