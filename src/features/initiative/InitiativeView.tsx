@@ -1,6 +1,6 @@
 import { useResolvedFeatures } from '../features/useFeatureLookup';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
-import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
+import type { Attack, EquipmentItem, Feature, Spell } from '../../types/statSheet';
 import { useResolvedItems } from '../items/useItemLookup';
 import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
@@ -54,7 +54,8 @@ import { TitleField } from '../documents/TitleField';
 import { readDroppedFiles, readDroppedSheets, type DroppedEntry } from '../party/partyFiles';
 import { MEMBER_DRAG_TYPE, memberAsParticipant, readMemberDrag } from '../party/partyMembers';
 import { openSheetLibrary } from '../library/libraryPicker';
-import { CombatantBar } from './CombatantBar';
+import { openMenu } from '../../app/menu/menuStore';
+import { CombatantBar, barViewMenu, useBarPanel } from './CombatantBar';
 import { ResourcePanel } from './ResourcePanel';
 import { spendForParticipant, spentForParticipant } from '../uses/useCode';
 import { AddFold } from './AddFold';
@@ -110,6 +111,7 @@ import '../../styles/initiative.css';
 const NO_SPELLS: Spell[] = [];
 const NO_FEATURES: Feature[] = [];
 const NO_ITEMS: EquipmentItem[] = [];
+const NO_ATTACKS: Attack[] = [];
 
 export interface InitiativeViewProps {
   /** Path of the initiative file; SRD creatures can be saved as stat sheets next to it. */
@@ -676,6 +678,8 @@ function ParticipantRow({
   // Linked features show the content of their library feature or feature card.
   const features = useResolvedFeatures(sheet?.features ?? NO_FEATURES);
   const items = useResolvedItems(sheet?.equipment ?? NO_ITEMS);
+  const [barPanel, setBarPanel] = useBarPanel();
+  const attacks = sheet?.attacks ?? NO_ATTACKS;
   const linked = p.statSheet ? sheets[p.statSheet] : undefined;
   const synced = isSynced(p, sheets);
   const values = liveValues(p, sheets);
@@ -694,6 +698,25 @@ function ParticipantRow({
       className={`combatant${active ? ' combatant--active' : ''}${down || dead ? ' combatant--down' : ''}${target ? ` combatant--drop-${target}` : ''}`}
       aria-current={active ? 'step' : undefined}
       aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
+      onContextMenu={(e) => {
+        // The *View* submenu opens the lists of the button bar (spells, features, attacks, items, resources).
+        if (e.defaultPrevented || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+          return;
+        const view = barViewMenu(
+          {
+            spells: spells.length > 0,
+            features: features.length > 0,
+            attacks: attacks.length > 0,
+            items: items.length > 0,
+            resources: true,
+          },
+          barPanel,
+          setBarPanel,
+        );
+        if (!view.length) return;
+        e.preventDefault();
+        openMenu({ x: e.clientX, y: e.clientY }, view, `${p.name} options`);
+      }}
       onDragOver={(e) => {
         if (!carries(e)) return;
         e.preventDefault();
@@ -927,6 +950,9 @@ function ParticipantRow({
           spells={spells}
           features={features}
           items={items}
+          attacks={attacks}
+          panel={barPanel}
+          onPanel={setBarPanel}
           concentration={values.concentration}
           concentrationControl={
             values.concentration ? (

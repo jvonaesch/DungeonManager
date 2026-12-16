@@ -1,5 +1,5 @@
-import type { AbilityKey, Attack, EquipmentItem, StatSheet } from '../../types/statSheet';
-import { formatModifier, modifierOf, proficiencyOf } from './abilities';
+import type { AbilityKey, Attack, EquipmentItem, Spell, StatSheet } from '../../types/statSheet';
+import { formatModifier, modifierOf, proficiencyOf, spellAttackBonus } from './abilities';
 
 /**
  * An attack roll made from a weapon item ("Add attack roll" in an item's menu): damage from the item's `damage`
@@ -115,4 +115,25 @@ function addFlat(dice: string, mod: number): string {
   if (!match) return dice;
   const total = Number(match[2] ?? 0) + mod;
   return total === 0 ? match[1] : `${match[1]}${total > 0 ? '+' : '-'}${Math.abs(total)}`;
+}
+
+/** Whether a spell can become an attack (it has a damage text and the sheet has spellcasting). */
+export const hasSpellAttackDamage = (sheet: Pick<StatSheet, 'spellcasting'>, spell: Pick<Spell, 'damage'>): boolean =>
+  !!sheet.spellcasting && !!spell.damage?.trim();
+
+/**
+ * The attack a spell makes: to hit = the sheet's spell attack bonus, damage dice and type from the spell's damage
+ * text (no ability modifier is added, as for spells in the rules). Null without spellcasting or a damage text.
+ * See docs/ui/Stat Sheet View.md#Attacks from spells
+ */
+export function spellAttack(sheet: StatSheet, spell: Pick<Spell, 'name' | 'damage'>): Attack | null {
+  const damage = parseItemDamage(spell.damage);
+  if (!sheet.spellcasting || !damage) return null;
+  const attack: Attack = {
+    name: spell.name,
+    toHit: spellAttackBonus(sheet, sheet.spellcasting.ability),
+    damage: damage.dice,
+  };
+  if (damage.type) attack.damageType = damage.type;
+  return attack;
 }

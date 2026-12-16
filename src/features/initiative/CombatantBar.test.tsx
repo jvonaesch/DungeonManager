@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { CombatantBar } from './CombatantBar';
+import { CombatantBar, barViewMenu } from './CombatantBar';
 import type { UseApi } from '../uses/useContext';
 
 const bar = (onUse?: UseApi) =>
@@ -111,5 +111,44 @@ describe('item list', () => {
     fireEvent.click(screen.getByText('Potion'));
     fireEvent.click(screen.getByRole('button', { name: 'Bonus action' }));
     expect(spend).toHaveBeenCalledWith(expect.objectContaining({ kind: 'turn', turn: 'bonusAction' }));
+  });
+});
+
+describe('attack list', () => {
+  it('opens from the axe button and lists the attacks with their dice', () => {
+    render(
+      <CombatantBar
+        name="Aria"
+        live
+        statusEffects={[]}
+        onStatusEffects={() => undefined}
+        spells={[]}
+        features={[]}
+        attacks={[{ name: 'Fire Bolt', toHit: 5, damage: '2d10', damageType: 'fire' }]}
+        concentration={null}
+        onConcentrate={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Aria attack list' }));
+    expect(screen.getByRole('region', { name: 'Aria attack list' })).toHaveTextContent('Fire Bolt');
+    expect(screen.getByRole('button', { name: 'Roll Fire Bolt damage: 2d10' })).toBeInTheDocument();
+  });
+});
+
+describe('barViewMenu', () => {
+  it('lists the available lists and toggles the open one', () => {
+    const set = vi.fn();
+    const [view] = barViewMenu({ spells: true, attacks: true, items: false }, 'attacks', set);
+    if (view === 'separator' || !('submenu' in view)) throw new Error('expected a submenu');
+    const labels = view.submenu.map((e) => e !== 'separator' && e.label);
+    expect(labels).toEqual(['Spell list', 'Attack list']);
+    const [spells, attacks] = view.submenu;
+    if (spells === 'separator' || attacks === 'separator' || !('onSelect' in spells) || !('onSelect' in attacks))
+      throw new Error('expected items');
+    spells.onSelect();
+    expect(set).toHaveBeenLastCalledWith('spells');
+    attacks.onSelect();
+    expect(set).toHaveBeenLastCalledWith(null);
+    expect(barViewMenu({}, null, set)).toEqual([]);
   });
 });

@@ -17,7 +17,7 @@ import {
 } from './attackDrag';
 import { moveOrCopy } from '../workspace/dragCopy';
 import { RowMenu } from './RowMenu';
-import { hasAttackDamage, itemAttack } from './itemAttack';
+import { hasAttackDamage, hasSpellAttackDamage, itemAttack, spellAttack } from './itemAttack';
 import {
   nameEditable as spellNameEditable,
   sourceOf as spellSourceOf,
@@ -2305,7 +2305,21 @@ function SpellcastingCard({
             count={sc.spells.length}
             onMove={moveSpell}
             handleProps={handle}
-            extraItems={spellLinkItems(own, lookup, (next) => setSpell(i, next))}
+            extraItems={[
+              ...(live && hasSpellAttackDamage(sheet, spell)
+                ? [
+                    {
+                      label: 'Add attack roll',
+                      icon: 'sword' as const,
+                      onSelect: () => {
+                        const made = spellAttack(sheet, spell);
+                        if (made) set({ attacks: insertAttack(sheet.attacks, sheet.attacks.length, made) });
+                      },
+                    },
+                  ]
+                : []),
+              ...spellLinkItems(own, lookup, (next) => setSpell(i, next)),
+            ]}
             onSaved={(scope) =>
               !own.link &&
               setSpell(i, {
