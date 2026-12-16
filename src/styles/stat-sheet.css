@@ -711,17 +711,22 @@
   gap: 2px 8px;
 }
 
-/* In view mode all attacks share the columns (name, to hit, damage), so their numbers line up from row to row. */
+/* In view mode all attacks share the columns (name, to hit, damage, damage type), so their numbers line up from row to row. */
 @supports (grid-template-columns: subgrid) {
   .attacks:has(> .attack:not(.attack--edit)) {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: 1fr auto auto auto;
     gap: 6px 8px;
   }
 
   .attacks > .attack:not(.attack--edit) {
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
+  }
+
+  /* The damage and its type are separate columns, so the start of the damage type text lines up too. */
+  .attacks > .attack:not(.attack--edit) .attack__damage {
+    display: contents;
   }
 }
 
