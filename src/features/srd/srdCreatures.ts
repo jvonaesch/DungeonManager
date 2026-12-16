@@ -8,6 +8,7 @@ import type {
   SpellSlot,
   StatSheet,
 } from '../../types/statSheet';
+import { addUseButtons } from '../uses/proseUses';
 import { parseNotation } from '../dice/notation';
 import { ABILITY_ORDER, SKILLS, abilityModifier } from '../stat-sheet/abilities';
 import { cleanText, creatureKind, formatChallengeRating, srdLabel, type SrdDoc, type SrdEdition } from './srdApi';
@@ -114,9 +115,10 @@ export function hasMoreText(action: Action): boolean {
 }
 
 function feature(action: Action, source: string): Feature {
+  const perDay = action.usage?.type === 'per day' && action.usage.times ? str(action.name) : undefined;
   return {
     name: `${str(action.name).trim()}${usageText(action.usage)}`,
-    description: cleanText(action.desc),
+    description: addUseButtons(cleanText(action.desc), perDay),
     source,
   };
 }

@@ -40,6 +40,7 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - (Stat Sheet: weight and carrying capacity for equipment)
 - (Lazy-load views to shrink the main bundle (dockview and zod make up most of it))
 - Card index: *Add card → Picture…* that picks an image file from the campaign or uploads one (today pictures come from dragging them in)
+- SRD: imported magic items with charges could add a sheet resource and `resource:` buttons when picked (prose charges are only converted for features with their own resource)
 - Stat sheet: a roll button on an item's damage pill and an *Add attack roll* entry on item cards too
 - Party: hit dice for copies and ad-hoc members (today only synced members spend them)
 - Card index: keep the search, kind filter and sort per tab between sessions
