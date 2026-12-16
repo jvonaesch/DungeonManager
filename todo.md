@@ -70,6 +70,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - Text: toggle task checkboxes in the read-only view
 - Tables: select multiple cells to delete all of them or copy a sub-table that can be pasted
 - Markdown: attack and item notes (one-line fields) take inline markdown; library list previews and SRD search previews still show raw text
+- Markdown/inline markdown: `action`, `bonus action` etc, render as bold text. When rendered on a character sheet or card, it becomes a pressable button - that character's respective action resource for that turn is used. Same goes for `resource: <res name>` or `spell: <level, (optional) ability>`. Adding `; <quantity>` at the end consumes multiple. 
 
 ## Sidebar
 
