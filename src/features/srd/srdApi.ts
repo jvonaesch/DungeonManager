@@ -1,6 +1,7 @@
 import type { EquipmentItem, Feature, PackContent } from '../../types/statSheet';
 import { itemStats, joinTags, propertyTag, rarityInText, type ItemStats } from '../items/itemFields';
 import { addRollButtons } from '../dice/rollCode';
+import { addUseButtons } from '../uses/proseUses';
 import { parseNotation } from '../dice/notation';
 import { SPELL_DETAIL_KEYS, type LibrarySpell, type SpellDetailKey } from '../library/spellLibrary';
 
@@ -410,7 +411,7 @@ export function toFeature(edition: SrdEdition, category: SrdCategory, doc: SrdDo
     paragraphs.push(docText(doc));
     source = [classFeatureSource(doc), srd].filter(Boolean).join(' · ');
   }
-  return { name, description: addRollButtons(paragraphs.filter(Boolean).join('\n')), source };
+  return { name, description: addUseButtons(addRollButtons(paragraphs.filter(Boolean).join('\n'))), source };
 }
 
 /** "Level 3 Evocation" or "Evocation cantrip". */
@@ -444,8 +445,8 @@ export function toSpell(edition: SrdEdition, doc: SrdDoc): LibrarySpell {
   if (concentration) duration = duration.replace(/^concentration,?\s*/i, '');
   if (concentration && duration) duration = duration[0].toUpperCase() + duration.slice(1);
   const higher = cleanText(doc.higher_level);
-  const description = addRollButtons(
-    [docText(doc), higher && `At higher levels. ${higher}`].filter(Boolean).join('\n'),
+  const description = addUseButtons(
+    addRollButtons([docText(doc), higher && `At higher levels. ${higher}`].filter(Boolean).join('\n')),
   );
   const spell: LibrarySpell = {
     name: doc.name.trim(),
@@ -591,7 +592,7 @@ export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc):
   const name = doc.name.trim();
   if (category === 'magic-items') {
     const kind = magicItemKind(edition, doc);
-    const text = addRollButtons(cleanText(doc.desc).split('\n').slice(1).join('\n'));
+    const text = addUseButtons(addRollButtons(cleanText(doc.desc).split('\n').slice(1).join('\n')));
     const rarity = rarityInText(kind);
     return {
       name,
@@ -620,7 +621,7 @@ export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc):
     .filter(Boolean)
     .join('\n');
   const item: SrdItem = { name, quantity: typeof doc.quantity === 'number' ? doc.quantity : 1, description };
-  const text = addRollButtons([docText(doc), extra].filter(Boolean).join('\n'));
+  const text = addUseButtons(addRollButtons([docText(doc), extra].filter(Boolean).join('\n')));
   if (text) item.text = text;
   // What fits a stat field goes there; the notes keep the rest (properties, mastery, strength, stealth).
   const notes = contents.length ? stats : weapon.damage || weapon.rest ? weapon.rest : armor.rest;

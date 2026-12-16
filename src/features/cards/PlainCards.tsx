@@ -23,7 +23,8 @@ import { MarkdownField } from '../text/MarkdownField';
 import { plainName } from '../stat-sheet/equipment';
 import { serializeDataFile } from '../../types/dataFile';
 import type { Participant } from '../../types/initiative';
-import type { Feature, Spell } from '../../types/statSheet';
+import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
+import { useResolvedItems } from '../items/useItemLookup';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
 import { CombatantBar } from '../initiative/CombatantBar';
 import { Avatar, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
@@ -504,6 +505,7 @@ export function ItemCardView({
 
 const NO_SPELLS: Spell[] = [];
 const NO_FEATURES: Feature[] = [];
+const NO_ITEMS: EquipmentItem[] = [];
 
 /** A participant that stands for a sheet that is read from and written to directly (HP, conditions, resources). */
 const sheetParticipant = (id: string, file: string, sheet: StatSheet): Participant => ({
@@ -534,6 +536,7 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
   const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
   // Linked features show the content of their library feature or feature card.
   const features = useResolvedFeatures(sheet?.features ?? NO_FEATURES);
+  const items = useResolvedItems(sheet?.equipment ?? NO_ITEMS);
   const name = sheet?.name.trim() || card.name || (file ? displayName(file) : 'Stat sheet');
   const open = (e: { ctrlKey: boolean; metaKey?: boolean; shiftKey: boolean }) =>
     file && useWorkspace.getState().openFile(file, { newTab: asksTab(e) });
@@ -621,6 +624,7 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
             onEffectRounds={(effectRounds) => onLive({ effectRounds })}
             spells={spells}
             features={features}
+            items={items}
             concentration={sheet.concentration ?? null}
             onConcentrate={(concentration) => onLive({ concentration })}
             resources={

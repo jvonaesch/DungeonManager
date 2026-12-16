@@ -186,3 +186,11 @@ REST, JSON, no key, CORS enabled, rate limited to 50 requests per second per IP.
 - [[Stat Sheet View]]
 - [[Initiative View]]
 - [[Tech Stack]]
+
+## Action resources
+
+Besides dice ([[Text View#Dice rolls]]), imported prose (features, spells, items, creature traits and actions, SRD and Open5e) gets the **spending buttons** of [[Markdown Fields#Spending buttons]] (`addUseButtons()` in `src/features/uses/proseUses.ts`; inline code that exists is left alone):
+
+- *a bonus action*, *your reaction*, *an action* → `` `bonus action` ``, `` `reaction` ``, `` `action` ``. Only with an article, so *the Attack action* or *no action* stay text.
+- *expend a spell slot of 2nd level or higher*, *expending a 3rd-level spell slot* → the phrase followed by `` (`spell: 2`) `` (the lowest level). *Casting with a spell slot of …* is not spending and stays text.
+- Creature traits and actions with a per-day limit (*(3/Day)*, which also become resources): the first usage limit of the text (*once per long rest*, *2 times per day*, *can't use it again until you finish a rest*) is followed by `` (`resource: Name`) `` and *expend 2 charges* by `` (`resource: Name; 2`) ``. Other texts have no resource of their own, so only actions and slots are converted there.

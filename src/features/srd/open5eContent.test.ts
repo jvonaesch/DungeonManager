@@ -122,7 +122,7 @@ describe('Open5e creatures', () => {
       ['Parry', 'Reaction · A5e · Monstrous Menagerie'],
       ['Wing Attack (Costs 2 Actions)', 'Legendary action · A5e · Monstrous Menagerie'],
     ]);
-    expect(sheet.features[0].description).toBe('Disengage or Hide as a bonus action.');
+    expect(sheet.features[0].description).toBe('Disengage or Hide as a `bonus action`.');
     expect(description.split('\n').slice(0, 3)).toEqual([
       'Small humanoid, neutral evil',
       'AC 15 · HP 7 (2d6) · Speed 30 ft.',

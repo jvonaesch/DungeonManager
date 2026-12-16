@@ -2,6 +2,7 @@ import type { AbilityKey, Attack, Feature, Resource, StatSheet } from '../../typ
 import { parseNotation } from '../dice/notation';
 import { ABILITY_ORDER, SKILLS, abilityModifier, derivedProficiencyBonus } from '../stat-sheet/abilities';
 import { addRollButtons } from '../dice/rollCode';
+import { addUseButtons } from '../uses/proseUses';
 import { documentLabel, open5eText, type Open5eHit } from './open5eApi';
 import { itemStats, joinTags, propertyTag } from '../items/itemFields';
 import { formatChallengeRating, type SrdItem } from './srdApi';
@@ -184,6 +185,8 @@ export function open5eCreatureSheet(hit: Open5eHit): StatSheet {
   }
 
   const resources: Resource[] = [];
+  /** The resource a "(3/Day)" name makes, which the prose's usage limit then spends. */
+  const perDayName = (name: string) => (/\((\d+)\/Day\)/i.test(name) ? name.replace(/\s*\(.*$/, '') : undefined);
   const perDay = (name: string) => {
     const times = Number(/\((\d+)\/Day\)/i.exec(name)?.[1] ?? 0);
     if (times) resources.push({ name: name.replace(/\s*\(.*$/, ''), max: times, used: 0, recharge: 'long' });
@@ -191,7 +194,11 @@ export function open5eCreatureSheet(hit: Open5eHit): StatSheet {
   for (const trait of list(doc.traits)) {
     const name = str(trait.name).trim();
     if (!name) continue;
-    sheet.features.push({ name, description: addRollButtons(open5eText(trait.desc)), source: `Trait · ${label}` });
+    sheet.features.push({
+      name,
+      description: addUseButtons(addRollButtons(open5eText(trait.desc)), perDayName(name)),
+      source: `Trait · ${label}`,
+    });
     perDay(name);
   }
   const actions = [...list(doc.actions)].sort(
@@ -208,7 +215,7 @@ export function open5eCreatureSheet(hit: Open5eHit): StatSheet {
       const full = `${name}${usageText(obj(action.usage_limits))}${cost && cost > 1 ? ` (Costs ${cost} Actions)` : ''}`;
       const feature: Feature = {
         name: full,
-        description: addRollButtons(open5eText(action.desc)),
+        description: addUseButtons(addRollButtons(open5eText(action.desc)), perDayName(full)),
         source: `${ACTION_SOURCES[type]} · ${label}`,
       };
       sheet.features.push(feature);
@@ -333,7 +340,7 @@ export function open5eItem(hit: Open5eHit): SrdItem {
   const item: SrdItem = { name: hit.name, quantity: 1, description };
   if (notes) item.notes = notes;
   // The prose of the entry goes after the notes when the item is picked (see `pickedItem`).
-  const text = addRollButtons(open5eText(doc.desc));
+  const text = addUseButtons(addRollButtons(open5eText(doc.desc)));
   if (text) item.text = text;
   const { cost, weight } = costAndWeight(doc);
   const longRange = num(weapon.long_range);

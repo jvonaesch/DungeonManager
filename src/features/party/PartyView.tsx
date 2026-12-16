@@ -1,6 +1,7 @@
 import { useResolvedFeatures } from '../features/useFeatureLookup';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
-import type { Feature, Spell } from '../../types/statSheet';
+import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
+import { useResolvedItems } from '../items/useItemLookup';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { serializeDataFile } from '../../types/dataFile';
@@ -68,6 +69,7 @@ import '../../styles/party.css';
  */
 const NO_SPELLS: Spell[] = [];
 const NO_FEATURES: Feature[] = [];
+const NO_ITEMS: EquipmentItem[] = [];
 
 export interface PartyViewProps {
   path: string;
@@ -338,6 +340,7 @@ function MemberCard({
   const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
   // Linked features show the content of their library feature or feature card.
   const features = useResolvedFeatures(sheet?.features ?? NO_FEATURES);
+  const items = useResolvedItems(sheet?.equipment ?? NO_ITEMS);
   const library = useSaveToLibrary(sheet ?? ({ name } as StatSheet), useSheetLibrary);
 
   return (
@@ -547,6 +550,7 @@ function MemberCard({
             onEffectRounds={(effectRounds) => onLive({ effectRounds })}
             spells={spells}
             features={features}
+            items={items}
             concentration={values.concentration}
             onConcentrate={(concentration) => onLive({ concentration })}
             onRemove={live ? onRemove : undefined}

@@ -78,3 +78,38 @@ describe('casting times in the spell list', () => {
     expect(screen.getByText('10 minutes')).toBeInTheDocument();
   });
 });
+
+describe('item list', () => {
+  const withItems = (api?: UseApi) =>
+    render(
+      <CombatantBar
+        name="Aria"
+        live
+        statusEffects={[]}
+        onStatusEffects={() => undefined}
+        spells={[]}
+        features={[]}
+        items={[{ name: 'Potion', quantity: 2, damage: '1d4', notes: 'Drink it as a `bonus action`.' }]}
+        concentration={null}
+        onConcentrate={() => undefined}
+        onUse={api}
+      />,
+    );
+
+  it('opens the items with their stats and notes', () => {
+    withItems();
+    fireEvent.click(screen.getByRole('button', { name: 'Aria item list' }));
+    expect(screen.getByRole('region', { name: 'Aria item list' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Potion'));
+    expect(screen.getByText('1d4')).toBeInTheDocument();
+  });
+
+  it('spends the keywords of an item note like in the other lists', () => {
+    const spend = vi.fn(() => undefined);
+    withItems({ spend, spent: () => false });
+    fireEvent.click(screen.getByRole('button', { name: 'Aria item list' }));
+    fireEvent.click(screen.getByText('Potion'));
+    fireEvent.click(screen.getByRole('button', { name: 'Bonus action' }));
+    expect(spend).toHaveBeenCalledWith(expect.objectContaining({ kind: 'turn', turn: 'bonusAction' }));
+  });
+});

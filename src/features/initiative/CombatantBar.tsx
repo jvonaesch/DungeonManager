@@ -3,7 +3,8 @@ import { Icon } from '../../icons/Icon';
 import { useUi } from '../../app/uiStore';
 import { MarkdownField } from '../text/MarkdownField';
 import { FloatingPanel } from '../../app/floating/FloatingPanel';
-import type { Feature, Spell } from '../../types/statSheet';
+import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
+import { itemStatRows } from '../items/itemFields';
 import { SPELL_DETAIL_LABELS, SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
 import { ConcentrationMark } from '../stat-sheet/ConcentrationMark';
 import { RemoveButton, TagList } from '../stat-sheet/fields';
@@ -13,11 +14,13 @@ import { UseButton } from '../uses/UseButton';
 import { castingTimeUse } from '../uses/useCode';
 import { isExpired, roundsLeft, withRoundsLeft, type EffectRounds } from '../stat-sheet/effectRounds';
 
-type Panel = 'spells' | 'features' | 'resources';
+const NO_ITEMS: readonly EquipmentItem[] = [];
+
+type Panel = 'spells' | 'features' | 'items' | 'resources';
 
 /**
  * The button bar of an initiative participant or party member, the same widget in both views: on the left the
- * status effect flask, the spell list, the feature list and the bolt for the resources (action economy, slots,
+ * status effect flask, the spell list, the feature list, the item list and the bolt for the resources (action economy, slots,
  * resources), on the right the remove button. The lists and the resources unfold below the bar, one at a time,
  * followed by the status effect input (while the flask is pressed) and the status effect chips.
  * See docs/ui/Initiative View.md#Button bar
@@ -31,6 +34,7 @@ export function CombatantBar({
   onEffectRounds,
   spells,
   features,
+  items = NO_ITEMS,
   concentration,
   onConcentrate,
   concentrationControl,
@@ -48,6 +52,8 @@ export function CombatantBar({
   onEffectRounds?: (rounds: EffectRounds | undefined) => void;
   spells: readonly Spell[];
   features: readonly Feature[];
+  /** The equipment of the sheet (links resolved); the item list button shows when there is any. */
+  items?: readonly EquipmentItem[];
   concentration: string | null;
   onConcentrate: (spell: string | null) => void;
   /** The concentration icon or *Concentrating on …* line, the rightmost item of the button row (before remove) (initiative only). */
@@ -88,7 +94,8 @@ export function CombatantBar({
       document.removeEventListener('keydown', escape);
     };
   }, [panel]);
-  const hasButtons = live || !!concentrationControl || spells.length > 0 || features.length > 0 || !!resources;
+  const hasButtons =
+    live || !!concentrationControl || spells.length > 0 || features.length > 0 || items.length > 0 || !!resources;
   if (!hasButtons && statusEffects.length === 0) return null;
 
   return (
@@ -128,6 +135,17 @@ export function CombatantBar({
               <Icon name="list" size={16} label={`${name} feature list`} />
             </button>
           )}
+          {items.length > 0 && (
+            <button
+              type="button"
+              className="icon-button icon-button--small"
+              aria-expanded={panel === 'items'}
+              title="Item list"
+              onClick={() => toggle('items')}
+            >
+              <Icon name="chest" size={16} label={`${name} item list`} />
+            </button>
+          )}
           {resources && (
             <button
               type="button"
@@ -156,6 +174,7 @@ export function CombatantBar({
           />,
         )}
       {panel === 'features' && shell(<FeatureListPanel name={name} features={features} />)}
+      {panel === 'items' && shell(<ItemListPanel name={name} items={items} />)}
       {panel === 'resources' && shell(resources)}
       <TagList
         label={`${name} status effects`}
@@ -312,6 +331,50 @@ function FeatureListPanel({ name, features }: { name: string; features: readonly
             />
           </ListRow>
         ))}
+      </ul>
+    </div>
+  );
+}
+
+function ItemListPanel({ name, items }: { name: string; items: readonly EquipmentItem[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <div className="combatant-bar__panel" role="region" aria-label={`${name} item list`}>
+      <ul className="spells__list">
+        {items.map((item, i) => {
+          const rows = itemStatRows(item);
+          return (
+            <ListRow
+              key={i}
+              open={open === i}
+              onToggle={() => setOpen(open === i ? null : i)}
+              summary={
+                <span className="spell__name">
+                  {item.name || 'Unnamed item'}
+                  {(item.quantity ?? 1) !== 1 && <span className="text-muted"> × {item.quantity}</span>}
+                </span>
+              }
+            >
+              {rows.length > 0 && (
+                <dl className="spell__details">
+                  {rows.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-muted">{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <MarkdownField
+                label={`${item.name} notes`}
+                value={item.notes ?? ''}
+                editable={false}
+                empty="No description"
+                compact
+              />
+            </ListRow>
+          );
+        })}
       </ul>
     </div>
   );
