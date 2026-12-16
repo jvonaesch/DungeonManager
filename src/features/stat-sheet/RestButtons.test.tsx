@@ -34,6 +34,7 @@ describe('rests', () => {
   it('takes a short or long rest from the header in view mode', () => {
     const tired: StatSheet = {
       ...aria,
+      hitDice: undefined,
       hitPoints: { current: 5, max: 28, temp: 0 },
       resources: [{ name: 'Ki points', max: 3, used: 2, recharge: 'short' }],
     };
@@ -44,6 +45,54 @@ describe('rests', () => {
     expect(screen.getByText('Short rest: Ki points back.')).toHaveAttribute('role', 'status');
     fireEvent.click(screen.getByRole('button', { name: /^Long rest/ }));
     expect(onChange.mock.lastCall![0].hitPoints).toEqual({ current: 28, max: 28, temp: 0 });
+  });
+
+  it('offers to spend hit dice on a short rest, and a long rest gives half of them back', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const hurt: StatSheet = {
+      ...aria,
+      abilities: { ...aria.abilities, con: 14 },
+      hitDice: '4d8',
+      hitDiceUsed: { '8': 1 },
+      hitPoints: { current: 5, max: 28, temp: 0 },
+    };
+    const onChange = renderSheet('view', hurt);
+    expect(screen.getByRole('textbox', { name: 'd8 hit dice left' })).toHaveValue('3');
+    fireEvent.click(screen.getByRole('button', { name: /^Short rest/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Spend d8 hit dice/, hidden: true }), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Rest and spend 2 hit dice', hidden: true }));
+    const saved = onChange.mock.lastCall![0] as StatSheet;
+    expect(saved.hitDiceUsed).toEqual({ '8': 3 });
+    expect(saved.hitPoints.current).toBe(5 + 7 + 7); // d8 rolls 5, Con +2
+    expect(screen.getByText(/Spent 2 hit dice \(d8: 5, d8: 5\), healed 14 HP/)).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('lets the hit dice left be adjusted by hand', () => {
+    const onChange = renderSheet('view', { ...aria, hitDice: '4d8', hitDiceUsed: { '8': 1 } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'd8 hit dice left' }), { target: { value: '1' } });
+    expect(onChange.mock.lastCall![0].hitDiceUsed).toEqual({ '8': 3 });
+    fireEvent.change(screen.getByRole('textbox', { name: 'd8 hit dice left' }), { target: { value: '4' } });
+    expect(onChange.mock.lastCall![0].hitDiceUsed).toBeUndefined();
+  });
+
+  it('edits the hit dice as rows of left / total and die size', () => {
+    const onChange = renderSheet('edit', { ...aria, hitDice: '2d8', hitDiceUsed: { '8': 1 } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'd8 hit dice maximum' }), { target: { value: '3' } });
+    // The dice used stay at one, so two are left.
+    expect(onChange.mock.lastCall![0]).toMatchObject({ hitDice: '3d8', hitDiceUsed: { '8': 1 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add hit dice' }));
+    expect(onChange.mock.lastCall![0].hitDice).toBe('2d8 + 1d6');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove d8 hit dice' }));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ hitDice: undefined, hitDiceUsed: undefined });
+  });
+
+  it('rolls a hit die plus the Constitution modifier in view mode', () => {
+    renderSheet('view', { ...aria, abilities: { ...aria.abilities, con: 14 }, hitDice: '2d8' });
+    fireEvent.click(screen.getByRole('button', { name: 'Roll d8 hit die: 1d8 + 2' }));
+    expect(useRoller.getState().open).toBe(true);
   });
 
   it('has no rest buttons in a read-only campaign', () => {

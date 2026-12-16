@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Initiative, Participant } from '../../types/initiative';
-import { effectRoundsAfter, passRounds, type EffectRounds } from '../stat-sheet/effectRounds';
+import { effectRoundsAfter, passRounds, withoutExpired, type EffectRounds } from '../stat-sheet/effectRounds';
+import { useSettings } from '../settings/settingsStore';
 import { passEffectRounds } from './turnOrder';
 import type { DeathSaves, HitPoints, StatSheet } from '../../types/statSheet';
 import { initiativeBonus, savingThrowBonus } from '../stat-sheet/abilities';
@@ -127,6 +128,7 @@ export function passLinkedRounds(
   from: number,
   next: Initiative,
   sheets: Record<string, LinkedSheet>,
+  removeExpired = useSettings.getState().removeExpiredEffects,
 ): { initiative: Initiative; sheets: Map<string, StatSheet> } {
   const changed = new Map<string, StatSheet>();
   const passed = next.round - from;
@@ -134,9 +136,19 @@ export function passLinkedRounds(
     for (const p of next.participants) {
       const sheet = p.sync && p.statSheet ? linkedSheetOf(p, sheets) : undefined;
       if (sheet?.effectRounds && p.statSheet && !changed.has(p.statSheet))
-        changed.set(p.statSheet, { ...sheet, effectRounds: passRounds(sheet.effectRounds, passed) });
+        changed.set(p.statSheet, passedSheet(sheet, passed, removeExpired));
     }
-  return { initiative: passEffectRounds(from, next), sheets: changed };
+  return { initiative: passEffectRounds(from, next, removeExpired), sheets: changed };
+}
+
+function passedSheet(sheet: StatSheet, passed: number, removeExpired: boolean): StatSheet {
+  const effectRounds = passRounds(sheet.effectRounds, passed);
+  if (!removeExpired || passed < 0) return { ...sheet, effectRounds };
+  const kept = withoutExpired(sheet.statusEffects, effectRounds);
+  const next = { ...sheet, statusEffects: kept.statusEffects };
+  if (kept.effectRounds) next.effectRounds = kept.effectRounds;
+  else delete next.effectRounds;
+  return next;
 }
 
 /** Writes stat sheets (autosaved like any edit). */

@@ -163,6 +163,16 @@ describe('dice roller additions', () => {
     expect(screen.getByRole('heading', { name: '1d7', hidden: true })).toBeInTheDocument();
   });
 
+  it('marks a natural 1 quietly', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    expect(screen.getByText('Natural 1')).toBeInTheDocument();
+    expect(document.querySelector('.die--natural1')).not.toBeNull();
+    expect(screen.queryByText('Natural 20!')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it('celebrates a natural 20', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
     render(<App />);

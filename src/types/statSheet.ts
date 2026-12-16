@@ -206,12 +206,16 @@ export const statSheetSchema = z.looseObject({
   speed: z.number(),
   hitPoints: hitPointsSchema,
   hitDice: z.string().optional(),
+  /** Hit dice spent since the last long rest, by die size (`"8"` for d8). Missing: none spent. */
+  hitDiceUsed: z.record(z.string(), z.number().int().min(0)).optional(),
   /** Optional: without it the bonus is derived from character level or challenge rating. */
   proficiencyBonus: z.number().optional(),
   /** Extra initiative bonus on top of the Dexterity modifier (e.g. from Alert). */
   initiativeBonus: z.number().optional(),
   abilities: abilitiesSchema,
   savingThrowProficiencies: z.array(abilityKeySchema),
+  /** Ability -> manual value a saving throw adds to the ability modifier instead of the proficiency bonus. */
+  savingThrowOverrides: z.partialRecord(abilityKeySchema, z.number()).optional(),
   /** Skill name -> proficiency level (1 = proficient, 2 = expertise). */
   skills: z.record(z.string(), z.union([z.literal(1), z.literal(2)])),
   /** Skill name -> manual proficiency value, added to the ability modifier instead of the proficiency bonus. */

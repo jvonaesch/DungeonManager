@@ -98,6 +98,18 @@ export function isNatural20(sides: DieSides, value: number, kept: boolean): bool
   return sides === 20 && value === 20 && kept;
 }
 
+/** Whether a die is a natural 1 that counts towards the total (the quiet counterpart of a natural 20). */
+export function isNatural1(sides: DieSides, value: number, kept: boolean): boolean {
+  return sides === 20 && value === 1 && kept;
+}
+
+/** Whether any kept d20 of a result shows a 1. */
+export function hasNatural1(result: DiceResult): boolean {
+  return result.groups.some((g, gi) =>
+    g.rolls.some((value, i) => isNatural1(result.dice.groups[gi]?.sides ?? 0, value, g.kept[i])),
+  );
+}
+
 /** Whether any kept d20 of a result shows a 20. */
 export function hasNatural20(result: DiceResult): boolean {
   return result.groups.some((g, gi) =>

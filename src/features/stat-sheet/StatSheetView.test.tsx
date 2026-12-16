@@ -12,6 +12,8 @@ import type { StatSheet } from '../../types/statSheet';
 import { useRoller } from '../dice/rollerStore';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 import { DRAG_TYPE } from '../campaign/actions';
+import { useSpellLibrary } from '../library/spellLibrary';
+import { globalLink } from '../spell-list/spellLinks';
 
 const aria = (() => {
   const parsed = parseDataFile(exampleFiles['characters/aria-windrunner.json']);
@@ -880,24 +882,120 @@ describe('items in edit mode', () => {
   });
 });
 
+describe('attack rolls from items', () => {
+  const smith: StatSheet = {
+    ...aria,
+    attacks: [],
+    abilities: { ...aria.abilities, str: 16 },
+    proficiencyBonus: 2,
+    proficiencies: ['Martial Weapons'],
+    equipment: [
+      { name: 'Battleaxe', quantity: 1, damage: '1d8 slashing', tags: ['martial'] },
+      { name: 'Rope', quantity: 1 },
+    ],
+  };
+
+  it('adds an attack from the item menu, and only for items with damage', () => {
+    const onChange = renderSheet('view', smith);
+    fireEvent.click(screen.getByRole('button', { name: 'Rope actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Add attack roll' })).toBeNull();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Battleaxe actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add attack roll' }));
+    expect(onChange.mock.lastCall![0].attacks).toEqual([
+      { name: 'Battleaxe', toHit: 5, damage: '1d8+3', damageType: 'slashing' },
+    ]);
+  });
+});
+
+describe('dropping an item on the attacks', () => {
+  const smith: StatSheet = {
+    ...aria,
+    attacks: [],
+    abilities: { ...aria.abilities, str: 16 },
+    proficiencyBonus: 2,
+    proficiencies: ['Martial Weapons'],
+  };
+  const drag = (item: object) => {
+    const data = { 'application/x-dungeon-manager-item': JSON.stringify({ file: '', item }) };
+    return {
+      types: Object.keys(data),
+      getData: (t: string) => (data as Record<string, string>)[t] ?? '',
+      dropEffect: '',
+    };
+  };
+
+  it('makes an attack from an item with damage and ignores one without', () => {
+    const onChange = renderSheet('view', smith);
+    const card = screen.getByText('No attacks').closest('section')!;
+    const axe = drag({ name: 'Battleaxe', damage: '1d8 slashing', tags: ['martial'] });
+    fireEvent.dragOver(card, { dataTransfer: axe });
+    fireEvent.drop(card, { dataTransfer: axe });
+    expect(onChange.mock.lastCall![0].attacks).toEqual([
+      { name: 'Battleaxe', toHit: 5, damage: '1d8+3', damageType: 'slashing' },
+    ]);
+    onChange.mockClear();
+    fireEvent.drop(card, { dataTransfer: drag({ name: 'Rope' }) });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('editing a linked spell of a stat sheet', () => {
+  it('writes the change to the source in the library, not to the sheet', () => {
+    useSpellLibrary.setState({
+      campaign: [],
+      global: [{ name: 'Shield', level: 1, description: 'A barrier of force.' }],
+      error: null,
+    });
+    const sheet = {
+      ...aria,
+      spellcasting: {
+        ability: 'int' as const,
+        slots: [],
+        spells: [{ name: 'Shield', level: 1, link: globalLink('Shield') }],
+      },
+    };
+    const onChange = renderSheet('edit', sheet);
+    fireEvent.click(screen.getByRole('button', { name: 'Show details of Shield' }));
+    fireEvent.change(screen.getByLabelText('Shield range'), { target: { value: '60 ft' } });
+    expect(useSpellLibrary.getState().global[0]).toMatchObject({ name: 'Shield', range: '60 ft' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('linked cards of a stat sheet', () => {
-  it('shows a linked item as a link and its notes as full markdown, long ones folded', () => {
+  it('shows a linked item as a link and keeps its notes folded out of the one-line row', () => {
     const sheet = {
       ...aria,
       equipment: [
         { name: 'Rope', quantity: 1, link: { global: 'Rope' }, notes: '**Strong**\n\n- 50 feet\n- hemp' },
         { name: 'Torch', quantity: 2, notes: 'Burns *1 hour*' },
+        { name: 'Pebble', quantity: 1 },
       ],
     };
     renderSheet('view', sheet);
     expect(screen.getByRole('link', { name: 'Rope' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Torch' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Rope notes' }));
+    expect(screen.queryByText('Strong')).not.toBeInTheDocument();
+    // An item without details has no chevron.
+    expect(screen.queryByRole('button', { name: 'Show details of Pebble' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show details of Rope' }));
     expect(screen.getByText('Strong').tagName).toBe('STRONG');
-    expect(screen.getByRole('button', { name: 'Collapse Rope notes' })).toBeInTheDocument();
-    // A one-line note is shown whole, without an expand button.
+    // One row is open at a time.
+    fireEvent.click(screen.getByRole('button', { name: 'Show details of Torch' }));
     expect(screen.getByText('1 hour').tagName).toBe('EM');
-    expect(screen.queryByRole('button', { name: 'Expand Torch notes' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Strong')).not.toBeInTheDocument();
+  });
+
+  it('shows the stat fields and tags of an item in its details', () => {
+    renderSheet('view', {
+      ...aria,
+      equipment: [{ name: 'Battleaxe', quantity: 1, damage: '1d8 slashing', tags: ['martial weapon'] }],
+    });
+    expect(screen.queryByText('1d8 slashing')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show details of Battleaxe' }));
+    expect(screen.getByText('1d8 slashing')).toBeInTheDocument();
+    expect(screen.getByText('martial weapon')).toBeInTheDocument();
   });
 
   it('decouples an item whose card index no longer has the card, keeping its content', async () => {

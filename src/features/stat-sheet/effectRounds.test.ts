@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExpired, passRounds, pruneEffectRounds, roundsLeft, withRoundsLeft } from './effectRounds';
+import { isExpired, passRounds, pruneEffectRounds, roundsLeft, withRoundsLeft, withoutExpired } from './effectRounds';
 
 describe('effect rounds', () => {
   it('reads rounds left, never below 0', () => {
@@ -31,5 +31,15 @@ describe('effect rounds', () => {
     expect(roundsLeft(later, 'Bless')).toBe(0);
     expect(roundsLeft(passRounds(later, -2), 'Bless')).toBe(0);
     expect(roundsLeft(passRounds(later, -3), 'Bless')).toBe(1);
+  });
+
+  it('drops expired effects with their durations', () => {
+    const effects = ['Bless', 'Hex', 'Prone'];
+    expect(withoutExpired(effects, { Bless: 0, Hex: 2 })).toEqual({
+      statusEffects: ['Hex', 'Prone'],
+      effectRounds: { Hex: 2 },
+    });
+    expect(withoutExpired(effects, { Hex: 2 }).statusEffects).toBe(effects);
+    expect(withoutExpired(['Bless'], { Bless: -1 })).toEqual({ statusEffects: [], effectRounds: undefined });
   });
 });

@@ -53,8 +53,18 @@ export function useItemFields({
   // Fields the user switched on and has not filled yet; they stay visible until the field is removed.
   const [opened, setOpened] = useState<ReadonlySet<ItemFieldKey>>(new Set());
   const [tagsOn, setTagsOn] = useState(false);
-  const shown = (key: ItemFieldKey) => item[key] !== undefined || (edit && opened.has(key));
-  const showTags = !!item.tags?.length || (edit && tagsOn);
+  // Fields hidden with their button in edit mode: the value stays in the item and is back when the button is pressed again.
+  const [hidden, setHidden] = useState<ReadonlySet<ItemFieldKey | 'tags'>>(new Set());
+  const toggleHidden = (key: ItemFieldKey | 'tags', on: boolean) =>
+    setHidden((s) => {
+      const next = new Set(s);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  const shown = (key: ItemFieldKey) =>
+    !(edit && hidden.has(key)) && (item[key] !== undefined || (edit && opened.has(key)));
+  const showTags = !(edit && hidden.has('tags')) && (!!item.tags?.length || (edit && tagsOn));
   const open = (key: ItemFieldKey, on: boolean) =>
     setOpened((s) => {
       const next = new Set(s);
@@ -63,9 +73,13 @@ export function useItemFields({
       return next;
     });
   const set = (key: ItemFieldKey, value: string) => onChange({ [key]: value.trim() ? value : undefined });
-  const remove = (key: ItemFieldKey) => {
-    open(key, false);
-    onChange({ [key]: undefined });
+  // Pressing a field's button shows or hides it; hiding keeps the value.
+  const toggle = (key: ItemFieldKey) => {
+    if (shown(key)) toggleHidden(key, true);
+    else {
+      toggleHidden(key, false);
+      open(key, true);
+    }
   };
 
   const buttons = edit ? (
@@ -75,9 +89,9 @@ export function useItemFields({
           key={f.key}
           type="button"
           className={`icon-button icon-button--small item-fields__add${shown(f.key) ? ' item-file__pack-toggle--on' : ''}`}
-          title={shown(f.key) ? `Remove ${f.label.toLocaleLowerCase()}` : `Add ${f.label.toLocaleLowerCase()}`}
+          title={shown(f.key) ? `Hide ${f.label.toLocaleLowerCase()}` : `Show ${f.label.toLocaleLowerCase()}`}
           aria-pressed={shown(f.key)}
-          onClick={() => (shown(f.key) ? remove(f.key) : open(f.key, true))}
+          onClick={() => toggle(f.key)}
         >
           <Icon name={f.icon} size={14} label={f.label} />
         </button>
@@ -85,11 +99,14 @@ export function useItemFields({
       <button
         type="button"
         className={`icon-button icon-button--small item-fields__add${showTags ? ' item-file__pack-toggle--on' : ''}`}
-        title={showTags ? 'Remove tags' : 'Add tags'}
+        title={showTags ? 'Hide tags' : 'Show tags'}
         aria-pressed={showTags}
         onClick={() => {
-          if (showTags) onChange({ tags: undefined });
-          setTagsOn(!showTags);
+          if (showTags) toggleHidden('tags', true);
+          else {
+            toggleHidden('tags', false);
+            setTagsOn(true);
+          }
         }}
       >
         <Icon name="nametag" size={14} label="Tags" />

@@ -21,7 +21,7 @@ The fields are free text (only the rarity is a choice); an empty field is not st
 
 ## Editing
 
-In edit mode a row of small **icon buttons** sits next to the pack button (item file) or above the notes (item card), one per field and one for tags. Pressing one adds the field as a **widget**; pressing it again removes the field (and its value). View mode shows only the fields an item has, as little pills (*Damage 1d8 slashing*) on top of the item, under the name.
+In edit mode a row of small **icon buttons** sits next to the pack button (item file) or above the notes (item card), one per field and one for tags. Pressing one adds the field as a **widget**; pressing it again only **hides** the widget (*Hide damage* / *Show damage*): the value stays in the item and is back when the button is pressed again, and view mode still shows it. To delete a value, empty its field. The hidden state is not saved. View mode shows only the fields an item has, as little pills (*Damage 1d8 slashing*) on top of the item, under the name.
 
 **Tags** use the same chip list as the proficiencies and languages of a stat sheet (`TagList`: a round plus button, Enter adds, right-click or × removes). Weapon, armor, gear and tool types go here (*martial weapon*), not into a field *weapon type: martial weapon*.
 
@@ -37,8 +37,8 @@ A rarity colours the frame of the item's picture (item file and item card) and i
 
 ## Making an item file
 
-*Make item file* in the `...` menu (right-click) of an item card and of a stat sheet item creates an [[Item View|item file]] next to the file the item is in, with its name, notes, contents, stat fields and tags, and links the item to it (synced; a link to a library item stays as the fallback, [[Library Links#Fallback to the library]]). The quantity stays with the sheet. The entry is greyed out when the item already links to a file (an item file or a card index; a link to a library item doesn't count). If an item file with the same name already exists, a popup asks whether to **link to that file instead**; declining asks once more before a new, numbered file is created.
+*Make item file* in the `...` menu (right-click) of an item card and of a stat sheet item creates an [[Item View|item file]] next to the file the item is in, with its name, notes, contents, stat fields and tags, and links the item to it (synced; a link to a library item stays as the fallback, [[Library Links#Fallback to the library]]). The quantity stays with the sheet. The entry is greyed out when the item already links to a file (an item file or a card index; a link to a library item doesn't count). If an item file with the same name already exists, a popup offers **Use that file** (link to it), **Create another file** (a new, numbered file) and **Cancel** (nothing is created or linked).
 
 ## On a stat sheet
 
-Rows of a stat sheet's equipment list show the fields and tags an item has (for instance an imported battleaxe's damage and tags) as read-only pills under the name, in view and edit mode. Editing them happens in the item's own file or card; see [[Item View]].
+Rows of a stat sheet's equipment list are one line; the fields and tags an item has (for instance an imported battleaxe's damage and tags) show as read-only pills in the details the row's chevron opens, in view and edit mode. An item with *Damage* can become an attack: [[Stat Sheet View#Attacks from items]]. Editing them happens in the item's own file or card; see [[Item View]].

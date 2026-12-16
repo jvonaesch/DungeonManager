@@ -2,7 +2,7 @@ import type { AbilityKey, Attack, Feature, Resource, StatSheet } from '../../typ
 import { parseNotation } from '../dice/notation';
 import { ABILITY_ORDER, SKILLS, abilityModifier, derivedProficiencyBonus } from '../stat-sheet/abilities';
 import { documentLabel, open5eText, type Open5eHit } from './open5eApi';
-import { itemStats } from '../items/itemFields';
+import { itemStats, joinTags, propertyTag } from '../items/itemFields';
 import { formatChallengeRating, type SrdItem } from './srdApi';
 import { statBlockText, type SrdCreature } from './srdCreatures';
 
@@ -244,7 +244,7 @@ function price(doc: Record<string, unknown>): string {
 }
 
 /** A weapon's damage ("1d6 piercing") and its properties ("Finesse · Thrown (range 20/60)"). */
-function weaponStats(weapon: Record<string, unknown>): { damage: string; rest: string } {
+function weaponStats(weapon: Record<string, unknown>): { damage: string; rest: string; properties: string[] } {
   const damage = `${str(weapon.damage_dice)} ${refName(weapon.damage_type).toLocaleLowerCase()}`.trim();
   const properties = list(weapon.properties).map((p) => {
     const name = refName(p.property);
@@ -252,7 +252,7 @@ function weaponStats(weapon: Record<string, unknown>): { damage: string; rest: s
     if (str(obj(p.property).type).toLowerCase() === 'mastery') return `Mastery: ${name}`;
     return detail ? `${name} (${detail})` : name;
   });
-  return { damage, rest: properties.filter(Boolean).join(' · ') };
+  return { damage, rest: properties.filter(Boolean).join(' · '), properties: properties.filter(Boolean) };
 }
 
 /** Armor: its armor class ("11 + Dex (max 2)", "+2" for shields) and the rest ("Str 15 · Stealth disadvantage"). */
@@ -344,7 +344,7 @@ export function open5eItem(hit: Open5eHit): SrdItem {
       cost,
       weight,
       rarity: magic ? refName(doc.rarity).toLocaleLowerCase() : undefined,
-      tags: kind ? [kind] : undefined,
+      tags: joinTags(kind ? [kind] : [], w?.properties.map(propertyTag)),
     }),
   );
   return item;

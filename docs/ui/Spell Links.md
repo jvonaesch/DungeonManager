@@ -31,7 +31,7 @@ Linked spells show a small `link` icon. On a stat sheet a synced spell is read-o
 
 ## Editing a linked spell
 
-On a card of a [[Spell List View|spell list]] or [[Card Index View|card index]], a synced spell **can be edited**: in edit mode its fields stay editable, but the change is written to the **source** (the end of its chain of synced links: the global or campaign library entry, or the spell of another file) and not to the card. The card shows no hint about it, although every spell and sheet that follows the source shows the change. The name of a spell that follows a library entry cannot be changed there (links find library spells by name); rename it in the library. To edit only the card's own version, switch updating off in the `...` menu. Code: `spellSource.ts` (`sourceOf()`, `writeSource()`).
+On a card of a [[Spell List View|spell list]] or [[Card Index View|card index]], and in the Spellcasting card of a [[Stat Sheet View|stat sheet]] (edit mode), a synced spell **can be edited**: in edit mode its fields stay editable, but the change is written to the **source** (the end of its chain of synced links: the global or campaign library entry, or the spell of another file) and not to the card. The card shows no hint about it, although every spell and sheet that follows the source shows the change. The name of a spell that follows a library entry cannot be changed there (links find library spells by name); rename it in the library. To edit only the card's own version, switch updating off in the `...` menu. Code: `spellSource.ts` (`sourceOf()`, `writeSource()`).
 
 ## Pulling spells between lists and sheets
 

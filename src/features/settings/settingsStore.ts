@@ -12,6 +12,9 @@ export type ConcentrationPrompt = 'popup' | 'hint' | 'off';
 /** What happens to an SRD entry dropped into a card index: ask each time, or always make a card, a file or a library link. */
 export type SrdDropDefault = 'ask' | 'card' | 'file' | 'library';
 
+/** Asking whether a character is proficient with a weapon when an attack is made from an item: never, only when the guess is "not proficient", or always. */
+export type AttackProficiencyPrompt = 'off' | 'unsure' | 'always';
+
 export interface Settings {
   theme: ThemePreference;
   motion: MotionPreference;
@@ -36,6 +39,10 @@ export interface Settings {
    * Popup rolls right away and marks failures at once, Hint shows both on the participant first, Off does neither.
    */
   deathSavePrompt: ConcentrationPrompt;
+  /** The popup asking whether the character is proficient when adding an attack roll from an item (the answer starts as the program's guess). */
+  attackProficiencyPrompt: AttackProficiencyPrompt;
+  /** Status effects whose rounds ran out are removed when a new initiative round starts, instead of only marked expired. */
+  removeExpiredEffects: boolean;
   /** Initiative cards wrap into several columns on wide tiles (otherwise always one column). */
   initiativeColumns: boolean;
   /** Show image files (e.g. portraits) in the sidebar file tree. */
@@ -78,6 +85,8 @@ export const defaultSettings: Settings = {
   rollHistory: false,
   concentrationPrompt: 'hint',
   deathSavePrompt: 'hint',
+  attackProficiencyPrompt: 'unsure',
+  removeExpiredEffects: false,
   initiativeColumns: false,
   showImages: false,
   showFileIcons: true,

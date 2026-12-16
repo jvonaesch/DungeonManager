@@ -42,6 +42,19 @@ export function passRounds(rounds: EffectRounds | undefined, passed: number): Ef
 }
 
 /**
+ * Effects and durations without the expired effects (those with no rounds left). The same arrays when none expired.
+ * Used when *Remove expired status effects* is on (see docs/ui/Status Effect Durations.md#Expiry).
+ */
+export function withoutExpired(
+  statusEffects: string[],
+  rounds: EffectRounds | undefined,
+): { statusEffects: string[]; effectRounds: EffectRounds | undefined } {
+  const kept = statusEffects.filter((effect) => !isExpired(rounds, effect));
+  if (kept.length === statusEffects.length) return { statusEffects, effectRounds: rounds };
+  return { statusEffects: kept, effectRounds: pruneEffectRounds(rounds, kept) };
+}
+
+/**
  * Durations after a change of status effects: the given ones, or the current ones without those of removed effects.
  * Returns `current` itself when nothing changes, so callers can tell whether to write.
  */

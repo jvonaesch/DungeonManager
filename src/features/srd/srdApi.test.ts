@@ -480,7 +480,7 @@ describe('SRD equipment', () => {
       damage: '1d8 slashing',
       cost: '15 gp',
       weight: '3 lb.',
-      tags: ['martial melee weapons'],
+      tags: ['martial melee weapons', 'versatile', 'mastery: sap'],
       description: 'Martial Melee Weapons · 15 gp · 3 lb.\n1d8 slashing · Versatile (1d10) · Mastery: Sap',
     });
     expect(toItem('2014', 'equipment', dagger2014)).toMatchObject({

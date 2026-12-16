@@ -36,6 +36,8 @@ import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
+import { PartyHitDiceDialog } from '../stat-sheet/HitDiceDialog';
+import { canSpendHitDice, type HitDiceSpend } from '../stat-sheet/hitDice';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { openInOtherTile, wantsBackgroundTab } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
@@ -93,11 +95,19 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
     latest.current = party;
   });
 
-  const rest = (kind: 'short' | 'long') => {
-    const loaded = Object.fromEntries(
-      Object.entries(sheets).map(([p, s]) => [p, s.status === 'valid' ? s.sheet : undefined]),
-    );
-    const result = restMembers(party, loaded, kind);
+  const [choosingHitDice, setChoosingHitDice] = useState(false);
+  const loadedSheets = () =>
+    Object.fromEntries(Object.entries(sheets).map(([p, s]) => [p, s.status === 'valid' ? s.sheet : undefined]));
+  /** Synced characters who are hurt and have hit dice left: the short rest offers to spend them. */
+  const spenders = () => {
+    const loaded = loadedSheets();
+    return party.members.flatMap((m) => {
+      const sheet = m.sync && m.statSheet ? loaded[m.statSheet] : undefined;
+      return sheet && canSpendHitDice(sheet) ? [{ id: m.id, name: sheet.name.trim() || m.name, sheet }] : [];
+    });
+  };
+  const rest = (kind: 'short' | 'long', spend: Record<string, HitDiceSpend> = {}) => {
+    const result = restMembers(party, loadedSheets(), kind, spend);
     for (const c of result.sheets) writeSheet(c.path, c.sheet);
     if (result.party !== party) onChange(result.party);
     setNote(result.message);
@@ -197,7 +207,22 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
             {party.members.length === 1 ? '1 member' : `${party.members.length} members`}
           </p>
         </div>
-        {live && party.members.length > 0 && <RestButtons onRest={rest} label="Group rests" />}
+        {live && party.members.length > 0 && (
+          <RestButtons
+            onRest={(kind) => (kind === 'short' && spenders().length > 0 ? setChoosingHitDice(true) : rest(kind))}
+            label="Group rests"
+          />
+        )}
+        {choosingHitDice && (
+          <PartyHitDiceDialog
+            members={spenders()}
+            onClose={() => setChoosingHitDice(false)}
+            onRest={(spend) => {
+              setChoosingHitDice(false);
+              rest('short', spend);
+            }}
+          />
+        )}
       </header>
       {note && (
         <p className="sheet__rest-note text-muted" role="status">

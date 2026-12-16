@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  hasNatural1,
   hasNatural20,
   dice as simpleDice,
   roll,
@@ -40,6 +41,7 @@ export interface HistoryEntry {
   time: number;
   /** A kept d20 showed a 20. */
   natural20?: boolean;
+  natural1?: boolean;
 }
 
 interface RollerState {
@@ -148,6 +150,7 @@ function historyEntry(id: number, result: DiceResult, label?: string): HistoryEn
     detail: kept.join(', '),
     time: Date.now(),
     ...(hasNatural20(result) ? { natural20: true } : {}),
+    ...(hasNatural1(result) ? { natural1: true } : {}),
   };
 }
 

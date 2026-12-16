@@ -1504,6 +1504,11 @@ select {
   width: min(44rem, calc(100vw - 32px));
 }
 
+.dialog.popup.popup--narrow {
+  width: fit-content;
+  max-width: min(30rem, calc(100vw - 32px));
+}
+
 .popup--fit .popup__body {
   flex: 0 1 auto;
   min-height: 0;

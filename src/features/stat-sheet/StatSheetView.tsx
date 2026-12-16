@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { choose } from '../../app/dialogs/confirmStore';
 import { Icon } from '../../icons/Icon';
 import { ConcentrationMark } from './ConcentrationMark';
 import { FoldToggle } from './FoldToggle';
+import { ITEM_FIELDS } from '../items/itemFields';
 import { copyItem, moveItems, useFoldedRows } from './foldRows';
 import {
   ATTACK_DRAG_TYPE,
@@ -15,6 +17,12 @@ import {
 } from './attackDrag';
 import { moveOrCopy } from '../workspace/dragCopy';
 import { RowMenu } from './RowMenu';
+import { hasAttackDamage, itemAttack } from './itemAttack';
+import {
+  nameEditable as spellNameEditable,
+  sourceOf as spellSourceOf,
+  writeSource as writeSpellSource,
+} from '../spell-list/spellSource';
 import { useRowReorder } from './useRowReorder';
 import {
   COIN_KEYS,
@@ -39,7 +47,10 @@ import {
   modifierOf,
   passivePerception,
   proficiencyOf,
+  isSaveSet,
   savingThrowBonus,
+  savingThrowProficiency,
+  withSaveOverride,
   showsUnsetProficiencies,
   skillBonus,
   skillProficiency,
@@ -72,6 +83,9 @@ import { TitleField } from '../documents/TitleField';
 import { usePortraitBanner } from './portraitBanner';
 import { useUi } from '../../app/uiStore';
 import { restMessage, restSheet, type RestKind } from './rest';
+import { HitDiceDialog } from './HitDiceDialog';
+import { canSpendHitDice, spendHitDice } from './hitDice';
+import { HitDiceRows } from './HitDiceRows';
 import { RestButtons } from './RestButtons';
 import { useTimedNote } from './useTimedNote';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
@@ -177,10 +191,23 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
   const showUnset = showsUnsetProficiencies(sheet, showUnsetDefault) || edit;
   const setHitPoints = (hitPoints: StatSheet['hitPoints']) => set(withHitPoints(sheet, hitPoints));
   const [restNote, setRestNote] = useTimedNote();
-  const rest = (kind: RestKind) => {
-    const result = restSheet(sheet, kind);
+  const [choosingHitDice, setChoosingHitDice] = useState(false);
+  /** Takes the rest; on a short rest `spend` hit dice (count by die size) are rolled and heal first. */
+  const takeRest = (kind: RestKind, spend?: Record<number, number>) => {
+    const spent = spend ? spendHitDice(sheet, spend) : undefined;
+    const result = restSheet(spent?.sheet ?? sheet, kind);
     if (result.sheet !== sheet) onChange(result.sheet);
-    setRestNote(restMessage(kind, result.restored));
+    const hitDiceNote = spent?.rolls.length
+      ? `Spent ${spent.rolls.length} hit ${spent.rolls.length === 1 ? 'die' : 'dice'} (${spent.rolls
+          .map((r) => `d${r.sides}: ${r.value}`)
+          .join(', ')}), healed ${spent.healed} HP. `
+      : '';
+    setRestNote(hitDiceNote + restMessage(kind, result.restored));
+  };
+  const rest = (kind: RestKind) => {
+    // A short rest of a character with hit dice left and hit points missing offers to spend them.
+    if (kind === 'short' && canSpendHitDice(sheet)) setChoosingHitDice(true);
+    else takeRest(kind);
   };
 
   const setAttack = (i: number, patch: Partial<Attack>) =>
@@ -221,16 +248,26 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
     }
   };
   const foreignAttack = (e: DragEvent) => live && !isOwnAttackDrag() && e.dataTransfer.types.includes(ATTACK_DRAG_TYPE);
+  /** Items (from this or another sheet, a card, the library or the SRD) dropped on the attacks make an attack, see itemAttack.ts. */
+  const itemForAttack = (e: DragEvent) => live && e.dataTransfer.types.includes(ITEM_DRAG_TYPE);
   const attackDrop = (at: number) => ({
     onDragOver: (e: DragEvent) => {
-      if (!foreignAttack(e)) return;
+      const item = itemForAttack(e);
+      if (!item && !foreignAttack(e)) return;
       e.preventDefault();
       e.stopPropagation();
-      e.dataTransfer.dropEffect = moveOrCopy(e);
+      e.dataTransfer.dropEffect = item ? 'copy' : moveOrCopy(e);
       setAttackOver(true);
     },
     onDrop: (e: DragEvent) => {
       setAttackOver(false);
+      if (itemForAttack(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dragged = readItemDrag(e.dataTransfer.getData(ITEM_DRAG_TYPE));
+        if (dragged && hasAttackDamage(dragged.item)) void addAttackFromItem(sheet, set, dragged.item, at);
+        return;
+      }
       if (!foreignAttack(e)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -334,6 +371,16 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             {live && <RestButtons onRest={rest} />}
           </div>
           <Identity sheet={sheet} edit={edit} set={set} />
+          {choosingHitDice && (
+            <HitDiceDialog
+              sheet={sheet}
+              onClose={() => setChoosingHitDice(false)}
+              onRest={(spend) => {
+                setChoosingHitDice(false);
+                takeRest('short', spend);
+              }}
+            />
+          )}
           {restNote && (
             <p className="sheet__rest-note text-muted" role="status">
               {restNote}
@@ -487,20 +534,8 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
         {/* Creatures have no hit dice or XP of their own to track (the CR stands for both). */}
         {character && (
           <>
-            <Stat label="Hit Dice">
-              {edit ? (
-                <TextField
-                  label="Hit dice"
-                  value={sheet.hitDice ?? ''}
-                  placeholder="e.g. 3d10"
-                  invalid={!!sheet.hitDice && !parseNotation(sheet.hitDice).ok}
-                  onChange={(hitDice) => set({ hitDice: hitDice || undefined })}
-                  editable
-                  className="sheet__short-input"
-                />
-              ) : (
-                <RollableNotation notation={sheet.hitDice ?? ''} label={`${who} · Hit dice`} name="Hit dice" />
-              )}
+            <Stat label="Hit Dice" wide>
+              <HitDiceRows sheet={sheet} who={who} edit={edit} live={live} set={set} />
             </Stat>
             <Stat label="XP">
               <NumberField
@@ -609,18 +644,25 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
             </label>
           )}
           <Card title="Saving Throws">
-            {!showUnset && sheet.savingThrowProficiencies.length === 0 && (
+            {!showUnset && !ABILITY_ORDER.some((key) => isSaveSet(sheet, key)) && (
               <p className="text-muted sheet__empty">None proficient</p>
             )}
+            {edit && (
+              <p className="text-muted sheet__hint">
+                The number replaces the proficiency bonus for one saving throw. Leave it empty for the automatic value.
+              </p>
+            )}
             <ul className="checks">
-              {ABILITY_ORDER.filter((key) => showUnset || sheet.savingThrowProficiencies.includes(key)).map((key) => {
+              {ABILITY_ORDER.filter((key) => showUnset || isSaveSet(sheet, key)).map((key) => {
                 const proficient = sheet.savingThrowProficiencies.includes(key);
                 const bonus = savingThrowBonus(sheet, key);
+                const manual = sheet.savingThrowOverrides?.[key];
                 return (
                   <li key={key} className="check">
                     <ProficiencyMark
                       level={proficient ? 1 : 0}
                       editable={edit}
+                      manual={manual !== undefined}
                       label={`${ABILITY_NAMES[key]} saving throw proficiency`}
                       onChange={(level) =>
                         set({
@@ -631,6 +673,32 @@ export function StatSheetView({ path, sheet, mode, writable, onChange }: StatShe
                       }
                     />
                     <span className="check__name">{ABILITY_NAMES[key]}</span>
+                    {edit && (
+                      <span className="check__manual">
+                        {manual !== undefined ? (
+                          <button
+                            type="button"
+                            className="icon-button check__reset"
+                            aria-label={`Use the automatic ${ABILITY_NAMES[key]} saving throw value`}
+                            title="Use the automatic value"
+                            onClick={() => set(withSaveOverride(sheet, key, undefined))}
+                          >
+                            <Icon name="close" size={12} />
+                          </button>
+                        ) : (
+                          <span className="check__reset" aria-hidden="true" />
+                        )}
+                        <NumberField
+                          label={`${ABILITY_NAMES[key]} saving throw manual proficiency value`}
+                          value={savingThrowProficiency(sheet, key)}
+                          blank={manual === undefined}
+                          min={-20}
+                          max={30}
+                          editable
+                          onChange={(value) => set(withSaveOverride(sheet, key, value))}
+                        />
+                      </span>
+                    )}
                     <Rollable
                       dice={d20(bonus)}
                       label={`${who} · ${ABILITY_NAMES[key]} save`}
@@ -1237,6 +1305,33 @@ const COIN_NAMES: Record<keyof Currency, string> = {
   pp: 'Platinum',
 };
 
+/** Adds an attack for a weapon item at `at`; asks about proficiency when Settings say so (see itemAttack.ts). */
+async function addAttackFromItem(
+  sheet: StatSheet,
+  set: (patch: Partial<StatSheet>) => void,
+  item: EquipmentItem,
+  at = sheet.attacks.length,
+) {
+  const made = itemAttack(sheet, item);
+  if (!made) return;
+  const ask = useSettings.getState().attackProficiencyPrompt;
+  let attack = made.attack;
+  if (ask === 'always' || (ask === 'unsure' && !made.proficient)) {
+    const proficient = await choose({
+      title: 'Proficient?',
+      message: `Is ${plainName(sheet.name) || 'the character'} proficient with ${plainName(item.name)}? ${made.proficient ? 'A matching proficiency was found.' : 'No matching proficiencies found.'}`,
+      confirmLabel: 'Proficient',
+      cancelLabel: 'Not proficient',
+      dismissLabel: 'Cancel',
+      // The preselected answer is the program's guess.
+      defaultCancel: !made.proficient,
+    });
+    if (proficient === null) return;
+    attack = itemAttack(sheet, item, proficient)!.attack;
+  }
+  set({ attacks: insertAttack(sheet.attacks, at, attack) });
+}
+
 /**
  * Coins and the item list. Quantities, adding (by name or from the SRD), removing and unpacking items stay
  * live in view mode, since they change during play; names and notes are edited in edit mode.
@@ -1287,6 +1382,9 @@ function EquipmentCard({
   /** Items are reordered by pulling the `...` button onto another item, or with Move up / down (Ctrl / Cmd copies). */
   /** In edit mode an item is one row; its notes fold out with the chevron (new items start folded out). */
   const itemFolds = useFoldedRows();
+  /** Whether a row has anything to unfold: stat fields, tags, notes or pack contents. */
+  const hasDetails = (item: EquipmentItem) =>
+    !!(item.notes || item.contents?.length || item.tags?.length || ITEM_FIELDS.some((f) => item[f.key]?.trim()));
   const moveItem = (from: number, to: number) => {
     itemFolds.move(from, to);
     set({ equipment: moveItems(items, from, to) });
@@ -1365,6 +1463,7 @@ function EquipmentCard({
   const [renaming, setRenaming] = useState<number | null>(null);
   // Enter, Escape and leaving the field each end a rename once, whatever fires first.
   const renamed = useRef(false);
+  const addItemAttack = (item: EquipmentItem) => addAttackFromItem(sheet, set, item);
   const itemMenuEntries = (item: EquipmentItem, i: number): MenuEntry[] => {
     const synced = isItemSynced(items[i]);
     return [
@@ -1391,6 +1490,15 @@ function EquipmentCard({
             },
           ]),
       ...itemLinkEntries(items[i], itemLookup, (next) => set({ equipment: items.map((x, j) => (j === i ? next : x)) })),
+      ...(live && hasAttackDamage(item)
+        ? [
+            {
+              label: 'Add attack roll',
+              icon: 'sword' as const,
+              onSelect: () => void addItemAttack(item),
+            },
+          ]
+        : []),
       ...(live
         ? [
             {
@@ -1551,9 +1659,9 @@ function EquipmentCard({
                   />
                 </span>
                 {itemActions(item, i)}
-                <ItemStatPills item={item} />
                 {itemFolds.isExpanded(i) && (
                   <div className="item__notes item__notes--edit">
+                    <ItemStatPills item={item} />
                     {synced ? (
                       <CollapsibleMarkdown
                         path={path}
@@ -1578,7 +1686,7 @@ function EquipmentCard({
             ) : (
               <li
                 key={i}
-                className={`${live ? 'item item--live' : 'item'}${itemDrag.rowClass(i)}`}
+                className={`${live ? 'item item--live' : 'item'}${itemFolds.open === i ? ' feature--expanded' : ''}${itemDrag.rowClass(i)}`}
                 {...(live ? itemDrag.rowProps(i) : {})}
                 {...(live
                   ? {
@@ -1593,6 +1701,15 @@ function EquipmentCard({
                     }
                   : {})}
               >
+                {hasDetails(item) ? (
+                  <FoldToggle
+                    expanded={itemFolds.open === i}
+                    name={plainName(item.name) || 'item'}
+                    onToggle={() => itemFolds.toggleOpen(i)}
+                  />
+                ) : (
+                  <span className="fold-toggle fold-toggle--empty" aria-hidden="true" />
+                )}
                 {renaming === i ? (
                   <InlineField
                     path={path}
@@ -1648,10 +1765,22 @@ function EquipmentCard({
                   </span>
                 )}
                 {live && <span className="item__actions">{itemActions(item, i)}</span>}
-                <ItemStatPills item={item} />
-                {item.notes && (
-                  <div className="item__notes">
-                    <CollapsibleMarkdown path={path} label={`${plainName(item.name)} notes`} value={item.notes} />
+                {itemFolds.open === i && (
+                  <div className="item__notes item__details">
+                    <ItemStatPills item={item} />
+                    {item.contents?.length ? (
+                      <p className="text-muted">
+                        Contains: {item.contents.map((c) => `${c.quantity}× ${c.name}`).join(', ')}
+                      </p>
+                    ) : null}
+                    {item.notes && (
+                      <CollapsibleMarkdown
+                        path={path}
+                        label={`${plainName(item.name)} notes`}
+                        value={item.notes}
+                        startOpen
+                      />
+                    )}
                   </div>
                 )}
               </li>
@@ -1998,30 +2127,59 @@ function SpellcastingCard({
                 update({ slots: sc.slots.map((s) => (s.level === slot.level ? { ...s, ...patch } : s)) });
               return (
                 <li key={slot.level} className="slot">
-                  {edit ? (
-                    <select
-                      className="text-input slot__level"
-                      aria-label={`Level of the level ${slot.level} slots`}
-                      value={slot.level}
-                      onChange={(e) => setSlot({ level: Number(e.target.value) })}
-                    >
-                      {SLOT_LEVELS.filter((l) => l === slot.level || !sc.slots.some((s) => s.level === l)).map((l) => (
-                        <option key={l} value={l}>
-                          Level {l}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="slot__level">
-                      Level {slot.level}
-                      {slot.recharge === 'short' && (
-                        <span className="text-muted slot__recharge" title="Comes back on a short rest">
-                          {' '}
-                          · Short rest
-                        </span>
-                      )}
-                    </span>
-                  )}
+                  <span className="slot__head">
+                    {edit ? (
+                      <select
+                        className="text-input slot__level"
+                        aria-label={`Level of the level ${slot.level} slots`}
+                        value={slot.level}
+                        onChange={(e) => setSlot({ level: Number(e.target.value) })}
+                      >
+                        {SLOT_LEVELS.filter((l) => l === slot.level || !sc.slots.some((s) => s.level === l)).map(
+                          (l) => (
+                            <option key={l} value={l}>
+                              Level {l}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    ) : (
+                      <span className="slot__level">
+                        Level {slot.level}
+                        {slot.recharge === 'short' && (
+                          <span className="text-muted slot__recharge" title="Comes back on a short rest">
+                            {' '}
+                            · Short rest
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {edit && (
+                      <>
+                        <NumberField
+                          label={`Level ${slot.level} slots`}
+                          value={slot.max}
+                          min={0}
+                          max={9}
+                          editable
+                          onChange={(max) => setSlot({ max, used: Math.min(slot.used, max) })}
+                        />
+                        <select
+                          className="text-input slot__recharge-select"
+                          aria-label={`Level ${slot.level} slots recharge`}
+                          value={slot.recharge ?? 'long'}
+                          onChange={(e) => setSlot({ recharge: e.target.value === 'short' ? 'short' : undefined })}
+                        >
+                          <option value="long">Long rest</option>
+                          <option value="short">Short rest</option>
+                        </select>
+                        <RemoveButton
+                          label={`Remove level ${slot.level} slots`}
+                          onClick={() => update({ slots: sc.slots.filter((s) => s.level !== slot.level) })}
+                        />
+                      </>
+                    )}
+                  </span>
                   <Pips
                     max={slot.max}
                     used={slot.used}
@@ -2030,31 +2188,6 @@ function SpellcastingCard({
                     label={`Level ${slot.level} slots: ${slot.max - slot.used} of ${slot.max} left`}
                     onChange={(used) => setSlot({ used })}
                   />
-                  {edit && (
-                    <>
-                      <NumberField
-                        label={`Level ${slot.level} slots`}
-                        value={slot.max}
-                        min={0}
-                        max={9}
-                        editable
-                        onChange={(max) => setSlot({ max, used: Math.min(slot.used, max) })}
-                      />
-                      <select
-                        className="text-input slot__recharge-select"
-                        aria-label={`Level ${slot.level} slots recharge`}
-                        value={slot.recharge ?? 'long'}
-                        onChange={(e) => setSlot({ recharge: e.target.value === 'short' ? 'short' : undefined })}
-                      >
-                        <option value="long">Long rest</option>
-                        <option value="short">Short rest</option>
-                      </select>
-                      <RemoveButton
-                        label={`Remove level ${slot.level} slots`}
-                        onClick={() => update({ slots: sc.slots.filter((s) => s.level !== slot.level) })}
-                      />
-                    </>
-                  )}
                 </li>
               );
             })}
@@ -2101,6 +2234,11 @@ function SpellcastingCard({
             {sc.spells.map((own, i) => {
               const spell = shown[i];
               const synced = isSynced(own);
+              // A synced spell is edited at its source (see Spell Links); one whose source can't be found is read-only.
+              const source = synced ? spellSourceOf(own, lookup) : undefined;
+              const fields = !synced || !!source;
+              const change = (patch: Partial<Spell>) =>
+                source ? void writeSpellSource(source, patch) : setSpell(i, patch);
               const handle = spellHandle(i);
               return (
                 <li
@@ -2114,7 +2252,7 @@ function SpellcastingCard({
                       name={plainName(spell.name) || 'spell'}
                       onToggle={() => folds.toggle(i)}
                     />
-                    {synced ? (
+                    {synced && (!source || !spellNameEditable(source)) ? (
                       <span className="spell__name spell__name--linked">
                         <LinkedName kind="spells" link={own.link}>
                           {plainName(spell.name)}
@@ -2128,7 +2266,7 @@ function SpellcastingCard({
                         value={spell.name}
                         editable
                         focusRef={focusNew.ref(`spell:${i}`)}
-                        onChange={(name) => setSpell(i, { name })}
+                        onChange={(name) => change({ name })}
                       />
                     )}
                     {own.link && (
@@ -2146,8 +2284,8 @@ function SpellcastingCard({
                         value={spell.level}
                         min={0}
                         max={9}
-                        editable={!synced}
-                        onChange={(level) => setSpell(i, { level })}
+                        editable={fields}
+                        onChange={(level) => change({ level })}
                       />
                     </span>
                     <RowMenu
@@ -2168,7 +2306,7 @@ function SpellcastingCard({
                       onRemove={() => removeSpell(i)}
                     />
                   </div>
-                  {folds.isExpanded(i) && synced && (
+                  {folds.isExpanded(i) && !fields && (
                     <>
                       {spellDetailRows(spell).length > 0 && (
                         <dl className="spell__details">
@@ -2193,7 +2331,7 @@ function SpellcastingCard({
                       </p>
                     </>
                   )}
-                  {folds.isExpanded(i) && !synced && (
+                  {folds.isExpanded(i) && fields && (
                     <>
                       <div className="spell__details-edit">
                         <TextField
@@ -2202,7 +2340,7 @@ function SpellcastingCard({
                           value={spell.damage ?? ''}
                           invalid={!!spell.damage && !parseNotation(spell.damage).ok}
                           editable
-                          onChange={(damage) => setSpell(i, { damage: damage || undefined })}
+                          onChange={(damage) => change({ damage: damage || undefined })}
                           className="sheet__short-input"
                         />
                         {SPELL_DETAIL_KEYS.map((key) => (
@@ -2212,14 +2350,14 @@ function SpellcastingCard({
                             placeholder={SPELL_DETAIL_LABELS[key]}
                             value={spell[key] ?? ''}
                             editable
-                            onChange={(value) => setSpell(i, { [key]: value || undefined })}
+                            onChange={(value) => change({ [key]: value || undefined })}
                           />
                         ))}
                         <label className="sheet__inline">
                           <input
                             type="checkbox"
                             checked={!!spell.concentration}
-                            onChange={(e) => setSpell(i, { concentration: e.target.checked || undefined })}
+                            onChange={(e) => change({ concentration: e.target.checked || undefined })}
                           />
                           Concentration
                         </label>
@@ -2231,7 +2369,7 @@ function SpellcastingCard({
                         value={spell.description ?? ''}
                         editable
                         compact
-                        onChange={(description) => setSpell(i, { description: description || undefined })}
+                        onChange={(description) => change({ description: description || undefined })}
                       />
                     </>
                   )}

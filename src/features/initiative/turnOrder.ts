@@ -1,7 +1,7 @@
 import type { Initiative, Participant } from '../../types/initiative';
 import type { HitPoints, StatSheet } from '../../types/statSheet';
 import { abilityModifier, initiativeBonus } from '../stat-sheet/abilities';
-import { passRounds } from '../stat-sheet/effectRounds';
+import { passRounds, withoutExpired } from '../stat-sheet/effectRounds';
 
 /**
  * Pure helpers for Initiative files: turn order, rounds, adding/removing participants and HP changes.
@@ -111,16 +111,21 @@ export function hasPreviousTurn(init: Initiative): boolean {
 /**
  * Status effect durations after the round number changed from `from` to `to.round` (next or previous turn, or the
  * round set by hand): every participant's rounds left go down (or back up) by the difference. Synced participants keep
- * theirs on the sheet, see `passSheetRounds`.
+ * theirs on the sheet, see `passSheetRounds`. With `removeExpired` the effects that ran out as the rounds went forward
+ * are removed (going back can't bring them back).
  */
-export function passEffectRounds(from: number, to: Initiative): Initiative {
+export function passEffectRounds(from: number, to: Initiative, removeExpired = false): Initiative {
   const passed = to.round - from;
   if (passed === 0 || !to.participants.some((p) => p.effectRounds)) return to;
   return {
     ...to,
-    participants: to.participants.map((p) =>
-      p.effectRounds ? { ...p, effectRounds: passRounds(p.effectRounds, passed) } : p,
-    ),
+    participants: to.participants.map((p) => {
+      if (!p.effectRounds) return p;
+      const effectRounds = passRounds(p.effectRounds, passed);
+      return removeExpired && passed > 0
+        ? { ...p, ...withoutExpired(p.statusEffects, effectRounds) }
+        : { ...p, effectRounds };
+    }),
   };
 }
 

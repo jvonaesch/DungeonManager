@@ -10,10 +10,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 - Check the first start of the macOS package on real machines
 - Check mac and Linux updaters
 
-## Dice
-
-- Dice Roller: natural 1 effect (a quieter "fumble" counterpart to the natural 20)
-
 ## Library
 
 - Always link files when created using 'from library'
@@ -25,17 +21,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 - Make random table cards linkable and open library entry on linked cards (no change in title color when linked), just as with items and spells. 
 - Tables: render table names as inline markdown (strikethrough, links) too
-
-## Stat sheets
-
-- Option to remove expired status effects automatically instead of marking them
-- manual values for single saving throws (make saves work like skills)
-- Instead of defaulting to showing the description text, give the item a dropdown arrow on the left (all items inset the same) which shows the markdown-formatted description and additional attributes. By default, items are a one-liner in stat sheet. 
-- Try to force spell slot edit onto one line, otherwise pop the spell slot bar widget where slots are marked into the next row, not the other widgets. 
-- Force the "to hit" in attacks on one line 
-- Add option on right-clicking item if it has an attack damage: "add attack roll" which adds an attack roll with the weapon's properties. proficiency is set when a tag or the name match part of a proficiency string of the player (eg. tag martial matches prof "Martial Weapons"). If _not_ proficient by default, add a popup (disable in settings) that asks the user if proficient (default to off). Alternatively, use a setting to always have a popup and default to the program's decision.
-- Stat Sheet: spend hit dice on a short rest (track used hit dice; a long rest gives back half)
-- Stat sheet: edit a linked spell at its source from the sheet too, like in cards
 
 ## Text notes
 
@@ -86,8 +71,9 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - (Stat Sheet: weight and carrying capacity for equipment)
 - (Lazy-load views to shrink the main bundle (dockview and zod make up most of it))
 - Card index: *Add card → Picture…* that picks an image file from the campaign or uploads one (today pictures come from dragging them in)
+- Stat sheet: a roll button on an item's damage pill and an *Add attack roll* entry on item cards too
+- Party: hit dice for copies and ad-hoc members (today only synced members spend them)
 - Card index: keep the search, kind filter and sort per tab between sessions
-- Items: show damage, armor class and rarity as small pills in the one-line rows of a stat sheet's equipment
 - Desktop: remember window size, position and maximised state between starts
 - Desktop: code signing (Windows certificate, Apple Developer ID) so the first start shows no warning
 - Desktop: "Open with Dungeon Manager" for campaign folders (Explorer / file manager context menu)

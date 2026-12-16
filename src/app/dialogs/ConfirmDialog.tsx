@@ -3,12 +3,14 @@ import { useConfirmStore } from './confirmStore';
 
 /**
  * Renders the request made with confirm() from confirmStore.ts.
- * The confirm button is the default action: it has the focus, so Enter confirms (also for deletions).
+ * The confirm button is the default action: it has the focus, so Enter confirms (also for deletions). With
+ * `defaultCancel` the cancel button is the default instead (a choice between two answers, not a confirmation).
  */
 export function ConfirmDialog() {
   const request = useConfirmStore((s) => s.request);
   const ref = useRef<HTMLDialogElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -16,10 +18,10 @@ export function ConfirmDialog() {
     if (request && !dialog.open) dialog.showModal?.();
     if (!request && dialog.open) dialog.close?.();
     // showModal() focuses the first button (Cancel), because React does not render the autofocus attribute.
-    if (request) confirmRef.current?.focus();
+    if (request) (request.defaultCancel ? cancelRef : confirmRef).current?.focus();
   }, [request]);
 
-  const answer = (ok: boolean) => {
+  const answer = (ok: boolean | null) => {
     request?.resolve(ok);
     useConfirmStore.setState({ request: null });
   };
@@ -29,7 +31,7 @@ export function ConfirmDialog() {
       ref={ref}
       className="dialog confirm"
       aria-labelledby="confirm-title"
-      onClose={() => request && answer(false)}
+      onClose={() => request && answer(request.dismissLabel ? null : false)}
     >
       {request && (
         <form
@@ -42,10 +44,24 @@ export function ConfirmDialog() {
           <h2 id="confirm-title">{request.title}</h2>
           <p>{request.message}</p>
           <div className="dialog__actions">
-            <button type="button" className="text-button" onClick={() => answer(false)}>
+            {request.dismissLabel && (
+              <button type="button" className="text-button" onClick={() => answer(null)}>
+                {request.dismissLabel}
+              </button>
+            )}
+            <button
+              ref={cancelRef}
+              type="button"
+              className={request.defaultCancel ? 'mana-button' : 'text-button'}
+              onClick={() => answer(false)}
+            >
               {request.cancelLabel ?? 'Cancel'}
             </button>
-            <button ref={confirmRef} type="submit" className={request.danger ? 'danger-button' : 'mana-button'}>
+            <button
+              ref={confirmRef}
+              type="submit"
+              className={request.defaultCancel ? 'text-button' : request.danger ? 'danger-button' : 'mana-button'}
+            >
               {request.confirmLabel}
             </button>
           </div>

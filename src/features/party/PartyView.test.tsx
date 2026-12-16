@@ -1,6 +1,6 @@
 import { closeSrdCreatures, useCreaturePicker } from '../srd/creaturePicker';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { PartyView } from './PartyView';
 import { exampleFiles } from '../campaign/example';
@@ -90,10 +90,26 @@ describe('PartyView', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Show Mira resources' }));
     expect(within(card).getByRole('group', { name: 'Mira Ki points: 0 of 2 left' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Short rest/ }));
+    // Characters with hit dice and missing hit points get the popup first.
+    fireEvent.click(await screen.findByRole('button', { name: 'Rest without spending', hidden: true }));
     await waitFor(() => expect(sheetOf(MIRA).resources![0].used).toBe(0));
     expect(screen.getByRole('status')).toHaveTextContent('Short rest: Mira (Ki points).');
     fireEvent.click(screen.getByRole('button', { name: /Long rest/ }));
     await waitFor(() => expect(sheetOf(MIRA).hitPoints.current).toBe(12));
+  });
+
+  it('collects the hit dice of hurt characters in one short rest popup', async () => {
+    render(<Harness initial={partyOf(ARIA, MIRA)} />);
+    await screen.findByRole('listitem', { name: 'Mira' });
+    act(() => useDocuments.getState().setText(MIRA, serializeDataFile({ ...sheetOf(MIRA), hitDice: '2d8' })));
+    fireEvent.click(screen.getByRole('button', { name: /Short rest/ }));
+    fireEvent.click(await screen.findByText('Mira', { selector: 'summary span' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Spend d8 hit dice of Mira', hidden: true }), {
+      target: { value: '1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Rest and spend 1 hit die', hidden: true }));
+    await waitFor(() => expect(sheetOf(MIRA).hitDiceUsed).toEqual({ '8': 1 }));
+    expect(sheetOf(MIRA).hitPoints.current).toBeGreaterThan(4);
   });
 
   it('edits hit points, status effects and concentration of synced members on their sheet', async () => {

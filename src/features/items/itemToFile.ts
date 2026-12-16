@@ -1,4 +1,4 @@
-import { confirm } from '../../app/dialogs/confirmStore';
+import { choose } from '../../app/dialogs/confirmStore';
 import { newItemFile } from '../../types/item';
 import type { EquipmentItem, ItemLink } from '../../types/statSheet';
 import { useCampaign } from '../campaign/campaignStore';
@@ -18,19 +18,15 @@ export async function itemToFile(path: string, item: EquipmentItem): Promise<Ite
   // An item file with that name exists: offer to link to it instead of making a second one.
   const existing = await findItemFile(name);
   if (existing) {
-    const use = await confirm({
+    const use = await choose({
       title: 'Item file already exists',
-      message: `The item file ${existing} already has the name ${name}. Link the item to it instead of creating a new file?`,
+      message: `The item file ${existing} already has the name ${name}. Link the item to it instead of creating a new file with a number after its name?`,
       confirmLabel: 'Use that file',
-      cancelLabel: 'Not that file',
+      cancelLabel: 'Create another file',
+      dismissLabel: 'Cancel',
     });
+    if (use === null) return null;
     if (use) return itemFileLink(existing, true, item.link);
-    const again = await confirm({
-      title: 'Create another item file?',
-      message: `A new item file is created next to this file and gets a number after its name.`,
-      confirmLabel: 'Create file',
-    });
-    if (!again) return null;
   }
   const file = {
     ...newItemFile(name),

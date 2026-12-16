@@ -27,4 +27,6 @@ Rounds pass only in an [[Initiative View|initiative]]: every new round takes one
 
 ## Expiry
 
-At 0 the chip gets a dashed danger border and the word *expired*. The effect stays until removed, and the count keeps going below zero internally (shown as 0), so going back rounds restores it exactly.
+At 0 the chip gets a dashed danger border and the word *expired*. By default the effect stays until removed, and the count keeps going below zero internally (shown as 0), so going back rounds restores it exactly.
+
+With *Remove expired status effects* on in [[Settings]] (off by default), effects that ran out as the initiative moves *forward* a round are removed together with their duration (on the sheet for synced participants). Going back a round or setting the round back by hand does not bring them back; chips that were already expired before turning the setting on are removed with the next new round.

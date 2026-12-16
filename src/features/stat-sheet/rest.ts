@@ -1,4 +1,5 @@
 import type { SpellSlot, StatSheet } from '../../types/statSheet';
+import { regainHitDice } from './hitDice';
 
 /**
  * Short and long rests: which resources of a stat sheet come back. See docs/ui/Stat Sheet View.md#Rests
@@ -8,7 +9,10 @@ import type { SpellSlot, StatSheet } from '../../types/statSheet';
  * - Long rest: all spell slots, every custom resource with a recharge, hit points to the maximum (no temporary
  *   hit points) and death saves cleared.
  *
- * Resources without a recharge are left alone; hit dice are not tracked.
+ * - Long rest also: half of the spent hit dice (at least one) come back. Spending hit dice on a short rest is a
+ *   separate step (`spendHitDice` in hitDice.ts).
+ *
+ * Resources without a recharge are left alone.
  */
 export type RestKind = 'short' | 'long';
 
@@ -47,6 +51,11 @@ export function restSheet(sheet: StatSheet, kind: RestKind): RestResult {
   }
 
   if (kind === 'long') {
+    const regained = regainHitDice(next);
+    if (regained !== next) {
+      next = regained;
+      restored.push('Hit dice');
+    }
     const hp = next.hitPoints;
     if (hp.current < hp.max || hp.temp !== 0) {
       next = { ...next, hitPoints: { ...hp, current: Math.max(hp.current, hp.max), temp: 0 } };

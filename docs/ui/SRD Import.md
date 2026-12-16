@@ -65,6 +65,8 @@ What is saved:
 
 ## Equipment
 
+Weapon properties also become **tags** (*finesse*, *light*, *versatile*, *thrown*, *mastery: sap*; the detail in brackets stays in the notes), next to the tag of the kind of equipment, for both the SRD search and Open5e. The *Add attack roll* rule ([[Stat Sheet View#Attacks from items]]) reads the *finesse* tag.
+
 *Add from SRD* on the Equipment card of a stat sheet (view or edit mode) opens **Add equipment from the SRD**: the same search with the categories *All categories* (default), *Equipment* (weapons, armor, adventuring gear, tools, packs, mounts and vehicles) and *Magic items*. The line under a result says what it is with its cost and weight (*Martial Melee weapon · 15 gp · 3 lb.*, *Medium armor · 50 gp · 45 lb.*, *Equipment Packs · 10 gp*) or, for magic items, its kind and rarity (*Ring, rare (requires attunement)*). *Add to sheet* adds the item and closes the dialog. Equipment has no library; items go straight onto the sheet. **Add from library → Item from SRD…** opens the same search as **New item from the SRD** with *Create item*, which writes the entry as a new [[Item View|item file]] (name, notes and pack contents) in the folder and opens it in edit mode (`openSrdEquipment(onPick, { file: true })`).
 
 | SRD entry | Stat sheet item |

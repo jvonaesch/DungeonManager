@@ -711,6 +711,12 @@
   gap: 2px 8px;
 }
 
+.attack .roll,
+.attack__field .num-field {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .attack__name {
   font-weight: 600;
   color: var(--color-text-strong);
@@ -761,6 +767,8 @@
 }
 
 .attack__field {
+  flex: 0 0 auto;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -839,6 +847,19 @@
   flex-wrap: wrap;
   gap: 4px;
   min-width: 60px;
+}
+
+/* The level and, in edit mode, its controls stay on one line; the pips take the rest of the row or, when they don't
+   fit beside the controls, a row of their own. */
+.slot__head {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot > .pips {
+  flex: 1 1 auto;
 }
 
 select.slot__level,
@@ -1167,7 +1188,7 @@ button.spell__conc:hover {
 
 .item {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
   align-items: baseline;
   gap: 2px 8px;
 }
@@ -1183,7 +1204,18 @@ button.spell__conc:hover {
 }
 
 .item--live {
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: auto 1fr auto auto;
+}
+
+/* The chevron of a one-line item row; rows without details keep its space so every name is inset the same. */
+.item .fold-toggle {
+  width: 22px;
+  height: 22px;
+  align-self: center;
+}
+
+.fold-toggle--empty {
+  display: inline-block;
 }
 
 .item__actions {
@@ -1204,7 +1236,7 @@ button.spell__conc:hover {
 }
 
 .item__notes {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   font-size: 0.88rem;
 }
 
@@ -1447,4 +1479,63 @@ button.spell__conc:hover {
   flex: 1 1 100%;
   min-width: 0;
   margin: 0;
+}
+
+/* ---- Short rest popup: hit dice to spend ---- */
+.hit-dice-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(22rem, 80vw);
+}
+
+.hit-dice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.hit-dice__row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+}
+
+.hit-dice-dialog__details > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.hit-dice-dialog__details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hit-dice-dialog__details[open] > summary .spell__chevron {
+  transform: rotate(90deg);
+}
+
+.hit-dice-dialog__details .hit-dice-dialog__member {
+  padding: 4px 0 4px 16px;
+}
+
+.hit-dice-dialog__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hit-dice-dialog__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }

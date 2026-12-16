@@ -87,12 +87,31 @@ export function modifierOf(sheet: Sheet, ability: AbilityKey): number {
 
 type SkillSheet = Sheet & Pick<StatSheet, 'skills'> & Partial<Pick<StatSheet, 'skillOverrides'>>;
 
-export function savingThrowBonus(
-  sheet: Sheet & Pick<StatSheet, 'savingThrowProficiencies'>,
-  ability: AbilityKey,
-): number {
-  const proficient = sheet.savingThrowProficiencies.includes(ability);
-  return modifierOf(sheet, ability) + (proficient ? proficiencyOf(sheet) : 0);
+type SaveSheet = Sheet & Pick<StatSheet, 'savingThrowProficiencies'> & Partial<Pick<StatSheet, 'savingThrowOverrides'>>;
+
+/** What a saving throw adds to the ability modifier: the manual value, else the proficiency bonus when proficient. */
+export function savingThrowProficiency(sheet: SaveSheet, ability: AbilityKey): number {
+  return (
+    sheet.savingThrowOverrides?.[ability] ??
+    (sheet.savingThrowProficiencies.includes(ability) ? proficiencyOf(sheet) : 0)
+  );
+}
+
+export function savingThrowBonus(sheet: SaveSheet, ability: AbilityKey): number {
+  return modifierOf(sheet, ability) + savingThrowProficiency(sheet, ability);
+}
+
+/** Whether a saving throw counts as set (listed when un-set proficiencies are hidden): proficient or a manual value. */
+export function isSaveSet(sheet: SaveSheet, ability: AbilityKey): boolean {
+  return sheet.savingThrowProficiencies.includes(ability) || sheet.savingThrowOverrides?.[ability] !== undefined;
+}
+
+/** Sets or clears (undefined) a saving throw's manual value; the proficiency mark stays as it is. */
+export function withSaveOverride(sheet: StatSheet, ability: AbilityKey, value: number | undefined): Partial<StatSheet> {
+  const next = { ...sheet.savingThrowOverrides };
+  if (value === undefined) delete next[ability];
+  else next[ability] = value;
+  return { savingThrowOverrides: Object.keys(next).length ? next : undefined };
 }
 
 /** What a skill adds to the ability modifier: the manual value, else proficiency (1×) or expertise (2×). */

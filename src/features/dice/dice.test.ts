@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { d20, dice, hasNatural20, isStandardDie, keptDice, roll } from './dice';
+import { d20, dice, hasNatural1, hasNatural20, isStandardDie, keptDice, roll } from './dice';
 
 describe('roll', () => {
   it('adds the modifier to the sum of the dice', () => {
@@ -54,6 +54,17 @@ describe('any die size', () => {
     expect(roll(dice(1, 7), () => 0.999).groups[0].rolls).toEqual([7]);
     expect(isStandardDie(7)).toBe(false);
     expect(isStandardDie(20)).toBe(true);
+  });
+});
+
+describe('natural 1', () => {
+  it('needs a kept d20 showing 1', () => {
+    expect(hasNatural1(roll(dice(1, 20), () => 0))).toBe(true);
+    expect(hasNatural1(roll(dice(1, 20), () => 0.5))).toBe(false);
+    expect(hasNatural1(roll(dice(1, 6), () => 0))).toBe(false);
+    // Advantage with a 1 and a 20: the 1 is dropped.
+    const values = [0, 0.999];
+    expect(hasNatural1(roll(d20(0, 'advantage'), () => values.shift()!))).toBe(false);
   });
 });
 

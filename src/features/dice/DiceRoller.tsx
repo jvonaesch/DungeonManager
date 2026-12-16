@@ -4,7 +4,9 @@ import { useSettings } from '../settings/settingsStore';
 import { CommonRollsPanel } from './CommonRollsPanel';
 import {
   effectiveKeep,
+  hasNatural1,
   hasNatural20,
+  isNatural1,
   isNatural20,
   isStandardDie,
   isValidSides,
@@ -50,6 +52,8 @@ export function DiceRoller() {
   const keep = effectiveKeep(group);
   const customDie = !isStandardDie(group.sides);
   const natural20 = !shuffling && !!result && hasNatural20(result);
+  // A natural 1 only shows when the roll has no natural 20 as well (e.g. several d20s).
+  const natural1 = !shuffling && !!result && !natural20 && hasNatural1(result);
 
   // Remember the last custom size (state adjusted during render, see react.dev "You might not need an effect").
   if (customDie && customSides !== group.sides) setCustomSides(group.sides);
@@ -114,7 +118,7 @@ export function DiceRoller() {
         </header>
 
         <section
-          className={natural20 ? 'dice-roller__result dice-roller__result--natural20' : 'dice-roller__result'}
+          className={`dice-roller__result${natural20 ? ' dice-roller__result--natural20' : ''}${natural1 ? ' dice-roller__result--natural1' : ''}`}
           aria-busy={shuffling}
         >
           <ul className="dice-roller__dice" aria-label="Rolled dice">
@@ -131,9 +135,10 @@ export function DiceRoller() {
                   {values.map((value, i) => {
                     const dropped = !shuffling && kept[i] === false;
                     const crit = !shuffling && isNatural20(g.sides, value, kept[i] !== false);
+                    const fumble = !shuffling && isNatural1(g.sides, value, kept[i] !== false);
                     const cls = shuffling
                       ? 'die die--shuffling'
-                      : `die die--landed${dropped ? ' die--dropped' : ''}${crit ? ' die--natural20' : ''}`;
+                      : `die die--landed${dropped ? ' die--dropped' : ''}${crit ? ' die--natural20' : ''}${fumble ? ' die--natural1' : ''}`;
                     return (
                       <li key={i} className={cls}>
                         <DieFace sides={g.sides} value={value} />
@@ -141,6 +146,7 @@ export function DiceRoller() {
                           d{g.sides}: {value}
                           {dropped ? ' (dropped)' : ''}
                           {crit ? ' (natural 20)' : ''}
+                          {fumble ? ' (natural 1)' : ''}
                         </span>
                       </li>
                     );
@@ -166,12 +172,18 @@ export function DiceRoller() {
               {/* The shuffling numbers are hidden from screen readers so only the result is announced. */}
               {shuffling ? <span aria-hidden="true">{shownTotal}</span> : shownTotal}
               {natural20 && <span className="dice-roller__sr">, natural 20</span>}
+              {natural1 && <span className="dice-roller__sr">, natural 1</span>}
             </output>
           </p>
           {natural20 && (
             <p key={rollId} className="dice-roller__natural20" aria-hidden="true">
               <Icon name="star" size={16} />
               Natural 20!
+            </p>
+          )}
+          {natural1 && (
+            <p key={rollId} className="dice-roller__natural1" aria-hidden="true">
+              Natural 1
             </p>
           )}
         </section>
@@ -337,6 +349,9 @@ export function DiceRoller() {
                   <span className="dice-roller__history-what">
                     {entry.natural20 && (
                       <Icon name="star" size={14} className="icon dice-roller__history-natural20" label="Natural 20" />
+                    )}
+                    {entry.natural1 && (
+                      <Icon name="close" size={12} className="icon dice-roller__history-natural1" label="Natural 1" />
                     )}
                     {entry.label && <span>{entry.label}</span>}
                     <span className="text-muted">{entry.notation}</span>

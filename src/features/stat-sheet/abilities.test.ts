@@ -8,7 +8,9 @@ import {
   parseChallengeRating,
   passivePerception,
   proficiencyOf,
+  isSaveSet,
   savingThrowBonus,
+  withSaveOverride,
   skillBonus,
   SKILLS,
   spellAttackBonus,
@@ -145,5 +147,23 @@ describe('manual proficiency values', () => {
     expect(isSkillSet({ ...base, skillOverrides: { stealth: 0 } }, 'stealth')).toBe(true);
     expect(withSkillOverride(sheet, 'stealth', undefined)).toEqual({ skillOverrides: undefined });
     expect(withSkillOverride(base, 'stealth', 1)).toEqual({ skillOverrides: { stealth: 1 } });
+  });
+});
+
+describe('manual saving throw values', () => {
+  const base = { ...newStatSheet('X'), abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 } };
+
+  it('replaces the proficiency bonus of one saving throw', () => {
+    const sheet = { ...base, savingThrowProficiencies: ['dex' as const], savingThrowOverrides: { dex: 5, wis: 1 } };
+    expect(savingThrowBonus(sheet, 'dex')).toBe(7); // Dex +2, manual +5 instead of the proficiency bonus
+    expect(savingThrowBonus(sheet, 'wis')).toBe(1); // manual value without proficiency
+    expect(savingThrowBonus(sheet, 'str')).toBe(0);
+    expect(isSaveSet(sheet, 'wis')).toBe(true);
+    expect(isSaveSet(sheet, 'str')).toBe(false);
+    expect(withSaveOverride(sheet, 'dex', undefined)).toEqual({ savingThrowOverrides: { wis: 1 } });
+    expect(withSaveOverride(base, 'dex', 1)).toEqual({ savingThrowOverrides: { dex: 1 } });
+    expect(withSaveOverride({ ...base, savingThrowOverrides: { dex: 1 } }, 'dex', undefined)).toEqual({
+      savingThrowOverrides: undefined,
+    });
   });
 });

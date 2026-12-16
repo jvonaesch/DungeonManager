@@ -721,6 +721,44 @@ kbd {
   color: var(--color-crit);
 }
 
+/* ---- Natural 1 ---- */
+/* The quiet counterpart of the natural 20: the die dims to the danger colour and settles with one small sideways
+   shake; no glow, no burst. */
+.die--natural1 {
+  color: var(--color-danger);
+  animation: die-natural1 calc(var(--duration) * 3) var(--ease);
+}
+
+@keyframes die-natural1 {
+  25% {
+    transform: translateX(-3px) rotate(-3deg);
+  }
+  60% {
+    transform: translateX(2px) rotate(2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.dice-roller__result--natural1 .dice-roller__total {
+  color: var(--color-danger);
+}
+
+.dice-roller__natural1 {
+  padding: 2px 10px;
+  border: var(--stroke) dashed var(--color-danger);
+  border-radius: 999px;
+  color: var(--color-danger);
+  font-family: var(--font-heading);
+  letter-spacing: 0.02em;
+  animation: dice-roller-natural20-in calc(var(--duration) * 3) var(--ease);
+}
+
+.dice-roller__history-natural1 {
+  color: var(--color-danger);
+}
+
 /* ---- Narrow windows: no room beside the roller, so the common rolls go below it ---- */
 @media (width < 900px) {
   .dice-roller[open] {

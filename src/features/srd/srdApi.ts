@@ -1,5 +1,5 @@
 import type { EquipmentItem, Feature, PackContent } from '../../types/statSheet';
-import { itemStats, rarityInText, type ItemStats } from '../items/itemFields';
+import { itemStats, joinTags, propertyTag, rarityInText, type ItemStats } from '../items/itemFields';
 import { parseNotation } from '../dice/notation';
 import { SPELL_DETAIL_KEYS, type LibrarySpell, type SpellDetailKey } from '../library/spellLibrary';
 
@@ -522,7 +522,7 @@ const rangeText = (value: unknown): string => {
 };
 
 /** A weapon's damage ("1d8 slashing") and its other stats ("Versatile (1d10) · Mastery: Sap"). */
-function weaponStats(doc: SrdDoc): { damage: string; rest: string } {
+function weaponStats(doc: SrdDoc): { damage: string; rest: string; properties: string[] } {
   const damage = doc.damage as { damage_dice?: string; damage_type?: { name?: string } } | undefined;
   const parts: string[] = [];
   const damageText = damage?.damage_dice
@@ -542,7 +542,7 @@ function weaponStats(doc: SrdDoc): { damage: string; rest: string } {
   }
   const mastery = refName(doc.mastery);
   if (mastery) parts.push(`Mastery: ${mastery}`);
-  return { damage: damageText, rest: parts.filter(Boolean).join(' · ') };
+  return { damage: damageText, rest: parts.filter(Boolean).join(' · '), properties: parts.filter(Boolean) };
 }
 
 /** Armor: its armor class ("14 + Dex (max 2)", "+2" for shields) and the rest ("Str 15 · Stealth disadvantage"). */
@@ -626,7 +626,7 @@ export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc):
 function statFieldsOf(
   edition: SrdEdition,
   doc: SrdDoc,
-  weapon: { damage: string },
+  weapon: { damage: string; properties?: string[] },
   armor: { armorClass: string },
 ): ItemStats {
   const { cost, weight } = costAndWeight(doc);
@@ -637,7 +637,8 @@ function statFieldsOf(
     range: rangeText(doc.range) || rangeText(doc.throw_range),
     cost,
     weight,
-    tags: kind ? [kind] : undefined,
+    // The kind of equipment and, for weapons, each property (finesse, light, versatile, mastery: sap, ...).
+    tags: joinTags(kind ? [kind] : [], weapon.properties?.map(propertyTag)),
   };
 }
 

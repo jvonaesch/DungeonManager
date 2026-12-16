@@ -15,6 +15,7 @@ export function Popup({
   children,
   maximised = false,
   fit = false,
+  narrow = false,
   footer,
   titleField,
   headerActions,
@@ -28,6 +29,8 @@ export function Popup({
   maximised?: boolean;
   /** Only as large as its content (a random table), without the minimum height of the body. */
   fit?: boolean;
+  /** As wide as its content (up to a modest maximum), for a small form. Implies `fit`. */
+  narrow?: boolean;
   /** Buttons pinned to the bottom of the popup, below the scrolling body (save, cancel, add…). */
   footer?: ReactNode;
   /** Makes the title itself an input (e.g. the name of an entry being edited) instead of plain text. */
@@ -48,7 +51,7 @@ export function Popup({
   return createPortal(
     <dialog
       ref={ref}
-      className={`dialog popup${maximised ? ' popup--maximised' : ''}${fit ? ' popup--fit' : ''}`}
+      className={`dialog popup${maximised ? ' popup--maximised' : ''}${fit || narrow ? ' popup--fit' : ''}${narrow ? ' popup--narrow' : ''}`}
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}

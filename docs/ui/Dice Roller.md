@@ -128,6 +128,10 @@ The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see 
 
 When a kept d20 shows a 20, the die turns gold (`--color-crit`, see [[Visual Style#Theme tokens]]) with a soft glow, pops and sends out a burst ring, the total turns gold and a **Natural 20!** badge with a star appears. Screen readers hear "natural 20" with the die and the total. A 20 on a dropped die (e.g. disadvantage) does not count. With reduced motion only the colours, glow and badge remain. History entries of such rolls carry a star.
 
+## Natural 1
+
+The quiet counterpart: when a kept d20 shows a 1 (and the roll has no natural 20), the die takes the danger colour (`--color-danger`) and settles with one small sideways shake, the total turns the same colour and a plain dashed **Natural 1** badge appears. No glow, burst or star. Screen readers hear "natural 1". A 1 on a dropped die (e.g. advantage) does not count. With reduced motion only the colours and the badge remain. History entries of such rolls carry a small ×.
+
 ## Roll history
 
 With *Roll history* turned on in [[Settings]] (off by default), every revealed roll is added to **Recent rolls**, a collapsible list at the bottom of the popup: caption, notation, kept dice and total, newest first, up to 20 entries (`HISTORY_SIZE`). Changing the modifier of the latest roll updates its entry. *Clear history* empties it. The history survives reloads: the store uses zustand's `persist` middleware and saves only the history and the roll counter in `localStorage` (`dm-roll-history`). It is per browser, not per campaign.
@@ -146,7 +150,7 @@ With *Roll history* turned on in [[Settings]] (off by default), every revealed r
 
 `DieSides` is any whole number from 2 to 1000; `DIE_SIDES` lists the standard dice and `isStandardDie()` / `isValidSides()` check sizes.
 
-Helpers: `dice(count, sides, modifier)` and `d20(bonus, 'normal' | 'advantage' | 'disadvantage')` build rolls; `roll(dice, random?)` rolls them (the random source is injectable for tests); `keptDice()` decides which dice count (ties drop the later die); `hasNatural20()` checks a result for a kept 20 on a d20.
+Helpers: `dice(count, sides, modifier)` and `d20(bonus, 'normal' | 'advantage' | 'disadvantage')` build rolls; `roll(dice, random?)` rolls them (the random source is injectable for tests); `keptDice()` decides which dice count (ties drop the later die); `hasNatural20()` / `hasNatural1()` check a result for a kept 20 / 1 on a d20.
 
 ## Code
 

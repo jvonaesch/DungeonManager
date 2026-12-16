@@ -7,6 +7,25 @@ import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { useItemLibrary } from '../library/itemLibrary';
 
 describe('ItemFileView', () => {
+  it('hides a field with its button without removing the value', () => {
+    const onChange = vi.fn();
+    render(
+      <ItemFileView
+        path="items/axe.json"
+        item={{ ...newItemFile('Axe'), damage: '1d8 slashing' }}
+        mode="edit"
+        writable
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('textbox', { name: 'Damage' })).toHaveValue('1d8 slashing');
+    fireEvent.click(screen.getByTitle('Hide damage'));
+    expect(screen.queryByRole('textbox', { name: 'Damage' })).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTitle('Show damage'));
+    expect(screen.getByRole('textbox', { name: 'Damage' })).toHaveValue('1d8 slashing');
+  });
+
   it('shows the name, notes and pack contents', () => {
     render(
       <ItemFileView

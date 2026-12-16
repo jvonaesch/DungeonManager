@@ -122,6 +122,21 @@ describe('turns and rounds', () => {
     expect(init.participants[1].effectRounds).toBeUndefined();
   });
 
+  it('removes effects that ran out going forward when asked to', () => {
+    const start = encounter(['a']);
+    start.participants[0] = {
+      ...start.participants[0],
+      statusEffects: ['Bless', 'Prone'],
+      effectRounds: { Bless: 1 },
+    };
+    const next = passEffectRounds(start.round, nextTurn(start), true);
+    expect(next.participants[0].statusEffects).toEqual(['Prone']);
+    expect(next.participants[0].effectRounds).toBeUndefined();
+    // Not when going back, and not when switched off.
+    const marked = passEffectRounds(start.round, nextTurn(start));
+    expect(marked.participants[0].statusEffects).toEqual(['Bless', 'Prone']);
+  });
+
   it('migrates durations stored as end rounds', () => {
     const parsed = initiativeSchema.parse({
       ...encounter(['a'], 1, 3),

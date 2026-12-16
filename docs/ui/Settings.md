@@ -27,6 +27,8 @@ All panels stay mounted and share one grid cell, so the dialog keeps the height 
 | Play | Animate dice rolls | on / off | on | Shuffles the numbers for ~0.5 s in the [[Dice Roller]]; always off when motion is reduced |
 | Play | Keep rolling until stopped | on / off | off | The dice keep shuffling until `Enter` or **Stop** is pressed ([[Dice Roller#Behaviour]]); needs dice animation and full motion |
 | Play | Roll history | on / off | off | Lists recent rolls in the dice popup, kept across reloads ([[Dice Roller#Roll history]]) |
+| Play | Ask about proficiency when adding an attack roll from an item | Off / Not proficient / Always | Not proficient | A popup asks whether the character is proficient when adding an attack from an item's menu ([[Stat Sheet View#Attacks from items]]) |
+| Play | Remove expired status effects | on / off | off | Status effects with a duration are removed when their rounds run out as the [[Initiative View]] moves forward a round, instead of only being marked expired (see [[Status Effect Durations#Expiry]]) |
 | Play | Initiative columns | on / off | off | Lists the [[Initiative View]] cards in several columns on wide tiles (at least 560 px per card) instead of one |
 | Play | Concentration saves | Popup / Hint / Off | Hint | What happens when a concentrating participant takes damage, see [[Initiative View#Concentration saves]] |
 | Play | Death saves: rolls on a dying character's turn and failures from damage at 0 HP | Popup / Hint / Off | Hint | Popup opens the dice roller with the death save on a dying character's turn and marks failures from damage at 0 HP (and massive damage) right away; Hint shows both as a glowing hint on the participant first; Off does neither. See [[Initiative View#Death saves]] |

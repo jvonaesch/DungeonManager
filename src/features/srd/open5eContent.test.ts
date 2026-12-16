@@ -158,7 +158,7 @@ describe('Open5e items', () => {
       damage: '1d6 piercing',
       cost: '10 gp',
       weight: '2 lb.',
-      tags: ['martial weapon'],
+      tags: ['martial weapon', 'finesse', 'thrown', 'mastery: vex'],
       description:
         'Martial weapon · 10 gp · 2 lb.\n1d6 piercing · Finesse · Thrown (range 20/60) · Mastery: Vex\nA short sword.\nA5e · Monstrous Menagerie',
     });

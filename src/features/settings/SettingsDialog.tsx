@@ -185,6 +185,23 @@ export function SettingsDialog() {
             checked={settings.rollHistory}
             onChange={(rollHistory) => settings.update({ rollHistory })}
           />
+          <Segmented<Settings['attackProficiencyPrompt']>
+            label="Ask about proficiency when adding an attack roll from an item"
+            hint="Not proficient (default): the proficiency bonus is added when the sheet's proficiencies match the item (for example the tag martial and Martial Weapons), and a popup asks when they don't match. Off: never asks. Always: a popup asks every time, starting from the same guess."
+            value={settings.attackProficiencyPrompt}
+            onChange={(attackProficiencyPrompt) => settings.update({ attackProficiencyPrompt })}
+            choices={[
+              { value: 'off', label: 'Off' },
+              { value: 'unsure', label: 'Not proficient' },
+              { value: 'always', label: 'Always' },
+            ]}
+          />
+          <Toggle
+            label="Remove expired status effects"
+            hint="Status effects with a duration are removed when their rounds run out in the Initiative view, instead of being marked expired. Going back a round does not bring them back."
+            checked={settings.removeExpiredEffects}
+            onChange={(removeExpiredEffects) => settings.update({ removeExpiredEffects })}
+          />
           <Toggle
             label="Initiative columns"
             hint="Lists the initiative cards in several columns when the tile is wide enough, instead of one."

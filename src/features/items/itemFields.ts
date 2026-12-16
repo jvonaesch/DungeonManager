@@ -56,6 +56,28 @@ export function rarityInText(text: string): string | undefined {
   return [...ITEM_RARITIES].sort((a, b) => b.length - a.length).find((r) => new RegExp(`\\b${r}\\b`).test(lower));
 }
 
+/** The tag a weapon property becomes: its name without detail, lower case ("Versatile (1d10)" -> "versatile"). */
+export function propertyTag(property: string): string {
+  return property
+    .replace(/\s*\(.*$/, '')
+    .trim()
+    .toLocaleLowerCase();
+}
+
+/** `tags` joined without empty or repeated ones (case ignored), or undefined when none is left. */
+export function joinTags(...lists: (readonly string[] | undefined)[]): string[] | undefined {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const t of lists.flatMap((l) => l ?? [])) {
+    const tag = t.trim();
+    if (tag && !seen.has(tag.toLocaleLowerCase())) {
+      seen.add(tag.toLocaleLowerCase());
+      out.push(tag);
+    }
+  }
+  return out.length ? out : undefined;
+}
+
 /** The stat fields and tags of an item, without empty ones. */
 export function itemStats(item: Stats): Stats {
   const out: Stats = {};
