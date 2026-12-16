@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pickedItem } from './equipmentPicker';
 import type { Open5eDoc, Open5eDocument, Open5eHit } from './open5eApi';
 import { describeOpen5eItem, open5eCreature, open5eCreatureKind, open5eItem } from './open5eContent';
 
@@ -161,6 +162,7 @@ describe('Open5e items', () => {
       tags: ['martial weapon', 'finesse', 'thrown', 'mastery: vex'],
       description:
         'Martial weapon · 10 gp · 2 lb.\n1d6 piercing · Finesse · Thrown (range 20/60) · Mastery: Vex\nA short sword.\nA5e · Monstrous Menagerie',
+      text: 'A short sword.',
     });
   });
 
@@ -197,6 +199,20 @@ describe('Open5e items', () => {
       notes: 'Wondrous Item, rare (requires attunement)',
       rarity: 'rare',
       description: 'Wondrous Item, rare (requires attunement)\nYou blend in.\nA5e · Monstrous Menagerie',
+      text: 'You blend in.',
     });
+  });
+
+  it('keeps the text of an Open5e item when it is picked (regression: Forgefire Warhammer lost it)', () => {
+    const hammer = {
+      name: 'Forgefire Warhammer',
+      category: { name: 'Weapon' },
+      rarity: { name: 'Rare' },
+      desc: 'The head of this weapon is shaped like an anvil.',
+      weapon: { damage_dice: '1d8', damage_type: { name: 'Bludgeoning' }, properties: [] },
+    };
+    const picked = pickedItem(open5eItem(hit('magicitems', hammer)));
+    expect(picked.notes).toMatch(/^Weapon, rare/);
+    expect(picked.notes).toContain('The head of this weapon is shaped like an anvil.');
   });
 });

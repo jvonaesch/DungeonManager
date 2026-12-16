@@ -1,5 +1,6 @@
 import type { Feature } from '../../types/statSheet';
 import { parseNotation } from '../dice/notation';
+import { addRollButtons } from '../dice/rollCode';
 import { SPELL_DETAIL_KEYS, type LibrarySpell, type SpellDetailKey } from '../library/spellLibrary';
 
 /**
@@ -199,7 +200,7 @@ export function open5eFeature(hit: Open5eHit): Feature {
   if (feature)
     return {
       name: feature.name,
-      description: [open5eText(feature.desc), ...extra].filter(Boolean).join('\n'),
+      description: addRollButtons([open5eText(feature.desc), ...extra].filter(Boolean).join('\n')),
       source: `${hit.name} background · ${label}`,
     };
   const equipment = list.find((b) => b.type === 'equipment');
@@ -219,7 +220,9 @@ export function open5eSpell(hit: Open5eHit): LibrarySpell {
   const spell: LibrarySpell = {
     name: hit.name,
     level: typeof doc.level === 'number' ? doc.level : 0,
-    description: [open5eText(doc.desc), higher && `At higher levels. ${higher}`].filter(Boolean).join('\n'),
+    description: addRollButtons(
+      [open5eText(doc.desc), higher && `At higher levels. ${higher}`].filter(Boolean).join('\n'),
+    ),
     source: documentLabel(hit.document),
   };
   const details: Partial<Record<SpellDetailKey, string>> = {

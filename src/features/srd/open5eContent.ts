@@ -1,6 +1,7 @@
 import type { AbilityKey, Attack, Feature, Resource, StatSheet } from '../../types/statSheet';
 import { parseNotation } from '../dice/notation';
 import { ABILITY_ORDER, SKILLS, abilityModifier, derivedProficiencyBonus } from '../stat-sheet/abilities';
+import { addRollButtons } from '../dice/rollCode';
 import { documentLabel, open5eText, type Open5eHit } from './open5eApi';
 import { itemStats, joinTags, propertyTag } from '../items/itemFields';
 import { formatChallengeRating, type SrdItem } from './srdApi';
@@ -190,7 +191,7 @@ export function open5eCreatureSheet(hit: Open5eHit): StatSheet {
   for (const trait of list(doc.traits)) {
     const name = str(trait.name).trim();
     if (!name) continue;
-    sheet.features.push({ name, description: open5eText(trait.desc), source: `Trait · ${label}` });
+    sheet.features.push({ name, description: addRollButtons(open5eText(trait.desc)), source: `Trait · ${label}` });
     perDay(name);
   }
   const actions = [...list(doc.actions)].sort(
@@ -207,7 +208,7 @@ export function open5eCreatureSheet(hit: Open5eHit): StatSheet {
       const full = `${name}${usageText(obj(action.usage_limits))}${cost && cost > 1 ? ` (Costs ${cost} Actions)` : ''}`;
       const feature: Feature = {
         name: full,
-        description: open5eText(action.desc),
+        description: addRollButtons(open5eText(action.desc)),
         source: `${ACTION_SOURCES[type]} · ${label}`,
       };
       sheet.features.push(feature);
@@ -331,6 +332,9 @@ export function open5eItem(hit: Open5eHit): SrdItem {
     .join('\n');
   const item: SrdItem = { name: hit.name, quantity: 1, description };
   if (notes) item.notes = notes;
+  // The prose of the entry goes after the notes when the item is picked (see `pickedItem`).
+  const text = addRollButtons(open5eText(doc.desc));
+  if (text) item.text = text;
   const { cost, weight } = costAndWeight(doc);
   const longRange = num(weapon.long_range);
   const range = num(weapon.range) && longRange ? `${num(weapon.range)}/${longRange}` : '';
