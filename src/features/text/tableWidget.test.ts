@@ -70,6 +70,61 @@ describe('table widget', () => {
     expect(cell.textContent).toBe('A');
   });
 
+  describe('several cells', () => {
+    const BIG = 'Intro\n\n| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |\n';
+    const drag = (v: EditorView, from: string, to: string) => {
+      const a = v.dom.querySelector<HTMLElement>(from)!;
+      const b = v.dom.querySelector<HTMLElement>(to)!;
+      a.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+      b.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    };
+    const selected = (v: EditorView) =>
+      [...v.dom.querySelectorAll<HTMLElement>('.is-selected')].map((c) => c.textContent);
+    const clip = (type: string, data = '') => {
+      const store: Record<string, string> = { 'text/plain': data };
+      const event = new Event(type, { bubbles: true, cancelable: true }) as Event & { clipboardData: unknown };
+      event.clipboardData = {
+        getData: (t: string) => store[t] ?? '',
+        setData: (t: string, v: string) => (store[t] = v),
+      };
+      return { event, store };
+    };
+
+    it('selects the cells between a drag and clears them with Delete', () => {
+      const v = open(BIG);
+      drag(v, 'td[data-row="0"][data-col="0"]', 'td[data-row="1"][data-col="1"]');
+      expect(selected(v)).toEqual(['1', '2', '4', '5']);
+      expect(v.dom.querySelector('.cm-editor .cm-editor')).toBeNull();
+      v.dom
+        .querySelector('.cm-md-table-widget')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+      expect(v.state.doc.toString()).toBe('Intro\n\n| A | B | C |\n| --- | --- | --- |\n|  |  | 3 |\n|  |  | 6 |\n');
+    });
+
+    it('copies the selection as a sub-table and pastes one into other cells', () => {
+      const v = open(BIG);
+      drag(v, 'th[data-col="1"]', 'td[data-row="0"][data-col="2"]');
+      const wrap = v.dom.querySelector('.cm-md-table-widget')!;
+      const copy = clip('copy');
+      wrap.dispatchEvent(copy.event);
+      expect(copy.store['text/plain']).toBe('| B | C |\n| --- | --- |\n| 2 | 3 |');
+      drag(v, 'td[data-row="1"][data-col="0"]', 'td[data-row="1"][data-col="1"]');
+      const paste = clip('paste', copy.store['text/plain']);
+      wrap.dispatchEvent(paste.event);
+      expect(v.state.doc.toString()).toContain('| B | C | 6 |\n| 2 | 3 |  |');
+    });
+
+    it('a click without dragging still edits the cell', () => {
+      const v = open(BIG);
+      const cell = v.dom.querySelector<HTMLElement>('td[data-row="0"][data-col="0"]')!;
+      cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      expect(cell.querySelector('.cm-editor')).not.toBeNull();
+      expect(selected(v)).toEqual([]);
+    });
+  });
+
   it('adds a row and a column with the plus buttons', () => {
     const v = open(TEXT);
     v.dom.querySelector<HTMLElement>('.cm-md-table-add-row')!.click();

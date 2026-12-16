@@ -1,4 +1,6 @@
 import type { TabOpen } from '../workspace/workspaceStore';
+import { spendText } from '../uses/useCode';
+import { previewAttributes } from './linkPreview';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { useRoller } from '../dice/rollerStore';
 import { useCampaign } from '../campaign/campaignStore';
@@ -20,6 +22,13 @@ import {
   setAlign,
   setCell,
   type TableData,
+  cellsAsTabs,
+  clearCells,
+  parseGrid,
+  pasteGrid,
+  rectBetween,
+  subTable,
+  type CellRect,
 } from './tableEdit';
 
 import type { EmbedTarget } from './embeds';
@@ -123,6 +132,22 @@ export class RollWidget extends WidgetType {
   }
 }
 
+/** A spending code (`` `bonus action` ``) away from the cursor: bold text. */
+export class UseWidget extends WidgetType {
+  constructor(readonly text: string) {
+    super();
+  }
+  eq(other: UseWidget) {
+    return other.text === this.text;
+  }
+  toDOM() {
+    const el = document.createElement('strong');
+    el.className = 'cm-md-use';
+    el.textContent = this.text;
+    return el;
+  }
+}
+
 /** A picture of the campaign folder, loaded when the widget is shown. */
 export class PictureWidget extends WidgetType {
   private url: string | null = null;
@@ -169,8 +194,10 @@ function link(
   label: Inline[],
   attrs: { kind: 'wiki' | 'markdown'; target: string; heading: string },
   missing: boolean,
+  preview: Record<string, string> = {},
 ) {
   const a = document.createElement('span');
+  for (const [name, value] of Object.entries(preview)) a.setAttribute(name, value);
   a.className = `cm-md-link${missing ? ' cm-md-link--missing' : ''}`;
   a.dataset.linkKind = attrs.kind;
   a.dataset.linkTarget = attrs.target;
@@ -210,7 +237,13 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
         const missing =
           (kind.kind === 'file' && !resolvePathTarget(kind.path, ctx.files, ctx.path)) ||
           (kind.kind === 'library' && !resolveLibraryTarget(kind.target));
-        link(parent, node.children, { kind: 'markdown', target: node.href, heading: '' }, missing);
+        const preview =
+          kind.kind === 'file'
+            ? previewAttributes({ file: resolvePathTarget(kind.path, ctx.files, ctx.path), heading: kind.heading })
+            : kind.kind === 'library'
+              ? previewAttributes({ library: kind.target })
+              : {};
+        link(parent, node.children, { kind: 'markdown', target: node.href, heading: '' }, missing, preview);
         break;
       }
       case 'wikilink': {
@@ -229,6 +262,14 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
           [{ type: 'text', text: label }],
           { kind: 'wiki', target: node.target, heading: node.heading },
           missing,
+          isLibraryTarget(node.target)
+            ? previewAttributes({ library: node.target })
+            : node.target
+              ? previewAttributes({
+                  file: resolveWikiTarget(node.target, ctx.files, ctx.path),
+                  heading: node.heading,
+                })
+              : previewAttributes({ file: ctx.path || null, heading: node.heading }),
         );
         break;
       }
@@ -240,6 +281,13 @@ function inline(parent: HTMLElement, nodes: Inline[], ctx: WidgetContext, plain 
         button.title = `Roll ${node.notation}`;
         button.addEventListener('click', () => useRoller.getState().openRoller(node.dice, node.label || undefined));
         parent.append(button);
+        break;
+      }
+      case 'use': {
+        const strong = document.createElement('strong');
+        strong.className = 'cm-md-use';
+        strong.textContent = spendText(node.use);
+        parent.append(strong);
         break;
       }
       case 'image':
@@ -468,6 +516,26 @@ export class TableWidget extends WidgetType {
     });
     wrap.append(scroll, addCol, addRow);
 
+    // Several cells: dragging across cells or Shift+click selects a rectangle; Delete clears it, copy / cut / paste
+    // work with it (a markdown sub-table, or tab separated text for spreadsheets). Escape or a click ends it.
+    wrap.tabIndex = -1;
+    let sel: CellRect | null = null;
+    let anchor: { row: number; col: number } | null = null;
+    const paint = () =>
+      wrap.querySelectorAll<HTMLElement>('th, td').forEach((c) => {
+        const r = Number(c.dataset.row);
+        const k = Number(c.dataset.col);
+        c.classList.toggle('is-selected', !!sel && r >= sel.r0 && r <= sel.r1 && k >= sel.c0 && k <= sel.c1);
+      });
+    const select = (rect: CellRect | null) => {
+      sel = rect;
+      paint();
+      if (!rect) return;
+      // A cell being edited is finished (its blur writes the text back), the table takes the keyboard.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && wrap.contains(active)) active.blur();
+      wrap.focus({ preventScroll: true });
+    };
     const cellOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('th, td') : null);
     const posOf = (cell: HTMLElement) => ({ row: Number(cell.dataset.row), col: Number(cell.dataset.col) });
     const rawOf = (row: number, col: number) => (row < 0 ? raw?.head[col] : raw?.rows[row]?.[col]) ?? '';
@@ -577,22 +645,76 @@ export class TableWidget extends WidgetType {
         return;
       }
       if (cell) {
-        // The caret goes where the click was in the drawn text.
-        const shown = cell.textContent ?? '';
-        const hit = caretAt(e.clientX, e.clientY);
-        let caret: number | null = null;
-        if (hit && cell.contains(hit.node)) {
-          const range = document.createRange();
-          range.selectNodeContents(cell);
-          range.setEnd(hit.node, hit.offset);
-          caret = rawOffset(rawOf(posOf(cell).row, posOf(cell).col), shown, range.toString().length);
+        const pos = posOf(cell);
+        if (e.shiftKey && anchor && (anchor.row !== pos.row || anchor.col !== pos.col)) {
+          select(rectBetween(anchor, pos));
+          return;
         }
-        edit(cell, false, caret);
+        if (sel) select(null);
+        anchor = pos;
+        // A click edits the cell (on release); dragging over other cells selects them instead.
+        const { clientX, clientY } = e;
+        let dragged = false;
+        const move = (m: MouseEvent) => {
+          const over = cellOf(m.target);
+          if (!over || !wrap.contains(over) || (over === cell && !dragged)) return;
+          dragged = true;
+          select(rectBetween(pos, posOf(over)));
+        };
+        const up = () => {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+          if (dragged || !cell.isConnected) return;
+          // The caret goes where the click was in the drawn text.
+          const shown = cell.textContent ?? '';
+          const hit = caretAt(clientX, clientY);
+          let caret: number | null = null;
+          if (hit && cell.contains(hit.node)) {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            range.setEnd(hit.node, hit.offset);
+            caret = rawOffset(rawOf(pos.row, pos.col), shown, range.toString().length);
+          }
+          edit(cell, false, caret);
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
       } else {
         // Beside the cells: show the markdown lines.
         view.dispatch({ selection: { anchor: this.from }, scrollIntoView: true });
         view.focus();
       }
+    });
+    wrap.addEventListener('keydown', (e) => {
+      if (!sel || e.target !== wrap) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        select(null);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        const rect = sel;
+        this.apply(view, (t) => clearCells(t, rect));
+      }
+    });
+    const clipboardOf = (e: ClipboardEvent) => {
+      if (!sel || !raw || e.target !== wrap) return null;
+      e.preventDefault();
+      e.clipboardData?.setData('text/plain', subTable(raw, sel));
+      e.clipboardData?.setData('text/tab-separated-values', cellsAsTabs(raw, sel));
+      return sel;
+    };
+    wrap.addEventListener('copy', (e) => void clipboardOf(e));
+    wrap.addEventListener('cut', (e) => {
+      const rect = clipboardOf(e);
+      if (rect) this.apply(view, (t) => clearCells(t, rect));
+    });
+    wrap.addEventListener('paste', (e) => {
+      if (!sel || e.target !== wrap) return;
+      const grid = parseGrid(e.clipboardData?.getData('text/plain') ?? '');
+      if (!grid) return;
+      e.preventDefault();
+      const { r0, c0 } = sel;
+      this.apply(view, (t) => pasteGrid(t, r0, c0, grid));
     });
     wrap.addEventListener('contextmenu', (e) => {
       const cell = cellOf(e.target);
@@ -600,6 +722,28 @@ export class TableWidget extends WidgetType {
       e.preventDefault();
       e.stopPropagation();
       const { row: y, col: x } = posOf(cell);
+      const rect = sel;
+      if (rect && y >= rect.r0 && y <= rect.r1 && x >= rect.c0 && x <= rect.c1) {
+        const n = (rect.r1 - rect.r0 + 1) * (rect.c1 - rect.c0 + 1);
+        openMenu(
+          { x: e.clientX, y: e.clientY },
+          [
+            {
+              label: `Copy ${n} cells`,
+              icon: 'copy',
+              onSelect: () => void navigator.clipboard?.writeText(subTable(raw, rect)),
+            },
+            {
+              label: `Clear ${n} cells`,
+              icon: 'close',
+              danger: true,
+              onSelect: () => this.apply(view, (t) => clearCells(t, rect)),
+            },
+          ],
+          'Selected cells',
+        );
+        return;
+      }
       this.menu(view, y, x, e.clientX, e.clientY);
     });
     return wrap;

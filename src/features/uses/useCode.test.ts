@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { parseUseCode, spendOnSheet, spendTurnAction } from './useCode';
+import { newStatSheet, type StatSheet } from '../../types/statSheet';
+import type { Initiative } from '../../types/initiative';
+import { parseMarkdown } from './../text/markdown';
+
+describe('parseUseCode', () => {
+  it('reads turn actions, resources and spell slots, with a quantity', () => {
+    expect(parseUseCode('action')).toMatchObject({ kind: 'turn', turn: 'action', quantity: 1, label: 'Action' });
+    expect(parseUseCode(' Bonus  Action ')).toMatchObject({ kind: 'turn', turn: 'bonusAction' });
+    expect(parseUseCode('reaction; 2')).toMatchObject({ turn: 'reaction', quantity: 2 });
+    expect(parseUseCode('resource: Ki points; 3')).toMatchObject({ kind: 'resource', name: 'Ki points', quantity: 3 });
+    expect(parseUseCode('spell: 3, wis')).toMatchObject({ kind: 'slot', level: 3, ability: 'wis', quantity: 1 });
+    expect(parseUseCode('spell: 2')).toMatchObject({ level: 2 });
+  });
+  it('leaves other code alone', () => {
+    for (const code of ['actions', 'action; x', 'resource:', 'spell: 0', 'spell: wis', 'action; 1; 2', 'npm run'])
+      expect(parseUseCode(code)).toBeNull();
+  });
+  it('is found in markdown as an inline node', () => {
+    const [block] = parseMarkdown('Use `bonus action` now');
+    expect(JSON.stringify(block)).toContain('"type":"use"');
+  });
+});
+
+function sheet(): StatSheet {
+  return {
+    ...newStatSheet('Test'),
+    spellcasting: { ability: 'wis', slots: [{ level: 1, max: 2, used: 0 }], spells: [] },
+    resources: [{ name: 'Rage', max: 3, used: 1 }],
+  } as StatSheet;
+}
+
+describe('spendOnSheet', () => {
+  it('spends resources and slots, several at a time', () => {
+    const rage = spendOnSheet(sheet(), parseUseCode('resource: rage; 2')!);
+    expect('sheet' in rage && (rage.sheet as { resources: { used: number }[] }).resources[0].used).toBe(3);
+    const slot = spendOnSheet(sheet(), parseUseCode('spell: 1')!);
+    expect('sheet' in slot && slot.sheet.spellcasting?.slots[0].used).toBe(1);
+  });
+  it('says why it did not spend', () => {
+    expect(spendOnSheet(sheet(), parseUseCode('resource: Rage; 3')!)).toEqual({ error: 'Not enough left (2)' });
+    expect(spendOnSheet(sheet(), parseUseCode('resource: Ki')!)).toEqual({ error: 'No resource "Ki"' });
+    expect(spendOnSheet(sheet(), parseUseCode('spell: 4')!)).toEqual({ error: 'No level 4 spell slots' });
+  });
+});
+
+describe('spendTurnAction', () => {
+  const init = {
+    round: 1,
+    turn: 0,
+    participants: [
+      { id: 'a', name: 'A', statSheet: 'x.json', initiative: 10, hp: { current: 1, max: 1, temp: 0 } },
+      { id: 'b', name: 'B', initiative: 5, hp: { current: 1, max: 1, temp: 0 } },
+    ],
+  } as unknown as Initiative;
+  it('marks the action of the participant that follows the sheet', () => {
+    const next = spendTurnAction(init, 'x.json', 'bonusAction')!;
+    expect(next.participants[0].turnUsed).toEqual({ bonusAction: true });
+    expect(next.participants[1].turnUsed).toBeUndefined();
+  });
+  it('is null when nobody follows the sheet', () => expect(spendTurnAction(init, 'other.json', 'action')).toBeNull());
+});

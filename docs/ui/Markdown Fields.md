@@ -24,6 +24,10 @@ The **entries of random tables** are inline markdown fields too: rendered when n
 
 Not converted: spell details, damage and other roll fields, and the one-line previews in lists, which show the raw text.
 
+## Spending buttons
+
+Inline code that names something a character spends is drawn **bold** in every rendered markdown (texts, tables, the live editor away from the cursor) and is a **button** inside a [[Stat Sheet View|stat sheet]] (feature, spell and item descriptions, notes in view mode): `` `action` ``, `` `bonus action` ``, `` `reaction` ``, `` `interaction` `` mark that action of the turn as used for the sheet's character in an **open [[Initiative View|initiative]]** that has them (the participant whose turn it is when several copies follow the sheet); `` `resource: Ki points` `` spends that custom resource of the sheet; `` `spell: 3` `` or `` `spell: 3, wis` `` spends a spell slot of that level (the ability is only a note). `` `; 2` `` at the end spends several (`` `resource: Ki points; 2` ``). A button that cannot spend (nothing left, no such resource, no open initiative) changes nothing and shows the reason as its tooltip for a moment. Cards of a [[Card Index View|card index]] and every text outside a sheet have no character, so they show the bold text only. Code: `src/features/uses/` (`useCode.ts` parsing and spending, `UseButton.tsx`, `useContext.ts`), provided by `StatSheetView`.
+
 ## Long descriptions
 
 `CollapsibleMarkdown` renders a read-only description and shows it whole only when it renders on a single line (measured); otherwise it folds as one row with a chevron and its first line; the chevron opens the full markdown, tables included. Used for item notes. See [[Library Links#Long descriptions]].

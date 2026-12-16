@@ -76,10 +76,14 @@ import { NotesPanel } from './MarkdownNotes';
 import { MarkdownField } from '../text/MarkdownField';
 import { useFocusNew } from './useFocusNew';
 import { useRowEdit } from './useRowEdit';
+import { UseContext } from '../uses/useContext';
+import { spendOnSheet, spendTurnAction, type UseCode } from '../uses/useCode';
+import { useDocuments } from '../documents/documentStore';
+import { serializeDataFile } from '../../types/dataFile';
+import type { Initiative } from '../../types/initiative';
 import { PortraitField } from './PortraitField';
 import { DRAG_TYPE, draggedPaths } from '../campaign/actions';
 import type { ItemFile } from '../../types/item';
-import { useDocuments } from '../documents/documentStore';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { usePortraitBanner } from './portraitBanner';
@@ -182,7 +186,48 @@ function withoutId(spell: Parameters<typeof spellForSheet>[0]) {
   return link?.library || link?.global ? { ...rest, link } : rest;
 }
 
-export function StatSheetView({ path, sheet, mode, writable, onChange }: StatSheetViewProps) {
+/**
+ * A stat sheet. Spending codes in its texts (`` `bonus action` ``, `` `resource: Rage` ``, `` `spell: 3` ``) are buttons
+ * that spend them for this character: resources and spell slots on the sheet, actions in an open initiative that
+ * has the character. See docs/ui/Markdown Fields.md#Spending buttons
+ */
+export function StatSheetView(props: StatSheetViewProps) {
+  const { path, sheet, writable, onChange } = props;
+  const sheetRef = useRef(sheet);
+  useEffect(() => {
+    sheetRef.current = sheet;
+  });
+  const spend = useMemo(
+    () =>
+      writable
+        ? (use: UseCode) => {
+            if (use.kind === 'turn') {
+              const docs = useDocuments.getState().docs;
+              for (const [file, doc] of Object.entries(docs)) {
+                if (doc.parsed.status !== 'valid' || doc.parsed.type !== 'initiative') continue;
+                const next = spendTurnAction(doc.parsed.data as Initiative, path, use.turn);
+                if (!next) continue;
+                useDocuments.getState().setText(file, serializeDataFile(next));
+                return undefined;
+              }
+              return 'Not in an open initiative';
+            }
+            const result = spendOnSheet(sheetRef.current, use);
+            if ('error' in result) return result.error;
+            onChange(result.sheet);
+            return undefined;
+          }
+        : null,
+    [writable, path, onChange],
+  );
+  return (
+    <UseContext.Provider value={spend}>
+      <StatSheetBody {...props} />
+    </UseContext.Provider>
+  );
+}
+
+function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewProps) {
   const edit = writable && mode === 'edit';
   /** Live play values (HP, XP, status effects, concentration, spell slots) stay editable in view mode. */
   const live = writable;

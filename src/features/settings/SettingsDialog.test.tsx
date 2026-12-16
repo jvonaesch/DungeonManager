@@ -162,3 +162,50 @@ describe('reset example campaign', () => {
     expect(openExample).not.toHaveBeenCalled();
   });
 });
+
+describe('search', () => {
+  it('shows only matching settings from every tab, and everything again when cleared', () => {
+    usePwa.setState({ desktop: false });
+    render(<SettingsDialog />);
+    const box = screen.getByRole('searchbox', { name: 'Search settings', hidden: true });
+    expect(screen.getByText('Roll history')).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'undo' } });
+    expect(screen.getByText('Undo history')).toBeInTheDocument();
+    expect(screen.queryByText('Roll history')).not.toBeInTheDocument();
+    expect(screen.queryByText('Contrast')).not.toBeInTheDocument();
+    // The hint text is searched too, and every word has to match.
+    fireEvent.change(box, { target: { value: 'dice shuffle stopped' } });
+    expect(screen.getByText('Keep rolling until stopped')).toBeInTheDocument();
+    expect(screen.queryByText('Undo history')).not.toBeInTheDocument();
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.getByText('Roll history')).toBeInTheDocument();
+    expect(screen.getByText('Contrast')).toBeInTheDocument();
+  });
+});
+
+describe('colour themes', () => {
+  it('imports a theme file, applies it and removes it again', async () => {
+    usePwa.setState({ desktop: false });
+    render(<SettingsDialog />);
+    const file = new File([JSON.stringify({ name: 'Ember', dark: { bg: '#101010' } })], 'ember.json', {
+      type: 'application/json',
+    });
+    fireEvent.change(screen.getByLabelText('Theme file', { selector: 'input', exact: true }), {
+      target: { files: [file] },
+    });
+    await waitFor(() => expect(useSettings.getState().colorTheme).toBe('custom-1'));
+    expect(useSettings.getState().customThemes[0].name).toBe('Ember');
+    fireEvent.click(screen.getByRole('button', { name: /Remove “Ember”/, hidden: true }));
+    expect(useSettings.getState().colorTheme).toBe('default');
+    expect(useSettings.getState().customThemes).toEqual([]);
+  });
+
+  it('refuses a file that is no theme', async () => {
+    render(<SettingsDialog />);
+    const file = new File(['nope'], 'x.json', { type: 'application/json' });
+    fireEvent.change(screen.getByLabelText('Theme file', { selector: 'input', exact: true }), {
+      target: { files: [file] },
+    });
+    expect(await screen.findByText('This is not a JSON file.', {}, { timeout: 2000 })).toBeInTheDocument();
+  });
+});

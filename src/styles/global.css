@@ -313,6 +313,51 @@ select {
   border-bottom: var(--stroke) solid var(--color-border);
 }
 
+.settings__theme-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.settings__search {
+  padding: 10px 14px 0;
+}
+
+.settings__search .text-input {
+  width: 100%;
+}
+
+.settings__tabs[hidden] {
+  display: none;
+}
+
+/* Section titles only show while searching, to say which tab a result belongs to. */
+.settings__section-title,
+.settings__none {
+  display: none;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.settings__panels--searching .settings__section-title {
+  display: block;
+}
+
+/* Searching: the panels stack instead of sharing one cell, and sections without a result disappear. */
+.settings__panels--searching {
+  display: block;
+}
+
+.settings__panels--searching > .settings__section:not(:has(.setting)) {
+  display: none;
+}
+
+.settings__panels--searching:not(:has(.setting)) .settings__none {
+  display: block;
+  padding: 18px 20px;
+}
+
 .settings__tabs {
   display: flex;
   gap: 4px;

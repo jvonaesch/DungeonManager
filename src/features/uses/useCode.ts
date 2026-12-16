@@ -1,0 +1,96 @@
+/**
+ * Inline code that spends something of a character: `` `action` ``, `` `bonus action` ``, `` `reaction` ``,
+ * `` `interaction` ``, `` `resource: Ki points` `` and `` `spell: 3, wis` `` (a spell slot of that level, the ability is
+ * only a note), each with an optional `; 2` for several. Plain text shows them bold; inside a stat sheet they are
+ * buttons. See docs/ui/Markdown Fields.md#Spending buttons
+ */
+import type { StatSheet } from '../../types/statSheet';
+import type { Initiative, TurnUsed } from '../../types/initiative';
+import { sheetResources, sheetWithResourceUsed, withTurnUsed } from '../initiative/resources';
+import { activeParticipant } from '../initiative/turnOrder';
+
+export type TurnKind = 'action' | 'bonusAction' | 'reaction' | 'interaction';
+
+export type UseCode =
+  | { kind: 'turn'; turn: TurnKind; quantity: number; label: string }
+  | { kind: 'resource'; name: string; quantity: number; label: string }
+  | { kind: 'slot'; level: number; ability?: string; quantity: number; label: string };
+
+const TURN_WORDS: Record<string, TurnKind> = {
+  action: 'action',
+  'bonus action': 'bonusAction',
+  reaction: 'reaction',
+  interaction: 'interaction',
+};
+const TURN_LABELS: Record<TurnKind, string> = {
+  action: 'Action',
+  bonusAction: 'Bonus action',
+  reaction: 'Reaction',
+  interaction: 'Interaction',
+};
+
+/** Reads the text of an inline code; null when it is just code. */
+export function parseUseCode(code: string): UseCode | null {
+  // `; 2` at the end: how many are spent.
+  const [body, rest, ...extra] = code.split(';');
+  if (extra.length) return null;
+  let quantity = 1;
+  if (rest !== undefined) {
+    if (!/^\s*\d+\s*$/.test(rest)) return null;
+    quantity = Math.max(1, Number(rest));
+  }
+  const text = body.trim();
+  const turn = TURN_WORDS[text.toLowerCase().replace(/\s+/g, ' ')];
+  if (turn) return { kind: 'turn', turn, quantity, label: TURN_LABELS[turn] };
+  const resource = /^resource\s*:\s*(.+)$/i.exec(text);
+  if (resource && resource[1].trim()) {
+    const name = resource[1].trim();
+    return { kind: 'resource', name, quantity, label: name };
+  }
+  const slot = /^spell\s*:\s*(\d)\s*(?:,\s*([A-Za-z]+))?\s*$/i.exec(text);
+  if (slot && Number(slot[1]) >= 1) {
+    const level = Number(slot[1]);
+    return {
+      kind: 'slot',
+      level,
+      ...(slot[2] ? { ability: slot[2].toLowerCase() } : {}),
+      quantity,
+      label: `Level ${level} spell`,
+    };
+  }
+  return null;
+}
+
+/** The text a use shows, with the quantity when it is more than one. */
+export const spendText = (use: UseCode) => (use.quantity > 1 ? `${use.label} ×${use.quantity}` : use.label);
+
+/** What pressing a use did: the changed sheet, or why nothing happened. */
+export type UseResult = { sheet: StatSheet } | { error: string };
+
+/** Spends a resource or spell slot of the sheet; stops (without spending) when not enough is left. */
+export function spendOnSheet(sheet: StatSheet, use: UseCode): UseResult {
+  if (use.kind === 'turn') return { error: 'Needs an initiative' };
+  const key = use.kind === 'slot' ? `slot:${use.level}` : `resource:${use.name}`;
+  const found = sheetResources(sheet).find((r) =>
+    use.kind === 'slot' ? r.key === key : r.key.toLowerCase() === key.toLowerCase(),
+  );
+  if (!found) return { error: use.kind === 'slot' ? `No level ${use.level} spell slots` : `No resource "${use.name}"` };
+  if (found.used + use.quantity > found.max) return { error: `Not enough left (${found.max - found.used})` };
+  return { sheet: sheetWithResourceUsed(sheet, found.key, found.used + use.quantity) };
+}
+
+/**
+ * Marks an action of the turn as used for the participant that follows the stat sheet `sheetPath` (the one whose turn
+ * it is when several do). Null when the initiative has no such participant.
+ */
+export function spendTurnAction(init: Initiative, sheetPath: string, turn: TurnKind): Initiative | null {
+  const linked = init.participants.filter((p) => p.statSheet === sheetPath);
+  if (!linked.length) return null;
+  const active = activeParticipant(init);
+  const target = linked.find((p) => p.id === active?.id) ?? linked[0];
+  const patch: Partial<TurnUsed> = { [turn]: true };
+  return {
+    ...init,
+    participants: init.participants.map((p) => (p === target ? { ...p, turnUsed: withTurnUsed(p, patch) } : p)),
+  };
+}

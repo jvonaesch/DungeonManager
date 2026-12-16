@@ -1,5 +1,6 @@
 import type { TabOpen } from '../workspace/workspaceStore';
 import { parseRollCode } from '../dice/rollCode';
+import { parseUseCode, spendText } from '../uses/useCode';
 import { formatNotation } from '../dice/notation';
 import { syntaxTree } from '@codemirror/language';
 import { RangeSetBuilder, StateEffect, type EditorState, type Range, type Text } from '@codemirror/state';
@@ -9,7 +10,7 @@ import { isLibraryTarget, parseLibraryTarget, resolveLibraryTarget } from '../li
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { previewAttributes } from './linkPreview';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
-import { EmbedWidget, PictureWidget, RollWidget, pictureOf } from './editorWidgets';
+import { EmbedWidget, PictureWidget, RollWidget, UseWidget, pictureOf } from './editorWidgets';
 import { embedOf } from './embeds';
 import { calloutFamily } from './markdown';
 
@@ -297,6 +298,12 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
                   ref.to,
                 ),
               );
+              return false;
+            }
+            const use =
+              roll || inlineOnly ? null : parseUseCode(doc.sliceString(ref.from, ref.to).replace(/^`+|`+$/g, ''));
+            if (use && !touched(ref.from, ref.to)) {
+              out.push(Decoration.replace({ widget: new UseWidget(spendText(use)) }).range(ref.from, ref.to));
               return false;
             }
             out.push(

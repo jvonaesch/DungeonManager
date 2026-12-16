@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { HoverPreview } from './HoverPreview';
 import { useDocuments } from '../documents/documentStore';
-import { HOVER_DELAY } from './linkPreview';
+import { HOVER_DELAY, LEAVE_DELAY } from './linkPreview';
 
 vi.mock('./EmbedPreview', () => ({
   EmbedPreview: ({ target }: { target: { file: string } }) => <div>preview of {target.file}</div>,
@@ -29,7 +29,29 @@ describe('HoverPreview', () => {
       vi.advanceTimersByTime(HOVER_DELAY + 10);
     });
     expect(screen.getByRole('tooltip')).toHaveTextContent('preview of Note.md');
-    fireEvent.mouseMove(a, { clientX: 120, clientY: 90 });
+    // Staying on the link keeps it; leaving it closes the card after a short grace time.
+    fireEvent.mouseMove(a, { clientX: 52, clientY: 52 });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY + 10));
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.mouseMove(document.body, { clientX: 400, clientY: 400 });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY + 10));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    a.remove();
+  });
+
+  it('lets the pointer move onto the card and scroll it, and closes when it leaves the card', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    const card = screen.getByRole('tooltip');
+    fireEvent.mouseMove(document.body, { clientX: 60, clientY: 60 });
+    fireEvent.mouseMove(card, { clientX: 70, clientY: 75 });
+    fireEvent.scroll(card);
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY * 3));
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.mouseMove(document.body, { clientX: 700, clientY: 500 });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY + 10));
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     a.remove();
   });

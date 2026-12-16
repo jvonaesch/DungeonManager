@@ -22,16 +22,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 - Make random table cards linkable and open library entry on linked cards (no change in title color when linked), just as with items and spells. 
 - Tables: render table names as inline markdown (strikethrough, links) too
 
-## Editing
-
-- Tables: select multiple cells to delete all of them or copy a sub-table that can be pasted
-- Markdown/inline markdown: `action`, `bonus action` etc, render as bold text. When rendered on a character sheet or card, it becomes a pressable button - that character's respective action resource for that turn is used. Same goes for `resource: <res name>` or `spell: <level, (optional) ability>`. Adding `; <quantity>` at the end consumes multiple. 
-
-## Settings 
-
-- Settings: a search box that filters settings across all tabs
-- Add color/font themes which can be imported as json (or css, what's better?), and implement a first futuristic theme as an alternative for the default current one. 
-
 ## Later: Game Systems
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
@@ -83,3 +73,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
 - Text: hover previews also for the linked names of stat sheet features, spells and items (today only links in texts)
 - Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
+- Text: spending buttons (`action`, `resource: …`, `spell: …`) on stat sheet cards of a card index and in the Initiative and Party views, not only on a stat sheet
+- Themes: a built-in theme gallery and a font file import (today a theme names fonts the computer already has)
