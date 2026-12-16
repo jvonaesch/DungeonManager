@@ -2,7 +2,7 @@ import type { Initiative, Participant } from '../../types/initiative';
 import { partyMemberSchema, type Party, type PartyMember } from '../../types/party';
 import type { StatSheet } from '../../types/statSheet';
 import { abilityModifier } from '../stat-sheet/abilities';
-import { spendHitDice } from '../stat-sheet/hitDice';
+import type { HitDiceSpent } from '../stat-sheet/hitDice';
 import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 import { sheetResources, sheetWithResourceUsed } from '../initiative/resources';
 import { uniqueId, uniqueName } from '../initiative/turnOrder';
@@ -149,19 +149,19 @@ export function restMembers(
   party: Party,
   sheets: Record<string, StatSheet | undefined>,
   kind: RestKind,
-  /** Hit dice spent on a short rest, by member id and die size (synced members only). */
-  spend: Record<string, Record<number, number>> = {},
+  /** Hit dice already rolled in the short rest popup, by member id (synced members only): their sheets are healed already. */
+  spent: Record<string, HitDiceSpent> = {},
 ): { sheets: { path: string; sheet: StatSheet }[]; party: Party; message: string } {
   const changedSheets: { path: string; sheet: StatSheet }[] = [];
   const parts: string[] = [];
   const members = party.members.map((m) => {
     const sheet = m.statSheet ? sheets[m.statSheet] : undefined;
     if (m.sync && sheet && m.statSheet) {
-      const spent = spend[m.id] ? spendHitDice(sheet, spend[m.id]) : undefined;
-      const result = restSheet(spent?.sheet ?? sheet, kind);
+      const rolled = spent[m.id];
+      const result = restSheet(rolled?.sheet ?? sheet, kind);
       if (result.sheet !== sheet) changedSheets.push({ path: m.statSheet, sheet: result.sheet });
       const what = [
-        ...(spent?.rolls.length ? [`${spent.rolls.length} hit dice spent, +${spent.healed} HP`] : []),
+        ...(rolled?.rolls.length ? [`${rolled.rolls.length} hit dice spent, +${rolled.healed} HP`] : []),
         ...result.restored,
       ];
       if (what.length) parts.push(`${sheet.name.trim() || m.name} (${what.join(', ')})`);

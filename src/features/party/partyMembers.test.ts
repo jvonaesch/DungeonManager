@@ -1,3 +1,4 @@
+import { spendHitDice } from '../stat-sheet/hitDice';
 import { describe, expect, it } from 'vitest';
 import { newParty, type Party } from '../../types/party';
 import { newInitiative } from '../../types/initiative';
@@ -95,10 +96,10 @@ describe('party members', () => {
     expect(long.message).toBe('Long rest: Mira (Ki points, Hit points); Goblin (Hit points); Guard (Hit points).');
   });
 
-  it('spends hit dice of synced members on a short rest', () => {
+  it('rests with the hit dice rolled in the popup', () => {
     const rogue: StatSheet = { ...mira, hitDice: '2d8', hitPoints: { current: 2, max: 20, temp: 0 } };
     const party: Party = { ...newParty('P'), members: [{ ...memberFromSheet('mira.json', rogue), id: 'mira' }] };
-    const result = restMembers(party, { 'mira.json': rogue }, 'short', { mira: { 8: 1 } });
+    const result = restMembers(party, { 'mira.json': rogue }, 'short', { mira: spendHitDice(rogue, { 8: 1 }) });
     expect(result.sheets[0].sheet.hitDiceUsed).toEqual({ '8': 1 });
     expect(result.sheets[0].sheet.hitPoints.current).toBeGreaterThan(2);
     expect(result.message).toMatch(/^Short rest: Mira \(1 hit dice spent, \+\d+ HP, Ki points\)\.$/);

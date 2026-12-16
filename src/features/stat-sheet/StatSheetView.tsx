@@ -89,8 +89,8 @@ import { TitleField } from '../documents/TitleField';
 import { usePortraitBanner } from './portraitBanner';
 import { useUi } from '../../app/uiStore';
 import { restMessage, restSheet, type RestKind } from './rest';
-import { HitDiceDialog } from './HitDiceDialog';
-import { canSpendHitDice, spendHitDice } from './hitDice';
+import { ShortRestDialog } from './ShortRestDialog';
+import { canSpendHitDice, type HitDiceSpent } from './hitDice';
 import { HitDiceRows } from './HitDiceRows';
 import { RestButtons } from './RestButtons';
 import { useTimedNote } from './useTimedNote';
@@ -250,9 +250,8 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
   const setHitPoints = (hitPoints: StatSheet['hitPoints']) => set(withHitPoints(sheet, hitPoints));
   const [restNote, setRestNote] = useTimedNote();
   const [choosingHitDice, setChoosingHitDice] = useState(false);
-  /** Takes the rest; on a short rest `spend` hit dice (count by die size) are rolled and heal first. */
-  const takeRest = (kind: RestKind, spend?: Record<number, number>) => {
-    const spent = spend ? spendHitDice(sheet, spend) : undefined;
+  /** Takes the rest; on a short rest `spent` holds the hit dice rolled in the short rest popup (already healed). */
+  const takeRest = (kind: RestKind, spent?: HitDiceSpent) => {
     const result = restSheet(spent?.sheet ?? sheet, kind);
     if (result.sheet !== sheet) onChange(result.sheet);
     const hitDiceNote = spent?.rolls.length
@@ -465,12 +464,12 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
           </div>
           <Identity sheet={sheet} edit={edit} set={set} />
           {choosingHitDice && (
-            <HitDiceDialog
-              sheet={sheet}
+            <ShortRestDialog
+              characters={[{ id: 'sheet', name: sheet.name.trim() || 'Unnamed', sheet }]}
               onClose={() => setChoosingHitDice(false)}
-              onRest={(spend) => {
+              onRest={(results) => {
                 setChoosingHitDice(false);
-                takeRest('short', spend);
+                takeRest('short', results[0]?.spent);
               }}
             />
           )}

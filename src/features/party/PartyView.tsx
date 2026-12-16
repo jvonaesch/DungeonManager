@@ -38,8 +38,8 @@ import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
-import { PartyHitDiceDialog } from '../stat-sheet/HitDiceDialog';
-import { canSpendHitDice, type HitDiceSpend } from '../stat-sheet/hitDice';
+import { ShortRestDialog } from '../stat-sheet/ShortRestDialog';
+import { canSpendHitDice, type HitDiceSpent } from '../stat-sheet/hitDice';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { openInOtherTile, wantsBackgroundTab } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
@@ -110,8 +110,8 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
       return sheet && canSpendHitDice(sheet) ? [{ id: m.id, name: sheet.name.trim() || m.name, sheet }] : [];
     });
   };
-  const rest = (kind: 'short' | 'long', spend: Record<string, HitDiceSpend> = {}) => {
-    const result = restMembers(party, loadedSheets(), kind, spend);
+  const rest = (kind: 'short' | 'long', spent: Record<string, HitDiceSpent> = {}) => {
+    const result = restMembers(party, loadedSheets(), kind, spent);
     for (const c of result.sheets) writeSheet(c.path, c.sheet);
     if (result.party !== party) onChange(result.party);
     setNote(result.message);
@@ -218,12 +218,12 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
           />
         )}
         {choosingHitDice && (
-          <PartyHitDiceDialog
-            members={spenders()}
+          <ShortRestDialog
+            characters={spenders()}
             onClose={() => setChoosingHitDice(false)}
-            onRest={(spend) => {
+            onRest={(results) => {
               setChoosingHitDice(false);
-              rest('short', spend);
+              rest('short', Object.fromEntries(results.map((r) => [r.id, r.spent])));
             }}
           />
         )}

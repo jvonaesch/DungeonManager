@@ -107,7 +107,8 @@ describe('PartyView', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Spend d8 hit dice of Mira', hidden: true }), {
       target: { value: '1' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Rest and spend 1 hit die', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Roll d8 hit die of Mira', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rest (1 hit die spent)', hidden: true }));
     await waitFor(() => expect(sheetOf(MIRA).hitDiceUsed).toEqual({ '8': 1 }));
     expect(sheetOf(MIRA).hitPoints.current).toBeGreaterThan(4);
   });
