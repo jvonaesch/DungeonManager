@@ -6,7 +6,8 @@
  */
 import type { StatSheet } from '../../types/statSheet';
 import type { Initiative, TurnUsed } from '../../types/initiative';
-import { sheetResources, sheetWithResourceUsed, withTurnUsed } from '../initiative/resources';
+import type { Participant } from '../../types/initiative';
+import { participantResources, sheetResources, sheetWithResourceUsed, withTurnUsed } from '../initiative/resources';
 import { activeParticipant } from '../initiative/turnOrder';
 
 export type TurnKind = 'action' | 'bonusAction' | 'reaction' | 'interaction';
@@ -93,4 +94,34 @@ export function spendTurnAction(init: Initiative, sheetPath: string, turn: TurnK
     ...init,
     participants: init.participants.map((p) => (p === target ? { ...p, turnUsed: withTurnUsed(p, patch) } : p)),
   };
+}
+
+/** The resource a use names among a list of resources (slot by level, custom resource by name, case ignored). */
+function findResource<T extends { key: string }>(resources: T[], use: UseCode): T | undefined {
+  if (use.kind === 'turn') return undefined;
+  const key = use.kind === 'slot' ? `slot:${use.level}` : `resource:${use.name}`;
+  return resources.find((r) => r.key.toLowerCase() === key.toLowerCase());
+}
+
+/**
+ * Pressing a use in the lists of a participant of an initiative or a member of a party: an action of the turn is
+ * marked on the participant, resources and slots are spent on the sheet (synced) or on the copy (`onResource`).
+ * Returns why nothing was spent, or nothing.
+ */
+export function spendForParticipant(
+  p: Participant,
+  sheet: StatSheet | undefined,
+  use: UseCode,
+  onUpdate: (patch: Partial<Participant>) => void,
+  onResource: (key: string, used: number) => void,
+): string | undefined {
+  if (use.kind === 'turn') {
+    onUpdate({ turnUsed: withTurnUsed(p, { [use.turn]: true }) });
+    return undefined;
+  }
+  const found = findResource(participantResources(p, sheet), use);
+  if (!found) return use.kind === 'slot' ? `No level ${use.level} spell slots` : `No resource "${use.name}"`;
+  if (found.used + use.quantity > found.max) return `Not enough left (${found.max - found.used})`;
+  onResource(found.key, found.used + use.quantity);
+  return undefined;
 }

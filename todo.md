@@ -73,5 +73,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
 - Text: hover previews also for the linked names of stat sheet features, spells and items (today only links in texts)
 - Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
-- Text: spending buttons (`action`, `resource: …`, `spell: …`) on stat sheet cards of a card index and in the Initiative and Party views, not only on a stat sheet
+- Text: spending buttons (`action`, `resource: …`, `spell: …`) on the cards of a card index (they have no character yet)
 - Themes: a built-in theme gallery and a font file import (today a theme names fonts the computer already has)

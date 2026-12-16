@@ -11,7 +11,7 @@ import { HOVER_DELAY, LEAVE_DELAY, previewOf, previewPosition, STATIC_DISTANCE }
  * entry, a small read-only card of it appears next to the pointer, rendered like an embed (`EmbedPreview`). Links
  * carry the target in `data-preview-*` attributes (`linkPreview.ts`). The pointer can move onto the card and
  * scroll it; the card goes away when the pointer leaves the link and the card, a button is pressed, a key is typed or
- * the page scrolls. See docs/ui/Text View.md#Hover previews
+ * the page scrolls. *Enlarging* the card (its button opens a popup) keeps it, and the popup, until the popup is closed. See docs/ui/Text View.md#Hover previews
  */
 export function HoverPreview() {
   const [shown, setShown] = useState<{ target: EmbedTarget; x: number; y: number } | null>(null);
@@ -21,6 +21,26 @@ export function HoverPreview() {
     let anchor = { x: 0, y: 0 };
     /** The link element the shown preview belongs to. */
     let holder: Element | null = null;
+    /**
+     * The card's enlarge button opened a popup: the card (which owns the popup) stays while it is open, whatever
+     * the pointer does; it closes with the first event after the popup is gone.
+     */
+    let pinned = false;
+    const popupOpen = () => !!document.querySelector('dialog.popup[open]');
+    const pinnedNow = () => {
+      if (!pinned) return false;
+      if (popupOpen()) return true;
+      pinned = false;
+      hide();
+      return true;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!inPreview(e.target)) return;
+      // The popup mounts after the click has been handled.
+      window.setTimeout(() => {
+        if (popupOpen()) pinned = true;
+      });
+    };
     const inPreview = (t: EventTarget | null) => t instanceof Element && !!t.closest('.hover-preview');
     const hide = () => {
       window.clearTimeout(timer);
@@ -30,6 +50,7 @@ export function HoverPreview() {
       setShown(null);
     };
     const onMove = (e: MouseEvent) => {
+      if (pinnedNow()) return;
       if (inPreview(e.target)) {
         // The pointer moved onto the card: it stays (and can be scrolled) until the pointer leaves it.
         window.clearTimeout(leaving);
@@ -62,23 +83,27 @@ export function HoverPreview() {
         });
       }, HOVER_DELAY);
     };
-    const onDown = (e: Event) => !inPreview(e.target) && hide();
-    const onScroll = (e: Event) => !inPreview(e.target) && hide();
+    const onDown = (e: Event) => !pinnedNow() && !inPreview(e.target) && hide();
+    const onScroll = (e: Event) => !pinnedNow() && !inPreview(e.target) && hide();
+    const onKey = () => !pinnedNow() && hide();
+    const onLeave = () => !pinnedNow() && hide();
     document.addEventListener('mousemove', onMove, { passive: true });
     document.addEventListener('mousedown', onDown, true);
-    document.addEventListener('keydown', hide, true);
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('click', onClick, true);
     document.addEventListener('scroll', onScroll, true);
     document.addEventListener('wheel', onScroll, { capture: true, passive: true });
-    document.addEventListener('mouseleave', hide);
+    document.addEventListener('mouseleave', onLeave);
     return () => {
       window.clearTimeout(timer);
       window.clearTimeout(leaving);
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mousedown', onDown, true);
-      document.removeEventListener('keydown', hide, true);
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('click', onClick, true);
       document.removeEventListener('scroll', onScroll, true);
       document.removeEventListener('wheel', onScroll, true);
-      document.removeEventListener('mouseleave', hide);
+      document.removeEventListener('mouseleave', onLeave);
     };
   }, []);
   return shown ? createPortal(<Card {...shown} />, document.body) : null;

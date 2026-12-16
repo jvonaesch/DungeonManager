@@ -28,6 +28,7 @@ import {
 } from '../initiative/linkedSheets';
 import { effectRoundsAfter } from '../stat-sheet/effectRounds';
 import { ResourcePanel } from '../initiative/ResourcePanel';
+import { spendForParticipant } from '../uses/useCode';
 import { sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary, useSheetLibrary } from '../library/sheetLibrary';
@@ -550,6 +551,18 @@ function MemberCard({
             onConcentrate={(concentration) => onLive({ concentration })}
             onRemove={live ? onRemove : undefined}
             removeLabel={`Remove ${name} from the party`}
+            onUse={
+              live
+                ? (use) =>
+                    spendForParticipant(
+                      { ...p, name },
+                      sheet,
+                      use,
+                      (patch) => onUpdate(patch as Partial<PartyMember>),
+                      onResource,
+                    )
+                : undefined
+            }
             resources={
               <ResourcePanel
                 participant={{ ...p, name }}

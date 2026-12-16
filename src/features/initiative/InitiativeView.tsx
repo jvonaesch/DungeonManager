@@ -55,6 +55,7 @@ import { MEMBER_DRAG_TYPE, memberAsParticipant, readMemberDrag } from '../party/
 import { openSheetLibrary } from '../library/libraryPicker';
 import { CombatantBar } from './CombatantBar';
 import { ResourcePanel } from './ResourcePanel';
+import { spendForParticipant } from '../uses/useCode';
 import { AddFold } from './AddFold';
 import { StrikeTools } from './StrikeTools';
 import { hitPointsAfter, type StrikeKind } from './strike';
@@ -937,6 +938,7 @@ function ParticipantRow({
           }
           onConcentrate={(concentration) => onLive({ concentration })}
           onRemove={live ? onRemove : undefined}
+          onUse={live ? (use) => spendForParticipant(p, sheet, use, onUpdate, onResource) : undefined}
           resources={
             <ResourcePanel
               participant={p}

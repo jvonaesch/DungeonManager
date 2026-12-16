@@ -71,4 +71,28 @@ describe('HoverPreview', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     plain.remove();
   });
+
+  it('stays while its maximised popup is open, and closes after the popup is gone', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    const card = screen.getByRole('tooltip');
+    // The enlarge button opens a popup (a dialog in the body).
+    const dialog = document.createElement('dialog');
+    dialog.className = 'popup';
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    fireEvent.click(card);
+    await act(async () => void vi.advanceTimersByTime(5));
+    fireEvent.mouseMove(document.body, { clientX: 600, clientY: 500 });
+    fireEvent.scroll(document.body);
+    fireEvent.keyDown(document.body, { key: 'a' });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY * 3));
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    dialog.remove();
+    fireEvent.mouseMove(document.body, { clientX: 620, clientY: 520 });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    a.remove();
+  });
 });

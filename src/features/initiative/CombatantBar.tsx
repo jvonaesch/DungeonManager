@@ -8,6 +8,8 @@ import { SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
 import { ConcentrationMark } from '../stat-sheet/ConcentrationMark';
 import { RemoveButton, TagList } from '../stat-sheet/fields';
 import { EffectRoundsField } from '../stat-sheet/EffectRoundsField';
+import { UseContext } from '../uses/useContext';
+import type { UseCode } from '../uses/useCode';
 import { isExpired, roundsLeft, withRoundsLeft, type EffectRounds } from '../stat-sheet/effectRounds';
 
 type Panel = 'spells' | 'features' | 'resources';
@@ -34,6 +36,7 @@ export function CombatantBar({
   onRemove,
   removeLabel,
   resources,
+  onUse,
 }: {
   name: string;
   live: boolean;
@@ -52,6 +55,8 @@ export function CombatantBar({
   removeLabel?: string;
   /** The resource panel, unfolded by the bolt, the rightmost button on the left. */
   resources?: ReactNode;
+  /** Pressing a spending code (`bonus action`, `resource: Rage`…) in the lists spends it; absent: bold text only. */
+  onUse?: (use: UseCode) => string | undefined;
 }) {
   const [adding, setAdding] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -62,7 +67,11 @@ export function CombatantBar({
   const buttons = useRef<HTMLDivElement>(null);
   // On desktop the lists float over the app; on phones they unfold inside the card.
   const floating = !useUi((s) => s.phone);
-  const shell = (node: ReactNode) => (floating ? <FloatingPanel anchor={buttons}>{node}</FloatingPanel> : node);
+  const shell = (node: ReactNode) => (
+    <UseContext.Provider value={onUse ?? null}>
+      {floating ? <FloatingPanel anchor={buttons}>{node}</FloatingPanel> : node}
+    </UseContext.Provider>
+  );
   useEffect(() => {
     if (!panel) return;
     const outside = (e: PointerEvent) => {

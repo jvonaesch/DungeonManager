@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { parseUseCode, spendOnSheet, spendTurnAction } from './useCode';
+import { describe, expect, it, vi } from 'vitest';
+import { parseUseCode, spendForParticipant, spendOnSheet, spendTurnAction } from './useCode';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import type { Initiative } from '../../types/initiative';
 import { parseMarkdown } from './../text/markdown';
@@ -60,4 +60,24 @@ describe('spendTurnAction', () => {
     expect(next.participants[1].turnUsed).toBeUndefined();
   });
   it('is null when nobody follows the sheet', () => expect(spendTurnAction(init, 'other.json', 'action')).toBeNull());
+});
+
+describe('spendForParticipant', () => {
+  const p = { id: 'a', name: 'A', initiative: 1, hp: { current: 1, max: 1, temp: 0 } } as never;
+  it('marks turn actions and spends slots and resources through the callbacks', () => {
+    const onUpdate = vi.fn();
+    const onResource = vi.fn();
+    expect(spendForParticipant(p, sheet(), parseUseCode('reaction')!, onUpdate, onResource)).toBeUndefined();
+    expect(onUpdate).toHaveBeenCalledWith({ turnUsed: { reaction: true } });
+    expect(spendForParticipant(p, sheet(), parseUseCode('resource: Rage')!, onUpdate, onResource)).toBeUndefined();
+    expect(onResource).toHaveBeenCalledWith('resource:Rage', 1);
+    expect(spendForParticipant(p, sheet(), parseUseCode('spell: 1; 2')!, onUpdate, onResource)).toBeUndefined();
+    expect(onResource).toHaveBeenLastCalledWith('slot:1', 2);
+  });
+  it('says why nothing was spent', () => {
+    const none = vi.fn();
+    expect(spendForParticipant(p, sheet(), parseUseCode('resource: Rage; 4')!, none, none)).toBe('Not enough left (3)');
+    expect(spendForParticipant(p, undefined, parseUseCode('spell: 1')!, none, none)).toBe('No level 1 spell slots');
+    expect(none).not.toHaveBeenCalled();
+  });
 });
