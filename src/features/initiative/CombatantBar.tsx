@@ -21,6 +21,14 @@ const NO_ITEMS: readonly EquipmentItem[] = [];
 
 const NO_ATTACKS: readonly Attack[] = [];
 
+/**
+ * An invisible button-sized placeholder for a list the character does not have, so every kind of button keeps the same
+ * place in the bar on all cards. See docs/ui/Initiative View.md#Button bar
+ */
+function EmptySlot() {
+  return <span className="icon-button icon-button--small combatant-bar__slot" aria-hidden="true" />;
+}
+
 export type BarPanel = 'spells' | 'features' | 'items' | 'attacks' | 'resources';
 type Panel = BarPanel;
 
@@ -167,7 +175,7 @@ export function CombatantBar({
               <Icon name="flask" size={16} label={`Add a status effect to ${name}`} />
             </button>
           )}
-          {spells.length > 0 && (
+          {spells.length > 0 ? (
             <button
               type="button"
               className="icon-button icon-button--small"
@@ -177,8 +185,10 @@ export function CombatantBar({
             >
               <Icon name="scroll" size={16} label={`${name} spell list`} />
             </button>
+          ) : (
+            <EmptySlot />
           )}
-          {features.length > 0 && (
+          {features.length > 0 ? (
             <button
               type="button"
               className="icon-button icon-button--small"
@@ -188,8 +198,10 @@ export function CombatantBar({
             >
               <Icon name="list" size={16} label={`${name} feature list`} />
             </button>
+          ) : (
+            <EmptySlot />
           )}
-          {attacks.length > 0 && (
+          {attacks.length > 0 ? (
             <button
               type="button"
               className="icon-button icon-button--small"
@@ -199,8 +211,10 @@ export function CombatantBar({
             >
               <Icon name="axe" size={16} label={`${name} attack list`} />
             </button>
+          ) : (
+            <EmptySlot />
           )}
-          {items.length > 0 && (
+          {items.length > 0 ? (
             <button
               type="button"
               className="icon-button icon-button--small"
@@ -210,6 +224,8 @@ export function CombatantBar({
             >
               <Icon name="chest" size={16} label={`${name} item list`} />
             </button>
+          ) : (
+            <EmptySlot />
           )}
           {resources && (
             <button

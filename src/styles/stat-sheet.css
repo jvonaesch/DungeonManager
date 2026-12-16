@@ -711,6 +711,20 @@
   gap: 2px 8px;
 }
 
+/* In view mode all attacks share the columns (name, to hit, damage), so their numbers line up from row to row. */
+@supports (grid-template-columns: subgrid) {
+  .attacks:has(> .attack:not(.attack--edit)) {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px 8px;
+  }
+
+  .attacks > .attack:not(.attack--edit) {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+}
+
 .attack .roll,
 .attack__field .num-field {
   flex: 0 0 auto;
