@@ -89,6 +89,89 @@ export function setCell(t: TableData, row: number, col: number, text: string): T
   return { ...t, rows: t.rows.map((r, y) => (y === row ? r.map((c, i) => (i === col ? text : c)) : r)) };
 }
 
+/** A rectangle of cells (inclusive, row `-1` is the header); `r0 <= r1` and `c0 <= c1`. */
+export interface CellRect {
+  r0: number;
+  c0: number;
+  r1: number;
+  c1: number;
+}
+
+/** The rectangle between two cells, whichever is the corner. */
+export function rectBetween(a: { row: number; col: number }, b: { row: number; col: number }): CellRect {
+  return {
+    r0: Math.min(a.row, b.row),
+    r1: Math.max(a.row, b.row),
+    c0: Math.min(a.col, b.col),
+    c1: Math.max(a.col, b.col),
+  };
+}
+
+/** Empties every cell of the rectangle (the table keeps its rows and columns). */
+export function clearCells(t: TableData, rect: CellRect): TableData {
+  const inside = (row: number, col: number) => row >= rect.r0 && row <= rect.r1 && col >= rect.c0 && col <= rect.c1;
+  return {
+    ...t,
+    head: t.head.map((c, i) => (inside(-1, i) ? '' : c)),
+    rows: t.rows.map((r, y) => r.map((c, i) => (inside(y, i) ? '' : c))),
+  };
+}
+
+/** The raw texts of the rectangle, row by row. */
+export function cellsOf(t: TableData, rect: CellRect): string[][] {
+  const out: string[][] = [];
+  for (let row = rect.r0; row <= rect.r1; row++) {
+    const cells = row < 0 ? t.head : t.rows[row];
+    out.push((cells ?? []).slice(rect.c0, rect.c1 + 1));
+  }
+  return out;
+}
+
+/** The selected cells as a markdown table of their own: the first row becomes its header, columns keep their alignment. */
+export function subTable(t: TableData, rect: CellRect): string {
+  const grid = cellsOf(t, rect);
+  const align = t.align.slice(rect.c0, rect.c1 + 1);
+  const [head, ...rows] = grid;
+  return serializeTable({ head, align, rows });
+}
+
+/** The selected cells as tab separated text (what spreadsheets paste). */
+export function cellsAsTabs(t: TableData, rect: CellRect): string {
+  return cellsOf(t, rect)
+    .map((r) => r.join('\t'))
+    .join('\n');
+}
+
+/** Reads pasted text as a grid of cells: a markdown table (its delimiter row is dropped) or tab separated lines. */
+export function parseGrid(text: string): string[][] | null {
+  const lines = text.replace(/\r/g, '').split('\n');
+  while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+  if (!lines.length) return null;
+  const piped = lines.every((l) => l.trim().startsWith('|'));
+  if (piped) {
+    const rows = lines.map(splitRow);
+    return rows.filter((r) => !r.every((c) => /^:?-+:?$/.test(c)));
+  }
+  if (lines.some((l) => l.includes('\t'))) return lines.map((l) => l.split('\t').map(escapeCell));
+  return null;
+}
+
+/**
+ * Writes a grid into the table with its top left cell at (`row`, `col`): body rows are added when the grid is taller,
+ * columns that do not exist are left out.
+ */
+export function pasteGrid(t: TableData, row: number, col: number, grid: string[][]): TableData {
+  let next = t;
+  grid.forEach((cells, dy) => {
+    const y = row + dy;
+    while (y >= next.rows.length) next = insertRow(next, next.rows.length);
+    cells.forEach((text, dx) => {
+      if (col + dx < next.head.length) next = setCell(next, y, col + dx, text);
+    });
+  });
+  return next;
+}
+
 /** Inserts an empty body row so that it becomes row `at` (0 = first body row, `rows.length` = last). */
 export function insertRow(t: TableData, at: number): TableData {
   const rows = [...t.rows];
@@ -138,15 +221,29 @@ export function insertTableChange(
 ): { from: number; to: number; insert: string; tableFrom: number; cursor: number } {
   const start = doc.lastIndexOf('\n', pos - 1) + 1;
   const endIdx = doc.indexOf('\n', pos);
-  const end = endIdx < 0 ? doc.length : endIdx;
+  const lineEnd = endIdx < 0 ? doc.length : endIdx;
+  const blank = doc.slice(start, lineEnd).trim() === '';
+  let end = lineEnd;
+  // On a line of another table the new one goes below that whole table, never into the middle of it (which would
+  // merge the two into one broken table).
+  if (!blank && doc.slice(start, lineEnd).trimStart().startsWith('|')) {
+    for (;;) {
+      const next = doc.indexOf('\n', end + 1);
+      const line = doc.slice(end + 1, next < 0 ? doc.length : next);
+      if (end >= doc.length || !line.trimStart().startsWith('|')) break;
+      end = next < 0 ? doc.length : next;
+    }
+  }
   const text = serializeTable(table);
-  const blank = doc.slice(start, end).trim() === '';
   const from = blank ? start : end;
   const prevLine = start > 0 ? doc.slice(doc.lastIndexOf('\n', start - 2) + 1, start - 1) : '';
   const before = blank ? (prevLine.trim() === '' ? '' : '\n') : '\n\n';
-  const insert = before + text + '\n';
+  // Below a line the original line break ends the table; an empty line must follow it unless one does already.
+  const rest = doc.slice(from);
+  const blankFollows = !blank && /^\n[ \t]*(\n|$)/.test(rest);
+  const insert = before + text + (blankFollows ? '' : '\n');
   const tableFrom = from + before.length;
-  return { from, to: from, insert, tableFrom, cursor: from + insert.length };
+  return { from, to: from, insert, tableFrom, cursor: from + insert.length + (blankFollows ? 1 : 0) };
 }
 
 /**

@@ -8,12 +8,15 @@
 
 import type { DiceRoll } from '../dice/dice';
 import { parseRollCode } from '../dice/rollCode';
+import { parseUseCode, spendText, type UseCode } from '../uses/useCode';
 
 export type Inline =
   | { type: 'text'; text: string }
   | { type: 'code'; text: string }
   /** `` `dice: 2d6+3 | Label` ``: a button that rolls the dice. */
   | { type: 'roll'; dice: DiceRoll; notation: string; label: string }
+  /** `` `bonus action` ``, `` `resource: Rage; 2` ``, `` `spell: 3, wis` ``: bold text, a button inside a stat sheet. */
+  | { type: 'use'; use: UseCode }
   | { type: 'bold' | 'italic' | 'strike' | 'mark'; children: Inline[] }
   | { type: 'link'; href: string; children: Inline[] }
   /** `[[Note]]`, `[[Note|alias]]`, `[[Note#Heading]]`; `target` is empty for `[[#Heading]]` (same note). */
@@ -60,6 +63,8 @@ export function flattenInline(nodes: Inline[]): Inline[] {
         return { type: 'text', text: n.alias || n.heading || n.target };
       case 'roll':
         return { type: 'text', text: n.label || n.notation };
+      case 'use':
+        return { type: 'text', text: spendText(n.use) };
       case 'image':
         return { type: 'text', text: n.alt };
       case 'embed':
@@ -94,6 +99,8 @@ export function inlineText(nodes: Inline[]): string {
           return n.text;
         case 'roll':
           return n.label || n.notation;
+        case 'use':
+          return spendText(n.use);
         case 'wikilink':
           return n.alias || n.heading || n.target;
         case 'image':
@@ -118,9 +125,9 @@ const INLINE_RULES: { re: RegExp; make: (m: RegExpExecArray) => Inline | null }[
     re: /`([^`\n]+)`/,
     make: (m) => {
       const roll = parseRollCode(m[1]);
-      return roll
-        ? { type: 'roll', dice: roll.dice, notation: roll.notation, label: roll.label ?? '' }
-        : { type: 'code', text: m[1] };
+      if (roll) return { type: 'roll', dice: roll.dice, notation: roll.notation, label: roll.label ?? '' };
+      const use = parseUseCode(m[1]);
+      return use ? { type: 'use', use } : { type: 'code', text: m[1] };
     },
   },
   { re: ESCAPABLE, make: (m) => ({ type: 'text', text: m[1] }) },

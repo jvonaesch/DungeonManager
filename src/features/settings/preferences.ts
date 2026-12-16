@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { ContrastPreference, MotionPreference, ThemePreference } from './settingsStore';
 import { useSettings } from './settingsStore';
+import { themeCss } from './themes';
 
 /**
  * Resolves the user's settings against the operating system preferences and
@@ -71,13 +72,30 @@ export function useResolvedPreferences(): ResolvedPreferences {
 /** Keeps the <html> attributes in sync. Call once in the root component. */
 export function useApplyPreferences(): void {
   const { theme, motion, contrast } = useResolvedPreferences();
+  const colorTheme = useSettings((s) => s.colorTheme);
+  const customThemes = useSettings((s) => s.customThemes);
+  // An imported theme that was removed (or never existed here) falls back to the default.
+  const custom = customThemes.find((t) => t.id === colorTheme);
+  const activeTheme = colorTheme === 'futuristic' || custom ? colorTheme : 'default';
+  const css = themeCss(custom);
+  useEffect(() => {
+    let style = document.getElementById('dm-custom-theme');
+    if (!css) return style?.remove();
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'dm-custom-theme';
+      document.head.append(style);
+    }
+    style.textContent = css;
+  }, [css]);
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.colorTheme = activeTheme;
     root.dataset.theme = theme;
     root.dataset.motion = motion;
     root.dataset.contrast = contrast;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', theme === 'dark' ? '#1b212c' : '#e9edf2');
-  }, [theme, motion, contrast]);
+  }, [theme, motion, contrast, activeTheme]);
 }

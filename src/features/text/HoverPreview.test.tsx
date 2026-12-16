@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { HoverPreview } from './HoverPreview';
 import { useDocuments } from '../documents/documentStore';
-import { HOVER_DELAY } from './linkPreview';
+import { HOVER_DELAY, LEAVE_DELAY } from './linkPreview';
 
 vi.mock('./EmbedPreview', () => ({
   EmbedPreview: ({ target }: { target: { file: string } }) => <div>preview of {target.file}</div>,
@@ -29,7 +29,29 @@ describe('HoverPreview', () => {
       vi.advanceTimersByTime(HOVER_DELAY + 10);
     });
     expect(screen.getByRole('tooltip')).toHaveTextContent('preview of Note.md');
-    fireEvent.mouseMove(a, { clientX: 120, clientY: 90 });
+    // Staying on the link keeps it; leaving it closes the card after a short grace time.
+    fireEvent.mouseMove(a, { clientX: 52, clientY: 52 });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY + 10));
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.mouseMove(document.body, { clientX: 400, clientY: 400 });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY + 10));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    a.remove();
+  });
+
+  it('lets the pointer move onto the card and scroll it, and closes when it leaves the card', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    const card = screen.getByRole('tooltip');
+    fireEvent.mouseMove(document.body, { clientX: 60, clientY: 60 });
+    fireEvent.mouseMove(card, { clientX: 70, clientY: 75 });
+    fireEvent.scroll(card);
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY * 3));
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.mouseMove(document.body, { clientX: 700, clientY: 500 });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY + 10));
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     a.remove();
   });
@@ -48,5 +70,32 @@ describe('HoverPreview', () => {
     await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     plain.remove();
+  });
+
+  it('stays while its maximised popup is open, and closes after the popup is gone', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    const card = screen.getByRole('tooltip');
+    // The enlarge button opens a popup (a dialog in the body) a moment after the click.
+    const enlarge = document.createElement('button');
+    enlarge.className = 'embed__enlarge';
+    card.append(enlarge);
+    fireEvent.click(enlarge);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'popup';
+    await act(async () => void vi.advanceTimersByTime(20));
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    fireEvent.mouseMove(document.body, { clientX: 600, clientY: 500 });
+    fireEvent.scroll(document.body);
+    fireEvent.keyDown(document.body, { key: 'a' });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY * 3));
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    dialog.remove();
+    fireEvent.mouseMove(document.body, { clientX: 620, clientY: 520 });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    a.remove();
   });
 });

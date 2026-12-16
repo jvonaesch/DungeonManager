@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { CustomTheme } from './themes';
 
 /** User preferences, saved in localStorage. See docs/ui/Settings.md */
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -19,6 +20,10 @@ export interface Settings {
   theme: ThemePreference;
   motion: MotionPreference;
   contrast: ContrastPreference;
+  /** Colour and font theme: `default`, `futuristic` or the id of an imported theme. See docs/ui/Settings.md#Colour themes */
+  colorTheme: string;
+  /** Themes imported from JSON files. */
+  customThemes: CustomTheme[];
   /** Mode a Stat Sheet opens in. */
   defaultSheetMode: SheetMode;
   /** List saving throws and skills without proficiency in view mode, per sheet kind (sheets can override it). */
@@ -78,6 +83,8 @@ export const defaultSettings: Settings = {
   theme: 'system',
   motion: 'system',
   contrast: 'system',
+  colorTheme: 'default',
+  customThemes: [],
   defaultSheetMode: 'view',
   showUnsetForCharacters: true,
   showUnsetForCreatures: false,

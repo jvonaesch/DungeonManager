@@ -58,6 +58,72 @@
   color-scheme: light;
 }
 
+/* ---- Colour theme "futuristic" (Settings → Appearance → Colour theme): near-black glass, cyan and magenta neon,
+   square corners and a technical type stack. Selected with data-color-theme on <html>. ---- */
+:root[data-color-theme='futuristic'] {
+  --font-body: 'Segoe UI', 'Roboto', 'Helvetica Neue', system-ui, sans-serif;
+  --font-heading: 'Bahnschrift', 'Eurostile', 'Segoe UI Semibold', 'Roboto Condensed', system-ui, sans-serif;
+  --radius: 2px;
+}
+
+:root[data-color-theme='futuristic'][data-theme='dark'] {
+  --color-bg: #05070d;
+  --color-surface: #0a0f1a;
+  --color-surface-raised: #101827;
+  --color-hover: rgb(0 229 255 / 0.1);
+  --color-border: #16314a;
+  --color-border-strong: #22607e;
+  --color-text: #b6c8d9;
+  --color-text-strong: #e8f6ff;
+  --color-text-muted: #6f8ba3;
+  --color-mana-1: #19e3ff;
+  --color-mana-2: #ff3df0;
+  --color-mana-soft: rgb(25 227 255 / 0.14);
+  --color-on-mana: #02060b;
+  --color-danger: #ff5c7a;
+  --color-crit: #ffe14d;
+  --color-focus: #19e3ff;
+  --shadow-dialog: 0 0 0 1px #22607e, 0 18px 48px rgb(0 229 255 / 0.18);
+}
+
+:root[data-color-theme='futuristic'][data-theme='light'] {
+  --color-bg: #e4ecf3;
+  --color-surface: #eef4f9;
+  --color-surface-raised: #ffffff;
+  --color-hover: rgb(0 120 160 / 0.09);
+  --color-border: #b7cbdb;
+  --color-border-strong: #7fa3bd;
+  --color-text: #1f3447;
+  --color-text-strong: #04121f;
+  --color-text-muted: #55708a;
+  --color-mana-1: #007fa8;
+  --color-mana-2: #b0129f;
+  --color-mana-soft: rgb(0 127 168 / 0.12);
+  --color-on-mana: #ffffff;
+  --color-danger: #c4254a;
+  --color-crit: #8a6a00;
+  --color-focus: #007fa8;
+  --shadow-dialog: 0 0 0 1px #7fa3bd, 0 18px 48px rgb(0 80 120 / 0.2);
+}
+
+:root[data-color-theme='futuristic'][data-theme='dark'][data-contrast='more'] {
+  --color-text: #ffffff;
+  --color-text-strong: #ffffff;
+  --color-text-muted: #cfe3f2;
+  --color-border: #4aa3c7;
+  --color-border-strong: #8fd8f2;
+  --color-focus: #ffffff;
+}
+
+:root[data-color-theme='futuristic'][data-theme='light'][data-contrast='more'] {
+  --color-text: #000000;
+  --color-text-strong: #000000;
+  --color-text-muted: #10212f;
+  --color-border: #2f5873;
+  --color-border-strong: #10212f;
+  --color-focus: #000000;
+}
+
 /* ---- High contrast: stronger text and borders, no muted greys ---- */
 [data-theme='dark'][data-contrast='more'] {
   --color-text: #ffffff;

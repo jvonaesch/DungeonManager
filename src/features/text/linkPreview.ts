@@ -33,6 +33,8 @@ export function previewOf(el: Element | null): { file: string; heading: string }
 export const STATIC_DISTANCE = 4;
 /** How long the pointer has to rest before the preview appears (ms). */
 export const HOVER_DELAY = 600;
+/** How long the pointer may be off both the link and the card before the card closes (ms). */
+export const LEAVE_DELAY = 250;
 
 /** Where the preview goes: right and below the pointer, moved back into the window when it would stick out. */
 export function previewPosition(

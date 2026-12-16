@@ -543,6 +543,16 @@
   border-radius: var(--radius);
 }
 
+.cm-md-table-widget th.is-selected,
+.cm-md-table-widget td.is-selected {
+  background: var(--color-mana-soft);
+  box-shadow: inset 0 0 0 var(--stroke) var(--color-mana-1);
+}
+
+.cm-md-table-widget:focus {
+  outline: none;
+}
+
 .cm-md-table-widget {
   display: grid;
   grid-template-columns: minmax(0, max-content) auto;
@@ -1003,13 +1013,23 @@
 }
 
 /* Hover preview of a link (HoverPreview.tsx): a small read-only card next to the pointer. */
+.hover-preview .embed__panel {
+  /* The card scrolls as a whole: a second scroll bar inside the embed would be one too many. */
+  max-height: none;
+  overflow: visible;
+}
+
+.hover-preview .embed__body {
+  overflow: visible;
+}
+
 .hover-preview {
   position: fixed;
   z-index: 60;
   width: min(26rem, calc(100vw - 1rem));
   max-height: 18rem;
-  overflow: hidden;
-  pointer-events: none;
+  overflow: auto;
+  overscroll-behavior: contain;
   border-radius: var(--radius);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
   background: var(--color-surface-raised);
@@ -1047,4 +1067,41 @@
   text-align: left;
   color: var(--color-text-muted);
   font-weight: 600;
+}
+
+/* Spending codes (`bonus action`, `resource: Rage`, `spell: 3`): bold in text, a button in a stat sheet (UseButton.tsx). */
+.cm-md-use {
+  font-weight: 700;
+}
+
+.text__use {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background var(--duration) var(--ease);
+}
+
+.text__use:hover {
+  background: var(--color-mana-soft);
+}
+
+.text__use--failed {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* A spending button whose action, resource or slot is used up right now: dimmed and struck through. */
+.text__use--spent {
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: line-through;
 }

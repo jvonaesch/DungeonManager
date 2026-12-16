@@ -1273,4 +1273,29 @@ describe('reordering by pulling', () => {
     });
     useDocuments.setState({ docs: {} } as never);
   });
+
+  describe('spending buttons', () => {
+    // A feature's description is rendered (not edited) in view mode, so its codes are buttons.
+    const withNotes = (description: string): StatSheet => ({
+      ...aria,
+      features: [{ name: 'Rage', description }],
+      resources: [{ name: 'Rage', max: 3, used: 0 }],
+    });
+
+    it('spends a resource when its code is pressed in a feature', () => {
+      const onChange = renderSheet('view', withNotes('Enter `resource: Rage; 2` now'));
+      fireEvent.click(screen.getByText('Rage', { selector: 'summary *' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Rage ×2' }));
+      expect(onChange.mock.lastCall![0].resources[0].used).toBe(2);
+    });
+
+    it('says why a spend failed and leaves the sheet alone', () => {
+      const onChange = renderSheet('view', withNotes('`resource: Rage; 5`'));
+      fireEvent.click(screen.getByText('Rage', { selector: 'summary *' }));
+      onChange.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Rage ×5' }));
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Rage ×5' })).toHaveAttribute('title', 'Not enough left (3)');
+    });
+  });
 });

@@ -26,6 +26,7 @@ import {
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
+import { UseButton } from '../uses/UseButton';
 import { previewAttributes } from './linkPreview';
 import { asksTab, useLinkActions, type LinkActions } from './linkActions';
 import {
@@ -342,6 +343,8 @@ function InlineView({ node, ctx }: { node: Inline; ctx: Ctx }): ReactNode {
       return <code>{node.text}</code>;
     case 'roll':
       return <RollButton node={node} />;
+    case 'use':
+      return <UseButton use={node.use} />;
     case 'bold':
       return (
         <strong>

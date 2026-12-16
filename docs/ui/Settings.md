@@ -13,6 +13,14 @@ The sections are tabs below the header: **Appearance**, **Play**, **Files** and 
 
 All panels stay mounted and share one grid cell, so the dialog keeps the height of the tallest tab and doesn't jump when switching. The header, tabs and *Reset to defaults* stay in place; only the panels scroll when the window is too short (`.settings--tabbed` in `global.css`).
 
+## Search
+
+The search box above the tabs filters the settings of **all** tabs at once: while it holds text the tabs are replaced by the matching settings, grouped under their tab's name (the label, the hint and the choices are searched, every word must occur). Escape clears it (a second Escape closes the dialog). `matchesSearch()` in `SettingsDialog.tsx`.
+
+## Colour themes
+
+*Appearance → Colour theme* chooses the look of the app on top of light / dark: **Default** (the slate look), **Futuristic** (near-black glass with cyan and magenta neon, square corners, technical fonts; `theme.css`, `data-color-theme="futuristic"`) or an **imported** theme. *Import theme…* reads a JSON file (`{ "name", "dark": {…}, "light": {…}, "shared": {…} }`; colour tokens such as `bg`, `surface`, `text`, `mana-1`, and the shared `font-body`, `font-heading` and `radius`; *Download an example theme* saves one). JSON rather than CSS: only known tokens with safe values are kept, so a theme file can change colours, fonts and corners but cannot restyle or load anything else (`parseThemeFile()` in `themes.ts`). Imported themes are saved with the settings (`customThemes`), *Remove “Name”* deletes the chosen one; a theme that is gone falls back to Default. The rules of an imported theme are written to `<style id="dm-custom-theme">` by `useApplyPreferences()`. High contrast still applies on top of a theme. See [[Visual Style#Colour themes]].
+
 ## Options
 
 | Tab | Setting | Values | Default | Effect |
