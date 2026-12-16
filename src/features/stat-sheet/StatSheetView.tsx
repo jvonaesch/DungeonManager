@@ -107,6 +107,8 @@ import {
   resolveFeature,
 } from '../features/featureLinks';
 import { featureLinkEntries } from '../features/featureLinkMenu';
+import { layoutLinkMenu, linkMenuParts } from '../library/linkMenuLayout';
+import { featureCardEntries, spellCardEntries, useSameNameCards } from '../library/cardFileLinks';
 import { LinkedName } from '../library/LinkedName';
 import { CollapsibleMarkdown } from '../text/CollapsibleMarkdown';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
@@ -144,6 +146,7 @@ import {
 } from '../items/itemLinks';
 import { toLibraryItem, useItemLibrary } from '../library/itemLibrary';
 import { itemToFile } from '../items/itemToFile';
+import { toLibraryFeature } from '../library/featureLibrary';
 import { saveToLibraryEntries } from '../library/useSaveToLibrary';
 import { ItemStatPills } from '../items/ItemFieldBar';
 import { itemFileEntries, itemLinkEntries } from '../items/itemLinkMenu';
@@ -375,6 +378,18 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
   const featureDrag = useRowReorder(sheet.features.length, moveFeature, copyFeature);
   // Features that link to a library feature or a feature card show the content of their source (see Feature Links).
   const featureLookup = useFeatureLookup(sheet.features);
+  const featureCards = useSameNameCards(
+    'features',
+    sheet.features.filter((f) => !f.link).map((f) => f.name),
+  );
+  /** The link options of feature `i` for `layoutLinkMenu` (see Library Links#Right-click menu). */
+  const featureLinkParts = (own: Feature, i: number) => {
+    const apply = (next: Feature) => set({ features: sheet.features.map((f, j) => (j === i ? next : f)) });
+    return {
+      ...linkMenuParts(featureLinkEntries(own, featureLookup, apply), !!own.link),
+      fileLinks: featureCardEntries(own, featureCards[own.name.trim().toLocaleLowerCase()], apply),
+    };
+  };
   const shownFeatures = useMemo(
     () => sheet.features.map((f) => resolveFeature(f, featureLookup)),
     [sheet.features, featureLookup],
@@ -1095,6 +1110,22 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                               },
                               [
                                 { label: 'Edit feature', icon: 'pencil', onSelect: () => startFeatureEdit(i) },
+                                ...layoutLinkMenu({
+                                  ...featureLinkParts(own, i),
+                                  saves: saveToLibraryEntries(
+                                    toLibraryFeature(feature),
+                                    useFeatureLibrary,
+                                    (scope) =>
+                                      !own.link &&
+                                      setFeature(i, {
+                                        link:
+                                          scope === 'global'
+                                            ? globalFeatureLink(feature.name.trim())
+                                            : libraryFeatureLink(feature.name.trim()),
+                                      }),
+                                  ),
+                                }),
+                                'separator',
                                 { label: 'Add feature', icon: 'plus', onSelect: addFeature },
                               ],
                             ),
@@ -1153,9 +1184,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                           )}
                           <RowMenu
                             entry={feature}
-                            extraItems={featureLinkEntries(own, featureLookup, (next) =>
-                              set({ features: sheet.features.map((f, j) => (j === i ? next : f)) }),
-                            )}
+                            link={featureLinkParts(own, i)}
                             onSaved={(scope) =>
                               !own.link &&
                               setFeature(i, {
@@ -1627,21 +1656,7 @@ function EquipmentCard({
       },
       syncedLibraryOf(items[i]!),
     );
-    // A linked item shows its own link submenu first; otherwise the best way to link comes first.
-    const sameName = linked ? [] : libraryLinks.slice(0, -1);
-    const top: MenuEntry[] = linked ? libraryLinks : [fileLinks[0] ?? sameName[0] ?? makeFile[0]].filter(Boolean);
-    const rest = (list: MenuEntry[]) => list.filter((e) => !top.includes(e));
-    const fileMenu = rest([...fileLinks, ...makeFile]);
-    const libraryMenu = rest([
-      ...(linked ? [] : libraryLinks),
-      ...(saves.length && !linked ? ['separator' as const] : []),
-      ...saves,
-    ]);
-    return [
-      ...top,
-      ...(fileMenu.length ? [{ label: 'File', icon: 'chest' as const, submenu: fileMenu }] : []),
-      ...(libraryMenu.length ? [{ label: 'Library', icon: 'book' as const, submenu: libraryMenu }] : []),
-    ];
+    return layoutLinkMenu({ ...linkMenuParts(libraryLinks, linked), fileLinks, makeFile, saves });
   };
   const itemMenuEntries = (item: EquipmentItem, i: number): MenuEntry[] => {
     const synced = isItemSynced(items[i]);
@@ -2167,6 +2182,10 @@ function SpellcastingCard({
   const folds = useFoldedRows();
   const rowEdit = useRowEdit();
   const sc = sheet.spellcasting;
+  const spellCards = useSameNameCards(
+    'spells',
+    (sc?.spells ?? NO_SPELLS).filter((x) => !x.link).map((x) => x.name),
+  );
   const moveSpell = (from: number, to: number) => {
     if (!sc) return;
     rowEdit.reset();
@@ -2249,6 +2268,28 @@ function SpellcastingCard({
     update({ spells: sc.spells.filter((_, j) => j !== i) });
   };
   const attack = spellAttackBonus(sheet, sc.ability);
+  /** The link options of spell `i` for `layoutLinkMenu` (see Library Links#Right-click menu). */
+  const spellLinkParts = (own: Spell, i: number) => {
+    const apply = (next: Spell) => setSpell(i, next);
+    return {
+      ...linkMenuParts(spellLinkItems(own, lookup, apply), !!own.link),
+      fileLinks: spellCardEntries(own, spellCards[own.name.trim().toLocaleLowerCase()], apply),
+    };
+  };
+  /** *Add attack roll*: an attack made from the spell's damage text, for spells that have one (see itemAttack.ts). */
+  const spellAttackEntries = (spell: Spell): MenuEntry[] =>
+    live && hasSpellAttackDamage(sheet, spell)
+      ? [
+          {
+            label: 'Add attack roll',
+            icon: 'sword',
+            onSelect: () => {
+              const made = spellAttack(sheet, spell);
+              if (made) set({ attacks: insertAttack(sheet.attacks, sheet.attacks.length, made) });
+            },
+          },
+        ]
+      : [];
   const levels = [...new Set(shown.map((s) => s.level))].sort((a, b) => a - b);
   const slots = [...sc.slots].sort((a, b) => a.level - b.level);
 
@@ -2328,21 +2369,8 @@ function SpellcastingCard({
             count={sc.spells.length}
             onMove={moveSpell}
             handleProps={handle}
-            extraItems={[
-              ...(live && hasSpellAttackDamage(sheet, spell)
-                ? [
-                    {
-                      label: 'Add attack roll',
-                      icon: 'sword' as const,
-                      onSelect: () => {
-                        const made = spellAttack(sheet, spell);
-                        if (made) set({ attacks: insertAttack(sheet.attacks, sheet.attacks.length, made) });
-                      },
-                    },
-                  ]
-                : []),
-              ...spellLinkItems(own, lookup, (next) => setSpell(i, next)),
-            ]}
+            extraItems={spellAttackEntries(spell)}
+            link={spellLinkParts(own, i)}
             onSaved={(scope) =>
               !own.link &&
               setSpell(i, {
@@ -2599,6 +2627,23 @@ function SpellcastingCard({
                             { x: e.clientX, y: e.clientY },
                             [
                               { label: 'Edit spell', icon: 'pencil', onSelect: () => startSpellEdit(i) },
+                              ...layoutLinkMenu({
+                                ...spellLinkParts(sc.spells[i], i),
+                                saves: saveToLibraryEntries(
+                                  sc.spells[i],
+                                  useSpellLibrary,
+                                  (scope) =>
+                                    !sc.spells[i].link &&
+                                    setSpell(i, {
+                                      link:
+                                        scope === 'global'
+                                          ? globalLink(spell.name.trim())
+                                          : libraryLink(spell.name.trim()),
+                                    }),
+                                ),
+                              }),
+                              ...spellAttackEntries(spell),
+                              'separator',
                               { label: 'Add spell', icon: 'plus', onSelect: addSpell },
                               'separator',
                               {

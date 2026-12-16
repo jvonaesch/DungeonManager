@@ -43,17 +43,25 @@ export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>
       { label: 'Link to library spell…', icon: 'link', onSelect: () => openSpellLibrary(linkTo) },
     ];
   const where = linkWhere(link);
+  // Everything about the link sits in one submenu named after what the spell is linked to.
+  const target = link.global ?? link.library ?? '';
   return [
     {
-      label: link.sync ? `Updates from the ${where}` : `Keeps its own copy (${where} link)`,
-      icon: link.sync ? 'check' : 'link',
-      onSelect: () => apply(setSync(spell, !link.sync, lookup)),
+      label: link.file ? `Linked to "${spell.name}" (spell card)` : `Linked to "${target}" in ${where}`,
+      icon: 'link',
+      submenu: [
+        {
+          label: link.sync ? `Updates from the ${where}` : `Keeps its own copy (${where} link)`,
+          icon: link.sync ? 'check' : 'link',
+          onSelect: () => apply(setSync(spell, !link.sync, lookup)),
+        },
+        {
+          label: link.file ? 'Open card index' : 'Open library entry',
+          icon: link.file ? ('cards' as const) : ('book' as const),
+          onSelect: () => openLinkSource(link, 'spells'),
+        },
+        { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkSpell(spell, lookup)) },
+      ],
     },
-    {
-      label: link.file ? 'Open spell list' : 'Open library entry',
-      icon: link.file ? ('scroll' as const) : ('book' as const),
-      onSelect: () => openLinkSource(link, 'spells'),
-    },
-    { label: 'Unlink', icon: 'link', onSelect: () => apply(unlinkSpell(spell, lookup)) },
   ];
 }

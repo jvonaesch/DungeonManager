@@ -5,6 +5,7 @@ import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import type { useRowReorder } from './useRowReorder';
 import type { LibraryScope, LibraryState } from '../library/libraryStore';
 import type { MenuEntry } from '../../app/menu/menuStore';
+import { layoutLinkMenu, type LinkMenuParts } from '../library/linkMenuLayout';
 
 /**
  * The "..." button of a feature or spell row in edit mode: a menu with save to library, move up / down and remove.
@@ -21,6 +22,7 @@ export function RowMenu<T extends { name: string }>({
   onRemove,
   handleProps,
   extraItems = [],
+  link,
   onSaved,
 }: {
   entry: T;
@@ -33,6 +35,8 @@ export function RowMenu<T extends { name: string }>({
   handleProps: ReturnType<ReturnType<typeof useRowReorder>['handleProps']>;
   /** Entries between the library entries and the move entries (e.g. the link options of a spell). */
   extraItems?: MenuEntry[];
+  /** Link options laid out like in the item menu (the most important one first, then File and Library submenus); the save entries join the Library submenu. */
+  link?: Omit<LinkMenuParts, 'saves'>;
   /** Called after the row was saved to a library; the row links itself to the entry it saved (see Library Links). */
   onSaved?: (scope: LibraryScope) => void;
 }) {
@@ -50,7 +54,7 @@ export function RowMenu<T extends { name: string }>({
           openMenu(
             e.currentTarget,
             [
-              ...items,
+              ...(link ? layoutLinkMenu({ ...link, saves: items }) : items),
               ...(extraItems.length ? (['separator', ...extraItems] as MenuEntry[]) : []),
               'separator',
               { label: 'Move up', icon: 'chevron-up', disabled: index === 0, onSelect: () => onMove(index, index - 1) },
