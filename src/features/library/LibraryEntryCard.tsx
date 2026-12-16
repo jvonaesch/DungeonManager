@@ -56,7 +56,7 @@ export function LibraryEntryCard() {
 }
 
 function Markdown({ text }: { text: string | undefined }) {
-  return <MarkdownField value={text ?? ''} editable={false} label="Description" empty="No description." />;
+  return <MarkdownField value={text ?? ''} editable={false} label="Description" />;
 }
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
