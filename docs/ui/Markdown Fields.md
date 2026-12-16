@@ -27,3 +27,5 @@ Not converted: spell details, damage and other roll fields, and the one-line pre
 ## Long descriptions
 
 `CollapsibleMarkdown` renders a read-only description and shows it whole only when it renders on a single line (measured); otherwise it folds as one row with a chevron and its first line; the chevron opens the full markdown, tables included. Used for item notes. See [[Library Links#Long descriptions]].
+
+List previews in the library dialog and the SRD search render inline markdown (`InlinePreview` in `TextView.tsx`).

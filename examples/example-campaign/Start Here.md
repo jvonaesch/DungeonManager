@@ -20,11 +20,13 @@ The **sidebar** on the left lists every file of the campaign. Click one to open 
 
 ## Five things to try
 
-1. **Run a fight.** Open [[goblin-ambush]], press the dice button to roll initiative for everyone and step through the turns. Hit points, conditions and the turn order are tracked for you.
-2. **Roll for treasure.** Open [[random-tables]] and roll *Warren loot*. Some results are links: click the lucky tooth or the potion to see it as an item card you can hand to a player.
-3. **Look at a spell.** Snik's signature spell is [[library:spell/Goblin Gamble]]. Its card has a table of side effects built in, so you can roll the sparks right there.
-4. **Link your own things.** While writing a note, type `[[library:` and pick a spell, item or table from the list. You can also write the link by hand, always with what it is, like `[[library:item/Lucky Tooth|a lucky tooth]]`. The part after the `|` is the text players see.
-5. **Roll from your notes.** A line like `dice: d20+2 | Perception` becomes a button that rolls the dice. Try it: spot the tripwire at the cave mouth with `dice: d20+2 | Perception`, or roll Goblin Gamble damage with `dice: 2d6 | Goblin Gamble`.
+Tick them off as you go: the boxes work right here in the reading view.
+
+- [ ] **Run a fight.** Open [[goblin-ambush]], press the dice button to roll initiative for everyone and step through the turns. Hit points, conditions and the turn order are tracked for you.
+- [ ] **Roll for treasure.** Open [[random-tables]] and roll *Warren loot*. Some results are links: click the lucky tooth or the potion to see it as an item card you can hand to a player.
+- [ ] **Look at a spell.** Snik's signature spell is [[library:spell/Goblin Gamble]]. Its card has a table of side effects built in, so you can roll the sparks right there.
+- [ ] **Link your own things.** While writing a note, type `[[library:` and pick a spell, item or table from the list. You can also write the link by hand, always with what it is, like `[[library:item/Lucky Tooth|a lucky tooth]]`. The part after the `|` is the text players see.
+- [ ] **Roll from your notes.** A line like `dice: d20+2 | Perception` becomes a button that rolls the dice. Try it: spot the tripwire at the cave mouth with `dice: d20+2 | Perception`, or roll Goblin Gamble damage with `dice: 2d6 | Goblin Gamble`.
 
 ## When you are ready
 

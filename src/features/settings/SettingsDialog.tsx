@@ -197,6 +197,12 @@ export function SettingsDialog() {
             ]}
           />
           <Toggle
+            label="Show front matter in notes"
+            hint="Shows the front matter of a note (the --- block at the top) as a table above its rendered text."
+            checked={settings.showFrontMatter}
+            onChange={(showFrontMatter) => settings.update({ showFrontMatter })}
+          />
+          <Toggle
             label="Remove expired status effects"
             hint="Status effects with a duration are removed when their rounds run out in the Initiative view, instead of being marked expired. Going back a round does not bring them back."
             checked={settings.removeExpiredEffects}

@@ -361,8 +361,21 @@
   padding-left: 0.4em;
 }
 
+.text__tasks > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+/* The checkbox sits inline before the item's text, which is a block of its own. */
+.text__tasks > li > :not(input) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .text__tasks input {
-  margin-right: 0.5em;
+  flex: none;
+  margin: 0;
 }
 
 .text__body blockquote {
@@ -676,8 +689,11 @@
 
 /* Embedded files: `![[Doc]]`, `![[Doc#Heading]]`, `![[Tables#Table]]` (see embeds.ts). */
 .text__embed {
-  display: block;
-  margin: 0.2em 0;
+  display: inline-block;
+  width: 34rem;
+  max-width: 100%;
+  margin: 0.2em 0.5em 0.2em 0;
+  vertical-align: top;
 }
 
 /* The line break after a block-level tile would add an empty line below it. */
@@ -694,7 +710,9 @@
    widget each got a full line height): an inline block keeps the line as tall as the tile. */
 .cm-content .cm-line > .embed {
   display: inline-block;
-  width: 100%;
+  width: 34rem;
+  max-width: 100%;
+  margin-right: 0.5em;
   vertical-align: top;
 }
 
@@ -982,4 +1000,31 @@
   line-height: 1.5;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* ---- Picture and tags of a note (front matter): docs/ui/Text View.md#Picture and tags ---- */
+.text__identity {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.text__buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+
+.text__frontmatter {
+  margin-bottom: 12px;
+}
+
+.text__frontmatter th {
+  text-align: left;
+  color: var(--color-text-muted);
+  font-weight: 600;
 }
