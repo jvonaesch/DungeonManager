@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRollCode } from './rollCode';
+import { addRollButtons, parseRollCode } from './rollCode';
 
 describe('parseRollCode', () => {
   it('reads notation with the dice: prefix', () => {
@@ -20,5 +20,19 @@ describe('parseRollCode', () => {
     expect(parseRollCode('2d6')).toBeNull();
     expect(parseRollCode('dice: banana')).toBeNull();
     expect(parseRollCode('dice:')).toBeNull();
+  });
+});
+
+describe('addRollButtons', () => {
+  it('wraps dice strings of prose in roll codes', () => {
+    expect(addRollButtons('It deals 2d8 + 3 fire damage, or d20 on a 1d6−1.')).toBe(
+      'It deals `dice: 2d8+3` fire damage, or `dice: d20` on a `dice: 1d6-1`.',
+    );
+  });
+
+  it('leaves existing code, words and non-dice alone', () => {
+    expect(addRollButtons('Already `dice: 1d4` here, Add8, a 5d, 3 days')).toBe(
+      'Already `dice: 1d4` here, Add8, a 5d, 3 days',
+    );
   });
 });

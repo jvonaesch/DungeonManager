@@ -256,7 +256,7 @@ describe('SRD conversion', () => {
       duration: 'Instantaneous',
       description:
         'A bright streak flashes…\n' +
-        'At higher levels. When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d6.',
+        'At higher levels. When you cast this spell using a spell slot of 4th level or higher, the damage increases by `dice: 1d6`.',
     });
     const bolt = toSpell('2024', fireBolt2024);
     expect(bolt).toMatchObject({
@@ -268,7 +268,7 @@ describe('SRD conversion', () => {
       components: 'V, S',
     });
     expect(bolt.concentration).toBeUndefined();
-    expect(bolt.description).toBe('You hurl a mote of fire.\nCantrip Upgrade. The damage increases by 1d10…');
+    expect(bolt.description).toBe('You hurl a mote of fire.\nCantrip Upgrade. The damage increases by `dice: 1d10`…');
     // "1d8 + MOD" is not a roll the dice roller understands.
     expect(toSpell('2014', cureWounds2014).damage).toBeUndefined();
     expect(toSpell('2024', blessing2024)).toMatchObject({ concentration: true, duration: 'Up to 1 minute' });
