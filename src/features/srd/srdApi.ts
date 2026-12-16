@@ -472,6 +472,8 @@ export interface SrdItem extends EquipmentItem {
   quantity: number;
   /** Plain text shown when the result is opened: kind, cost and weight, stats, text, pack contents. */
   description: string;
+  /** The prose of the entry (what the book says about the item), without kind, cost and stats. Added to the notes. */
+  text?: string;
 }
 
 /** 2024 categories that only group others ("Weapons" next to "Martial Melee Weapons"). */
@@ -594,6 +596,7 @@ export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc):
       notes: kind || undefined,
       ...(rarity ? { rarity } : {}),
       description: [kind, text].filter(Boolean).join('\n'),
+      ...(text ? { text } : {}),
     };
   }
   const contents = packContents(doc);
@@ -614,6 +617,8 @@ export function toItem(edition: SrdEdition, category: SrdCategory, doc: SrdDoc):
     .filter(Boolean)
     .join('\n');
   const item: SrdItem = { name, quantity: typeof doc.quantity === 'number' ? doc.quantity : 1, description };
+  const text = [docText(doc), extra].filter(Boolean).join('\n');
+  if (text) item.text = text;
   // What fits a stat field goes there; the notes keep the rest (properties, mastery, strength, stealth).
   const notes = contents.length ? stats : weapon.damage || weapon.rest ? weapon.rest : armor.rest;
   if (notes) item.notes = notes;

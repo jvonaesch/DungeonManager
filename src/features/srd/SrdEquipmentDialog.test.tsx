@@ -6,7 +6,7 @@ import { SrdEquipmentDialog } from './SrdEquipmentDialog';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import { clearSrdCache } from './srdApi';
 import { useSrdPrefs } from './srdPrefs';
-import { closeSrdEquipment } from './equipmentPicker';
+import { closeSrdEquipment, pickedItem } from './equipmentPicker';
 import { MenuHost } from '../../app/menu/MenuHost';
 
 /** Picks an entry of an item's ⋯ menu. */
@@ -210,5 +210,16 @@ describe('SRD equipment on the stat sheet', () => {
     );
     expect(screen.queryByRole('button', { name: 'Torch actions' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'New item name' })).toBeNull();
+  });
+});
+
+describe('pickedItem', () => {
+  it('puts the prose of the entry after the notes and drops the search text', () => {
+    expect(
+      pickedItem({ name: 'Ring', quantity: 1, notes: 'Ring, rare', description: 'x', text: 'You gain +1 AC.' }),
+    ).toEqual({ name: 'Ring', quantity: 1, notes: 'Ring, rare\n\nYou gain +1 AC.' });
+    expect(pickedItem({ name: 'Rope', quantity: 1, description: 'x', text: 'Hempen rope.' }).notes).toBe(
+      'Hempen rope.',
+    );
   });
 });

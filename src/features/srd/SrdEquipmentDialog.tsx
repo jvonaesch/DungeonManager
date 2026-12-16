@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from '../../icons/Icon';
 import { SrdSearch, type SrdEntry } from './SrdSearch';
-import { closeSrdEquipment, useEquipmentPicker } from './equipmentPicker';
+import { closeSrdEquipment, pickedItem, useEquipmentPicker } from './equipmentPicker';
 import '../../styles/library.css';
 
 /**
@@ -23,9 +23,7 @@ export function SrdEquipmentDialog() {
 
   function actions(item: SrdEntry) {
     if (item.kind !== 'equipment') return null;
-    // The search text is only for reading; the sheet keeps name, quantity, notes and pack contents.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { description, ...entry } = item.entry;
+    const entry = pickedItem(item.entry);
     return (
       <button
         type="button"

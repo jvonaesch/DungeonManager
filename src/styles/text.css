@@ -555,7 +555,10 @@
 
 .cm-md-table-widget {
   display: grid;
-  grid-template-columns: minmax(0, max-content) auto;
+  /* The table is as wide as its content, but never wider than the note (22px stay for the add-column button); wider tables scroll inside .cm-md-table-scroll. */
+  grid-template-columns: fit-content(calc(100% - 26px)) 22px;
+  box-sizing: border-box;
+  max-width: 100%;
   align-items: stretch;
   justify-content: start;
   gap: 4px;

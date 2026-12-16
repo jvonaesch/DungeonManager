@@ -33,7 +33,7 @@ A rarity colours the frame of the item's picture (item file and item card) and i
 
 - The fields are **linked content** like the notes: a synced item shows its source's fields, and editing it writes them to the source ([[Item Links]]). Unlinking keeps what is shown.
 - The library keeps them ([[Library#Items]]; the search also finds tags and rarity), and saving or using a library item, dragging an item between a sheet and a card index, or making an item file keeps them.
-- **SRD imports set them** ([[SRD Import#Equipment]]): weapons get *damage*, *range* (ranged weapons), armor and shields *armor class*, both *cost* and *weight* and a tag with their kind (*martial melee weapons*); magic items get their *rarity*. The notes keep the rest (properties, mastery, strength requirement, stealth disadvantage).
+- **SRD imports set them** ([[SRD Import#Equipment]]): weapons get *damage*, *range* (ranged weapons), armor and shields *armor class*, both *cost* and *weight* and a tag with their kind (*martial melee weapons*); magic items get their *rarity*. The notes keep the rest (properties, mastery, strength requirement, stealth disadvantage) followed by the entry's own text (what the book says about the item), also for *Create item* in the library popup (which closes the popup and opens the new file).
 
 ## Making an item file
 
