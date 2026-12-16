@@ -48,12 +48,12 @@
   "features": [
     {
       "name": "Second Wind",
-      "description": "Bonus action: regain 1d10 + 3 hit points. Once per short or long rest.",
+      "description": "`bonus action`, `resource: Second Wind`: regain 1d10 + 3 hit points. Once per short or long rest.",
       "source": "Fighter 1"
     },
     {
       "name": "Action Surge",
-      "description": "Take one additional action on your turn. Once per short or long rest.",
+      "description": "Take one additional `action` on your turn: `resource: Action Surge`. Once per short or long rest.",
       "source": "Fighter 2"
     },
     {
@@ -99,20 +99,53 @@
   ],
   "equipment": [
     {
+      "name": "Warhammer",
+      "quantity": 1,
+      "damage": "1d8 bludgeoning",
+      "cost": "15 gp",
+      "weight": "2 lb.",
+      "tags": [
+        "martial weapon",
+        "versatile"
+      ]
+    },
+    {
       "name": "Chain mail",
-      "quantity": 1
+      "quantity": 1,
+      "armorClass": "16",
+      "cost": "75 gp",
+      "weight": "55 lb.",
+      "tags": [
+        "heavy armor"
+      ]
     },
     {
       "name": "Shield",
-      "quantity": 1
+      "quantity": 1,
+      "armorClass": "+2",
+      "cost": "10 gp",
+      "weight": "6 lb.",
+      "tags": [
+        "shield"
+      ]
     },
     {
       "name": "Dungeoneer’s pack",
-      "quantity": 1
+      "quantity": 1,
+      "cost": "12 gp",
+      "weight": "61 lb.",
+      "tags": [
+        "adventuring gear"
+      ]
     },
     {
       "name": "Torch",
-      "quantity": 5
+      "quantity": 5,
+      "cost": "1 cp",
+      "weight": "1 lb.",
+      "tags": [
+        "adventuring gear"
+      ]
     }
   ],
   "currency": {

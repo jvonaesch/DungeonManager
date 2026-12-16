@@ -3,19 +3,50 @@
   "items": [
     {
       "name": "Caravan Silver Dagger",
-      "notes": "A silver dagger stamped with the caravan’s mark. Counts as silvered; worth 25 gp to the right buyer."
+      "notes": "A silver dagger stamped with the caravan’s mark. Counts as silvered; worth 25 gp to the right buyer.",
+      "damage": "1d4 piercing",
+      "range": "20/60",
+      "rarity": "uncommon",
+      "cost": "25 gp",
+      "weight": "1 lb.",
+      "tags": [
+        "simple weapon",
+        "finesse",
+        "light",
+        "thrown",
+        "silvered"
+      ]
     },
     {
       "name": "Crude Map Scrap",
-      "notes": "A torn scrap with a goblin’s idea of a map. It shows the way to the boss hall in [[The Goblin Warren]] and a skull where the kennel is."
+      "notes": "A torn scrap with a goblin’s idea of a map. It shows the way to the boss hall in [[The Goblin Warren]] and a skull where the kennel is.",
+      "rarity": "common",
+      "weight": "0 lb.",
+      "tags": [
+        "quest item",
+        "map"
+      ]
     },
     {
       "name": "Cracked Flask of Healing",
-      "notes": "A potion of healing in a cracked flask: drink it before it leaks away. Heals 2d4 + 2 hit points."
+      "notes": "A potion of healing in a cracked flask: drink it before it leaks away. Drinking it takes an `action`; it heals 2d4 + 2 hit points.",
+      "rarity": "common",
+      "cost": "50 gp",
+      "weight": "0.5 lb.",
+      "tags": [
+        "potion",
+        "consumable"
+      ]
     },
     {
       "name": "Lucky Tooth",
-      "notes": "A goblin tooth on a string. It is the material component of [[library:spell/Goblin Gamble|Goblin Gamble]], and Snik swears it works."
+      "notes": "A goblin tooth on a string. It is the material component of [[library:spell/Goblin Gamble|Goblin Gamble]], and Snik swears it works.",
+      "rarity": "uncommon",
+      "weight": "0 lb.",
+      "tags": [
+        "spellcasting focus",
+        "trinket"
+      ]
     }
   ]
 }

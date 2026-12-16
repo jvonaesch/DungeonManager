@@ -52,7 +52,7 @@
   "features": [
     {
       "name": "Nimble Escape",
-      "description": "Take the Disengage or Hide action as a bonus action on each of your turns.",
+      "description": "Take the Disengage or Hide action as a `bonus action` on each of your turns.",
       "source": "Goblin"
     },
     {
@@ -62,7 +62,7 @@
     },
     {
       "name": "Arcane Recovery",
-      "description": "Once per day after a short rest, regain spell slots with a combined level of up to 2.",
+      "description": "Once per day after a short rest, regain spell slots with a combined level of up to 2: `resource: Arcane Recovery`.",
       "source": "Wizard 1"
     },
     {
@@ -111,7 +111,11 @@
         "components": "V, S",
         "duration": "Instantaneous",
         "description": "Ranged spell attack: 1d10 fire damage.",
-        "damage": "1d10"
+        "damage": "1d10",
+        "link": {
+          "library": "Fire Bolt",
+          "sync": true
+        }
       },
       {
         "name": "Mage Hand",
@@ -121,42 +125,55 @@
         "range": "30 feet",
         "components": "V, S",
         "duration": "1 minute",
-        "description": "A spectral hand carries a light object or opens an unlocked door."
+        "description": "A spectral hand carries a light object or opens an unlocked door.",
+        "link": {
+          "library": "Mage Hand",
+          "sync": true
+        }
       },
       {
         "name": "Magic Missile",
         "level": 1,
-        "prepared": true,
+        "description": "Three darts of force, 1d4+1 each, never miss. One more dart per higher slot level.",
+        "damage": "3d4+3",
         "school": "Evocation",
         "castingTime": "1 action",
         "range": "120 feet",
         "components": "V, S",
         "duration": "Instantaneous",
-        "description": "Three darts of force, 1d4+1 each, never miss.",
-        "damage": "3d4+3"
+        "prepared": true,
+        "link": {
+          "library": "Magic Missile",
+          "sync": true
+        }
       },
       {
         "name": "Shield",
         "level": 1,
-        "prepared": true,
+        "description": "+5 AC until the start of your next turn, including against the triggering attack, and no damage from magic missile.",
         "school": "Abjuration",
-        "castingTime": "1 reaction",
+        "castingTime": "1 reaction, which you take when you are hit by an attack",
         "range": "Self",
         "components": "V, S",
         "duration": "1 round",
-        "description": "+5 AC until the start of your next turn, including against the triggering attack."
+        "prepared": true,
+        "link": {
+          "library": "Shield",
+          "sync": true
+        }
       },
       {
         "name": "Goblin Gamble",
         "level": 1,
-        "prepared": true,
+        "description": "Snik’s own invention. Make a ranged spell attack against a creature. On a hit it takes 2d6 force damage, then roll on the table and apply the sparks.\n\n![[library:table/Goblin Gamble sparks]]",
+        "damage": "2d6",
         "school": "Evocation",
         "castingTime": "1 action",
         "range": "60 feet",
         "components": "V, S, M (a lucky tooth)",
         "duration": "Instantaneous",
-        "description": "Snik’s own invention. Make a ranged spell attack against a creature. On a hit it takes 2d6 force damage, then roll on the table and apply the sparks.\n\n![[library:table/Goblin Gamble sparks]]",
-        "damage": "2d6",
+        "concentration": false,
+        "prepared": true,
         "link": {
           "library": "Goblin Gamble",
           "sync": true
@@ -165,14 +182,18 @@
       {
         "name": "Scorching Ray",
         "level": 2,
-        "prepared": true,
         "school": "Evocation",
         "castingTime": "1 action",
         "range": "120 feet",
         "components": "V, S",
         "duration": "Instantaneous",
         "description": "Three rays, each a ranged spell attack for 2d6 fire damage.",
-        "damage": "2d6"
+        "damage": "2d6",
+        "prepared": true,
+        "link": {
+          "library": "Scorching Ray",
+          "sync": true
+        }
       }
     ]
   },
@@ -180,19 +201,38 @@
     {
       "name": "Spellbook",
       "quantity": 1,
-      "notes": "Scribbled in Goblin, with doodles"
+      "notes": "Scribbled in Goblin, with doodles",
+      "cost": "50 gp",
+      "weight": "3 lb.",
+      "tags": [
+        "adventuring gear"
+      ]
     },
     {
       "name": "Component pouch",
-      "quantity": 1
+      "quantity": 1,
+      "cost": "25 gp",
+      "weight": "2 lb.",
+      "tags": [
+        "spellcasting focus"
+      ]
     },
     {
       "name": "Scholar’s pack",
-      "quantity": 1
+      "quantity": 1,
+      "cost": "40 gp",
+      "weight": "10 lb.",
+      "tags": [
+        "adventuring gear"
+      ]
     },
     {
-      "name": "Lucky tooth",
-      "quantity": 1
+      "name": "Lucky Tooth",
+      "quantity": 1,
+      "link": {
+        "library": "Lucky Tooth",
+        "sync": true
+      }
     }
   ],
   "currency": {
@@ -207,5 +247,13 @@
     "successes": 0,
     "failures": 0
   },
-  "notes": "An outcast of the [[The Goblin Warren|Warren]] who knows its tunnels. See [[Goblin Tongue]]."
+  "notes": "An outcast of the [[The Goblin Warren|Warren]] who knows its tunnels. See [[Goblin Tongue]].",
+  "resources": [
+    {
+      "name": "Arcane Recovery",
+      "max": 1,
+      "used": 0,
+      "recharge": "long"
+    }
+  ]
 }
