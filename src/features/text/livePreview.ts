@@ -7,7 +7,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import type { SyntaxNode } from '@lezer/common';
 import { isLibraryTarget, parseLibraryTarget, resolveLibraryTarget } from '../library/libraryRef';
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
-import { previewAttributes } from './hoverPreview';
+import { previewAttributes } from './linkPreview';
 import { FoldToggle, foldEffect, isFolded, foldMarker, unfoldEffect } from './calloutFold';
 import { EmbedWidget, PictureWidget, RollWidget, pictureOf } from './editorWidgets';
 import { embedOf } from './embeds';

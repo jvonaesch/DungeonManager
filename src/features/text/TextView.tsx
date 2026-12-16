@@ -26,7 +26,7 @@ import {
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
-import { previewAttributes } from './hoverPreview';
+import { previewAttributes } from './linkPreview';
 import { asksTab, useLinkActions, type LinkActions } from './linkActions';
 import {
   calloutOf,

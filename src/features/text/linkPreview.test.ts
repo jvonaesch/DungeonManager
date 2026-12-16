@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { previewAttributes, previewOf, previewPosition } from './hoverPreview';
+import { previewAttributes, previewOf, previewPosition } from './linkPreview';
 
 describe('previewAttributes', () => {
   it('describes notes, data files and library entries', () => {
