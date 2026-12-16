@@ -4,12 +4,12 @@ import { useDocuments } from '../documents/documentStore';
 import { resolveLibraryTarget, useLibraryVersion } from '../library/libraryRef';
 import { EmbedPreview } from './EmbedPreview';
 import type { EmbedTarget } from './embeds';
-import { HOVER_DELAY, previewOf, previewPosition, STATIC_DISTANCE } from './hoverPreview';
+import { HOVER_DELAY, previewOf, previewPosition, STATIC_DISTANCE } from './linkPreview';
 
 /**
  * Hover previews (mounted once in `App.tsx`): when the pointer rests on a link to a note, a data file or a library
  * entry, a small read-only card of it appears next to the pointer, rendered like an embed (`EmbedPreview`). Links
- * carry the target in `data-preview-*` attributes (`hoverPreview.ts`). The card never takes the pointer, and goes
+ * carry the target in `data-preview-*` attributes (`linkPreview.ts`). The card never takes the pointer, and goes
  * away when the pointer moves, a button is pressed, a key is typed or something scrolls. See docs/ui/Text View.md#Hover previews
  */
 export function HoverPreview() {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { HoverPreview } from './HoverPreview';
 import { useDocuments } from '../documents/documentStore';
-import { HOVER_DELAY } from './hoverPreview';
+import { HOVER_DELAY } from './linkPreview';
 
 vi.mock('./EmbedPreview', () => ({
   EmbedPreview: ({ target }: { target: { file: string } }) => <div>preview of {target.file}</div>,
