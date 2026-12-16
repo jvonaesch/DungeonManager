@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
-import { attackAbility, hasAttackDamage, isProficientWith, itemAttack, parseItemDamage } from './itemAttack';
+import {
+  attackAbility,
+  hasMartialWeapons,
+  hasAttackDamage,
+  isProficientWith,
+  itemAttack,
+  parseItemDamage,
+} from './itemAttack';
 
 const fighter: StatSheet = {
   ...newStatSheet('Brom'),
@@ -40,9 +47,10 @@ describe('attack from an item', () => {
 
   it('leaves the proficiency bonus out when not proficient, or follows an explicit answer', () => {
     const club = { name: 'Club', damage: '1d4 bludgeoning', tags: ['simple'] };
-    expect(itemAttack(fighter, club)!.attack.toHit).toBe(3);
-    expect(itemAttack(fighter, club)!.proficient).toBe(false);
-    expect(itemAttack(fighter, club, true)!.attack.toHit).toBe(6);
+    const rogue = { ...fighter, proficiencies: ['Light armor', 'Rapiers'] };
+    expect(itemAttack(rogue, club)!.attack.toHit).toBe(3);
+    expect(itemAttack(rogue, club)!.proficient).toBe(false);
+    expect(itemAttack(rogue, club, true)!.attack.toHit).toBe(6);
   });
 
   it('uses Dexterity for ranged and the better ability for finesse weapons', () => {
@@ -65,5 +73,16 @@ describe('attack from an item', () => {
   it('keeps no modifier on the damage when it is +0', () => {
     const plain = { ...fighter, abilities: { ...fighter.abilities, str: 10 } };
     expect(itemAttack(plain, { name: 'Dagger', damage: '1d4 piercing' })!.attack.damage).toBe('1d4');
+  });
+});
+
+describe('martial weapons', () => {
+  it('makes every weapon proficient', () => {
+    expect(hasMartialWeapons(['Light armor', 'Martial Weapons'])).toBe(true);
+    expect(hasMartialWeapons(['Simple Weapons', 'Longswords'])).toBe(false);
+    const club = { name: 'Odd Blade', damage: '1d6 slashing' };
+    expect(itemAttack(fighter, club)?.proficient).toBe(true);
+    expect(itemAttack(fighter, club)?.attack.toHit).toBe(3 + 3);
+    expect(itemAttack({ ...fighter, proficiencies: [] }, club)?.proficient).toBe(false);
   });
 });
