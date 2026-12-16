@@ -44,7 +44,8 @@ export type FeatureLink = z.infer<typeof featureLinkSchema>;
 
 export const featureSchema = z.looseObject({
   name: z.string(),
-  description: z.string(),
+  /** Linked features may omit it (they show their source); it is read as an empty text then. */
+  description: z.string().default(''),
   source: z.string().optional(),
   /** Set for features that are linked to a library feature or to a feature card of a card index. */
   link: featureLinkSchema.optional(),
