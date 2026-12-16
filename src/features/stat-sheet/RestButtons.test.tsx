@@ -59,10 +59,22 @@ describe('rests', () => {
     const onChange = renderSheet('view', hurt);
     expect(screen.getByRole('textbox', { name: 'd8 hit dice left' })).toHaveValue('3');
     fireEvent.click(screen.getByRole('button', { name: /^Short rest/ }));
-    fireEvent.change(screen.getByRole('textbox', { name: /^Spend d8 hit dice/, hidden: true }), {
-      target: { value: '2' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Rest and spend 2 hit dice', hidden: true }));
+    // The popup shows the health bar and how many dice are used; one is rolled with its button, one with the rest.
+    expect(screen.getByText('1 of 4 used', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'Aria Windrunner hit points', hidden: true })).toHaveAttribute(
+      'aria-valuenow',
+      '5',
+    );
+    const spend = screen.getByRole('textbox', { name: /^Spend d8 hit dice/, hidden: true });
+    fireEvent.change(spend, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Roll d8 hit die of Aria Windrunner', hidden: true }));
+    expect(spend).toHaveValue('1');
+    expect(screen.getByText('2 of 4 used', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'Aria Windrunner hit points', hidden: true })).toHaveAttribute(
+      'aria-valuenow',
+      '12',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Rest and roll 1 hit die', hidden: true }));
     const saved = onChange.mock.lastCall![0] as StatSheet;
     expect(saved.hitDiceUsed).toEqual({ '8': 3 });
     expect(saved.hitPoints.current).toBe(5 + 7 + 7); // d8 rolls 5, Con +2

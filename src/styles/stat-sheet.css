@@ -1539,3 +1539,27 @@ button.spell__conc:hover {
   justify-content: space-between;
   gap: 12px;
 }
+
+.hit-dice-dialog__die {
+  flex: 1;
+}
+
+/* Hit points of a character in the short rest popup: numbers and the bar, moving with every roll. */
+.short-rest__health {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 6rem;
+}
+
+.short-rest__hp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.short-rest__health .hp-bar {
+  flex: 1;
+}
