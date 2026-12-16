@@ -3,5 +3,20 @@
   "version": 1,
   "name": "Caravan Silver Dagger",
   "notes": "A silver dagger stamped with the caravan’s mark. Counts as silvered; worth 25 gp to the right buyer.",
-  "link": { "library": "Caravan Silver Dagger", "sync": true }
+  "damage": "1d4 piercing",
+  "range": "20/60",
+  "rarity": "uncommon",
+  "cost": "25 gp",
+  "weight": "1 lb.",
+  "tags": [
+    "simple weapon",
+    "finesse",
+    "light",
+    "thrown",
+    "silvered"
+  ],
+  "link": {
+    "library": "Caravan Silver Dagger",
+    "sync": true
+  }
 }

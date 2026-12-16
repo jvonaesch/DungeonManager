@@ -4,45 +4,184 @@
   "kind": "character",
   "name": "Aria Windrunner",
   "race": "Half-Elf",
-  "classes": [{ "name": "Ranger", "level": 3 }],
+  "classes": [
+    {
+      "name": "Ranger",
+      "level": 3
+    }
+  ],
   "xp": 900,
   "armorClass": 15,
   "speed": 30,
-  "hitPoints": { "current": 24, "max": 28, "temp": 0 },
+  "hitPoints": {
+    "current": 24,
+    "max": 28,
+    "temp": 0
+  },
   "hitDice": "3d10",
   "proficiencyBonus": 2,
-  "abilities": { "str": 12, "dex": 17, "con": 14, "int": 10, "wis": 15, "cha": 11 },
-  "savingThrowProficiencies": ["str", "dex"],
-  "skills": { "perception": 1, "stealth": 1, "survival": 2 },
-  "proficiencies": ["Light armor", "Medium armor", "Shields", "Simple weapons", "Martial weapons"],
+  "abilities": {
+    "str": 12,
+    "dex": 17,
+    "con": 14,
+    "int": 10,
+    "wis": 15,
+    "cha": 11
+  },
+  "savingThrowProficiencies": [
+    "str",
+    "dex"
+  ],
+  "skills": {
+    "perception": 1,
+    "stealth": 1,
+    "survival": 2
+  },
+  "proficiencies": [
+    "Light armor",
+    "Medium armor",
+    "Shields",
+    "Simple weapons",
+    "Martial weapons"
+  ],
   "features": [
-    { "name": "Favored Enemy", "description": "Advantage on Survival checks to track goblinoids.", "source": "Ranger 1" }
+    {
+      "name": "Favored Enemy",
+      "description": "Advantage on Survival checks to track goblinoids.",
+      "source": "Ranger 1"
+    },
+    {
+      "name": "Fighting Style: Archery",
+      "description": "+2 to attack rolls with ranged weapons.",
+      "source": "Ranger 2"
+    },
+    {
+      "name": "Primeval Awareness",
+      "description": "Spend a spell slot to sense creatures within 1 mile (6 miles in favored terrain): `spell: 1, wis`.",
+      "source": "Ranger 3"
+    }
   ],
   "attacks": [
-    { "name": "Longbow", "toHit": 5, "damage": "1d8+3", "damageType": "piercing" },
-    { "name": "Shortsword", "toHit": 5, "damage": "1d6+3", "damageType": "piercing" }
+    {
+      "name": "Longbow",
+      "toHit": 5,
+      "damage": "1d8+3",
+      "damageType": "piercing"
+    },
+    {
+      "name": "Shortsword",
+      "toHit": 5,
+      "damage": "1d6+3",
+      "damageType": "piercing"
+    }
   ],
   "spellcasting": {
     "ability": "wis",
-    "slots": [{ "level": 1, "max": 3, "used": 0 }],
+    "slots": [
+      {
+        "level": 1,
+        "max": 3,
+        "used": 0
+      }
+    ],
     "spells": [
       {
-        "name": "Hunter's Mark",
+        "name": "Hunter’s Mark",
         "level": 1,
-        "description": "Bonus action, concentration. Extra 1d6 damage to the marked target.",
-        "damage": "1d6"
+        "description": "Mark a creature you can see within range. Until the spell ends you deal an extra 1d6 damage to it with weapon attacks. The mark moves to a new creature as a `bonus action` when the target drops to 0 hit points.",
+        "damage": "1d6",
+        "school": "Divination",
+        "castingTime": "1 bonus action",
+        "range": "90 feet",
+        "components": "V",
+        "duration": "Up to 1 hour",
+        "concentration": true,
+        "link": {
+          "library": "Hunter’s Mark",
+          "sync": true
+        }
       },
-      { "name": "Cure Wounds", "level": 1, "description": "Touch: a creature regains hit points.", "damage": "1d8+2" }
+      {
+        "name": "Cure Wounds",
+        "level": 1,
+        "description": "A creature you touch regains hit points. When cast with a higher-level slot it heals 1d8 more per slot level.",
+        "damage": "1d8+2",
+        "school": "Abjuration",
+        "castingTime": "1 action",
+        "range": "Touch",
+        "components": "V, S",
+        "duration": "Instantaneous",
+        "link": {
+          "library": "Cure Wounds",
+          "sync": true
+        }
+      }
     ]
   },
   "equipment": [
-    { "name": "Arrows", "quantity": 20 },
-    { "name": "Explorer's pack", "quantity": 1, "notes": "Bedroll, mess kit, rations (10 days), rope" },
-    { "name": "Scale mail", "quantity": 1 }
+    {
+      "name": "Arrows",
+      "quantity": 20
+    },
+    {
+      "name": "Explorer's pack",
+      "quantity": 1,
+      "notes": "Bedroll, mess kit, rations (10 days), rope",
+      "cost": "10 gp",
+      "weight": "59 lb.",
+      "contents": [
+        {
+          "name": "Bedroll",
+          "quantity": 1
+        },
+        {
+          "name": "Mess kit",
+          "quantity": 1
+        },
+        {
+          "name": "Rations (1 day)",
+          "quantity": 10
+        },
+        {
+          "name": "Rope, hempen (50 feet)",
+          "quantity": 1
+        }
+      ],
+      "tags": [
+        "adventuring gear"
+      ]
+    },
+    {
+      "name": "Scale mail",
+      "quantity": 1,
+      "armorClass": "14 + Dex (max 2)",
+      "cost": "50 gp",
+      "weight": "45 lb.",
+      "tags": [
+        "medium armor"
+      ]
+    },
+    {
+      "name": "Cracked Flask of Healing",
+      "quantity": 1,
+      "link": {
+        "library": "Cracked Flask of Healing",
+        "sync": true
+      }
+    }
   ],
-  "currency": { "cp": 0, "sp": 12, "ep": 0, "gp": 35, "pp": 0 },
+  "currency": {
+    "cp": 0,
+    "sp": 12,
+    "ep": 0,
+    "gp": 35,
+    "pp": 0
+  },
   "inspiration": false,
-  "deathSaves": { "successes": 0, "failures": 0 },
+  "deathSaves": {
+    "successes": 0,
+    "failures": 0
+  },
   "statusEffects": [],
   "concentration": null
 }

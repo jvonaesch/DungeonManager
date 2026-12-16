@@ -3,29 +3,92 @@
   "version": 1,
   "name": "Warren Cards",
   "cards": [
-    { "kind": "stat", "id": "stat-boss", "name": "Goblin Boss", "file": "creatures/goblin-boss.json" },
-    { "kind": "stat", "id": "stat-goblin", "name": "Goblin", "file": "creatures/goblin.json" },
-    { "kind": "stat", "id": "stat-worg", "name": "Worg", "file": "creatures/worg.json" },
-    { "kind": "stat", "id": "stat-snik", "name": "Snik Bramblefoot", "file": "characters/snik-bramblefoot.json" },
+    {
+      "kind": "stat",
+      "id": "stat-boss",
+      "name": "Goblin Boss",
+      "file": "creatures/goblin-boss.json"
+    },
+    {
+      "kind": "stat",
+      "id": "stat-goblin",
+      "name": "Goblin",
+      "file": "creatures/goblin.json"
+    },
+    {
+      "kind": "stat",
+      "id": "stat-worg",
+      "name": "Worg",
+      "file": "creatures/worg.json"
+    },
+    {
+      "kind": "stat",
+      "id": "stat-snik",
+      "name": "Snik Bramblefoot",
+      "file": "characters/snik-bramblefoot.json"
+    },
     {
       "kind": "spell",
       "id": "spell-gamble",
       "name": "Goblin Gamble",
       "level": 1,
-      "link": { "library": "Goblin Gamble", "sync": true }
+      "link": {
+        "library": "Goblin Gamble",
+        "sync": true
+      }
+    },
+    {
+      "kind": "spell",
+      "id": "spell-shield",
+      "name": "Shield",
+      "level": 1,
+      "link": {
+        "library": "Shield",
+        "sync": true
+      }
     },
     {
       "kind": "item",
       "id": "item-dagger",
       "name": "Caravan Silver Dagger",
-      "link": { "file": "items/Caravan Silver Dagger.json", "library": "Caravan Silver Dagger", "sync": true }
+      "link": {
+        "file": "items/Caravan Silver Dagger.json",
+        "library": "Caravan Silver Dagger",
+        "sync": true
+      }
     },
-    { "kind": "item", "id": "item-tooth", "name": "Lucky Tooth", "link": { "library": "Lucky Tooth", "sync": true } },
+    {
+      "kind": "item",
+      "id": "item-tooth",
+      "name": "Lucky Tooth",
+      "link": {
+        "library": "Lucky Tooth",
+        "sync": true
+      }
+    },
+    {
+      "kind": "item",
+      "id": "item-flask",
+      "name": "Cracked Flask of Healing",
+      "link": {
+        "library": "Cracked Flask of Healing",
+        "sync": true
+      }
+    },
+    {
+      "kind": "item",
+      "id": "item-map",
+      "name": "Crude Map Scrap",
+      "link": {
+        "library": "Crude Map Scrap",
+        "sync": true
+      }
+    },
     {
       "kind": "feature",
       "id": "feature-nimble",
       "name": "Nimble Escape",
-      "description": "Goblins take the Disengage or Hide action as a bonus action on each of their turns. Expect them to run and hide, then strike from cover.",
+      "description": "Goblins take the Disengage or Hide action as a `bonus action` on each of their turns. Expect them to run and hide, then strike from cover.",
       "source": "Goblin"
     }
   ]

@@ -11,7 +11,91 @@
       "range": "60 feet",
       "components": "V, S, M (a lucky tooth)",
       "duration": "Instantaneous",
-      "source": "The Goblin Warren"
+      "source": "The Goblin Warren",
+      "concentration": false
+    },
+    {
+      "source": "SRD",
+      "name": "Hunter’s Mark",
+      "level": 1,
+      "description": "Mark a creature you can see within range. Until the spell ends you deal an extra 1d6 damage to it with weapon attacks. The mark moves to a new creature as a `bonus action` when the target drops to 0 hit points.",
+      "damage": "1d6",
+      "school": "Divination",
+      "castingTime": "1 bonus action",
+      "range": "90 feet",
+      "components": "V",
+      "duration": "Up to 1 hour",
+      "concentration": true
+    },
+    {
+      "source": "SRD",
+      "name": "Cure Wounds",
+      "level": 1,
+      "description": "A creature you touch regains hit points. When cast with a higher-level slot it heals 1d8 more per slot level.",
+      "damage": "1d8+2",
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S",
+      "duration": "Instantaneous"
+    },
+    {
+      "source": "SRD",
+      "name": "Magic Missile",
+      "level": 1,
+      "description": "Three darts of force, 1d4+1 each, never miss. One more dart per higher slot level.",
+      "damage": "3d4+3",
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "120 feet",
+      "components": "V, S",
+      "duration": "Instantaneous"
+    },
+    {
+      "source": "SRD",
+      "name": "Shield",
+      "level": 1,
+      "description": "+5 AC until the start of your next turn, including against the triggering attack, and no damage from magic missile.",
+      "school": "Abjuration",
+      "castingTime": "1 reaction, which you take when you are hit by an attack",
+      "range": "Self",
+      "components": "V, S",
+      "duration": "1 round"
+    },
+    {
+      "name": "Fire Bolt",
+      "level": 0,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "120 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "description": "Ranged spell attack: 1d10 fire damage.",
+      "damage": "1d10",
+      "source": "SRD"
+    },
+    {
+      "name": "Mage Hand",
+      "level": 0,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S",
+      "duration": "1 minute",
+      "description": "A spectral hand carries a light object or opens an unlocked door.",
+      "source": "SRD"
+    },
+    {
+      "name": "Scorching Ray",
+      "level": 2,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "120 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "description": "Three rays, each a ranged spell attack for 2d6 fire damage.",
+      "damage": "2d6",
+      "source": "SRD"
     }
   ]
 }

@@ -31,11 +31,11 @@
   "features": [
     {
       "name": "Nimble Escape",
-      "description": "Disengage or Hide as a bonus action on each of its turns."
+      "description": "Disengage or Hide as a `bonus action` on each of its turns."
     },
     {
       "name": "Redirect Attack",
-      "description": "Reaction, when a creature the boss can see targets it with an attack: swap places with an adjacent goblin, which becomes the target instead."
+      "description": "`reaction`, when a creature the boss can see targets it with an attack: swap places with an adjacent goblin, which becomes the target instead."
     }
   ],
   "attacks": [
