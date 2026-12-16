@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
-import { cardKindLabels, type Card, type CardIndex, type CardKind } from '../../types/cardIndex';
-import type { RollTable } from '../../types/tables';
+import { cardKindLabels, type Card, type CardIndex, type CardKind, type TableCard } from '../../types/cardIndex';
+import type { RollTable, Tables } from '../../types/tables';
 import type { SheetMode } from '../settings/settingsStore';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { displayName } from '../campaign/fs/paths';
@@ -15,6 +15,13 @@ import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { useCampaign } from '../campaign/campaignStore';
 import { listFiles, wikiInsertFor } from '../text/links';
 import { TablesView } from '../tables/TablesView';
+import { useTableLookup } from '../tables/useTableLookup';
+import { globalTableLink, libraryTableLink, resolveTable, tableLinkSource, unlinkTable } from '../tables/tableLinks';
+import { tableLinkEntries } from '../tables/tableLinkMenu';
+import { LinkIcon } from '../library/LinkIcon';
+import { LinkedName, openLinkSource } from '../library/LinkedName';
+import { useDecoupleMissing } from '../library/useDecoupleMissing';
+import { toLibraryTable, useTableLibrary } from '../library/tableLibrary';
 import { SpellListView } from '../spell-list/SpellListView';
 import { useTableFocus } from '../tables/tableFocus';
 import {
@@ -163,7 +170,13 @@ export function CardIndexView({ path, index: file, mode, writable, onChange, bar
   };
   const addFromLibrary = (kind: 'table' | 'spell' | 'feature' | 'item') => {
     const add = (card: Card) => put(addCard(latest.current, card));
-    if (kind === 'table') openTableLibrary((entry) => add(tableCard(latest.current, entry as never)));
+    if (kind === 'table')
+      openTableLibrary((entry, scope) =>
+        add({
+          ...tableCard(latest.current, entry as never),
+          link: scope === 'global' ? globalTableLink(entry.name) : libraryTableLink(entry.name),
+        }),
+      );
     else if (kind === 'spell') openSpellLibrary((entry) => add(spellCard(latest.current, entry)));
     else if (kind === 'item') openItemLibrary((entry) => add(itemCard(latest.current, entry)));
     else openFeatureLibrary((entry) => add(featureCard(latest.current, entry)));
@@ -563,13 +576,12 @@ function CardItem({
       }}
     >
       {card.kind === 'table' && (
-        <TablesView
+        <LinkedTableCard
           path={path}
-          tables={miniTables(card)}
+          card={card}
           mode={tabEdit ? 'edit' : 'view'}
           writable={live}
-          bare
-          onChange={(next) => onReplace(tableFromMini(next, card))}
+          onReplace={onReplace}
         />
       )}
       {card.kind === 'spell' && (
@@ -609,6 +621,70 @@ function CardItem({
         />
       )}
     </li>
+  );
+}
+
+/**
+ * A table card: drawn by the Tables view. One linked to a library table that it follows (`link.sync`) shows that
+ * table; editing it edits the library entry (and the card's own copy). The library entry being deleted unlinks it, the
+ * card keeps its copy. See docs/ui/Library Links.md#Random tables
+ */
+function LinkedTableCard({
+  path,
+  card,
+  mode,
+  writable,
+  onReplace,
+}: {
+  path: string;
+  card: TableCard;
+  mode: 'view' | 'edit';
+  writable: boolean;
+  onReplace: (next: Card | null) => void;
+}) {
+  const lookup = useTableLookup();
+  const campaignLoaded = useTableLibrary((s) => s.loaded);
+  const shown = useMemo(() => resolveTable(card, lookup), [card, lookup]);
+  const apply = (next: TableCard) => onReplace(next);
+  useDecoupleMissing(
+    [card],
+    (link) => tableLinkSource(link, lookup),
+    campaignLoaded,
+    writable,
+    () => onReplace(unlinkTable(card, lookup)),
+  );
+  const link = card.link;
+  const change = (next: Tables) => {
+    const edited = tableFromMini(next, shown);
+    const source = link?.sync && edited && tableLinkSource(link, lookup);
+    if (!edited || !link || !source) return onReplace(tableFromMini(next, card));
+    // Written to the library entry (a rename too: the card follows the new name), and kept as the card's own copy.
+    const scope = link.global ? 'global' : 'campaign';
+    const entry = toLibraryTable(edited as never);
+    void useTableLibrary.getState().update(scope, source.name, entry);
+    const renamed = { ...link, [link.global ? 'global' : 'library']: entry.name };
+    onReplace({ ...edited, link: renamed } as TableCard);
+  };
+  return (
+    <TablesView
+      path={path}
+      tables={miniTables(shown)}
+      mode={mode}
+      writable={writable}
+      bare
+      linkOptions={{
+        name: link
+          ? (text) => (
+              <LinkedName kind="tables" link={link}>
+                {text}
+              </LinkedName>
+            )
+          : undefined,
+        icon: <LinkIcon link={link} kind="tables" onOpen={link ? () => openLinkSource(link, 'tables') : undefined} />,
+        items: writable ? [...tableLinkEntries(card, lookup, apply)] : [],
+      }}
+      onChange={change}
+    />
   );
 }
 

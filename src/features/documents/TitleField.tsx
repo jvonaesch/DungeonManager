@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type HTMLAttributes, type KeyboardEvent } from 'react';
+import { useCallback, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
@@ -22,6 +22,7 @@ export function TitleField({
   startEditing = false,
   multiline = false,
   as: Tag = 'h2',
+  display,
   className,
   ...heading
 }: {
@@ -45,6 +46,8 @@ export function TitleField({
   /** Edit in a text area that wraps like the text does, instead of a one-line input (long entries in a list). */
   multiline?: boolean;
   as?: 'h2' | 'h3' | 'span';
+  /** What the heading shows while it is not edited, instead of the plain text (e.g. the name as inline markdown). */
+  display?: ReactNode;
 } & Omit<HTMLAttributes<HTMLHeadingElement>, 'onChange'>) {
   const [editing, setEditing] = useState(editable && startEditing);
   /** Caret offset from the click; null selects nothing special (the input's own ref may select all). */
@@ -149,13 +152,15 @@ export function TitleField({
       onClick={
         editable
           ? (e) => {
+              // A link in the shown name opens (or is followed) instead of editing.
+              if (e.target instanceof Element && e.target.closest('a')) return;
               pointer.current = false;
               start(value ? caretOffset(e.clientX, e.clientY, e.currentTarget, value.length) : 0);
             }
           : undefined
       }
     >
-      {value.trim() || fallback}
+      {(value.trim() && display) || value.trim() || fallback}
     </Tag>
   );
 }

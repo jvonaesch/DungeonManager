@@ -21,10 +21,11 @@ A Random Tables file holds several **roll tables**. Each table is rolled on with
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Unique in the file. |
-| `name` | string | Shown as the card title. |
+| `name` | string | Shown as the card title, as **inline markdown** (strikethrough, links; typed as plain text). |
 | `dice` | string? | Dice notation the table is rolled with, e.g. `2d6`, `1d100`, `1d8+2` ([[Dice Roller#Notation]]). Without it: 1d*n*, one side per row. |
 | `outOfRange` | `"reroll"` \| `"nearest"`? | What a roll without a row does: rolled again (`reroll`, the default when missing) or the first / last row (`nearest`). |
 | `rows` | Row[] | In roll order: the first row is the lowest possible roll (1 with 1d*n*, 2 with 2d6), the next row one more, and so on. |
+| `link` | `{ library? \| global?, sync? }`? | Only on `table` cards of a [[Card Index Format|card index]]: the library table (by name) the card is linked to; with `sync` it shows that table's name, die and rows ([[Library Links#Random tables]]). |
 
 ### Row
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import type { RollTable, Tables } from '../../types/tables';
@@ -102,6 +102,13 @@ export interface TablesViewProps {
   onChange: (next: Tables) => void;
   /** Only the cards, without the file's heading and the add buttons (a preview of one table in a text). */
   bare?: boolean;
+  /** A table card of a card index that is linked to the library: the icon after its name and the link entries of its menu. */
+  linkOptions?: {
+    icon?: ReactNode;
+    /** The name of a linked card, a link that opens the library entry (instead of the inline markdown). */
+    name?: (text: string) => ReactNode;
+    items?: MenuEntry[];
+  };
 }
 
 /** What a new file linked from an entry's context menu is: a blank file or a stat sheet from the SRD. */
@@ -121,7 +128,15 @@ interface Rolled {
   index: number;
 }
 
-export function TablesView({ path, tables: stored, mode, writable, onChange, bare = false }: TablesViewProps) {
+export function TablesView({
+  path,
+  tables: stored,
+  mode,
+  writable,
+  onChange,
+  bare = false,
+  linkOptions,
+}: TablesViewProps) {
   const tree = useCampaign((s) => s.tree);
   const files = useMemo(() => listFiles(tree), [tree]);
   // Files from before entries were markdown link with fields; their links are written into the texts (and saved).
@@ -499,6 +514,7 @@ export function TablesView({ path, tables: stored, mode, writable, onChange, bar
           {file.tables.map((table) => (
             <TableCard
               key={table.id}
+              linkOptions={linkOptions}
               table={table}
               filePath={path}
               tabEdit={tabEdit}
@@ -630,6 +646,7 @@ function isTextField(el: EventTarget): boolean {
 }
 
 function TableCard({
+  linkOptions,
   table,
   filePath,
   tabEdit,
@@ -665,6 +682,7 @@ function TableCard({
   onRowDragEnd,
   onTableDragEnd,
 }: {
+  linkOptions?: TablesViewProps['linkOptions'];
   table: RollTable;
   filePath: string;
   tabEdit: boolean;
@@ -737,6 +755,7 @@ function TableCard({
             onSelect: onToggleEdit,
           },
         ]),
+    ...(linkOptions?.items?.length ? [...linkOptions.items, 'separator' as const] : []),
     { label: 'Remove table', icon: 'trash' as const, danger: true, onSelect: onRemove },
   ];
 
@@ -956,6 +975,9 @@ function TableCard({
             label="Table name"
             value={table.name}
             fallback={name}
+            display={
+              linkOptions?.name?.(table.name.trim()) ?? <InlineMarkdown path={filePath} text={table.name.trim()} />
+            }
             editable
             multiline
             startEditing={fresh === table.id}
@@ -971,8 +993,11 @@ function TableCard({
             className="card__title tables__name"
           />
         ) : (
-          <h3 className="card__title tables__name">{name}</h3>
+          <h3 className="card__title tables__name">
+            {linkOptions?.name?.(name) ?? <InlineMarkdown path={filePath} text={name} />}
+          </h3>
         )}
+        {linkOptions?.icon}
         <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />
         {edit ? (
           <DieField table={table} name={name} onDice={onDice} />
@@ -1084,6 +1109,7 @@ function TableCard({
                       onRowText(row.id, original.current[row.id] ?? '');
                       stopTyping(row.id);
                     }}
+                    wrap
                     className="tables__row-text tables__row-field"
                   />
                 ) : (

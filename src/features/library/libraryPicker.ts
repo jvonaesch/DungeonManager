@@ -20,7 +20,7 @@ export type LibraryDialogState =
   | { mode: 'pick'; kind: 'features'; onPick: (feature: Feature, scope: LibraryScope) => void }
   | { mode: 'pick'; kind: 'spells'; onPick: (spell: LibrarySpell, scope: LibraryScope) => void }
   | { mode: 'pick'; kind: 'sheets'; onPick: (sheet: StatSheet) => void; title: string; first?: LibraryScope }
-  | { mode: 'pick'; kind: 'tables'; onPick: (table: LibraryTable) => void }
+  | { mode: 'pick'; kind: 'tables'; onPick: (table: LibraryTable, scope?: LibraryScope) => void }
   | { mode: 'pick'; kind: 'items'; onPick: (item: LibraryItem, scope: LibraryScope) => void; first?: LibraryScope }
   | { mode: 'manage' }
   | { mode: null };
@@ -47,7 +47,7 @@ export function openSheetLibrary(
 }
 
 /** Opens the library dialog to pick a random table for a tables file; `onPick` gets a copy. */
-export function openTableLibrary(onPick: (table: LibraryTable) => void): void {
+export function openTableLibrary(onPick: (table: LibraryTable, scope?: LibraryScope) => void): void {
   useLibraryPicker.setState({ mode: 'pick', kind: 'tables', onPick }, true);
 }
 

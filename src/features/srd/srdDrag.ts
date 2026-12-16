@@ -3,6 +3,7 @@ import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE } from '../cards/cardEdits';
 import { SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
 import type { SrdEntry } from './SrdSearch';
 import { pickedItem } from './equipmentPicker';
+import { LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson } from '../library/libraryFiles';
 
 /**
  * Dragging results of the SRD search. A result is dragged as an {@link SRD_DRAG_TYPE} (JSON `{ kind, entry }`), which a
@@ -44,6 +45,13 @@ export function srdDragProps(item: SrdEntry) {
         // The same import as every other way in: the prose stays in the notes (see `pickedItem`).
         data.setData(ITEM_DRAG_TYPE, JSON.stringify({ file, item: pickedItem(item.entry) }));
       }
+      // Dropped on the file tree they become a local file that is not linked to anything (no scope): an item file for
+      // equipment, a spell list for a spell, a stat sheet for a creature (features have no file type).
+      if (item.kind === 'equipment')
+        data.setData(LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson('items', pickedItem(item.entry)));
+      if (item.kind === 'spells') data.setData(LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson('spells', item.entry));
+      if (item.kind === 'monsters')
+        data.setData(LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson('sheets', item.entry.sheet));
       data.effectAllowed = 'copy';
     },
   };

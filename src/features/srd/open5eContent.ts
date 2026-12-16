@@ -6,7 +6,7 @@ import { addUseButtons } from '../uses/proseUses';
 import { documentLabel, open5eText, type Open5eHit } from './open5eApi';
 import { itemStats, joinTags, propertyTag } from '../items/itemFields';
 import { formatChallengeRating, type SrdItem } from './srdApi';
-import { statBlockText, type SrdCreature } from './srdCreatures';
+import { legendaryActionCount, legendaryResource, statBlockText, type SrdCreature } from './srdCreatures';
 
 /**
  * Converts Open5e creatures and items (API v2) into creature stat sheets and stat sheet items, the same way as the
@@ -221,6 +221,10 @@ export function open5eCreatureSheet(hit: Open5eHit): StatSheet {
       sheet.features.push(feature);
       perDay(full);
     }
+  if (actions.some((a) => str(a.action_type) === 'LEGENDARY_ACTION'))
+    resources.push(
+      legendaryResource(legendaryActionCount(str(doc.legendary_desc), ...list(doc.traits).map((t) => str(t.desc)))),
+    );
   if (resources.length) sheet.resources = resources;
 
   const alignment = str(doc.alignment);

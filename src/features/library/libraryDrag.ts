@@ -5,6 +5,7 @@ import { TABLE_DRAG_TYPE } from '../tables/tableEdits';
 import { useSettings } from '../settings/settingsStore';
 import { globalFeatureLink, libraryFeatureLink } from '../features/featureLinks';
 import { globalItemLink, libraryItemLink } from '../items/itemLinks';
+import { globalTableLink, libraryTableLink } from '../tables/tableLinks';
 import { globalLink, libraryLink } from '../spell-list/spellLinks';
 import type { LibraryKind } from './libraryPicker';
 import {
@@ -77,7 +78,15 @@ export function libraryDragData(
       const rows = (table.rows ?? []).map((r, i) => ({ id: `row-${i}`, text: r.text }));
       return {
         type: TABLE_DRAG_TYPE,
-        json: JSON.stringify({ file, table: { ...entry, id: `library-${entry.name}`, rows } }),
+        json: JSON.stringify({
+          file,
+          table: {
+            ...entry,
+            id: `library-${entry.name}`,
+            rows,
+            ...(linked ? { link: global ? globalTableLink(entry.name) : libraryTableLink(entry.name) } : {}),
+          },
+        }),
       };
     }
     case 'sheets':
@@ -93,8 +102,8 @@ export function libraryDragEntries(
 ): { type: string; json: string }[] {
   const own = libraryDragData(kind, entry, scope);
   const file =
-    kind === 'items' || kind === 'sheets'
-      ? [{ type: LIBRARY_ENTRY_DRAG_TYPE, json: libraryEntryDragJson(kind as LibraryFileKind, entry) }]
+    kind === 'items' || kind === 'sheets' || kind === 'spells' || kind === 'tables'
+      ? [{ type: LIBRARY_ENTRY_DRAG_TYPE, json: libraryEntryDragJson(kind as LibraryFileKind, entry, scope) }]
       : [];
   const sheet = kind === 'sheets' ? [{ type: LIBRARY_SHEET_DRAG_TYPE, json: JSON.stringify(entry) }] : [];
   return [...(own ? [own] : []), ...file, ...sheet];

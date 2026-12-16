@@ -40,7 +40,7 @@ import {
   type SrdSource,
 } from './srdSources';
 import { describeOpen5eItem, open5eCreature, open5eCreatureKind, open5eItem } from './open5eContent';
-import { toCreature, type SrdCreature } from './srdCreatures';
+import { toCreature, withSpellDocs, type SrdCreature } from './srdCreatures';
 import { srdDragProps } from './srdDrag';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 
@@ -177,7 +177,8 @@ export function SrdSearch({
     let current = true;
     for (const ref of visible) {
       if (docs[ref.url]) continue;
-      getDetail(ref).then(
+      // A creature's spells are fetched with it, so they come with their text.
+      (kind === 'monsters' ? getDetail(ref).then((doc) => withSpellDocs(doc)) : getDetail(ref)).then(
         (doc) => current && setDocs((d) => ({ ...d, [ref.url]: doc })),
         () => current && setDocs((d) => ({ ...d, [ref.url]: 'error' })),
       );

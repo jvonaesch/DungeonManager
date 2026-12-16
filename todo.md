@@ -5,22 +5,14 @@ Drop any ticked off entries!
 
 Work items that build up to the standard described in [project.md](project.md). Phases are roughly ordered; tick items off and keep the docs in sync (see [Documentation Guidelines](docs/conventions/Documentation%20Guidelines.md)).
 
+## Cards
+
+- Make as many of the card features of _all_ card types intercompatible withot changing _any_ functionality. You may suggest unification features. This means, try to unify their library linking, title clicking, icon button and maximization behaviours with options to enable/disable these features on single types. Cards should all be the same category of element. 
+
 ## Desktop App
 
 - Check the first start of the macOS package on real machines
 - Check mac and Linux updaters
-
-## Library
-
-- Always link files when created using 'from library'
-- Always link files on drag, except when control is held for copying
-- SRD: fetch the spell texts of an imported creature's spells (one request per spell)
-- SRD: legendary action count per round as a per-turn resource (not in the API data; parse it from the text)
-
-## Random tables
-
-- Make random table cards linkable and open library entry on linked cards (no change in title color when linked), just as with items and spells. 
-- Tables: render table names as inline markdown (strikethrough, links) too
 
 ## Later: Game Systems
 

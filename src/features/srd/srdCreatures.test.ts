@@ -1,7 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { statSheetSchema } from '../../types/statSheet';
-import { creatureKind, formatChallengeRating, type SrdDoc } from './srdApi';
-import { creatureText, hasMoreText, toCreatureSheet, usageText } from './srdCreatures';
+import { clearSrdCache, creatureKind, formatChallengeRating, type SrdDoc } from './srdApi';
+import {
+  creatureText,
+  hasMoreText,
+  toCreatureSheet,
+  legendaryActionCount,
+  usageText,
+  withSpellDocs,
+} from './srdCreatures';
 
 // Shortened answers of the D&D 5e API (SRD 5.1 / 5.2, CC BY 4.0).
 const goblin2014: SrdDoc = {
@@ -169,6 +176,75 @@ const dragon2014: SrdDoc = {
   ],
 };
 
+describe('legendary action counts', () => {
+  it('reads the count from the text, as a digit or written out', () => {
+    expect(legendaryActionCount('The dragon can take 3 legendary actions, choosing from the options below.')).toBe(3);
+    expect(legendaryActionCount('', 'The lich can take two legendary actions.')).toBe(2);
+    expect(legendaryActionCount('Nothing about it.')).toBeNull();
+  });
+
+  it('adds a per-turn resource with the count found in the text', () => {
+    const doc: SrdDoc = {
+      ...goblin2014,
+      legendary_actions: [{ name: 'Tail', desc: 'It can take 2 legendary actions.' }],
+    };
+    expect(toCreatureSheet('2014', doc).resources).toEqual([
+      { name: 'Legendary actions', max: 2, used: 0, recharge: 'turn' },
+    ]);
+  });
+});
+
+describe('SRD creature spells', () => {
+  afterEach(() => clearSrdCache());
+
+  const caster: SrdDoc = {
+    index: 'mage',
+    name: 'Mage',
+    url: '/api/2014/monsters/mage',
+    special_abilities: [
+      {
+        name: 'Spellcasting',
+        spellcasting: {
+          ability: { index: 'int' },
+          slots: { '1': 4 },
+          spells: [
+            { name: 'Magic Missile', level: 1, url: '/api/2014/spells/magic-missile' },
+            { name: 'Mage Hand', level: 0, url: '/api/2014/spells/mage-hand', usage: { type: 'at will' } },
+          ],
+        },
+      },
+    ],
+  };
+  const answers: Record<string, unknown> = {
+    '/api/2014/spells/magic-missile': {
+      index: 'magic-missile',
+      name: 'Magic Missile',
+      url: '/api/2014/spells/magic-missile',
+      level: 1,
+      school: { name: 'Evocation' },
+      casting_time: '1 action',
+      range: '120 feet',
+      components: ['V', 'S'],
+      duration: 'Instantaneous',
+      desc: ['You create three glowing darts of magical force.'],
+    },
+  };
+
+  it('fetches one request per spell and gives each spell its text, keeping the usage line', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      const doc = answers[url.replace('https://www.dnd5eapi.co', '')];
+      return doc ? ({ ok: true, json: async () => doc } as Response) : ({ ok: false, status: 404 } as Response);
+    });
+    const doc = await withSpellDocs(caster, fetchFn);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    const spells = toCreatureSheet('2014', doc).spellcasting!.spells;
+    expect(spells[0]).toMatchObject({ name: 'Magic Missile', level: 1, castingTime: '1 action', range: '120 feet' });
+    expect(spells[0].description).toContain('three glowing darts');
+    // A spell that cannot be fetched keeps what the creature says about it.
+    expect(spells[1]).toMatchObject({ name: 'Mage Hand', level: 0, description: 'At will' });
+  });
+});
+
 describe('SRD creatures', () => {
   it('formats challenge ratings and the kind line', () => {
     expect(formatChallengeRating(0.125)).toBe('1/8');
@@ -246,6 +322,8 @@ describe('SRD creatures', () => {
     expect(sheet.resources).toEqual([
       { name: 'Legendary Resistance', max: 4, used: 0, recharge: 'long' },
       { name: 'Power Word Kill', max: 1, used: 0, recharge: 'long' },
+      // No text names the count: the usual 3, back at the start of its turn.
+      { name: 'Legendary actions', max: 3, used: 0, recharge: 'turn' },
     ]);
     expect(sheet.proficiencies).toContain('Immunities: necrotic; poison');
     expect(sheet.proficiencies).toContain('Condition immunities: Charmed');

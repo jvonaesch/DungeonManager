@@ -23,6 +23,18 @@ export const tableRowSchema = z.looseObject({
 });
 export type TableRow = z.infer<typeof tableRowSchema>;
 
+/**
+ * Where a table card of a card index comes from: a table of the campaign library (`library`) or the global library
+ * (`global`), by name. `sync`: the card shows the content of that table (name, die, rows) instead of its own copy.
+ * See docs/ui/Library Links.md#Random tables
+ */
+export const tableLinkSchema = z.object({
+  library: z.string().optional(),
+  global: z.string().optional(),
+  sync: z.boolean().optional(),
+});
+export type TableLink = z.infer<typeof tableLinkSchema>;
+
 export const rollTableSchema = z.looseObject({
   id: z.string(),
   name: z.string(),
@@ -35,6 +47,8 @@ export const rollTableSchema = z.looseObject({
   outOfRange: z.enum(['reroll', 'nearest']).optional(),
   /** In roll order: the lowest possible roll is the first row. */
   rows: z.array(tableRowSchema),
+  /** Set for table cards that are linked to a library table. */
+  link: tableLinkSchema.optional(),
 });
 export type RollTable = z.infer<typeof rollTableSchema>;
 

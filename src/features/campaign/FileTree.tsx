@@ -50,7 +50,7 @@ export function FileTree() {
         setRootDrop(false);
         if (e.dataTransfer.types.includes(LIBRARY_ENTRY_DRAG_TYPE)) {
           e.preventDefault();
-          void createFileFromLibraryDrag('', e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE));
+          void createFileFromLibraryDrag('', e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE), e.ctrlKey || e.metaKey);
           return;
         }
         const paths = draggedPaths(e.dataTransfer);
@@ -173,7 +173,11 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
           setDropTarget(false);
           if (e.dataTransfer.types.includes(LIBRARY_ENTRY_DRAG_TYPE)) {
             // A library entry with a file type of its own becomes a file in this folder (and the folder opens).
-            void createFileFromLibraryDrag(node.path, e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE));
+            void createFileFromLibraryDrag(
+              node.path,
+              e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE),
+              e.ctrlKey || e.metaKey,
+            );
             return;
           }
           const paths = draggedPaths(e.dataTransfer).filter((path) => !isInside(node.path, path));
@@ -203,7 +207,12 @@ function TreeItem({ node, depth, tree }: { node: TreeNode; depth: number; tree: 
           e.preventDefault();
           e.stopPropagation();
           if (holds) void dropIntoFile(node.path, readDropPayload(e.dataTransfer));
-          else void createFileFromLibraryDrag(dirname(node.path), e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE));
+          else
+            void createFileFromLibraryDrag(
+              dirname(node.path),
+              e.dataTransfer.getData(LIBRARY_ENTRY_DRAG_TYPE),
+              e.ctrlKey || e.metaKey,
+            );
         },
       };
 

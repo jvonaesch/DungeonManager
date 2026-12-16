@@ -25,6 +25,7 @@ export function InlineField({
   className,
   focusRef,
   commitOnBlur,
+  wrap,
 }: {
   /** The file the text belongs to, so relative links resolve. */
   path?: string;
@@ -42,6 +43,8 @@ export function InlineField({
   focusRef?: (handle: FocusHandle | null) => void;
   /** Commit when the field is left too (default true); false for fields that add a row on Enter. */
   commitOnBlur?: boolean;
+  /** Long text wraps onto more lines instead of scrolling sideways (entries of a table). */
+  wrap?: boolean;
 }) {
   const actions = useLinkActions(path, editable);
   if (!editable) {
@@ -66,6 +69,7 @@ export function InlineField({
           placeholder={placeholder ?? label}
           focusRef={focusRef}
           commitOnBlur={commitOnBlur}
+          wrap={wrap}
         />
       </Suspense>
     </div>

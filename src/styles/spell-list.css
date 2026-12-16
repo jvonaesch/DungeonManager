@@ -27,3 +27,12 @@
   outline: var(--focus-width) dashed var(--color-mana-1);
   outline-offset: 2px;
 }
+
+/* The link icon as a button (table cards): it opens the library entry. */
+.spell__link-icon--button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}

@@ -51,8 +51,12 @@ describe('SRD drag data', () => {
   it('leaves the search text out of dragged items', () => {
     const store: Record<string, string> = {};
     srdDragProps(rope).onDragStart({ dataTransfer: { setData: (t: string, v: string) => (store[t] = v) } } as never);
-    const item = Object.entries(store).find(([t]) => t !== SRD_DRAG_TYPE)![1];
+    const item = Object.values(store).find((v) => 'item' in JSON.parse(v))!;
     expect(JSON.parse(item).item).not.toHaveProperty('description');
+    // For the file tree: an unlinked item file (no scope).
+    const file = JSON.parse(store['application/x-dungeon-manager-library-entry']);
+    expect(file).toMatchObject({ kind: 'items', entry: { name: rope.entry.name } });
+    expect(file.scope).toBeUndefined();
   });
 });
 

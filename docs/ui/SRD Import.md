@@ -41,7 +41,7 @@ The SRDs Open5e also hosts are left out there, so official entries come from one
 | Feat | Feature: *Prerequisite: …* if any, the text and one line per benefit (*- …*). Source: *Feat · A5e · Adventurer's Guide*, *Feat · Tome of Heroes*. |
 | Background | Its feature benefit when it has one (name, text, plus skill, tool and language lines), source *Scholar background · Tome of Heroes*; otherwise the background itself with its benefits and equipment, source *Background · …*. Suggested characteristics are left out. |
 | Spell | Like SRD spells: school, casting time (`action` → *1 action*, `10minutes` → *10 minutes*, *or Ritual*), range, components with material, duration and the concentration flag; *At higher levels.* in the text; `damage_roll` as damage when it is plain dice notation. Source: the book, e.g. *A5e · Adventurer's Guide*. |
-| Creature | Creature stat sheet like [[#Creatures]]: size and type, CR, XP, AC, HP and hit dice, walking speed (other speeds, senses, defences and languages as proficiency lines), saving throw proficiencies, skills as proficient, expertise or a manual value. Actions with an attack and dice become attacks (dice from the text's *(1d6 + 2)*, reach or range and extra damage in the notes); traits, other actions, bonus actions, reactions and legendary actions become features with the book as source, limits in the name (*(Recharge 5–6)*, *(3/Day)*, *(Costs 2 Actions)*); *(n/Day)* traits also become resources. Notes: alignment and *Imported from Open5e: …*. Spellcasting stays a feature (Open5e has no structured spell list). |
+| Creature | Creature stat sheet like [[#Creatures]]: size and type, CR, XP, AC, HP and hit dice, walking speed (other speeds, senses, defences and languages as proficiency lines), saving throw proficiencies, skills as proficient, expertise or a manual value. Actions with an attack and dice become attacks (dice from the text's *(1d6 + 2)*, reach or range and extra damage in the notes); traits, other actions, bonus actions, reactions and legendary actions become features with the book as source, limits in the name (*(Recharge 5–6)*, *(3/Day)*, *(Costs 2 Actions)*); *(n/Day)* traits also become resources. Notes: alignment and *Imported from Open5e: …*. Spellcasting stays a feature (Open5e has no structured spell list); a creature with legendary actions gets a *Legendary actions* resource per turn. |
 | Item | Weapons: notes *1d6 piercing · Finesse · Thrown (range 20/60) · Mastery: Vex*; armor: *AC 17 · Str 15 · Stealth disadvantage*, shields *+2 AC*; other gear without notes. The text shows kind, cost and weight, stats, description and book. |
 | Magic item | Notes: kind and rarity (*Wondrous Item, rare (requires attunement)*) plus weapon or armor stats. |
 
@@ -108,7 +108,7 @@ The line under a result says what it is (*Small humanoid (goblinoid) · CR 1/4*,
 | Per-day traits and spells | Custom resources recharging on a long rest (*Legendary Resistance* 3, *Power Word Kill* 1) |
 | Alignment | Notes: *Alignment: neutral evil* and *Imported from the SRD 5.1 (CC BY 4.0).* |
 
-Spell texts are not fetched for creature spells (one request per spell); only names, levels and limits are copied. Legendary action counts are not in the API data and are left out.
+Importing a creature fetches the text of each of its spells (one request per spell, in parallel; a failed request keeps the name, level and limits only). The number of legendary actions per round is not in the API data: it is read from the legendary actions text (*can take 3 legendary actions*, 3 if missing) and becomes the per-turn resource *Legendary actions*.
 
 ## Dragging
 
@@ -119,6 +119,8 @@ In the [[Library#Library as a tab|library tab]] (not in the popups, whose modal 
 | **Store in the card** | feature card | spell card | item card | |
 | **Create a file** | | | item file next to the card index, with an item card linked to it | stat sheet file next to the card index, with a stat card |
 | **Save to the campaign library and link** | library entry (kept when one of that name exists), feature card linked to it | the same | the same | |
+
+Dropped on the sidebar's file tree, equipment, spells and creatures become a local file that is not linked to anything (an item file, a spell list or a stat sheet; the drag also carries `LIBRARY_ENTRY_DRAG_TYPE` without a scope, see [[Library#Dragging entries]]).
 
 Choices that don't exist for a kind are not offered; a creature only has the file choice, so it is created without asking. Otherwise the popup (`SrdDropDialog.tsx`) lists the choices with a one-line explanation each and a switch *Always do this*. The setting *Dragging SRD entries into a card index* (Files tab, see [[Settings]]) holds the default: *Ask* (the popup), *Card*, *File* or *Library*. A default that doesn't exist for the dropped kind (a spell with *File*) asks instead. Logic in `srdDrop.ts` (`dropSrdEntry`, `chooseSrdDrop`).
 

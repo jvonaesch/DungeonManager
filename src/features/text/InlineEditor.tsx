@@ -36,6 +36,7 @@ export default function InlineEditor({
   placeholder: hint = '',
   focusRef,
   commitOnBlur = true,
+  wrap = false,
 }: {
   path: string;
   text: string;
@@ -52,6 +53,8 @@ export default function InlineEditor({
   focusRef?: (handle: FocusHandle | null) => void;
   /** Whether leaving the field also commits (default); an "add" field commits on Enter only. */
   commitOnBlur?: boolean;
+  /** Long text wraps onto more lines (still one paragraph) instead of scrolling sideways. */
+  wrap?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -71,6 +74,7 @@ export default function InlineEditor({
         doc: latest.current.text.replace(/\n/g, ' '),
         extensions: [
           history(),
+          ...(wrap ? [EditorView.lineWrapping] : []),
           closeBrackets(),
           markdownLanguage,
           livePreview(() => latest.current.actions, { inline: true }),

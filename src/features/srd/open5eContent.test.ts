@@ -110,7 +110,10 @@ describe('Open5e creatures', () => {
         { name: 'Scimitar', toHit: 4, damage: '1d6+2', damageType: 'slashing', notes: 'reach 5 ft' },
         { name: 'Shortbow', toHit: 4, damage: '1d6+2', damageType: 'piercing', notes: 'range 80/320 ft' },
       ],
-      resources: [{ name: 'Lucky', max: 3, used: 0, recharge: 'long' }],
+      resources: [
+        { name: 'Lucky', max: 3, used: 0, recharge: 'long' },
+        { name: 'Legendary actions', max: 3, used: 0, recharge: 'turn' },
+      ],
       notes: 'Alignment: neutral evil\nImported from Open5e: A5e · Monstrous Menagerie.',
     });
     expect(sheet.features.map((f) => [f.name, f.source])).toEqual([

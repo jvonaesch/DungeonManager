@@ -11,7 +11,16 @@ import type {
 import { addUseButtons } from '../uses/proseUses';
 import { parseNotation } from '../dice/notation';
 import { ABILITY_ORDER, SKILLS, abilityModifier } from '../stat-sheet/abilities';
-import { cleanText, creatureKind, formatChallengeRating, srdLabel, type SrdDoc, type SrdEdition } from './srdApi';
+import {
+  cleanText,
+  creatureKind,
+  formatChallengeRating,
+  getDetail,
+  srdLabel,
+  toSpell,
+  type SrdDoc,
+  type SrdEdition,
+} from './srdApi';
 
 /**
  * Converts creatures ("monsters") of the D&D 5e SRD API into creature stat sheets.
@@ -60,7 +69,7 @@ interface SrdSpellcasting {
   ability?: { index?: string };
   dc?: number;
   slots?: Record<string, number>;
-  spells?: { name?: string; level?: number; usage?: Usage; notes?: string }[];
+  spells?: { name?: string; level?: number; url?: string; usage?: Usage; notes?: string }[];
 }
 
 /** "30 ft." → 30 */
@@ -175,7 +184,11 @@ function traits(doc: SrdDoc): string[] {
 }
 
 /** The spell list, slots and per-day spells (as resources) of the first spellcasting trait or action. */
-function spellcasting(actions: Action[]): { spellcasting?: Spellcasting; resources: Resource[] } {
+function spellcasting(
+  edition: SrdEdition,
+  actions: Action[],
+  spellDocs: Record<string, SrdDoc>,
+): { spellcasting?: Spellcasting; resources: Resource[] } {
   const caster = actions.find((a) => a.spellcasting)?.spellcasting;
   const ability = caster?.ability?.index as AbilityKey | undefined;
   if (!caster || !ability || !ABILITY_ORDER.includes(ability)) return { resources: [] };
@@ -195,16 +208,71 @@ function spellcasting(actions: Action[]): { spellcasting?: Spellcasting; resourc
             : '';
       if (s.usage?.type === 'per day' && s.usage.times)
         resources.push({ name: str(s.name), max: s.usage.times, used: 0, recharge: 'long' });
+      const own = [usage, str(s.notes)].filter(Boolean).join(' · ');
+      // The spell's own text comes from the SRD (fetched with the creature, see withSpellDocs); without it only the usage shows.
+      const doc = s.url ? spellDocs[s.url] : undefined;
+      if (doc) {
+        const { source: _source, ...full } = toSpell(edition, doc);
+        void _source;
+        const description = [own, full.description].filter(Boolean).join('\n\n');
+        return { ...full, ...(description ? { description } : {}), level: full.level ?? level } as Spell;
+      }
       const spell: Spell = { name: str(s.name), level };
-      const description = [usage, str(s.notes)].filter(Boolean).join(' · ');
-      if (description) spell.description = description;
+      if (own) spell.description = own;
       return spell;
     });
   return { spellcasting: { ability, slots, spells }, resources };
 }
 
+const COUNT_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+
+/**
+ * How many legendary actions a creature can take per round: read from its text ("can take 3 legendary actions",
+ * also written out: "three"). Absent from the structured API data; null when no text says it.
+ */
+export function legendaryActionCount(...texts: string[]): number | null {
+  for (const text of texts) {
+    const match = /\b(\d+|one|two|three|four|five|six)\s+legendary actions\b/i.exec(text);
+    if (match) return Number(match[1]) || COUNT_WORDS[match[1].toLowerCase()] || null;
+  }
+  return null;
+}
+
+/** Legendary actions come back at the start of the creature's turn in an initiative (the usual count of 3 when the text names none). */
+export function legendaryResource(count: number | null): Resource {
+  return { name: 'Legendary actions', max: count ?? 3, used: 0, recharge: 'turn' };
+}
+
+/** The key under which `withSpellDocs` keeps the fetched spell answers in a creature's doc. */
+const SPELL_DOCS = '__spellDocs';
+
+/**
+ * A creature's doc with the answers for its spells attached (one request per spell, cached by `srdGet`), so
+ * `toCreatureSheet` can give each spell its text. Spells that cannot be fetched keep only their usage line.
+ */
+export async function withSpellDocs(doc: SrdDoc, fetchFn?: Parameters<typeof getDetail>[1]): Promise<SrdDoc> {
+  const casters = [
+    ...list<Action>(doc.special_abilities),
+    ...list<Action>(doc.actions),
+    ...list<Action>(doc.reactions),
+  ];
+  const urls = [
+    ...new Set(
+      casters.flatMap((a) => list<{ url?: string }>(a.spellcasting?.spells).flatMap((s) => (s.url ? [s.url] : []))),
+    ),
+  ];
+  if (!urls.length) return doc;
+  const results = await Promise.allSettled(urls.map((url) => getDetail({ index: url, name: url, url }, fetchFn)));
+  const found: Record<string, SrdDoc> = {};
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') found[urls[i]] = r.value;
+  });
+  return { ...doc, [SPELL_DOCS]: found };
+}
+
 /** Converts an SRD creature into a creature stat sheet (2014 and 2024 answers). */
 export function toCreatureSheet(edition: SrdEdition, doc: SrdDoc): StatSheet {
+  const spellDocs = (doc[SPELL_DOCS] as Record<string, SrdDoc> | undefined) ?? {};
   const srd = srdLabel(edition);
   const abilities = Object.fromEntries(
     ABILITY_ORDER.map((k) => [k, num(doc[ABILITY_FIELDS[k]]) ?? 10]),
@@ -254,12 +322,21 @@ export function toCreatureSheet(edition: SrdEdition, doc: SrdDoc): StatSheet {
       if (action.name && (!attack || hasMoreText(action))) sheet.features.push(feature(action, source));
     }
 
-  const casting = spellcasting([...traitsList, ...actions, ...list<Action>(doc.reactions)]);
+  const casting = spellcasting(edition, [...traitsList, ...actions, ...list<Action>(doc.reactions)], spellDocs);
   if (casting.spellcasting) sheet.spellcasting = casting.spellcasting;
   const resources: Resource[] = [...traitsList, ...actions, ...list<Action>(doc.bonus_actions)]
     .filter((a) => a.name && a.usage?.type === 'per day' && a.usage.times)
     .map((a) => ({ name: str(a.name), max: a.usage?.times ?? 1, used: 0, recharge: 'long' as const }));
   resources.push(...casting.resources);
+  const legendary = list<Action>(doc.legendary_actions);
+  if (legendary.length) {
+    const count = legendaryActionCount(
+      str(doc.legendary_desc),
+      ...legendary.map((a) => str(a.desc)),
+      ...traitsList.map((a) => str(a.desc)),
+    );
+    resources.push(legendaryResource(count));
+  }
   if (resources.length) sheet.resources = resources;
 
   const alignment = str(doc.alignment);

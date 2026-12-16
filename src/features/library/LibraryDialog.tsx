@@ -31,6 +31,7 @@ import { hasItem, searchItems, toLibraryItem, useItemLibrary, type LibraryItem }
 import { hasSheet, searchSheets, sheetSummary, useSheetLibrary } from './sheetLibrary';
 import { hasTable, searchTables, tableSummary, useTableLibrary, type LibraryTable } from './tableLibrary';
 import type { LibraryScope, LibraryState } from './libraryStore';
+import { globalItemLink, libraryItemLink } from '../items/itemLinks';
 import { MarkdownField } from '../text/MarkdownField';
 import { TablesView } from '../tables/TablesView';
 import type { Tables } from '../../types/tables';
@@ -44,7 +45,12 @@ const close = closeLibrary;
  * Writes a library entry or an SRD import as a new file of its type (an item file, a stat sheet) in the current folder
  * and opens it for editing; the library popup closes. The one way every library entry becomes a file.
  */
-async function createFileFromEntry(kind: 'items' | 'sheets', entry: LibraryItem | StatSheet): Promise<void> {
+async function createFileFromEntry(
+  kind: 'items' | 'sheets',
+  entry: LibraryItem | StatSheet,
+  /** The library the entry is from: an item file links to it. Absent for SRD results (no library entry to link to). */
+  scope?: LibraryScope,
+): Promise<void> {
   const campaignState = useCampaign.getState();
   const folder = campaignState.currentFolder();
   let path: string | null;
@@ -57,6 +63,7 @@ async function createFileFromEntry(kind: 'items' | 'sheets', entry: LibraryItem 
       notes,
       contents,
       ...itemStats(rest),
+      ...(scope ? { link: scope === 'global' ? globalItemLink(name) : libraryItemLink(name) } : {}),
     });
   }
   if (path) {
@@ -68,17 +75,18 @@ async function createFileFromEntry(kind: 'items' | 'sheets', entry: LibraryItem 
 
 /** The right-click menu of a library entry or SRD result: *Create file* (items, stat sheets) and *Add to card index*. */
 async function libraryEntryMenu(kind: LibraryKind, entry: Entry, scope: LibraryScope | 'srd'): Promise<MenuEntry[]> {
-  return [...fileEntries(kind, entry), ...(await addToCardIndexEntries(kind, entry, scope))];
+  return [...fileEntries(kind, entry, scope), ...(await addToCardIndexEntries(kind, entry, scope))];
 }
 
 /** The *Create file* menu entry of a library entry, for the types that have a file of their own. */
-function fileEntries(kind: LibraryKind, entry: Entry): MenuEntry[] {
+function fileEntries(kind: LibraryKind, entry: Entry, scope: LibraryScope | 'srd'): MenuEntry[] {
   if (kind !== 'items' && kind !== 'sheets') return [];
   return [
     {
       label: kind === 'items' ? 'Create item file' : 'Create stat sheet file',
       icon: 'file-plus',
-      onSelect: () => void createFileFromEntry(kind, entry as LibraryItem | StatSheet),
+      onSelect: () =>
+        void createFileFromEntry(kind, entry as LibraryItem | StatSheet, scope === 'srd' ? undefined : scope),
     },
   ];
 }
@@ -913,7 +921,7 @@ function EntryEditor<T extends Entry>({
                 key="file"
                 type="button"
                 className="text-button"
-                onClick={() => void createFileFromEntry(kind, shown as unknown as LibraryItem | StatSheet)}
+                onClick={() => void createFileFromEntry(kind, shown as unknown as LibraryItem | StatSheet, scope)}
               >
                 <Icon name="file-plus" size={14} />
                 {kind === 'items' ? 'Create item file' : 'Create stat sheet file'}

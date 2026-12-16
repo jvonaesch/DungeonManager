@@ -65,6 +65,19 @@ describe('library drag data', () => {
     expect(libraryDragEntries('features', { name: 'Darkvision' }).map((d) => d.type)).toEqual([FEATURE_DRAG_TYPE]);
   });
 
+  it('links an item file to the library entry it is dragged from, unless it is copied', () => {
+    const drag = (scope: 'campaign' | 'global') =>
+      readLibraryEntryDrag(libraryEntryDragJson('items', { name: 'Rope' }, scope))!;
+    expect(fileFromLibraryEntry(drag('campaign'))!.data).toMatchObject({ link: { library: 'Rope', sync: true } });
+    expect(fileFromLibraryEntry(drag('global'))!.data).toMatchObject({ link: { global: 'Rope', sync: true } });
+    expect(fileFromLibraryEntry(drag('global'), true)!.data).not.toHaveProperty('link');
+    // The dragged data names the library it comes from.
+    const [entry] = libraryDragEntries('items', { name: 'Rope' }, 'global').filter(
+      (d) => d.type === LIBRARY_ENTRY_DRAG_TYPE,
+    );
+    expect(readLibraryEntryDrag(entry.json)?.scope).toBe('global');
+  });
+
   it('makes files from items and stat sheets only', () => {
     const file = (kind: 'items' | 'sheets', entry: object) =>
       fileFromLibraryEntry(readLibraryEntryDrag(libraryEntryDragJson(kind, entry))!)!;
@@ -74,9 +87,28 @@ describe('library drag data', () => {
       notes: 'Hemp',
     });
     expect(file('sheets', { ...newStatSheet('Orc') }).data).toMatchObject({ type: 'statSheet', name: 'Orc' });
-    expect(readLibraryEntryDrag(JSON.stringify({ kind: 'tables', entry: { name: 'Loot' } }))).toBeNull();
-    expect(libraryDragEntries('tables', { name: 'Loot' }).map((d) => d.type)).toEqual([TABLE_DRAG_TYPE]);
+    expect(readLibraryEntryDrag(JSON.stringify({ kind: 'features', entry: { name: 'Loot' } }))).toBeNull();
+    expect(libraryDragEntries('tables', { name: 'Loot' }).map((d) => d.type)).toEqual([
+      TABLE_DRAG_TYPE,
+      LIBRARY_ENTRY_DRAG_TYPE,
+    ]);
     expect(readLibraryEntryDrag('nope')).toBeNull();
+  });
+});
+
+describe('library entries dropped into the file tree', () => {
+  it('makes spell list and tables files, spells linked unless copied', () => {
+    const spell = readLibraryEntryDrag(libraryEntryDragJson('spells', { name: 'Fireball', level: 3 }, 'global'))!;
+    expect(fileFromLibraryEntry(spell)!.data).toMatchObject({
+      type: 'spellList',
+      spells: [{ name: 'Fireball', link: { global: 'Fireball' } }],
+    });
+    expect(fileFromLibraryEntry(spell, true)!.data).toMatchObject({ spells: [{ name: 'Fireball' }] });
+    const table = readLibraryEntryDrag(libraryEntryDragJson('tables', { name: 'Loot', rows: [{ text: 'Gold' }] }))!;
+    expect(fileFromLibraryEntry(table)!.data).toMatchObject({
+      type: 'tables',
+      tables: [{ name: 'Loot', rows: [{ text: 'Gold' }] }],
+    });
   });
 });
 

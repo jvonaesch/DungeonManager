@@ -14,6 +14,7 @@ import { hasItem, useItemLibrary } from './itemLibrary';
 import type { LibraryKind } from './libraryPicker';
 import type { LibraryScope } from './libraryStore';
 import { hasSpell, useSpellLibrary } from './spellLibrary';
+import { globalTableLink, libraryTableLink } from '../tables/tableLinks';
 import type { RollTable } from '../../types/tables';
 
 /** More card indexes than this are chosen in a popup with a search field instead of a submenu. */
@@ -43,7 +44,11 @@ async function payloadOf(
   const base = { paths: [], member: null };
   const global = scope === 'global';
   if (kind === 'sheets') return { ...base, templates: [entry as StatSheet] };
-  if (kind === 'tables') return { ...base, things: { ...empty, tables: [entry as unknown as RollTable] } };
+  if (kind === 'tables') {
+    if (scope === 'srd') return { ...base, things: { ...empty, tables: [entry as unknown as RollTable] } };
+    const link = global ? globalTableLink(entry.name) : libraryTableLink(entry.name);
+    return { ...base, things: { ...empty, tables: [{ ...(entry as unknown as RollTable), link }] } };
+  }
   if (kind === 'spells') {
     if (scope === 'srd' && !(await keep(useSpellLibrary.getState(), hasSpell, entry))) return null;
     const link = global ? globalLink(entry.name) : libraryLink(entry.name);

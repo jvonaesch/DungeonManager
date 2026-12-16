@@ -1,4 +1,5 @@
 import { itemStats } from '../items/itemFields';
+import { globalItemLink, libraryItemLink } from '../items/itemLinks';
 import type { MenuEntry } from '../../app/menu/menuStore';
 import { findNode, useCampaign } from './campaignStore';
 import { topLevel } from './selection';
@@ -33,12 +34,14 @@ export function startCreateFromLibrary(parent?: string) {
 /** Picks an item from the library (the campaign library listed first), then asks for the name of the new item file. */
 export function startCreateItemFromLibrary(parent?: string) {
   openItemLibrary(
-    (item) =>
+    (item, scope) =>
       startCreate('item', parent, {
         ...newItemFile(item.name),
         notes: item.notes,
         contents: item.contents,
         ...itemStats(item),
+        // The file links to the library entry it was made from.
+        link: scope === 'global' ? globalItemLink(item.name) : libraryItemLink(item.name),
       }),
     'campaign',
   );
