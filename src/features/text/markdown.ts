@@ -8,6 +8,7 @@
 
 import type { DiceRoll } from '../dice/dice';
 import { parseRollCode } from '../dice/rollCode';
+import { splitRow as splitCells } from './tableEdit';
 import { parseUseCode, spendText, type UseCode } from '../uses/useCode';
 
 export type Inline =
@@ -211,10 +212,8 @@ const LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const TABLE_SEPARATOR = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 
 function splitRow(line: string): string[] {
-  let text = line.trim();
-  if (text.startsWith('|')) text = text.slice(1);
-  if (text.endsWith('|') && !text.endsWith('\\|')) text = text.slice(0, -1);
-  return text.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+  // The same split as the table editor: `\|` and the `|` of a `[[link|text]]` do not end a cell.
+  return splitCells(line).map((c) => c.replace(/\\\|/g, '|'));
 }
 
 function startsBlock(line: string, next?: string): boolean {

@@ -82,6 +82,24 @@ export function SettingsDialog() {
     document.getElementById(`settings-tab-${tabs[next].id}`)?.focus();
   };
 
+  // The groups of the shown tab, for the index beside the dialog (only drawn when the window is wide enough).
+  const panels = useRef<HTMLDivElement>(null);
+  const [groups, setGroups] = useState<string[]>([]);
+  useEffect(() => {
+    const found = panels.current?.querySelectorAll<HTMLElement>(`#settings-panel-${current} .settings__group`);
+    setGroups(Array.from(found ?? [], (el) => el.getAttribute('aria-label') ?? ''));
+  }, [current, open]);
+  // Scrolls the panels only (scrollIntoView would also scroll the dialog itself and push the header out of sight).
+  const goToGroup = (title: string) => {
+    const container = panels.current;
+    const group = Array.from(container?.querySelectorAll<HTMLElement>('.settings__group') ?? []).find(
+      (el) => el.getAttribute('aria-label') === title && !el.closest('[hidden]'),
+    );
+    if (!container || !group) return;
+    const top = group.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    container.scrollTo?.({ top: Math.max(0, top - 12), behavior: 'smooth' });
+  };
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -103,327 +121,367 @@ export function SettingsDialog() {
           <Icon name="close" label="Close settings" />
         </button>
       </header>
-
-      <div className="settings__search">
-        <input
-          type="search"
-          className="text-input"
-          placeholder="Search settings…"
-          aria-label="Search settings"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            // Escape clears the search first; a second Escape closes the dialog.
-            if (e.key === 'Escape' && query) {
-              e.preventDefault();
-              setQuery('');
-            }
-          }}
-        />
-      </div>
-
-      <div className="settings__tabs" role="tablist" aria-label="Settings sections" hidden={searching}>
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`settings-tab-${t.id}`}
-            className="settings__tab"
-            aria-selected={current === t.id}
-            aria-controls={`settings-panel-${t.id}`}
-            tabIndex={current === t.id ? 0 : -1}
-            onClick={() => setTab(t.id)}
-            onKeyDown={onTabKey}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* All panels share one grid cell, so the dialog keeps the height of the tallest tab. */}
-      <SearchContext.Provider value={query}>
-        <div className={`settings__panels${searching ? ' settings__panels--searching' : ''}`}>
-          <Panel id="appearance" current={current} searching={searching}>
-            <Segmented<Settings['theme']>
-              label="Theme"
-              value={settings.theme}
-              onChange={(theme) => settings.update({ theme })}
-              choices={[
-                { value: 'system', label: 'System', icon: 'monitor' },
-                { value: 'light', label: 'Light', icon: 'sun' },
-                { value: 'dark', label: 'Dark', icon: 'moon' },
-              ]}
-            />
-            <Segmented<string>
-              label="Colour theme"
-              hint="The look of the app: colours, fonts and corners. Light and dark above still apply within a theme."
-              value={settings.colorTheme}
-              onChange={(colorTheme) => settings.update({ colorTheme })}
-              choices={[
-                ...BUILT_IN_THEMES.map((t) => ({ value: t.id as string, label: t.label })),
-                ...settings.customThemes.map((t) => ({ value: t.id, label: t.name })),
-              ]}
-            />
-            <ThemeImport />
-            <Segmented<Settings['contrast']>
-              label="Contrast"
-              hint="High contrast uses stronger text, borders and focus rings."
-              value={settings.contrast}
-              onChange={(contrast) => settings.update({ contrast })}
-              choices={[
-                { value: 'system', label: 'System' },
-                { value: 'normal', label: 'Normal' },
-                { value: 'more', label: 'High' },
-              ]}
-            />
-            <Segmented<Settings['motion']>
-              label="Motion"
-              hint="Reduced turns off transitions and dice animations."
-              value={settings.motion}
-              onChange={(motion) => settings.update({ motion })}
-              choices={[
-                { value: 'system', label: 'System' },
-                { value: 'full', label: 'Full' },
-                { value: 'reduced', label: 'Reduced' },
-              ]}
-            />
-          </Panel>
-
-          <Panel id="play" current={current} searching={searching}>
-            <Segmented<Settings['defaultSheetMode']>
-              label="Sheets and initiative open in"
-              value={settings.defaultSheetMode}
-              onChange={(defaultSheetMode) => settings.update({ defaultSheetMode })}
-              choices={[
-                { value: 'view', label: 'View mode' },
-                { value: 'edit', label: 'Edit mode' },
-              ]}
-            />
-            <Toggle
-              label="Show un-set proficiencies on characters"
-              checked={settings.showUnsetForCharacters}
-              onChange={(showUnsetForCharacters) => settings.update({ showUnsetForCharacters })}
-            />
-            <Toggle
-              label="Show un-set proficiencies on creatures"
-              hint="Lists saving throws and skills without proficiency on stat sheets. Each sheet can override this in edit mode."
-              checked={settings.showUnsetForCreatures}
-              onChange={(showUnsetForCreatures) => settings.update({ showUnsetForCreatures })}
-            />
-            <Toggle
-              label="Show notes on sheets, encounters and parties"
-              hint="The Notes panel at the bottom of stat sheets, initiative files and parties. Hiding it keeps the text in the file."
-              checked={settings.showNotes}
-              onChange={(showNotes) => settings.update({ showNotes })}
-            />
-            <Toggle
-              label="Animate dice rolls"
-              checked={settings.diceAnimation}
-              onChange={(diceAnimation) => settings.update({ diceAnimation })}
-            />
-            <Toggle
-              label="Keep rolling until stopped"
-              hint="Dice shuffle until you press Enter or Stop. Needs dice animation and full motion."
-              checked={settings.keepRolling}
-              onChange={(keepRolling) => settings.update({ keepRolling })}
-            />
-            <Toggle
-              label="Roll history"
-              hint="Lists recent rolls in the dice popup."
-              checked={settings.rollHistory}
-              onChange={(rollHistory) => settings.update({ rollHistory })}
-            />
-            <Segmented<Settings['attackProficiencyPrompt']>
-              label="Ask about proficiency when adding an attack roll from an item"
-              hint="Not proficient (default): the proficiency bonus is added when the sheet's proficiencies match the item (for example the tag martial and Martial Weapons), and a popup asks when they don't match. Off: never asks. Always: a popup asks every time, starting from the same guess."
-              value={settings.attackProficiencyPrompt}
-              onChange={(attackProficiencyPrompt) => settings.update({ attackProficiencyPrompt })}
-              choices={[
-                { value: 'off', label: 'Off' },
-                { value: 'unsure', label: 'Not proficient' },
-                { value: 'always', label: 'Always' },
-              ]}
-            />
-            <Toggle
-              label="Show front matter in notes"
-              hint="Shows the front matter of a note (the --- block at the top) as a table above its rendered text."
-              checked={settings.showFrontMatter}
-              onChange={(showFrontMatter) => settings.update({ showFrontMatter })}
-            />
-            <Toggle
-              label="Remove expired status effects"
-              hint="Status effects with a duration are removed when their rounds run out in the Initiative view, instead of being marked expired. Going back a round does not bring them back."
-              checked={settings.removeExpiredEffects}
-              onChange={(removeExpiredEffects) => settings.update({ removeExpiredEffects })}
-            />
-            <Toggle
-              label="Initiative columns"
-              hint="Lists the initiative cards in several columns when the tile is wide enough, instead of one."
-              checked={settings.initiativeColumns}
-              onChange={(initiativeColumns) => settings.update({ initiativeColumns })}
-            />
-            <Segmented<Settings['concentrationPrompt']>
-              label="Concentration saves"
-              hint="When a concentrating participant takes damage in the Initiative view."
-              value={settings.concentrationPrompt}
-              onChange={(concentrationPrompt) => settings.update({ concentrationPrompt })}
-              choices={[
-                { value: 'popup', label: 'Popup' },
-                { value: 'hint', label: 'Hint' },
-                { value: 'off', label: 'Off' },
-              ]}
-            />
-            <Segmented<Settings['deathSavePrompt']>
-              label="Death saves: rolls on a dying character's turn and failures from damage at 0 HP"
-              hint="Popup: the dice roller opens with the death save on their turn, and failures from damage at 0 HP (all three for massive damage) are marked right away. Hint: both wait as a glowing hint on the participant until you roll or mark them. Off: neither, death saves are tracked by hand."
-              value={settings.deathSavePrompt}
-              onChange={(deathSavePrompt) => settings.update({ deathSavePrompt })}
-              choices={[
-                { value: 'popup', label: 'Popup' },
-                { value: 'hint', label: 'Hint' },
-                { value: 'off', label: 'Off' },
-              ]}
-            />
-          </Panel>
-
-          <Panel id="files" current={current} searching={searching}>
-            <Toggle
-              label="Show images in the file tree"
-              hint="Portraits and other images are hidden in the sidebar by default."
-              checked={settings.showImages}
-              onChange={(showImages) => settings.update({ showImages })}
-            />
-            <Toggle
-              label="Show file type icons in the file tree"
-              hint="Marks stat sheets, initiatives, parties and random tables with their icon."
-              checked={settings.showFileIcons}
-              onChange={(showFileIcons) => settings.update({ showFileIcons })}
-            />
-            <Toggle
-              label="Always open files in a new tab"
-              hint="Files from the sidebar replace the active tab. With this on, they open in a new tab next to it instead. Ctrl+Shift + click always opens a new tab, whatever this says."
-              checked={settings.alwaysNewTab}
-              onChange={(alwaysNewTab) => settings.update({ alwaysNewTab })}
-            />
-            <Toggle
-              label="Open the library in a tab"
-              hint="The Library button opens the library as a tab in the active tile instead of a popup. Not used on phones."
-              checked={settings.libraryAsTab}
-              onChange={(libraryAsTab) => settings.update({ libraryAsTab })}
-            />
-            <Toggle
-              label="Link entries dragged from the library"
-              hint="Features, spells and items dragged out of the library tab stay linked to their library entry and follow its changes. Off: they are plain copies."
-              checked={settings.linkLibraryDrops}
-              onChange={(linkLibraryDrops) => settings.update({ linkLibraryDrops })}
-            />
-            <Segmented<Settings['srdDrop']>
-              label="Dragging SRD entries into a card index"
-              hint="Ask: a popup offers the choices. Card: the entry is stored in the card. File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and the card links to it. An entry that can't be made that way asks instead."
-              value={settings.srdDrop}
-              onChange={(srdDrop) => settings.update({ srdDrop })}
-              choices={[
-                { value: 'ask', label: 'Ask' },
-                { value: 'card', label: 'Card' },
-                { value: 'file', label: 'File' },
-                { value: 'library', label: 'Library' },
-              ]}
-            />
-            <Toggle
-              label="Save automatically"
-              hint="Edits are written to the campaign folder a moment after you make them. When off, press Ctrl+S (Cmd+S on a Mac) to save; Ctrl+S always saves right away."
-              checked={settings.autosave}
-              onChange={(autosave) => {
-                settings.update({ autosave });
-                // Turning autosave back on saves what is pending.
-                if (autosave) void flushAll();
+      <div className="settings__body">
+        <aside className="settings__index-column">
+          <nav className="settings__index" aria-label="Topics of this tab">
+            {groups.map((title) => (
+              <button key={title} type="button" className="settings__index-item" onClick={() => goToGroup(title)}>
+                {title}
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <div className="settings__main">
+          <div className="settings__search">
+            <input
+              type="search"
+              className="text-input"
+              placeholder="Search settings…"
+              aria-label="Search settings"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                // Escape clears the search first; a second Escape closes the dialog.
+                if (e.key === 'Escape' && query) {
+                  e.preventDefault();
+                  setQuery('');
+                }
               }}
             />
-            <Toggle
-              label="Rename files with their documents"
-              hint="Changing the name at the top of a stat sheet, initiative, party or tables file renames its file too. Links to the file are updated."
-              checked={settings.renameFileWithName}
-              onChange={(renameFileWithName) => settings.update({ renameFileWithName })}
-            />
-            <Segmented<string>
-              label="Undo history"
-              hint="How many files remember their edits for Ctrl+Z (undo) and Ctrl+Y (redo). The file edited longest ago is forgotten first."
-              value={String(settings.undoFiles)}
-              onChange={(value) => settings.update({ undoFiles: Number(value) })}
-              choices={[
-                { value: '0', label: 'Off' },
-                { value: '5', label: '5 files' },
-                { value: '20', label: '20 files' },
-                { value: '50', label: '50 files' },
-              ]}
-            />
-            <Searchable text="Example campaign reset example campaign">
-              <div className="setting">
-                <span className="setting__label">Example campaign</span>
-                <div>
-                  <button
-                    type="button"
-                    className="text-button"
-                    disabled={!opfsAvailable()}
-                    onClick={() => void resetExampleCampaign(() => setOpen(false))}
-                  >
-                    <Icon name="refresh" size={16} />
-                    Reset example campaign…
-                  </button>
-                </div>
-                <p className="setting__hint">
-                  Rolls the example campaign back to its default: every change you made to it (files, notes, library
-                  entries, open tabs) is replaced by the original, and the example opens. Your own campaigns are not
-                  touched.
-                </p>
-              </div>
-            </Searchable>
-            <Toggle
-              label="Show JSON data options"
-              hint="Adds Show JSON source to the tile menu of stat sheets, initiative and party files, to view and edit the raw file. Files with problems always open as JSON."
-              checked={settings.showJsonOptions}
-              onChange={(showJsonOptions) => settings.update({ showJsonOptions })}
-            />
-          </Panel>
+          </div>
+          <div className="settings__tabs" role="tablist" aria-label="Settings sections" hidden={searching}>
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`settings-tab-${t.id}`}
+                className="settings__tab"
+                aria-selected={current === t.id}
+                aria-controls={`settings-panel-${t.id}`}
+                tabIndex={current === t.id ? 0 : -1}
+                onClick={() => setTab(t.id)}
+                onKeyDown={onTabKey}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
 
-          <Panel id="app" current={current} searching={searching}>
-            <Toggle
-              label="Enable experimental features"
-              hint="Turns on features that are still being tried out. There are none at the moment; new experiments will show up here. On by default only in the latest preview build."
-              checked={experimentalEnabled}
-              onChange={(enableExperimental) => settings.update({ enableExperimental })}
-            />
-            {!desktop && (
-              <Searchable text="Install app desktop Android apps download releases offline">
-                <div className="setting">
-                  <p className="setting__hint">
-                    {android
-                      ? 'Running as the Android app. It works offline and looks for a new version on start; you are asked before it downloads.'
-                      : installed
-                        ? 'Running as an installed app. It works offline and updates itself; you are asked before a new version loads.'
-                        : installable
-                          ? 'Install Dungeon Manager to open it in its own window and use it offline.'
-                          : 'Dungeon Manager works offline once loaded. To install it, use your browser\'s "Install app" or "Add to Home Screen" menu item.'}
-                  </p>
-                  <InstallButton variant="settings" />
-                  <a className="text-button settings__releases" href={RELEASES_URL} target="_blank" rel="noreferrer">
-                    <Icon name="download" size={16} />
-                    Desktop and Android apps on GitHub
-                  </a>
-                </div>
-              </Searchable>
-            )}
-          </Panel>
-          <p className="settings__none">No settings match “{query.trim()}”.</p>
+          {/* Hidden panels stay mounted (their state is kept) but take no room, so there is no spare scrolling space. */}
+          <SearchContext.Provider value={query}>
+            <div ref={panels} className={`settings__panels${searching ? ' settings__panels--searching' : ''}`}>
+              <Panel id="appearance" current={current} searching={searching}>
+                <Group title="Theme and colours">
+                  <Segmented<Settings['theme']>
+                    label="Theme"
+                    value={settings.theme}
+                    onChange={(theme) => settings.update({ theme })}
+                    choices={[
+                      { value: 'system', label: 'System', icon: 'monitor' },
+                      { value: 'light', label: 'Light', icon: 'sun' },
+                      { value: 'dark', label: 'Dark', icon: 'moon' },
+                    ]}
+                  />
+                  <Segmented<string>
+                    label="Colour theme"
+                    hint="The look of the app: colours, fonts and corners. Light and dark above still apply within a theme."
+                    value={settings.colorTheme}
+                    onChange={(colorTheme) => settings.update({ colorTheme })}
+                    choices={[
+                      ...BUILT_IN_THEMES.map((t) => ({ value: t.id as string, label: t.label })),
+                      ...settings.customThemes.map((t) => ({ value: t.id, label: t.name })),
+                    ]}
+                  />
+                  <ThemeImport />
+                </Group>
+                <Group title="Accessibility">
+                  <Segmented<Settings['contrast']>
+                    label="Contrast"
+                    hint="High contrast uses stronger text, borders and focus rings."
+                    value={settings.contrast}
+                    onChange={(contrast) => settings.update({ contrast })}
+                    choices={[
+                      { value: 'system', label: 'System' },
+                      { value: 'normal', label: 'Normal' },
+                      { value: 'more', label: 'High' },
+                    ]}
+                  />
+                  <Segmented<Settings['motion']>
+                    label="Motion"
+                    hint="Reduced turns off transitions and dice animations."
+                    value={settings.motion}
+                    onChange={(motion) => settings.update({ motion })}
+                    choices={[
+                      { value: 'system', label: 'System' },
+                      { value: 'full', label: 'Full' },
+                      { value: 'reduced', label: 'Reduced' },
+                    ]}
+                  />
+                </Group>
+              </Panel>
+
+              <Panel id="play" current={current} searching={searching}>
+                <Group title="Sheets">
+                  <Segmented<Settings['defaultSheetMode']>
+                    label="Sheets and initiative open in"
+                    value={settings.defaultSheetMode}
+                    onChange={(defaultSheetMode) => settings.update({ defaultSheetMode })}
+                    choices={[
+                      { value: 'view', label: 'View mode' },
+                      { value: 'edit', label: 'Edit mode' },
+                    ]}
+                  />
+                  <Toggle
+                    label="Show un-set proficiencies on characters"
+                    checked={settings.showUnsetForCharacters}
+                    onChange={(showUnsetForCharacters) => settings.update({ showUnsetForCharacters })}
+                  />
+                  <Toggle
+                    label="Show un-set proficiencies on creatures"
+                    hint="Lists saving throws and skills without proficiency on stat sheets. Each sheet can override this in edit mode."
+                    checked={settings.showUnsetForCreatures}
+                    onChange={(showUnsetForCreatures) => settings.update({ showUnsetForCreatures })}
+                  />
+                  <Toggle
+                    label="Show notes on sheets, encounters and parties"
+                    hint="The Notes panel at the bottom of stat sheets, initiative files and parties. Hiding it keeps the text in the file."
+                    checked={settings.showNotes}
+                    onChange={(showNotes) => settings.update({ showNotes })}
+                  />
+                </Group>
+                <Group title="Notes">
+                  <Toggle
+                    label="Show front matter in notes"
+                    hint="Shows the front matter of a note (the --- block at the top) as a table above its rendered text."
+                    checked={settings.showFrontMatter}
+                    onChange={(showFrontMatter) => settings.update({ showFrontMatter })}
+                  />
+                </Group>
+                <Group title="Dice">
+                  <Toggle
+                    label="Animate dice rolls"
+                    checked={settings.diceAnimation}
+                    onChange={(diceAnimation) => settings.update({ diceAnimation })}
+                  />
+                  <Toggle
+                    label="Keep rolling until stopped"
+                    hint="Dice shuffle until you press Enter or Stop. Needs dice animation and full motion."
+                    checked={settings.keepRolling}
+                    onChange={(keepRolling) => settings.update({ keepRolling })}
+                  />
+                  <Toggle
+                    label="Roll history"
+                    hint="Lists recent rolls in the dice popup."
+                    checked={settings.rollHistory}
+                    onChange={(rollHistory) => settings.update({ rollHistory })}
+                  />
+                </Group>
+                <Group title="Combat">
+                  <Segmented<Settings['attackProficiencyPrompt']>
+                    label="Ask about proficiency when adding an attack roll from an item"
+                    hint="Not proficient (default): the proficiency bonus is added when the sheet's proficiencies match the item (for example the tag martial and Martial Weapons), and a popup asks when they don't match. Off: never asks. Always: a popup asks every time, starting from the same guess."
+                    value={settings.attackProficiencyPrompt}
+                    onChange={(attackProficiencyPrompt) => settings.update({ attackProficiencyPrompt })}
+                    choices={[
+                      { value: 'off', label: 'Off' },
+                      { value: 'unsure', label: 'Not proficient' },
+                      { value: 'always', label: 'Always' },
+                    ]}
+                  />
+                  <Toggle
+                    label="Remove expired status effects"
+                    hint="Status effects with a duration are removed when their rounds run out in the Initiative view, instead of being marked expired. Going back a round does not bring them back."
+                    checked={settings.removeExpiredEffects}
+                    onChange={(removeExpiredEffects) => settings.update({ removeExpiredEffects })}
+                  />
+                  <Toggle
+                    label="Initiative columns"
+                    hint="Lists the initiative cards in several columns when the tile is wide enough, instead of one."
+                    checked={settings.initiativeColumns}
+                    onChange={(initiativeColumns) => settings.update({ initiativeColumns })}
+                  />
+                  <Segmented<Settings['concentrationPrompt']>
+                    label="Concentration saves"
+                    hint="When a concentrating participant takes damage in the Initiative view."
+                    value={settings.concentrationPrompt}
+                    onChange={(concentrationPrompt) => settings.update({ concentrationPrompt })}
+                    choices={[
+                      { value: 'popup', label: 'Popup' },
+                      { value: 'hint', label: 'Hint' },
+                      { value: 'off', label: 'Off' },
+                    ]}
+                  />
+                  <Segmented<Settings['deathSavePrompt']>
+                    label="Death saves: rolls on a dying character's turn and failures from damage at 0 HP"
+                    hint="Popup: the dice roller opens with the death save on their turn, and failures from damage at 0 HP (all three for massive damage) are marked right away. Hint: both wait as a glowing hint on the participant until you roll or mark them. Off: neither, death saves are tracked by hand."
+                    value={settings.deathSavePrompt}
+                    onChange={(deathSavePrompt) => settings.update({ deathSavePrompt })}
+                    choices={[
+                      { value: 'popup', label: 'Popup' },
+                      { value: 'hint', label: 'Hint' },
+                      { value: 'off', label: 'Off' },
+                    ]}
+                  />
+                </Group>
+              </Panel>
+
+              <Panel id="files" current={current} searching={searching}>
+                <Group title="File tree and tabs">
+                  <Toggle
+                    label="Show images in the file tree"
+                    hint="Portraits and other images are hidden in the sidebar by default."
+                    checked={settings.showImages}
+                    onChange={(showImages) => settings.update({ showImages })}
+                  />
+                  <Toggle
+                    label="Show file type icons in the file tree"
+                    hint="Marks stat sheets, initiatives, parties and random tables with their icon."
+                    checked={settings.showFileIcons}
+                    onChange={(showFileIcons) => settings.update({ showFileIcons })}
+                  />
+                  <Toggle
+                    label="Always open files in a new tab"
+                    hint="Files from the sidebar replace the active tab. With this on, they open in a new tab next to it instead. Ctrl+Shift + click always opens a new tab, whatever this says."
+                    checked={settings.alwaysNewTab}
+                    onChange={(alwaysNewTab) => settings.update({ alwaysNewTab })}
+                  />
+                </Group>
+                <Group title="Library">
+                  <Toggle
+                    label="Open the library in a tab"
+                    hint="The Library button opens the library as a tab in the active tile instead of a popup. Not used on phones."
+                    checked={settings.libraryAsTab}
+                    onChange={(libraryAsTab) => settings.update({ libraryAsTab })}
+                  />
+                  <Toggle
+                    label="Link entries dragged from the library"
+                    hint="Features, spells and items dragged out of the library tab stay linked to their library entry and follow its changes. Off: they are plain copies."
+                    checked={settings.linkLibraryDrops}
+                    onChange={(linkLibraryDrops) => settings.update({ linkLibraryDrops })}
+                  />
+                  <Segmented<Settings['srdDrop']>
+                    label="Dragging SRD entries into a card index"
+                    hint="Ask: a popup offers the choices. Card: the entry is stored in the card. File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and the card links to it. An entry that can't be made that way asks instead."
+                    value={settings.srdDrop}
+                    onChange={(srdDrop) => settings.update({ srdDrop })}
+                    choices={[
+                      { value: 'ask', label: 'Ask' },
+                      { value: 'card', label: 'Card' },
+                      { value: 'file', label: 'File' },
+                      { value: 'library', label: 'Library' },
+                    ]}
+                  />
+                </Group>
+                <Group title="Saving">
+                  <Toggle
+                    label="Save automatically"
+                    hint="Edits are written to the campaign folder a moment after you make them. When off, press Ctrl+S (Cmd+S on a Mac) to save; Ctrl+S always saves right away."
+                    checked={settings.autosave}
+                    onChange={(autosave) => {
+                      settings.update({ autosave });
+                      // Turning autosave back on saves what is pending.
+                      if (autosave) void flushAll();
+                    }}
+                  />
+                  <Toggle
+                    label="Rename files with their documents"
+                    hint="Changing the name at the top of a stat sheet, initiative, party or tables file renames its file too. Links to the file are updated."
+                    checked={settings.renameFileWithName}
+                    onChange={(renameFileWithName) => settings.update({ renameFileWithName })}
+                  />
+                  <Segmented<string>
+                    label="Undo history"
+                    hint="How many files remember their edits for Ctrl+Z (undo) and Ctrl+Y (redo). The file edited longest ago is forgotten first."
+                    value={String(settings.undoFiles)}
+                    onChange={(value) => settings.update({ undoFiles: Number(value) })}
+                    choices={[
+                      { value: '0', label: 'Off' },
+                      { value: '5', label: '5 files' },
+                      { value: '20', label: '20 files' },
+                      { value: '50', label: '50 files' },
+                    ]}
+                  />
+                </Group>
+                <Group title="Example campaign and data">
+                  <Searchable text="Example campaign reset example campaign">
+                    <div className="setting">
+                      <span className="setting__label">Example campaign</span>
+                      <div className="segmented">
+                        <button
+                          type="button"
+                          className="segmented__button"
+                          disabled={!opfsAvailable()}
+                          onClick={() => void resetExampleCampaign(() => setOpen(false))}
+                        >
+                          <Icon name="refresh" size={16} />
+                          Reset example campaign…
+                        </button>
+                      </div>
+                      <p className="setting__hint">
+                        Rolls the example campaign back to its default: every change you made to it (files, notes,
+                        library entries, open tabs) is replaced by the original, and the example opens. Your own
+                        campaigns are not touched.
+                      </p>
+                    </div>
+                  </Searchable>
+                  <Toggle
+                    label="Show JSON data options"
+                    hint="Adds Show JSON source to the tile menu of stat sheets, initiative and party files, to view and edit the raw file. Files with problems always open as JSON."
+                    checked={settings.showJsonOptions}
+                    onChange={(showJsonOptions) => settings.update({ showJsonOptions })}
+                  />
+                </Group>
+              </Panel>
+
+              <Panel id="app" current={current} searching={searching}>
+                <Group title="Experiments">
+                  <Toggle
+                    label="Enable experimental features"
+                    hint="Turns on features that are still being tried out. There are none at the moment; new experiments will show up here. On by default only in the latest preview build."
+                    checked={experimentalEnabled}
+                    onChange={(enableExperimental) => settings.update({ enableExperimental })}
+                  />
+                </Group>
+                {!desktop && (
+                  <Group title="Install">
+                    <Searchable text="Install app desktop Android apps download releases offline">
+                      <div className="setting">
+                        <p className="setting__hint">
+                          {android
+                            ? 'Running as the Android app. It works offline and looks for a new version on start; you are asked before it downloads.'
+                            : installed
+                              ? 'Running as an installed app. It works offline and updates itself; you are asked before a new version loads.'
+                              : installable
+                                ? 'Install Dungeon Manager to open it in its own window and use it offline.'
+                                : 'Dungeon Manager works offline once loaded. To install it, use your browser\'s "Install app" or "Add to Home Screen" menu item.'}
+                        </p>
+                        <InstallButton variant="settings" />
+                        <a
+                          className="text-button settings__releases"
+                          href={RELEASES_URL}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Icon name="download" size={16} />
+                          Desktop and Android apps on GitHub
+                        </a>
+                      </div>
+                    </Searchable>
+                  </Group>
+                )}
+              </Panel>
+              <p className="settings__none">No settings match “{query.trim()}”.</p>
+            </div>
+          </SearchContext.Provider>
+
+          <footer className="settings__footer">
+            <button type="button" className="text-button" onClick={settings.reset}>
+              Reset to defaults
+            </button>
+          </footer>
         </div>
-      </SearchContext.Provider>
-
-      <footer className="settings__footer">
-        <button type="button" className="text-button" onClick={settings.reset}>
-          Reset to defaults
-        </button>
-      </footer>
+      </div>
     </dialog>
   );
 }
@@ -452,6 +510,16 @@ function Panel({
       <h3 className="settings__section-title">{TABS.find((t) => t.id === id)?.label}</h3>
       {children}
     </section>
+  );
+}
+
+/** A sub-topic of a tab: a small title and the settings below it, set off from the one before by a separator. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="settings__group" role="group" aria-label={title}>
+      <h4 className="settings__group-title">{title}</h4>
+      {children}
+    </div>
   );
 }
 
@@ -551,25 +619,32 @@ function ThemeImport() {
     <Searchable text="Colour theme import theme json file font colours example remove">
       <div className="setting">
         <div className="settings__theme-actions">
-          <button type="button" className="text-button" onClick={() => input.current?.click()}>
-            <Icon name="download" size={16} />
-            Import theme…
-          </button>
-          {current && (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() =>
-                update({ customThemes: customThemes.filter((t) => t.id !== current.id), colorTheme: 'default' })
-              }
-            >
-              <Icon name="trash" size={16} />
-              Remove “{current.name}”
+          <div className="segmented">
+            <button type="button" className="segmented__button" onClick={() => input.current?.click()}>
+              <Icon name="download" size={16} />
+              Import theme…
             </button>
+          </div>
+          {current && (
+            <div className="segmented">
+              <button
+                type="button"
+                className="segmented__button"
+                onClick={() =>
+                  update({ customThemes: customThemes.filter((t) => t.id !== current.id), colorTheme: 'default' })
+                }
+              >
+                <Icon name="trash" size={16} />
+                Remove “{current.name}”
+              </button>
+            </div>
           )}
-          <button type="button" className="text-button" onClick={downloadExample}>
-            Download an example theme
-          </button>
+          <div className="segmented">
+            <button type="button" className="segmented__button" onClick={downloadExample}>
+              <Icon name="download" size={16} />
+              Download an example theme
+            </button>
+          </div>
         </div>
         <input
           ref={input}

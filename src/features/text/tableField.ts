@@ -1,5 +1,5 @@
 import { ensureSyntaxTree } from '@codemirror/language';
-import { EditorSelection, EditorState, Facet, StateEffect, StateField, type Range } from '@codemirror/state';
+import { EditorSelection, EditorState, Facet, StateEffect, StateField, type Range, type Text } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
 import { TableWidget } from './editorWidgets';
 import type { LinkActions } from './linkActions';
@@ -89,9 +89,49 @@ const keepOutOfTables = EditorState.transactionFilter.of((tr) => {
   return moved ? [tr, { selection: EditorSelection.create(ranges, tr.selection.mainIndex), sequential: true }] : tr;
 });
 
+const isTableLine = (line: string) => line.trimStart().startsWith('|');
+
+/**
+ * Pasting a table right below (or above) another one must not glue them into one broken table: an empty line is
+ * added between them. `separateTables` is the text to insert, given the document and where it goes.
+ */
+export function separatedPaste(doc: Text, from: number, to: number, insert: string): string {
+  if (!isTableLine(insert.trim().split('\n')[0] ?? '')) return insert;
+  const at = doc.lineAt(from);
+  let out = insert;
+  const prev = at.number > 1 ? doc.line(at.number - 1) : null;
+  // Directly below a table line (or in its last line, which the paste moves below).
+  if (from === at.to && isTableLine(at.text)) out = '\n\n' + out;
+  else if (from === at.from && at.text.trim() === '' && prev && isTableLine(prev.text)) out = '\n' + out;
+  const after = doc.lineAt(to);
+  if (to === after.from && isTableLine(after.text) && !out.endsWith('\n\n')) out += out.endsWith('\n') ? '\n' : '\n\n';
+  return out;
+}
+
+const separateTables = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !tr.isUserEvent('input.paste')) return tr;
+  let single: { from: number; to: number; insert: string } | null = null;
+  let count = 0;
+  tr.changes.iterChanges((from, to, _a, _b, inserted) => {
+    count++;
+    single = { from, to, insert: inserted.toString() };
+  });
+  if (count !== 1 || !single) return tr;
+  const { from, to, insert } = single as { from: number; to: number; insert: string };
+  const next = separatedPaste(tr.startState.doc, from, to, insert);
+  if (next === insert) return tr;
+  return {
+    changes: { from, to, insert: next },
+    selection: EditorSelection.cursor(from + next.length),
+    userEvent: 'input.paste',
+    scrollIntoView: true,
+  };
+});
+
 /** The table drawing with the focus tracking it depends on. */
 export const tableExtensions = [
   keepOutOfTables,
+  separateTables,
   hasFocus,
   // `focus` and `blur` do not bubble, so a text field inside a table cell does not count as the editor's focus.
   EditorView.domEventHandlers({

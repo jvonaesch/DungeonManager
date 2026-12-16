@@ -54,6 +54,8 @@ In edit mode the header has a picture button and a tag button. The picture (`ima
 
 ### Tables
 
+Two details: a `|` inside a `[[link|text]]` does not split a cell (no `\|` needed), and pasting a table directly below or above another one puts an empty line between them, so they stay two tables (`separatedPaste()` in `tableField.ts`).
+
 Markdown (pipe) tables are editable without touching the pipes (not the app's [[Random Tables View|random tables]]). The logic is plain data code in `tableEdit.ts` (parse the lines into raw cell texts, change rows, columns and alignment, write the lines back; `|` typed in a cell is escaped as `\|`); `TableWidget` in `editorWidgets.ts` is the interface:
 
 - **Menu**: right-click a cell: *Insert…* (row above / below, column left / right), a red *Delete…* with an × icon (row, column), *Align column*, and *Delete table*, every entry with an icon (`row-add-before`, `column-add-after`, `row-remove`, `align-left` … in [[Icons]]); *Delete table* asks for confirmation first.

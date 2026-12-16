@@ -2,6 +2,8 @@ import { itemStats } from '../items/itemFields';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { Icon } from '../../icons/Icon';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
+import { addToCardIndexEntries, hasCardKind } from './cardIndexMenu';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { libraryDragProps } from './libraryDrag';
 import { Popup } from '../../app/dialogs/Popup';
@@ -37,6 +39,49 @@ import { closeLibraryEditor, useLibraryEditor } from './libraryCardStore';
 import '../../styles/library.css';
 
 const close = closeLibrary;
+
+/**
+ * Writes a library entry or an SRD import as a new file of its type (an item file, a stat sheet) in the current folder
+ * and opens it for editing; the library popup closes. The one way every library entry becomes a file.
+ */
+async function createFileFromEntry(kind: 'items' | 'sheets', entry: LibraryItem | StatSheet): Promise<void> {
+  const campaignState = useCampaign.getState();
+  const folder = campaignState.currentFolder();
+  let path: string | null;
+  if (kind === 'sheets') {
+    path = await campaignState.createFileWith(folder, entry.name, entry as StatSheet);
+  } else {
+    const { name, notes, contents, ...rest } = entry as LibraryItem;
+    path = await campaignState.createFileWith(folder, name, {
+      ...newItemFile(name),
+      notes,
+      contents,
+      ...itemStats(rest),
+    });
+  }
+  if (path) {
+    // The new file replaces the popup: it is selected in the sidebar and open for editing.
+    close();
+    useWorkspace.getState().openFile(path, { mode: 'edit' });
+  }
+}
+
+/** The right-click menu of a library entry or SRD result: *Create file* (items, stat sheets) and *Add to card index*. */
+async function libraryEntryMenu(kind: LibraryKind, entry: Entry, scope: LibraryScope | 'srd'): Promise<MenuEntry[]> {
+  return [...fileEntries(kind, entry), ...(await addToCardIndexEntries(kind, entry, scope))];
+}
+
+/** The *Create file* menu entry of a library entry, for the types that have a file of their own. */
+function fileEntries(kind: LibraryKind, entry: Entry): MenuEntry[] {
+  if (kind !== 'items' && kind !== 'sheets') return [];
+  return [
+    {
+      label: kind === 'items' ? 'Create item file' : 'Create stat sheet file',
+      icon: 'file-plus',
+      onSelect: () => void createFileFromEntry(kind, entry as LibraryItem | StatSheet),
+    },
+  ];
+}
 const otherScope = (scope: LibraryScope): LibraryScope => (scope === 'global' ? 'campaign' : 'global');
 const libraryName = (scope: LibraryScope) => (scope === 'global' ? 'global library' : 'campaign library');
 
@@ -340,22 +385,8 @@ export function LibraryContent({
 
   /** Writes the SRD entry as a new file of the matching type in the current folder and opens it for editing. */
   async function createFileFromSrd(item: SrdEntry) {
-    const campaignState = useCampaign.getState();
-    const folder = campaignState.currentFolder();
-    let path: string | null = null;
-    if (item.kind === 'monsters') {
-      const { sheet } = item.entry;
-      path = await campaignState.createFileWith(folder, sheet.name, sheet);
-    } else if (item.kind === 'equipment') {
-      const { name, notes, contents, ...rest } = pickedItem(item.entry);
-      const file = { ...newItemFile(name), notes, contents, ...itemStats(rest) };
-      path = await campaignState.createFileWith(folder, name, file);
-    }
-    if (path) {
-      // The new file replaces the popup: it is selected in the sidebar and open for editing.
-      close();
-      useWorkspace.getState().openFile(path, { mode: 'edit' });
-    }
+    if (item.kind === 'monsters') await createFileFromEntry('sheets', item.entry.sheet);
+    else if (item.kind === 'equipment') await createFileFromEntry('items', pickedItem(item.entry));
   }
 
   function srdActions(item: SrdEntry) {
@@ -444,6 +475,20 @@ export function LibraryContent({
           key={kind}
           kind={kind === 'sheets' ? 'monsters' : kind === 'items' ? 'equipment' : (kind as 'features' | 'spells')}
           actions={srdActions}
+          menu={
+            hasCampaign && !onPick
+              ? (item) =>
+                  libraryEntryMenu(
+                    kind,
+                    item.kind === 'monsters'
+                      ? item.entry.sheet
+                      : item.kind === 'equipment'
+                        ? pickedItem(item.entry)
+                        : (item.entry as Entry),
+                    'srd',
+                  )
+              : undefined
+          }
           draggable={draggable}
         />
       ) : (
@@ -653,6 +698,14 @@ function SavedEntries<T extends Entry>({
                         key={entry.name}
                         className="feature-library__item"
                         {...(draggable ? libraryDragProps(kind, entry, section.scope) : {})}
+                        onContextMenu={(e) => {
+                          if (!manage || !hasCampaign || !hasCardKind(kind)) return;
+                          e.preventDefault();
+                          const at = { x: e.clientX, y: e.clientY };
+                          void libraryEntryMenu(kind, entry, section.scope).then(
+                            (entries) => entries.length && openMenu(at, entries, `${entry.name} options`),
+                          );
+                        }}
                       >
                         <button
                           type="button"
@@ -677,28 +730,30 @@ function SavedEntries<T extends Entry>({
                             </span>
                           )}
                         </button>
-                        {manage && (hasCampaign || section.scope === 'campaign') && (
+                        <span className="feature-library__actions">
+                          {manage && (hasCampaign || section.scope === 'campaign') && (
+                            <button
+                              type="button"
+                              className="icon-button icon-button--small"
+                              title={`Copy ${entry.name} to the ${libraryName(otherScope(section.scope))}`}
+                              onClick={() => void copy(section.scope, entry)}
+                            >
+                              <Icon
+                                name={section.scope === 'global' ? 'bookmark' : 'book'}
+                                size={14}
+                                label={`Copy ${entry.name} to the ${libraryName(otherScope(section.scope))}`}
+                              />
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="icon-button icon-button--small"
-                            title={`Copy ${entry.name} to the ${libraryName(otherScope(section.scope))}`}
-                            onClick={() => void copy(section.scope, entry)}
+                            title={`Delete ${entry.name} from the library`}
+                            onClick={() => void remove(section.scope, entry)}
                           >
-                            <Icon
-                              name={section.scope === 'global' ? 'bookmark' : 'book'}
-                              size={14}
-                              label={`Copy ${entry.name} to the ${libraryName(otherScope(section.scope))}`}
-                            />
+                            <Icon name="trash" size={14} label={`Delete ${entry.name} from the library`} />
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          className="icon-button icon-button--small"
-                          title={`Delete ${entry.name} from the library`}
-                          onClick={() => void remove(section.scope, entry)}
-                        >
-                          <Icon name="trash" size={14} label={`Delete ${entry.name} from the library`} />
-                        </button>
+                        </span>
                       </li>
                     );
                   })}
@@ -795,6 +850,7 @@ function EntryEditor<T extends Entry>({
   // An existing entry opens to be read, with an Edit button; a new one opens straight in the form.
   const [editing, setEditing] = useState(oldName === null);
   const error = adapter.useStore((st) => st.error);
+  const hasCampaign = useCampaign((s) => !!s.fs);
   const what = savedName ?? `new ${adapter.noun}`;
   const spell = adapter.noun === 'spell' ? (draft as unknown as LibrarySpell) : null;
   const table = adapter.noun === 'table';
@@ -852,6 +908,17 @@ function EntryEditor<T extends Entry>({
             <button key="close" type="button" className="text-button" onClick={onDone}>
               Close
             </button>
+            {hasCampaign && (kind === 'items' || kind === 'sheets') && (
+              <button
+                key="file"
+                type="button"
+                className="text-button"
+                onClick={() => void createFileFromEntry(kind, shown as unknown as LibraryItem | StatSheet)}
+              >
+                <Icon name="file-plus" size={14} />
+                {kind === 'items' ? 'Create item file' : 'Create stat sheet file'}
+              </button>
+            )}
             <button key="edit" type="button" className="mana-button" onClick={() => setEditing(true)}>
               <Icon name="pencil" size={14} />
               {adapter.editable ? 'Edit' : 'Rename'}

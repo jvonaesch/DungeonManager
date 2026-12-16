@@ -10,8 +10,12 @@
 }
 
 .spell__link-icon {
+  display: inline-flex;
   color: var(--color-text-muted);
   flex: none;
+  /* Level with the lowercase letters of the name, which sit below the middle of the line. */
+  position: relative;
+  top: 0.12em;
 }
 
 .spell__linked-note {

@@ -396,6 +396,10 @@ select {
 .settings--tabbed[open] {
   display: flex;
   flex-direction: column;
+  /* Only the panels scroll: the dialog itself never gets a second scroll bar or empty space below the footer. */
+  /* A fixed size, whatever the tab: only the panels scroll. */
+  height: min(44rem, calc(100dvh - 32px));
+  overflow: hidden;
 }
 
 .settings--tabbed .settings__panels {
@@ -404,20 +408,105 @@ select {
   overflow-y: auto;
 }
 
-/* Panels stack in one cell: the hidden ones keep their size, so switching tabs doesn't resize the dialog. */
+/* Only the shown panel takes room: no scrolling space left over from a taller tab (the dialog is as tall as the tab). */
 .settings__panels {
-  display: grid;
   border-bottom: var(--stroke) solid var(--color-border);
 }
 
 .settings__panels > .settings__section {
-  grid-area: 1 / 1;
   border-bottom: 0;
 }
 
 .settings__panels > .settings__section[hidden] {
+  display: none;
+}
+
+/* Sub-topics of a tab: a title, and a separator between one group and the one before. */
+.settings__group {
   display: flex;
-  visibility: hidden;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings__group + .settings__group {
+  padding-top: 16px;
+  border-top: var(--stroke) solid var(--color-border);
+}
+
+.settings__group-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* While searching, a group without a matching setting disappears with its title. */
+.settings__panels--searching .settings__group:not(:has(.setting)) {
+  display: none;
+}
+
+/* The topic index is a column left of the main part of the dialog; the main part keeps its width and the whole window,
+   index included, stays centred. Only wide windows have the column. */
+.settings__index-column {
+  display: none;
+}
+
+.settings__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.settings__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (min-width: 960px) {
+  .settings--tabbed {
+    width: min(calc(480px + 9.5rem), calc(100vw - 32px));
+  }
+
+  .settings__index-column {
+    display: block;
+    flex: none;
+    width: 9.5rem;
+    padding: 12px 8px;
+    border-right: var(--stroke) solid var(--color-border);
+  }
+
+  .settings__index {
+    position: sticky;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .settings__index-item {
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      color var(--duration) var(--ease),
+      background-color var(--duration) var(--ease);
+  }
+
+  .settings__index-item:hover,
+  .settings__index-item:focus-visible {
+    background: var(--color-hover);
+    color: var(--color-text-strong);
+  }
 }
 
 .settings__footer {
@@ -485,6 +574,39 @@ select {
 
 .segmented__option span:hover {
   color: var(--color-text-strong);
+}
+
+/* A single action in the look of the options: a button inside the frame, icon and text on one line. */
+.segmented__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 var(--stroke) var(--color-border-strong);
+  color: var(--color-text-strong);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
+}
+
+.segmented__button:hover:not(:disabled) {
+  background: var(--color-mana-soft);
+}
+
+.segmented__button:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.segmented__button:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
 }
 
 .segmented__option input:checked + span {

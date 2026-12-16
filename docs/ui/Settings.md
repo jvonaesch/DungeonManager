@@ -9,9 +9,9 @@ A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear bu
 
 ## Tabs
 
-The sections are tabs below the header: **Appearance**, **Play**, **Files** and **App**. Only the chosen tab's settings show; click a tab, or move between them with the arrow keys, `Home` and `End` once a tab has focus (WAI-ARIA tabs pattern: `role="tablist"`, `tab`, `tabpanel`). The dialog remembers the last tab until the page reloads and opens on Appearance after that.
+The sections are tabs below the header: **Appearance**, **Play**, **Files** and **App**. Each tab groups its settings by sub-topic (`Group` in `SettingsDialog.tsx`: a small title, groups set off by separators; while searching, groups without a match disappear). Only the chosen tab's settings show; click a tab, or move between them with the arrow keys, `Home` and `End` once a tab has focus (WAI-ARIA tabs pattern: `role="tablist"`, `tab`, `tabpanel`). The dialog remembers the last tab until the page reloads and opens on Appearance after that.
 
-All panels stay mounted and share one grid cell, so the dialog keeps the height of the tallest tab and doesn't jump when switching. The header, tabs and *Reset to defaults* stay in place; only the panels scroll when the window is too short (`.settings--tabbed` in `global.css`).
+All panels stay mounted (their state is kept), only the shown one takes room. The dialog has a **fixed size** (44rem high, at most the window, and 480px for the body plus the index column in wide windows) whatever the tab, so it never jumps; a short tab leaves empty space inside the panel area, a long one scrolls. The header, tabs and *Reset to defaults* stay in place; only the panels scroll when the window is too short (`.settings--tabbed` in `global.css`).
 
 ## Search
 
@@ -76,3 +76,7 @@ Code: `settings/experimental.ts` (`EXPERIMENTAL_TYPES`, `useExperimentalEnabled(
 - [[Visual Style]]
 - [[Window Layout]]
 - [[Documents]]
+
+The dialog itself never scrolls: only the panels do (`.settings--tabbed` has `overflow: hidden` and a maximum height of the window), so there is no second scroll bar or empty space below the footer.
+
+**Topic index.** In windows at least 960px wide, the dialog gets a slim **column on the left of its body** (`.settings__index-column`, under the header, which spans both) listing the groups of the shown tab; each entry scrolls its group into view. The main part (`.settings__main`: search, tabs, panels, footer) keeps its width, and the dialog as a whole, index included, stays centred. The column is always there in wide windows (every tab has at least one group, App has *Experiments* and *Install*); narrower windows don't draw it.

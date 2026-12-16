@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { LinkIcon } from '../library/LinkIcon';
 import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
@@ -302,14 +303,7 @@ export function FeatureCardView({
               className="feature__source-input"
             />
           )}
-          {own.link && (
-            <Icon
-              name="link"
-              size={12}
-              className="spell__link-icon"
-              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-            />
-          )}
+          {own.link && <LinkIcon link={own.link} kind="features" />}
           <SaveToLibraryButton entry={featureOfCard(card)} library={useFeatureLibrary} noun="feature" />
         </>
       }
@@ -462,14 +456,7 @@ export function ItemCardView({
       }
       extras={
         <>
-          {own.link && (
-            <Icon
-              name="link"
-              size={12}
-              className="spell__link-icon"
-              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-            />
-          )}
+          {own.link && <LinkIcon link={own.link} kind="items" />}
           <SaveToLibraryButton
             entry={itemOfCard(card)}
             library={useItemLibrary}

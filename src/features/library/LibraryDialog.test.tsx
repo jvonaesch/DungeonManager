@@ -11,6 +11,9 @@ import { FEATURE_LIBRARY_FILE, useFeatureLibrary } from './featureLibrary';
 import { Toolbar } from '../../app/layout/Toolbar';
 import { ConfirmDialog } from '../../app/dialogs/ConfirmDialog';
 import { SPELL_LIBRARY_FILE, useSpellLibrary } from './spellLibrary';
+import { useItemLibrary } from './itemLibrary';
+import { serializeDataFile } from '../../types/dataFile';
+import { newCardIndex } from '../../types/cardIndex';
 import { clearSrdCache } from '../srd/srdApi';
 import { useSrdPrefs } from '../srd/srdPrefs';
 import { clearOpen5eCache } from '../srd/open5eApi';
@@ -467,5 +470,52 @@ describe('spell library', () => {
     fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Library' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to campaign library' })));
     expect(useSpellLibrary.getState().campaign).toEqual([{ name: 'Light', level: 0 }]);
+  });
+});
+
+describe('creating files from library entries', () => {
+  it('creates an item file from a global library item by right-click, and from its popup', async () => {
+    useItemLibrary.setState({ global: [{ name: 'Rope', notes: 'Hempen' }], campaign: [], error: null });
+    render(
+      <>
+        <Toolbar />
+        <LibraryDialog />
+        <MenuHost />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Items', hidden: true }));
+    const row = screen.getByRole('button', { name: /^Rope/, hidden: true });
+    fireEvent.contextMenu(row);
+    await act(async () => fireEvent.click(await screen.findByRole('menuitem', { name: 'Create item file' })));
+    expect(JSON.parse((await fs.readText('Rope.json')).text)).toMatchObject({
+      type: 'item',
+      name: 'Rope',
+      notes: 'Hempen',
+    });
+  });
+
+  it('adds a library spell to a card index, linked to its library entry', async () => {
+    await fs.writeText('Spells.json', serializeDataFile(newCardIndex('Spells')));
+    await useCampaign.getState().refresh();
+    useSpellLibrary.setState({
+      global: [{ name: 'Fireball', level: 3, description: 'Boom' }],
+      campaign: [],
+      error: null,
+    });
+    render(
+      <>
+        <Toolbar />
+        <LibraryDialog />
+        <MenuHost />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Spells', hidden: true }));
+    fireEvent.contextMenu(screen.getByRole('button', { name: /^Fireball/, hidden: true }));
+    fireEvent.pointerEnter(await screen.findByRole('menuitem', { name: 'Add to card index' }));
+    await act(async () => fireEvent.click(await screen.findByRole('menuitem', { name: 'Spells.json' })));
+    const saved = JSON.parse((await fs.readText('Spells.json')).text);
+    expect(saved.cards[0]).toMatchObject({ kind: 'spell', name: 'Fireball', link: { global: 'Fireball', sync: true } });
   });
 });

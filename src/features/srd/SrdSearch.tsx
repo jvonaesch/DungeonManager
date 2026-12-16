@@ -42,6 +42,7 @@ import {
 import { describeOpen5eItem, open5eCreature, open5eCreatureKind, open5eItem } from './open5eContent';
 import { toCreature, type SrdCreature } from './srdCreatures';
 import { srdDragProps } from './srdDrag';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 
 /** How many results are shown (and their details loaded) at a time. */
 const PAGE = 20;
@@ -87,10 +88,13 @@ type Open5eState =
 export function SrdSearch({
   kind,
   actions,
+  menu,
   draggable = false,
 }: {
   kind: SrdGroup;
   actions: (item: SrdEntry) => ReactNode;
+  /** Right-click menu of a loaded result. */
+  menu?: (item: SrdEntry) => MenuEntry[] | Promise<MenuEntry[]>;
   /** Results can be dragged into card indexes (the library tab; a modal dialog covers every drop target). */
   draggable?: boolean;
 }) {
@@ -324,6 +328,7 @@ export function SrdSearch({
                     expanded={open === ref.url}
                     onToggle={() => setOpen(open === ref.url ? null : ref.url)}
                     actions={actions}
+                    menu={menu}
                     draggable={draggable}
                   />
                 );
@@ -344,6 +349,7 @@ export function SrdSearch({
                     expanded={open === id}
                     onToggle={() => setOpen(open === id ? null : id)}
                     actions={actions}
+                    menu={menu}
                     draggable={draggable}
                   />
                 );
@@ -408,6 +414,7 @@ function ResultRow({
   expanded,
   onToggle,
   actions,
+  menu,
   draggable,
 }: {
   name: string;
@@ -417,11 +424,21 @@ function ResultRow({
   expanded: boolean;
   onToggle: () => void;
   actions: (item: SrdEntry) => ReactNode;
+  menu?: (item: SrdEntry) => MenuEntry[] | Promise<MenuEntry[]>;
   draggable: boolean;
 }) {
   const text = line.filter(Boolean).join(' · ');
   return (
-    <li className="srd-search__item" {...(draggable && item ? srdDragProps(item) : {})}>
+    <li
+      className="srd-search__item"
+      {...(draggable && item ? srdDragProps(item) : {})}
+      onContextMenu={(e) => {
+        if (!item || !menu) return;
+        e.preventDefault();
+        const at = { x: e.clientX, y: e.clientY };
+        void Promise.resolve(menu(item)).then((entries) => entries.length && openMenu(at, entries, `${name} options`));
+      }}
+    >
       <button type="button" className="feature-library__pick" aria-haspopup="dialog" onClick={onToggle}>
         <span className="feature-library__name">
           <strong>{name}</strong>

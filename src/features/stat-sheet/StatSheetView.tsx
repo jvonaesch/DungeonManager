@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { LinkIcon } from '../library/LinkIcon';
 import { choose } from '../../app/dialogs/confirmStore';
 import { Icon } from '../../icons/Icon';
 import { ConcentrationMark } from './ConcentrationMark';
@@ -1174,14 +1175,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                               />
                             </>
                           )}
-                          {own.link && (
-                            <Icon
-                              name="link"
-                              size={12}
-                              className="spell__link-icon"
-                              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-                            />
-                          )}
+                          {own.link && <LinkIcon link={own.link} kind="features" />}
                           <RowMenu
                             entry={feature}
                             link={featureLinkParts(own, i)}
@@ -1269,14 +1263,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                                 <InlineMarkdown path={path} text={feature.source} />
                               </span>
                             )}
-                            {own.link && (
-                              <Icon
-                                name="link"
-                                size={12}
-                                className="spell__link-icon"
-                                label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-                              />
-                            )}
+                            {own.link && <LinkIcon link={own.link} kind="features" />}
                           </span>
                         </summary>
                         <MarkdownField
@@ -1810,14 +1797,7 @@ function EquipmentCard({
                     onChange={(name) => setItem(i, { name })}
                   />
                 )}
-                {linked && (
-                  <Icon
-                    name="link"
-                    size={12}
-                    className="spell__link-icon"
-                    label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-                  />
-                )}
+                {linked && <LinkIcon link={linked} kind="items" />}
                 <span className="attack__field">
                   <span className="text-muted">Qty</span>
                   <NumberField
@@ -1913,14 +1893,7 @@ function EquipmentCard({
                     ) : (
                       <InlineMarkdown path={path} text={item.name} />
                     )}
-                    {linked && (
-                      <Icon
-                        name="link"
-                        size={12}
-                        className="spell__link-icon"
-                        label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-                      />
-                    )}
+                    {linked && <LinkIcon link={items[i]?.link} kind="items" />}
                   </span>
                 )}
                 {item.quantity !== undefined && (
@@ -2342,14 +2315,7 @@ function SpellcastingCard({
               onChange={(name) => change({ name })}
             />
           )}
-          {own.link && (
-            <Icon
-              name="link"
-              size={12}
-              className="spell__link-icon"
-              label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-            />
-          )}
+          {own.link && <LinkIcon link={own.link} kind="spells" />}
           <span className="attack__field">
             <span className="text-muted">Level</span>
             <NumberField
@@ -2683,16 +2649,7 @@ function SpellcastingCard({
                                 <InlineMarkdown path={path} text={spell.name} />
                               )}
                             </span>
-                            {sc.spells[i].link && (
-                              <Icon
-                                name="link"
-                                size={12}
-                                className="spell__link-icon"
-                                label={
-                                  sc.spells[i].link?.sync ? 'Updates from its source' : 'Linked, keeps its own copy'
-                                }
-                              />
-                            )}
+                            {sc.spells[i].link && <LinkIcon link={sc.spells[i].link} kind="spells" />}
                           </summary>
                           {spellDetailRows(spell).length > 0 && (
                             <dl className="spell__details">

@@ -13,17 +13,26 @@ export interface TableData {
   rows: string[][];
 }
 
-/** Splits one table line into its raw cells; `\|` does not split. */
+/** Splits one table line into its raw cells; `\|` does not split, and neither does a `|` inside a `[[link|text]]`. */
 export function splitRow(line: string): string[] {
   let s = line.trim();
   if (s.startsWith('|')) s = s.slice(1);
   const cells: string[] = [];
   let cur = '';
+  let inLink = false;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     if (ch === '\\' && i + 1 < s.length) {
       cur += ch + s[++i];
-    } else if (ch === '|') {
+    } else if (s.startsWith('[[', i) && !inLink) {
+      inLink = true;
+      cur += '[[';
+      i++;
+    } else if (s.startsWith(']]', i) && inLink) {
+      inLink = false;
+      cur += ']]';
+      i++;
+    } else if (ch === '|' && !inLink) {
       cells.push(cur.trim());
       cur = '';
     } else cur += ch;

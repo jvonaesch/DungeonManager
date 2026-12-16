@@ -1,3 +1,4 @@
+import { CardIndexPicker } from './features/library/CardIndexPicker';
 import { useEffect } from 'react';
 import { Toolbar } from './app/layout/Toolbar';
 import { PhoneBar } from './app/layout/PhoneBar';
@@ -52,6 +53,7 @@ export default function App() {
       {phone && <PhoneBar />}
       <SettingsDialog />
       <ConfirmDialog />
+      <CardIndexPicker />
       <MenuHost />
       <DiceRoller />
       <LibraryDialog />

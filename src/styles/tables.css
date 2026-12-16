@@ -126,6 +126,8 @@
 .card-index__item[data-card-kind='item'] .tables__card-head,
 .card-index__item[data-card-kind='stat'] .tables__card-head {
   --title-size: 1.15rem;
+  /* Mixed-case titles: the icons are centred with the lowercase letters, which sit lower than the middle of the line. */
+  --title-nudge: 0.14em;
 }
 
 /* Item and stat cards: the font of the names in the stat sheet cards (heading font, as in a party or initiative). */
@@ -142,7 +144,7 @@
 .card-index__lead {
   flex: none;
   align-self: flex-start;
-  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 16px) / 2);
+  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 16px) / 2 + var(--title-nudge, 0em));
   color: var(--color-text-muted);
 }
 
@@ -150,8 +152,14 @@
   align-self: flex-start;
   width: 28px;
   height: 28px;
-  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 28px) / 2);
+  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 28px) / 2 + var(--title-nudge, 0em));
   border-radius: 7px;
+}
+
+/* The buttons after a title (save to library, enlarge, menu) stay level with its first line when the title wraps. */
+.tables__card-head > .icon-button {
+  align-self: flex-start;
+  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 24px) / 2 + var(--title-nudge, 0em));
 }
 
 /* The link icon after a title (spell, feature, item). */

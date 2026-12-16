@@ -52,6 +52,13 @@
   gap: 4px;
 }
 
+.feature-library__actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .feature-library__pick {
   flex: 1;
   display: flex;

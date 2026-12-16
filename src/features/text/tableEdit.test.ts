@@ -177,3 +177,33 @@ describe('selecting several cells', () => {
     expect(pasted.rows[3]).toEqual(['', 'z', 'w']);
   });
 });
+
+describe('pipes inside links', () => {
+  it('does not split a cell at the | of a [[link|text]]', async () => {
+    const { splitRow } = await import('./tableEdit');
+    expect(splitRow('| a | b ([[x|X]], [[y|Y]]) |')).toEqual(['a', 'b ([[x|X]], [[y|Y]])']);
+    const { parseMarkdown } = await import('./markdown');
+    const table = parseMarkdown('| W | Where |\n| - | - |\n| heroes | [[p]] ([[a|Aria]]) |').find(
+      (b) => b.type === 'table',
+    );
+    expect(table && 'rows' in table ? table.rows[0] : null).toHaveLength(2);
+  });
+});
+
+describe('separatedPaste', () => {
+  it('puts an empty line between a pasted table and the table it follows or precedes', async () => {
+    const { Text } = await import('@codemirror/state');
+    const { separatedPaste } = await import('./tableField');
+    const table = '| a | b |\n| - | - |\n| 1 | 2 |';
+    const doc = Text.of(['| x | y |', '| - | - |', '| 1 | 2 |']);
+    // Cursor at the end of the last table line: below the table, with a blank line between.
+    expect(separatedPaste(doc, doc.length, doc.length, table)).toBe('\n\n' + table);
+    // Cursor on an empty line directly below the table.
+    const below = Text.of(['| x | y |', '']);
+    expect(separatedPaste(below, below.length, below.length, table)).toBe('\n' + table);
+    // Plain text and paragraphs are left alone.
+    expect(separatedPaste(doc, doc.length, doc.length, 'just text')).toBe('just text');
+    const para = Text.of(['Hello', '']);
+    expect(separatedPaste(para, para.length, para.length, table)).toBe(table);
+  });
+});

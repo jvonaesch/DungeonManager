@@ -19,6 +19,11 @@
 - **Saving throws** can be set by hand.
 - **Item rows** on the sheet are one line with a chevron for details; linked spells can be edited at their source from the sheet.
 - **Item menus** offer one link option with File/Library submenus and name the matching proficiency; the hide toggles on an item field keep the value.
+- Card buttons (save to library, enlarge, menu) stay at the top when a card title wraps onto several lines.
+- Hovering the chain icon of a linked feature, spell or item says what it is linked to and whether it follows the source.
+- **Create file from the library:** right-click an item or stat sheet in the library (campaign, global or SRD results), or use the button in its popup. The separate toolbar *Add from library* button is gone: the Library button does it.
+- **Add to card index:** right-click a spell, feature, item, table or stat sheet in the library (or an SRD result) to add it to a card index, linked to its library entry; with many card indexes a search popup opens.
+- The *Reset example campaign* setting is a button in the style of the options.
 - Attack rows align their damage type in its own column, bar icons no longer leave gaps, and the attack icon is a double-sided battleaxe.
 - Fixed a stat sheet turning invalid after linking a feature to a feature card.
 
@@ -31,11 +36,12 @@
 - **Task checkboxes** can be ticked in the reading view.
 - **Pictures and tags** of a note: set them from the header (`image:` and `tags:` in the front matter), optionally show the whole front matter as a table (setting).
 - Several embedded cards on one line sit next to each other when there is room.
+- Pasting a table right after another keeps them separate, and links like `[[page|text]]` work inside table cells.
 - Inline markdown in the library and SRD search previews.
 - Clicking a linked feature, spell or item scrolls to its card and highlights it.
 
 ### App
 
-- **Settings search** and **colour themes**.
+- **Settings search** and **colour themes**; settings are grouped by sub-topic (with a clickable topic index on the left of the dialog in wide windows), and the dialog no longer shows a second scroll bar.
 - The sidebar supports keyboard multi-select and middle-click to open in the background.
 - The example campaign is up to date: library spells, item stats and tags, spending keywords and a checklist of things to try.

@@ -68,6 +68,21 @@ describe('tabs', () => {
     expect(tab('App')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('lists the topics of the shown tab in an index, and jumps to one', () => {
+    usePwa.setState({ desktop: false });
+    render(<SettingsDialog />);
+    const nav = () => screen.getByRole('navigation', { name: 'Topics of this tab', hidden: true });
+    expect(nav()).toHaveTextContent('Theme and colours');
+    expect(nav()).toHaveTextContent('Accessibility');
+    fireEvent.click(screen.getByRole('tab', { name: 'Play', hidden: true }));
+    expect(nav()).toHaveTextContent('Sheets');
+    expect(nav()).toHaveTextContent('Combat');
+    const scroll = vi.fn();
+    Element.prototype.scrollTo = scroll;
+    fireEvent.click(screen.getByRole('button', { name: 'Combat', hidden: true }));
+    expect(scroll).toHaveBeenCalled();
+  });
+
   it('keeps settings working inside a tab', () => {
     render(<SettingsDialog />);
     fireEvent.click(screen.getByRole('tab', { name: 'Play', hidden: true }));

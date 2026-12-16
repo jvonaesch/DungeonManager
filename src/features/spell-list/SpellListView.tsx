@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { LinkIcon } from '../library/LinkIcon';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
 import { PopupEditButton } from '../cards/PlainCards';
@@ -495,14 +496,7 @@ function SpellCard({
             )}
           </h3>
         )}
-        {own.link && (
-          <Icon
-            name="link"
-            size={12}
-            className="spell__link-icon"
-            label={synced ? 'Updates from its source' : 'Linked, keeps its own copy'}
-          />
-        )}
+        {own.link && <LinkIcon link={own.link} kind="spells" />}
         {fields ? (
           <span className="attack__field">
             <span className="text-muted">Level</span>
