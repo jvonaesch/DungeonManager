@@ -1,6 +1,8 @@
 import type { Attack } from '../../types/statSheet';
 
 /** Drag data of an attack of a stat sheet (JSON `{ file, index, attack }`), so it can be dropped onto another sheet. */
+/** Set next to the attack when its damage is a negative (healing) roll: the type is readable while dragging, the data is not. */
+export const HEALING_DRAG_TYPE = 'application/x-dungeon-manager-healing';
 export const ATTACK_DRAG_TYPE = 'application/x-dungeon-manager-attack';
 
 export interface AttackDrag {
@@ -21,7 +23,7 @@ export function readAttackDrag(raw: string): AttackDrag | null {
     return {
       file: data.file,
       index: data.index,
-      attack: { ...data.attack, toHit: data.attack.toHit ?? 0, damage: data.attack.damage ?? '' } as Attack,
+      attack: { ...data.attack, damage: data.attack.damage ?? '' } as Attack,
     };
   } catch {
     return null;

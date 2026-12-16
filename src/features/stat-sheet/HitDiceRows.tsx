@@ -1,7 +1,10 @@
+import { useRef } from 'react';
 import { dice } from '../dice/dice';
+import { applyHealing } from '../initiative/turnOrder';
+import { useSettings } from '../settings/settingsStore';
 import { parseNotation } from '../dice/notation';
 import type { StatSheet } from '../../types/statSheet';
-import { modifierOf } from './abilities';
+import { modifierOf, withHitPoints } from './abilities';
 import { AddButton, NumberField, RemoveButton, Rollable, TextField } from './fields';
 import { hitDicePool, withHitDiceRows, type HitDieSize } from './hitDice';
 
@@ -25,6 +28,12 @@ export function HitDiceRows({
   live: boolean;
   set: (patch: Partial<StatSheet>) => void;
 }) {
+  const spendOnRoll = useSettings((s) => s.spendHitDieOnRoll);
+  /**
+   * What the press left behind, for the roll that finishes later (at once without dice animation, before the sheet
+   * re-renders): the sheet and hit dice at the press. A reroll in the popup heals from the same hit points again.
+   */
+  const pressed = useRef<{ sheet: StatSheet; rows: HitDieSize[] } | null>(null);
   const hitDice = sheet.hitDice?.trim() ?? '';
   // Text that is no dice notation can't be shown as rows: edit it as text.
   if (hitDice && !parseNotation(hitDice).ok) {
@@ -97,7 +106,32 @@ export function HitDiceRows({
               />
             </>
           ) : (
-            <Rollable dice={dice(1, row.sides, con)} label={`${who} · Hit die`} name={`d${row.sides} hit die`}>
+            <Rollable
+              dice={dice(1, row.sides, con)}
+              label={`${who} · Hit die`}
+              name={`d${row.sides} hit die`}
+              spent={row.left === 0}
+              target="Healed"
+              // The press uses one die up (a setting) and the roll heals, a reroll in the popup replacing the first
+              // result; with no die left the roll is still possible but heals nothing.
+              onPress={() => {
+                if (!live) return;
+                // At full hit points the roll is free: no die is used up and nothing is healed.
+                const spend = row.left > 0 && sheet.hitPoints.current < sheet.hitPoints.max;
+                const after =
+                  spend && spendOnRoll ? rows.map((r, j) => (j === i ? { ...r, left: r.left - 1 } : r)) : rows;
+                if (after !== rows) write(after);
+                pressed.current = spend ? { sheet, rows: after } : null;
+              }}
+              onRolled={(total) => {
+                const at = pressed.current;
+                if (!live || !at) return;
+                set({
+                  ...withHitDiceRows(at.rows),
+                  ...withHitPoints(at.sheet, applyHealing(at.sheet.hitPoints, total)),
+                });
+              }}
+            >
               d{row.sides}
             </Rollable>
           )}

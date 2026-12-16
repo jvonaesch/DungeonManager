@@ -106,3 +106,12 @@ export const parseSpellLibrary = helpers.parse;
 export const serializeSpellLibrary = helpers.serialize;
 
 export const useSpellLibrary = createLibraryStore(config);
+
+/**
+ * Whether a spell's dice are damage or healing. The spell only stores the dice, so it is read from the description:
+ * a spell that restores hit points and deals no damage heals ("A creature you touch regains a number of hit points").
+ */
+export function spellRollKind(spell: Pick<Spell, 'description'>): 'damage' | 'healing' {
+  const text = spell.description ?? '';
+  return /\b(regains?|restores?|heals?|healing)\b/i.test(text) && !/\bdamage\b/i.test(text) ? 'healing' : 'damage';
+}

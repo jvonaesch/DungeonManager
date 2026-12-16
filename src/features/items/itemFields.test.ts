@@ -43,7 +43,10 @@ describe('item fields', () => {
     const entries = itemLinkEntries({ name: 'Rope', link: { library: 'Rope', sync: true } }, lookup, () => undefined);
     expect(entries).toHaveLength(1);
     const first = entries[0] as { label: string; submenu: { label: string }[] };
-    expect(first.label).toBe('Linked to "Rope" in campaign library');
+    expect(first.label).toBe('Linked to campaign library');
+    // The source is named only when its name differs from the item's.
+    const renamed = itemLinkEntries({ name: 'Cord', link: { library: 'Rope', sync: true } }, lookup, () => undefined);
+    expect((renamed[0] as { label: string }).label).toBe('Linked to campaign library (Rope)');
     expect(first.submenu.map((e) => e.label)).toEqual([
       'Updates from the campaign library',
       'Open library entry',

@@ -126,8 +126,17 @@ describe('StatSheetView', () => {
     fireEvent.click(screen.getByRole('heading', { level: 2, name: aria.name }));
     fireEvent.change(screen.getByLabelText('Sheet name'), { target: { value: 'Aria' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Aria' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add attack' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add attack/healing' }));
     expect(onChange.mock.lastCall![0].attacks).toHaveLength(3);
+  });
+
+  it('turns an attack into a healing action: no to-hit, no damage type, green roll', () => {
+    const onChange = renderSheet('edit', {
+      ...aria,
+      attacks: [{ name: 'Cure', toHit: 3, damage: '2d8+2', damageType: 'radiant' }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cure is a healing action' }));
+    expect(onChange.mock.lastCall![0].attacks[0]).toEqual({ name: 'Cure', damage: '2d8+2', healing: true });
   });
 
   it('adds proficiencies and languages through the inline plus chip in view mode', () => {
@@ -380,7 +389,7 @@ describe('adding rows, features and spells', () => {
     for (const [button, label] of [
       ['Add item', 'Item name'],
       ['Add feature', 'Feature name'],
-      ['Add attack', 'Attack name'],
+      ['Add attack/healing', 'Attack name'],
       ['Add spell', 'Spell name'],
     ]) {
       fireEvent.click(screen.getByRole('button', { name: button }));
@@ -908,6 +917,25 @@ describe('attack rolls from items', () => {
   });
 });
 
+describe('healing actions from spells', () => {
+  it('adds a healing action from the spell menu: no to-hit, no damage type', () => {
+    const caster: StatSheet = {
+      ...aria,
+      attacks: [],
+      spellcasting: {
+        ability: 'wis',
+        slots: [{ level: 1, max: 3, used: 0 }],
+        spells: [{ name: 'Cure Wounds', level: 1, damage: '1d8+2 radiant' }],
+      },
+    };
+    const onChange = renderSheet('view', caster);
+    fireEvent.contextMenu(screen.getByText('Cure Wounds').closest('li')!);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Player action from spell' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Healing action' }));
+    expect(onChange.mock.lastCall![0].attacks).toEqual([{ name: 'Cure Wounds', damage: '1d8+2', healing: true }]);
+  });
+});
+
 describe('dropping an item on the attacks', () => {
   const smith: StatSheet = {
     ...aria,
@@ -1219,20 +1247,20 @@ describe('reordering by pulling', () => {
         spellcasting: { ability: 'wis', slots: [], spells: [{ name: 'Bless', level: 1 }] },
       });
       fireEvent.contextMenu(screen.getByText('Bite').closest('li')!);
-      act(() => pick('Add attack'));
+      act(() => pick('New player action'));
       expect(onChange.mock.lastCall![0].attacks).toHaveLength(2);
       fireEvent.contextMenu(screen.getByText('Darkvision').closest('li')!);
-      act(() => pick('Add feature'));
+      act(() => pick('New feature'));
       expect(onChange.mock.lastCall![0].features).toHaveLength(2);
       fireEvent.contextMenu(screen.getByText('Bless').closest('li')!);
-      act(() => pick('Add spell'));
+      act(() => pick('New spell'));
       expect(onChange.mock.lastCall![0].spellcasting.spells).toHaveLength(2);
     });
 
     it('offers Add on the empty space of a card', () => {
       renderSheet('view', { ...aria, attacks: [] });
       fireEvent.contextMenu(screen.getByRole('region', { name: 'Attacks' }));
-      expect(menu().map((i) => (i === 'separator' ? i : i.label))).toEqual(['Add attack']);
+      expect(menu().map((i) => (i === 'separator' ? i : i.label))).toEqual(['New player action']);
     });
 
     it('removes a proficiency or language', () => {

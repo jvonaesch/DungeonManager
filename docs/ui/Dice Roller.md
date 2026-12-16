@@ -174,3 +174,7 @@ Only the history (and the roll counter) is saved; the last dice are kept until r
 - [[Visual Style]]
 - [[Icons]]
 - [[Text View#Dice rolls]] (roll buttons written in markdown)
+
+## Healing rolls
+
+An attack can be a **healing action** (`healing: true`, [[Stat Sheet Format]]): in edit mode the *heal* toggle of the attack row turns it on and removes its to-hit and damage type (and hides their fields). Its roll button is **green**; the setting *Show the minus sign of healing rolls* ([[Settings]]) draws a − before the dice. Dragging the roll button from an attack list onto a participant or party member heals it ([[Initiative View#Damage and heal buttons]]); dragging an attack (or an item, which makes one) onto the attacks of a sheet outlines them red, a healing action green. **Shift** while dropping an item or attack on the attacks makes the result a healing action.

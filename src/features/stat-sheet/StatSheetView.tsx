@@ -8,6 +8,7 @@ import { ITEM_FIELDS } from '../items/itemFields';
 import { copyItem, moveItems, useFoldedRows } from './foldRows';
 import {
   ATTACK_DRAG_TYPE,
+  HEALING_DRAG_TYPE,
   endAttackDrag,
   insertAttack,
   isOwnAttackDrag,
@@ -18,7 +19,7 @@ import {
 } from './attackDrag';
 import { moveOrCopy } from '../workspace/dragCopy';
 import { RowMenu } from './RowMenu';
-import { hasAttackDamage, hasSpellAttackDamage, itemAttack, spellAttack } from './itemAttack';
+import { asHealingAction, hasAttackDamage, hasSpellAttackDamage, itemAttack, spellAttack } from './itemAttack';
 import {
   nameEditable as spellNameEditable,
   sourceOf as spellSourceOf,
@@ -289,7 +290,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
   const addAttack = () => {
     const i = sheet.attacks.length;
     focusNew.request(`attack:${i}`);
-    set({ attacks: [...sheet.attacks, { name: '', toHit: 0, damage: '' }] });
+    set({ attacks: [...sheet.attacks, { name: '', damage: '' }] });
     startAttackEdit(i);
   };
   const addFeature = () => {
@@ -319,12 +320,12 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
     set({ attacks: copyItem(sheet.attacks, from, to) });
   };
   const attackDrag = useRowReorder(sheet.attacks.length, moveAttack, copyAttack);
-  const [attackOver, setAttackOver] = useState(false);
+  const [attackOver, setAttackOver] = useState<false | true | 'heal'>(false);
   /** Attacks dragged from another sheet land before the row they are dropped on (or at the end); Ctrl / Cmd copies. */
   const takeAttack = (e: DragEvent, at: number) => {
     const dragged = readAttackDrag(e.dataTransfer.getData(ATTACK_DRAG_TYPE));
     if (dragged && dragged.file !== path) {
-      set({ attacks: insertAttack(sheet.attacks, at, dragged.attack) });
+      set({ attacks: insertAttack(sheet.attacks, at, e.shiftKey ? asHealingAction(dragged.attack) : dragged.attack) });
       markAttackTaken();
     }
   };
@@ -338,7 +339,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
       e.preventDefault();
       e.stopPropagation();
       e.dataTransfer.dropEffect = item ? 'copy' : moveOrCopy(e);
-      setAttackOver(true);
+      setAttackOver(e.shiftKey || e.dataTransfer.types.includes(HEALING_DRAG_TYPE) ? 'heal' : true);
     },
     onDrop: (e: DragEvent) => {
       setAttackOver(false);
@@ -346,7 +347,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
         e.preventDefault();
         e.stopPropagation();
         const dragged = readItemDrag(e.dataTransfer.getData(ITEM_DRAG_TYPE));
-        if (dragged && hasAttackDamage(dragged.item)) void addAttackFromItem(sheet, set, dragged.item, at);
+        if (dragged && hasAttackDamage(dragged.item)) void addAttackFromItem(sheet, set, dragged.item, at, e.shiftKey);
         return;
       }
       if (!foreignAttack(e)) return;
@@ -362,6 +363,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
       startAttackDrag();
       attackDrag.handleProps(i).onDragStart(e);
       e.dataTransfer.setData(ATTACK_DRAG_TYPE, JSON.stringify({ file: path, index: i, attack: sheet.attacks[i] }));
+      if (sheet.attacks[i].healing) e.dataTransfer.setData(HEALING_DRAG_TYPE, '1');
       e.dataTransfer.effectAllowed = 'copyMove';
     },
     onDragEnd: (e: DragEvent) => {
@@ -878,9 +880,11 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
         <div className="sheet__column">
           <Card
             title="Attacks"
-            onAdd={live && !edit ? { label: 'Add attack', onSelect: addAttack } : undefined}
+            onAdd={live && !edit ? [{ label: 'New player action', onSelect: addAttack }] : undefined}
             drop={{
-              over: attackOver,
+              over: !!attackOver,
+              heal: attackOver === 'heal',
+              attack: attackOver === true,
               props: {
                 ...attackDrop(sheet.attacks.length),
                 onDragLeave: (e: DragEvent) => {
@@ -910,46 +914,79 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                           focusRef={focusNew.ref(`attack:${i}`)}
                           onChange={(name) => setAttack(i, { name })}
                         />
-                        <span className="attack__field">
-                          <span className="text-muted">To hit</span>
-                          <NumberField
-                            label={`${plainName(attack.name)} to hit`}
-                            value={attack.toHit}
-                            min={-20}
-                            max={30}
-                            editable
-                            onChange={(toHit) => setAttack(i, { toHit })}
+                        <span className="attack__controls">
+                          <button
+                            type="button"
+                            className={`icon-button icon-button--small attack__heal-toggle${attack.healing ? ' attack__heal-toggle--on' : ''}`}
+                            title={
+                              attack.healing
+                                ? 'Healing action (click to make it an attack)'
+                                : 'Attack (click to make it a healing action)'
+                            }
+                            aria-pressed={!!attack.healing}
+                            onClick={() =>
+                              set({
+                                attacks: sheet.attacks.map((a, j) =>
+                                  j !== i ? a : a.healing ? { ...a, healing: undefined } : asHealingAction(a),
+                                ),
+                              })
+                            }
+                          >
+                            <Icon
+                              name={attack.healing ? 'heal' : 'sword'}
+                              size={14}
+                              label={`${plainName(attack.name) || 'Attack'} is a healing action`}
+                            />
+                          </button>
+                          <RemoveButton
+                            label={`Remove ${plainName(attack.name) || 'attack'}`}
+                            onClick={() => {
+                              attackFolds.remove(i);
+                              attackEdit.reset();
+                              set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
+                            }}
                           />
+                          {!edit && <DoneButton label="Done editing attack" onClick={attackEdit.stop} />}
                         </span>
+                      </div>
+                      <div className="attack__roll-edit">
+                        {!attack.healing && (
+                          <span className="attack__field">
+                            <span className="text-muted">To hit</span>
+                            <NumberField
+                              label={`${plainName(attack.name)} to hit`}
+                              value={attack.toHit ?? 0}
+                              blank={attack.toHit === undefined}
+                              onClear={() => setAttack(i, { toHit: undefined })}
+                              min={-20}
+                              max={30}
+                              editable
+                              onChange={(toHit) => setAttack(i, { toHit })}
+                            />
+                          </span>
+                        )}
                         <TextField
                           label={`${plainName(attack.name)} damage`}
-                          placeholder="Damage, e.g. 1d8+3"
+                          placeholder={attack.healing ? 'Healing, e.g. 2d8+2' : 'Damage, e.g. 1d8+3'}
                           value={attack.damage}
                           invalid={!!attack.damage && !parseNotation(attack.damage).ok}
                           editable
                           onChange={(damage) => setAttack(i, { damage })}
                           className="attack__damage-input"
                         />
-                        <RemoveButton
-                          label={`Remove ${plainName(attack.name) || 'attack'}`}
-                          onClick={() => {
-                            attackFolds.remove(i);
-                            attackEdit.reset();
-                            set({ attacks: sheet.attacks.filter((_, j) => j !== i) });
-                          }}
-                        />
-                        {!edit && <DoneButton label="Done editing attack" onClick={attackEdit.stop} />}
                       </div>
                       {attackFolds.isExpanded(i) && (
                         <div className="attack__details-edit">
-                          <InlineField
-                            path={path}
-                            label={`${plainName(attack.name)} damage type`}
-                            placeholder="Type"
-                            value={attack.damageType ?? ''}
-                            editable
-                            onChange={(damageType) => setAttack(i, { damageType: damageType || undefined })}
-                          />
+                          {!attack.healing && (
+                            <InlineField
+                              path={path}
+                              label={`${plainName(attack.name)} damage type`}
+                              placeholder="Type"
+                              value={attack.damageType ?? ''}
+                              editable
+                              onChange={(damageType) => setAttack(i, { damageType: damageType || undefined })}
+                            />
+                          )}
                           <InlineField
                             path={path}
                             label={`${plainName(attack.name)} notes`}
@@ -998,7 +1035,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                                 },
                                 [
                                   { label: 'Edit attack', icon: 'pencil', onSelect: () => startAttackEdit(i) },
-                                  { label: 'Add attack', icon: 'plus', onSelect: addAttack },
+                                  { label: 'New player action', icon: 'plus', onSelect: addAttack },
                                 ],
                               ),
                           }
@@ -1007,18 +1044,24 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                       <span className="attack__name">
                         <InlineMarkdown path={path} text={attack.name} />
                       </span>
-                      <Rollable
-                        dice={d20(attack.toHit)}
-                        label={`${who} · ${plainName(attack.name)} attack`}
-                        name={`${plainName(attack.name)} attack`}
-                      >
-                        {formatModifier(attack.toHit)}
-                      </Rollable>
+                      {attack.toHit !== undefined && !attack.healing ? (
+                        <Rollable
+                          dice={d20(attack.toHit)}
+                          label={`${who} · ${plainName(attack.name)} attack`}
+                          name={`${plainName(attack.name)} attack`}
+                        >
+                          {formatModifier(attack.toHit)}
+                        </Rollable>
+                      ) : (
+                        // Keeps the damage in its column when there is no attack roll.
+                        <span aria-hidden />
+                      )}
                       <span className="attack__damage">
                         <RollableNotation
                           notation={attack.damage}
                           label={`${who} · ${plainName(attack.name)} damage`}
                           name={`${plainName(attack.name)} damage`}
+                          healing={attack.healing}
                         />
                         {attack.damageType && (
                           <span className="attack__damage-type text-muted">
@@ -1042,10 +1085,10 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                 onClick={() => {
                   focusNew.request(`attack:${sheet.attacks.length}`);
                   attackFolds.expand(sheet.attacks.length);
-                  set({ attacks: [...sheet.attacks, { name: '', toHit: 0, damage: '' }] });
+                  set({ attacks: [...sheet.attacks, { name: '', damage: '' }] });
                 }}
               >
-                Add attack
+                Add attack/healing
               </AddButton>
             )}
           </Card>
@@ -1076,7 +1119,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
           <Card
             title="Features & Traits"
             drop={featureDrop}
-            onAdd={live && !edit ? { label: 'Add feature', onSelect: addFeature } : undefined}
+            onAdd={live && !edit ? [{ label: 'New feature', onSelect: addFeature }] : undefined}
           >
             {sheet.features.length === 0 && !edit && <p className="text-muted sheet__empty">No features</p>}
             <ul className="features">
@@ -1127,7 +1170,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                                   ),
                                 }),
                                 'separator',
-                                { label: 'Add feature', icon: 'plus', onSelect: addFeature },
+                                { label: 'New feature', icon: 'plus', onSelect: addFeature },
                               ],
                             ),
                         }
@@ -1443,6 +1486,7 @@ async function addAttackFromItem(
   set: (patch: Partial<StatSheet>) => void,
   item: EquipmentItem,
   at = sheet.attacks.length,
+  healing = false,
 ) {
   const made = itemAttack(sheet, item);
   if (!made) return;
@@ -1461,7 +1505,7 @@ async function addAttackFromItem(
     if (proficient === null) return;
     attack = itemAttack(sheet, item, proficient)!.attack;
   }
-  set({ attacks: insertAttack(sheet.attacks, at, attack) });
+  set({ attacks: insertAttack(sheet.attacks, at, healing ? asHealingAction(attack) : attack) });
 }
 
 /**
@@ -2249,20 +2293,25 @@ function SpellcastingCard({
       fileLinks: spellCardEntries(own, spellCards[own.name.trim().toLocaleLowerCase()], apply),
     };
   };
-  /** *Add attack roll*: an attack made from the spell's damage text, for spells that have one (see itemAttack.ts). */
-  const spellAttackEntries = (spell: Spell): MenuEntry[] =>
-    live && hasSpellAttackDamage(sheet, spell)
-      ? [
-          {
-            label: 'Add attack roll',
-            icon: 'sword',
-            onSelect: () => {
-              const made = spellAttack(sheet, spell);
-              if (made) set({ attacks: insertAttack(sheet.attacks, sheet.attacks.length, made) });
-            },
-          },
-        ]
-      : [];
+  /** *Add player action* (submenu *Attack roll* / *Healing action*): an attack (or healing action) made from the spell's damage text, for spells that have one (see itemAttack.ts). */
+  const spellAttackEntries = (spell: Spell): MenuEntry[] => {
+    if (!live || !hasSpellAttackDamage(sheet, spell)) return [];
+    const add = (healing: boolean) => () => {
+      const made = spellAttack(sheet, spell);
+      if (made)
+        set({ attacks: insertAttack(sheet.attacks, sheet.attacks.length, healing ? asHealingAction(made) : made) });
+    };
+    return [
+      {
+        label: 'Player action from spell',
+        icon: 'plus',
+        submenu: [
+          { label: 'Attack roll', icon: 'sword', onSelect: add(false) },
+          { label: 'Healing action', icon: 'heal', onSelect: add(true) },
+        ],
+      },
+    ];
+  };
   const levels = [...new Set(shown.map((s) => s.level))].sort((a, b) => a - b);
   const slots = [...sc.slots].sort((a, b) => a.level - b.level);
 
@@ -2419,7 +2468,7 @@ function SpellcastingCard({
   };
 
   return (
-    <Card title="Spellcasting" onAdd={live && !edit ? { label: 'Add spell', onSelect: addSpell } : undefined}>
+    <Card title="Spellcasting" onAdd={live && !edit ? [{ label: 'New spell', onSelect: addSpell }] : undefined}>
       <div className="spell-stats">
         <span className="stat__inline">
           <span className="text-muted">Ability</span>
@@ -2610,7 +2659,7 @@ function SpellcastingCard({
                               }),
                               ...spellAttackEntries(spell),
                               'separator',
-                              { label: 'Add spell', icon: 'plus', onSelect: addSpell },
+                              { label: 'New spell', icon: 'plus', onSelect: addSpell },
                               'separator',
                               {
                                 label: 'Move up',
@@ -2758,13 +2807,19 @@ function Card({
   title: string;
   children: ReactNode;
   /** Right-click on the card (not on a row) offers this entry, e.g. *Add attack* (view mode). */
-  onAdd?: { label: string; onSelect: () => void };
+  onAdd?: { label: string; onSelect: () => void }[];
   /** Makes the card a drop target (see `useCopyDrop`); it is outlined while something is dragged over it. */
-  drop?: { over: boolean; props: Record<string, unknown> };
+  drop?: {
+    over: boolean;
+    /** A healing action is dragged over: the outline is green. */ heal?: boolean;
+    /** An attack is dragged over: the outline is red (to tell it from healing). */
+    attack?: boolean;
+    props: Record<string, unknown>;
+  };
 }) {
   return (
     <section
-      className={`card${drop?.over ? ' card--drop' : ''}`}
+      className={`card${drop?.over ? ' card--drop' : ''}${drop?.over && drop.heal ? ' card--drop-heal' : ''}${drop?.over && drop.attack ? ' card--drop-attack' : ''}`}
       aria-label={title}
       {...drop?.props}
       onContextMenu={
@@ -2776,7 +2831,7 @@ function Card({
               e.preventDefault();
               openMenu(
                 { x: e.clientX, y: e.clientY },
-                [{ label: onAdd.label, icon: 'plus', onSelect: onAdd.onSelect }],
+                onAdd.map((a) => ({ label: a.label, icon: 'plus' as const, onSelect: a.onSelect })),
                 `${title} options`,
               );
             }

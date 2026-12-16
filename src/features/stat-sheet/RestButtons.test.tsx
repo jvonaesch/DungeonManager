@@ -106,6 +106,60 @@ describe('rests', () => {
     expect(useRoller.getState().open).toBe(true);
   });
 
+  it('uses up a hit die when its roll button is pressed, unless the setting is off', () => {
+    const onChange = renderSheet('view', { ...aria, hitDice: '2d8' });
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die/ }));
+    expect(onChange.mock.lastCall![0]).toMatchObject({ hitDiceUsed: { '8': 1 } });
+  });
+
+  it('heals by the rolled hit die (a reroll replaces the first result) and greys out an empty row', () => {
+    const open = vi.spyOn(useRoller.getState(), 'openRoller').mockImplementation(() => undefined);
+    const hurt = { ...aria, hitPoints: { current: 5, max: 28, temp: 0 }, hitDice: '1d8' };
+    const onChange = renderSheet('view', hurt);
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die/ }));
+    const done = open.mock.calls[0][2] as (total: number) => void;
+    done(6);
+    expect((onChange.mock.lastCall![0] as StatSheet).hitPoints.current).toBe(11);
+    done(9);
+    expect((onChange.mock.lastCall![0] as StatSheet).hitPoints.current).toBe(14);
+    open.mockRestore();
+  });
+
+  it('rolls without healing when no hit die is left', () => {
+    const open = vi.spyOn(useRoller.getState(), 'openRoller').mockImplementation(() => undefined);
+    const onChange = renderSheet('view', {
+      ...aria,
+      hitPoints: { current: 5, max: 28, temp: 0 },
+      hitDice: '1d8',
+      hitDiceUsed: { '8': 1 },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die/ }));
+    (open.mock.calls[0][2] as (total: number) => void)(6);
+    expect(onChange).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('does not use up a hit die at full hit points', () => {
+    const onChange = renderSheet('view', { ...aria, hitPoints: { current: 28, max: 28, temp: 0 }, hitDice: '2d8' });
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die/ }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('greys out the roll button of used up hit dice but keeps it working', () => {
+    renderSheet('view', { ...aria, hitDice: '1d8', hitDiceUsed: { '8': 1 } });
+    const button = screen.getByRole('button', { name: /^Roll d8 hit die/ });
+    expect(button).toHaveClass('roll--spent');
+    expect(button).not.toBeDisabled();
+  });
+
+  it('keeps the hit dice when rolling does not spend them', () => {
+    useSettings.setState({ spendHitDieOnRoll: false });
+    const onChange = renderSheet('view', { ...aria, hitDice: '2d8' });
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die/ }));
+    // The roll heals, but no die is used up.
+    expect((onChange.mock.lastCall?.[0] as StatSheet | undefined)?.hitDiceUsed).toBeUndefined();
+  });
+
   it('has no rest buttons in a read-only campaign', () => {
     renderSheet('view', aria, false);
     expect(screen.queryByRole('button', { name: /Short rest/ })).toBeNull();

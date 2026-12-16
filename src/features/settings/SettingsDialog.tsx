@@ -233,6 +233,12 @@ export function SettingsDialog() {
                     ]}
                   />
                   <Toggle
+                    label="Rolling a hit die uses it up"
+                    hint="Pressing the roll button of a hit die on a sheet takes one die from the dice left. Off: only the short rest does."
+                    checked={settings.spendHitDieOnRoll}
+                    onChange={(spendHitDieOnRoll) => settings.update({ spendHitDieOnRoll })}
+                  />
+                  <Toggle
                     label="Show un-set proficiencies on characters"
                     checked={settings.showUnsetForCharacters}
                     onChange={(showUnsetForCharacters) => settings.update({ showUnsetForCharacters })}
@@ -269,6 +275,12 @@ export function SettingsDialog() {
                     hint="Dice shuffle until you press Enter or Stop. Needs dice animation and full motion."
                     checked={settings.keepRolling}
                     onChange={(keepRolling) => settings.update({ keepRolling })}
+                  />
+                  <Toggle
+                    label="Show the minus sign of healing rolls"
+                    hint="A negative roll (-1d8-4) heals instead of hurting. It is drawn as a green button without the sign; this shows the sign too."
+                    checked={settings.showHealingSign}
+                    onChange={(showHealingSign) => settings.update({ showHealingSign })}
                   />
                   <Toggle
                     label="Roll history"

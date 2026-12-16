@@ -34,7 +34,9 @@ The search box above the tabs filters the settings of **all** tabs at once: whil
 | Play | Show front matter in notes | on / off | off | Shows a note's front matter as a table at the top of its rendered view, see [[Text View#Picture and tags]] |
 | Play | Show un-set proficiencies on creatures | on / off | off | The same for creature sheets |
 | Play | Animate dice rolls | on / off | on | Shuffles the numbers for ~0.5 s in the [[Dice Roller]]; always off when motion is reduced |
+| Play | Rolling a hit die uses it up | on / off | on | Pressing the roll button of a hit die on a sheet takes one die from the dice left ([[Stat Sheet View#Hit dice]]) |
 | Play | Keep rolling until stopped | on / off | off | The dice keep shuffling until `Enter` or **Stop** is pressed ([[Dice Roller#Behaviour]]); needs dice animation and full motion |
+| Play | Show the minus sign of healing rolls | on / off | off | Negative damage rolls (`-1d8-4`) heal; they show as a green button without the sign unless this is on ([[Dice Roller#Healing rolls]]) |
 | Play | Roll history | on / off | off | Lists recent rolls in the dice popup, kept across reloads ([[Dice Roller#Roll history]]) |
 | Play | Ask about proficiency when adding an attack roll from an item | Off / Not proficient / Always | Not proficient | A popup asks whether the character is proficient when adding an attack from an item's menu ([[Stat Sheet View#Attacks from items]]) |
 | Play | Remove expired status effects | on / off | off | Status effects with a duration are removed when their rounds run out as the [[Initiative View]] moves forward a round, instead of only being marked expired (see [[Status Effect Durations#Expiry]]) |

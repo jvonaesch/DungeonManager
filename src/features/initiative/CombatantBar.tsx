@@ -13,6 +13,7 @@ import { UseContext, type UseApi } from '../uses/useContext';
 import { UseButton } from '../uses/UseButton';
 import { castingTimeUse } from '../uses/useCode';
 import { d20 } from '../dice/dice';
+import { startDamageDrag } from './damageDrag';
 import { formatModifier } from '../stat-sheet/abilities';
 import type { MenuEntry } from '../../app/menu/menuStore';
 import { isExpired, roundsLeft, withRoundsLeft, type EffectRounds } from '../stat-sheet/effectRounds';
@@ -410,14 +411,31 @@ function AttackListPanel({ name, attacks }: { name: string; attacks: readonly At
         {attacks.map((attack, i) => (
           <li key={i} className="attack">
             <span className="attack__name">{attack.name || 'Unnamed attack'}</span>
-            <Rollable dice={d20(attack.toHit)} label={`${name} · ${attack.name} attack`} name={`${attack.name} attack`}>
-              {formatModifier(attack.toHit)}
-            </Rollable>
+            {attack.toHit !== undefined && !attack.healing ? (
+              <Rollable
+                dice={d20(attack.toHit)}
+                label={`${name} · ${attack.name} attack`}
+                name={`${attack.name} attack`}
+              >
+                {formatModifier(attack.toHit)}
+              </Rollable>
+            ) : (
+              // Keeps the damage in its column when there is no attack roll.
+              <span aria-hidden />
+            )}
             <span className="attack__damage">
               <RollableNotation
                 notation={attack.damage}
                 label={`${name} · ${attack.name} damage`}
                 name={`${attack.name} damage`}
+                healing={attack.healing}
+                onDragStart={(e) =>
+                  startDamageDrag(e, {
+                    notation: attack.damage,
+                    label: `${name} · ${attack.name} ${attack.healing ? 'healing' : 'damage'}`,
+                    healing: attack.healing,
+                  })
+                }
               />
               {attack.damageType && <span className="attack__damage-type text-muted"> {attack.damageType}</span>}
             </span>

@@ -815,6 +815,20 @@ button.turn-action {
   transition: outline-color var(--duration) var(--ease);
 }
 
+/* An attack's damage dragged over a card: it is rolled for this target. */
+.combatant--drop-damage,
+.party__member--drop-damage {
+  outline: var(--focus-width) dashed var(--color-danger);
+  outline-offset: 2px;
+}
+
+/* A healing action dragged over a card. */
+.combatant--drop-heal,
+.party__member--drop-heal {
+  outline: var(--focus-width) dashed var(--rarity-uncommon);
+  outline-offset: 2px;
+}
+
 /* Near the top or bottom edge: the card goes before or after it, shown as a mana bar on that edge. */
 .combatant--drop-before {
   box-shadow: inset 0 3px 0 var(--color-mana-1);

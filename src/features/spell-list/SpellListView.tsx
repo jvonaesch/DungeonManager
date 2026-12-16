@@ -28,6 +28,7 @@ import {
   SPELL_DETAIL_LABELS,
   spellDetailRows,
   spellLevelLabel,
+  spellRollKind,
   useSpellLibrary,
   type LibrarySpell,
 } from '../library/spellLibrary';
@@ -315,6 +316,7 @@ function SpellCard({
   const [naming, setNaming] = useState(false);
   const name = plainName(spell.name).trim() || 'Untitled spell';
   const details = spellDetailRows(spell);
+  const rollKind = spellRollKind(spell);
   const draggingSelf = useRef(false);
   const [enlarged, setEnlarged] = useState(false);
   const library = useSaveToLibrary<LibrarySpell>(spell, useSpellLibrary);
@@ -343,7 +345,7 @@ function SpellCard({
         <>
           <div className="spell__details-edit">
             <TextField
-              label={`${name} damage`}
+              label={`${name} ${rollKind}`}
               placeholder="Roll, e.g. 8d6"
               value={spell.damage ?? ''}
               invalid={!!spell.damage && !parseNotation(spell.damage).ok}
@@ -384,7 +386,11 @@ function SpellCard({
         <>
           {spell.damage && (
             <p className="spell-list__roll">
-              <RollableNotation notation={spell.damage} label={name} name={spell.name} />
+              <RollableNotation
+                notation={spell.damage}
+                label={`${name} · ${rollKind}`}
+                name={`${spell.name} ${rollKind}`}
+              />
             </p>
           )}
           {details.length > 0 && (

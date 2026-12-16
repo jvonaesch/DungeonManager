@@ -35,6 +35,10 @@ export interface Settings {
   diceAnimation: boolean;
   /** Keep the dice shuffling until Enter or Stop is pressed instead of stopping after ~0.5 s. */
   keepRolling: boolean;
+  /** Show the minus sign of healing rolls (`-1d8-4`); hidden by default (the button is green instead). */
+  showHealingSign: boolean;
+  /** Pressing the roll button of a hit die uses one of the dice left. */
+  spendHitDieOnRoll: boolean;
   /** Keep a list of recent rolls in the dice popup. */
   rollHistory: boolean;
   /** Concentration save after damage: a popup, a flashy hint on the participant, or nothing. */
@@ -91,6 +95,8 @@ export const defaultSettings: Settings = {
   showNotes: true,
   diceAnimation: true,
   keepRolling: false,
+  showHealingSign: false,
+  spendHitDieOnRoll: true,
   rollHistory: false,
   concentrationPrompt: 'hint',
   deathSavePrompt: 'hint',

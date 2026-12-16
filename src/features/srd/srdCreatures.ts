@@ -281,7 +281,9 @@ export function statBlockText(sheet: StatSheet, kindLine: string): string {
     `AC ${sheet.armorClass} · HP ${sheet.hitPoints.max}${sheet.hitDice ? ` (${sheet.hitDice})` : ''} · Speed ${sheet.speed} ft.`,
     abilities,
     ...sheet.proficiencies,
-    ...sheet.attacks.map((a) => `${a.name}: ${signed(a.toHit)} to hit, ${a.damage} ${a.damageType ?? ''}`.trim()),
+    ...sheet.attacks.map((a) =>
+      `${a.name}: ${a.toHit === undefined ? '' : `${signed(a.toHit)} to hit, `}${a.damage} ${a.damageType ?? ''}`.trim(),
+    ),
     ...sheet.features.map((f) => `${f.name}. ${f.description}`),
   ];
   return lines.filter(Boolean).join('\n');

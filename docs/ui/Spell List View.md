@@ -35,3 +35,5 @@ Following a `[[Wizard spells#Fire Bolt|Fire Bolt]]` link scrolls to the spell's 
 ## Enlarging
 
 Every spell card has an **Enlarge** button (`expand` icon) in its head that shows the spell in a [[Popup]]. The popup has an icon-only **Edit / Done editing** button in its header (library-style read view, editable fields in edit mode) (not when the whole file is in edit mode) that toggles the same edit state as the card, so the spell can be edited enlarged. See [[Card Index View]].
+
+**Damage or healing:** a spell stores one roll (`damage`). It is labelled *healing* (library row, dice popup caption, field name) when the description restores hit points and mentions no damage (`spellRollKind()` in `spellLibrary.ts`); the label only (attacks made from spells keep their dice as written).

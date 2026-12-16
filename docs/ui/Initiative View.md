@@ -86,6 +86,8 @@ Like on the sheet, everything needed during play stays usable in view mode, incl
 
 ## Damage and heal buttons
 
+**Dragging damage onto a target:** in the attack list of the button bar (initiative and [[Party View]]) the damage button of an attack can be dragged onto a participant or party member card (red dashed outline while over it). Dropping rolls the damage in the dice popup (captioned "Attack damage → Target") and subtracts the total from the target's hit points (temporary HP first, death save prompts as for the sword button); a reroll in the popup replaces the first result. Clicking the button still just rolls. Logic in `damageDrag.ts` (`rollDamageAt()`).
+
 The **current HP field** itself (initiative and party cards) takes a typed number only on **Enter** or when leaving the field; the arrows and arrow keys still set it at once. So the digits on the way are never applied: typing 43 over 50 does not count as damage down to 4, and the concentration check ([[#Concentration saves]]) and death saves only see the final value (`deferred` on `NumberField`).
 
 Next to each participant's AC sit a **sword** (damage), a small **amount field** and a **healing cross** (`sword` and `heal` in [[Icons]]), joined on one slightly darker background (`--color-surface`) so they read as one control. They show in edit and view mode and are hidden in read-only campaigns.

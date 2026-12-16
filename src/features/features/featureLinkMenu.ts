@@ -33,6 +33,9 @@ function linkedTo<T extends Linkable>(feature: T, entry: object, scope: 'global'
  * source and unlinking; for any other feature linking it to a library feature, with direct entries for a global or
  * campaign library feature of the same name. `apply` stores the changed feature. See docs/ui/Feature Links.md
  */
+/** Whether two names differ (ignoring case): only then the menu names the source. */
+const differs = (a: string, b: string) => a.trim().toLocaleLowerCase() !== b.trim().toLocaleLowerCase();
+
 export function featureLinkEntries<T extends Linkable>(
   feature: T,
   lookup: FeatureLookup,
@@ -53,11 +56,13 @@ export function featureLinkEntries<T extends Linkable>(
     ];
   }
   const where = featureLinkWhere(link);
-  // Everything about the link sits in one submenu named after what the feature is linked to.
   const target = link.global ?? link.library ?? '';
+  // Everything about the link sits in one submenu named after what the feature is linked to.
   return [
     {
-      label: link.file ? `Linked to "${feature.name}" (feature card)` : `Linked to "${target}" in ${where}`,
+      label: link.file
+        ? `Linked to "${feature.name}" (feature card)`
+        : `Linked to ${where}${differs(target, feature.name) ? ` (${target})` : ''}`,
       icon: 'link',
       submenu: [
         {

@@ -61,6 +61,7 @@ import { spendForParticipant, spentForParticipant } from '../uses/useCode';
 import { AddFold } from './AddFold';
 import { StrikeTools } from './StrikeTools';
 import { hitPointsAfter, type StrikeKind } from './strike';
+import { carriesDamage, damageKind, readDamageDrag, rollDamageAt, type DamageDrag } from './damageDrag';
 import { Avatar, CardEditToggle, HitPointsBlock, SheetSourceIcon } from './CombatantParts';
 import { sheetWithResourceUsed, sheetWithTurnStarted, startTurn, withResourceUsed } from './resources';
 import { useDocuments } from '../documents/documentStore';
@@ -283,6 +284,16 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     if (!target) return;
     const { hp } = liveValues(target, latestSheets.current);
     setLive(target, { hp: hitPointsAfter(hp, kind, amount) }, kind === 'damage' ? amount : undefined);
+  };
+
+  /** An attack's damage dragged onto a participant: rolled in the dice popup and applied to its hit points. */
+  const damageRoll = (id: string, drag: DamageDrag) => {
+    const target = latest.current.participants.find((x) => x.id === id);
+    if (!target) return;
+    const { hp } = liveValues(target, latestSheets.current);
+    rollDamageAt(drag, target.name, hp, (next, total, healing) =>
+      setLive(target, { hp: next }, healing ? undefined : total),
+    );
   };
 
   // Death save of the downed character whose turn it is (not saved in the file). `base` are the saves before the
@@ -573,6 +584,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                   onSaveRolled={(total) => setSaveResult(p.id, total)}
                   onDismissCheck={() => setCheck(p.id, null)}
                   onStrike={(kind, amount) => strike(p.id, kind, amount)}
+                  onDamageRoll={(drag) => damageRoll(p.id, drag)}
                   onResource={(key, used) => setResource(p.id, key, used)}
                 />
               );
@@ -635,6 +647,7 @@ function ParticipantRow({
   onMarkDamageFail,
   onDismissDamageFail,
   onStrike,
+  onDamageRoll,
   onResource,
 }: {
   participant: Participant;
@@ -666,6 +679,8 @@ function ParticipantRow({
   onMarkDamageFail: () => void;
   onDismissDamageFail: () => void;
   onStrike: (kind: StrikeKind, amount: number) => void;
+  /** An attack's damage was dropped on the row. */
+  onDamageRoll: (drag: DamageDrag) => void;
   /** Sets how much of a spell slot level or custom resource is used (resource panel). */
   onResource: (key: string, used: number) => void;
 }) {
@@ -690,7 +705,7 @@ function ParticipantRow({
   const showDeathSaves = (down && hasDeathSaves(p, sheets)) || deathRoll?.result != null;
   const bonus = rollBonus(p, sheets);
   const armorClass = sheet ? sheet.armorClass : p.armorClass;
-  const [target, setTarget] = useDropHighlight<'before' | 'after' | 'swap'>();
+  const [target, setTarget] = useDropHighlight<'before' | 'after' | 'swap' | 'damage' | 'heal'>();
   const carries = (e: DragEvent) => live && e.dataTransfer.types.includes(PARTICIPANT_DRAG_TYPE);
 
   return (
@@ -718,6 +733,12 @@ function ParticipantRow({
         openMenu({ x: e.clientX, y: e.clientY }, view, `${p.name} options`);
       }}
       onDragOver={(e) => {
+        if (carriesDamage(e)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          setTarget(damageKind(e));
+          return;
+        }
         if (!carries(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
@@ -728,6 +749,13 @@ function ParticipantRow({
       }}
       onDrop={(e) => {
         setTarget(false);
+        if (carriesDamage(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          const drag = readDamageDrag(e.dataTransfer);
+          if (drag) onDamageRoll(drag);
+          return;
+        }
         if (!carries(e)) return;
         e.preventDefault();
         e.stopPropagation();

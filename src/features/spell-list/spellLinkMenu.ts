@@ -25,6 +25,9 @@ function contentOf(entry: Record<string, unknown>): Partial<Spell> {
  * unlinking; for any other spell linking it to a spell of the campaign library. `apply` stores the changed spell.
  * See docs/ui/Spell Links.md
  */
+/** Whether two names differ (ignoring case): only then the menu names the source. */
+const differs = (a: string, b: string) => a.trim().toLocaleLowerCase() !== b.trim().toLocaleLowerCase();
+
 export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>(
   spell: T,
   lookup: SpellLookup,
@@ -43,11 +46,13 @@ export function spellLinkItems<T extends Pick<Spell, 'name' | 'level' | 'link'>>
       { label: 'Link to library spell…', icon: 'link', onSelect: () => openSpellLibrary(linkTo) },
     ];
   const where = linkWhere(link);
-  // Everything about the link sits in one submenu named after what the spell is linked to.
   const target = link.global ?? link.library ?? '';
+  // Everything about the link sits in one submenu named after what the spell is linked to.
   return [
     {
-      label: link.file ? `Linked to "${spell.name}" (spell card)` : `Linked to "${target}" in ${where}`,
+      label: link.file
+        ? `Linked to "${spell.name}" (spell card)`
+        : `Linked to ${where}${differs(target, spell.name) ? ` (${target})` : ''}`,
       icon: 'link',
       submenu: [
         {

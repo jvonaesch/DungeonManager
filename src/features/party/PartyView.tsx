@@ -17,6 +17,7 @@ import { NotesPanel } from '../stat-sheet/MarkdownNotes';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
 import { CombatantBar, barViewMenu, useBarPanel } from '../initiative/CombatantBar';
+import { carriesDamage, damageKind, readDamageDrag, rollDamageAt } from '../initiative/damageDrag';
 import { Avatar, CardEditToggle, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
 import {
   isSynced,
@@ -331,7 +332,7 @@ function MemberCard({
   // The pencil puts just this card into edit mode while the tab is in view mode.
   const [editing, setEditing] = useState(false);
   const edit = tabEdit || (live && editing);
-  const [target, setTarget] = useDropHighlight<DropZone>();
+  const [target, setTarget] = useDropHighlight<DropZone | 'damage' | 'heal'>();
   const p = memberAsParticipant(member);
   const linked = member.statSheet ? sheets[member.statSheet] : undefined;
   const sheet = linkedSheetOf(p, sheets);
@@ -411,6 +412,12 @@ function MemberCard({
         );
       }}
       onDragOver={(e) => {
+        if (carriesDamage(e)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          setTarget(damageKind(e));
+          return;
+        }
         if (!acceptsDrag(e) || !e.dataTransfer.types.includes(MEMBER_DRAG_TYPE)) return;
         setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
       }}
@@ -419,6 +426,14 @@ function MemberCard({
       }}
       onDrop={(e) => {
         setTarget(false);
+        if (carriesDamage(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          const drag = readDamageDrag(e.dataTransfer);
+          // Damage applies to the live hit points (a linked sheet's, or the member's own).
+          if (drag && live) rollDamageAt(drag, name, values.hp, (hp) => onLive({ hp }));
+          return;
+        }
         if (!acceptsDrag(e) || !e.dataTransfer.types.includes(MEMBER_DRAG_TYPE)) return;
         e.preventDefault();
         e.stopPropagation();

@@ -1,5 +1,6 @@
 import { CompletionContext } from '@codemirror/autocomplete';
 import { EditorState } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useCampaign } from '../campaign/campaignStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
@@ -47,6 +48,17 @@ describe('headingSuggestions', () => {
 });
 
 describe('wikiCompletion', () => {
+  it('overwrites the word a wrapped selection left behind the cursor', async () => {
+    // "open" was selected and "[[" typed: "[[open]]" with the cursor behind the brackets.
+    const doc = 'a [[open]] b';
+    const view = new EditorView({ state: EditorState.create({ doc, selection: { anchor: 4 } }) });
+    const result = await wikiCompletion(() => actions)(new CompletionContext(view.state, 4, true));
+    const option = result!.options.find((o) => o.label.includes('Goblin'));
+    (option!.apply as (v: EditorView, c: unknown, from: number, to: number) => void)(view, option, 4, 4);
+    expect(view.state.doc.toString()).toMatch(/^a \[\[[^\]]*Goblin\]\] b$/);
+    view.destroy();
+  });
+
   it('completes the table names of a Random Tables file after #', async () => {
     expect(await complete('[[Loot#|')).toEqual(['Treasure hoard', 'Trinkets']);
   });

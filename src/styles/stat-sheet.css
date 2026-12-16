@@ -225,6 +225,19 @@
   text-underline-offset: 3px;
 }
 
+/* Used up (hit dice, …): greyed out, but it still rolls. */
+.roll--spent {
+  border-style: dashed;
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+/* A healing roll. */
+.roll--heal {
+  color: var(--rarity-uncommon);
+}
+
 .roll--big {
   font-family: var(--font-heading);
   font-size: 1.3rem;
@@ -719,6 +732,11 @@
     gap: 6px 8px;
   }
 
+  /* A row being edited spans all columns, so its fields use the whole width. */
+  .attacks > .attack--edit {
+    grid-column: 1 / -1;
+  }
+
   .attacks > .attack:not(.attack--edit) {
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
@@ -756,7 +774,7 @@
   border-bottom: var(--stroke) solid var(--color-border);
 }
 
-/* One row at any width: the name shrinks first. */
+/* Top row: chevron, name (takes the width) and the toggle, bin and tick. */
 .attack__head {
   display: flex;
   flex-wrap: nowrap;
@@ -769,10 +787,26 @@
   min-width: 5em;
 }
 
-.attack__damage-input {
-  flex: 0 1 8em;
-  width: 8em;
+.attack__controls {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Second row: to hit and the damage, which takes the rest of the width. */
+.attack__roll-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
+}
+
+.attack__damage-input {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .attack__details-edit {
@@ -1431,6 +1465,16 @@ button.spell__conc:hover {
   outline-offset: 2px;
 }
 
+/* An attack dragged over the attacks: red, a healing action: green. */
+.card--drop-attack {
+  outline-color: var(--color-danger);
+}
+
+/* A healing action dragged over the attacks. */
+.card--drop-heal {
+  outline-color: var(--rarity-uncommon);
+}
+
 /* ---- Linked names and long descriptions of cards (see docs/ui/Library Links.md) ---- */
 .linked-name {
   color: inherit;
@@ -1606,4 +1650,10 @@ button.spell__conc:hover {
   background: transparent;
   color: var(--color-text-muted);
   opacity: 0.7;
+}
+
+/* The toggle that makes an attack a healing action (edit row). */
+.attack__heal-toggle--on {
+  color: var(--rarity-uncommon);
+  background: var(--color-hover);
 }

@@ -27,11 +27,20 @@ async function noteText(path: string): Promise<string> {
   }
 }
 
-/** Replaces `from`–`to` by `insert` and puts the cursor at the end of the link text, inside the closing `]]` (written if not there yet). */
+/**
+ * Replaces `from`–`to` by `insert` and puts the cursor at the end of the link text, inside the closing `]]` (written if
+ * not there yet). Link text right after the cursor (up to the closing `]]`, an alias or a heading) is replaced too, so
+ * a word wrapped by typing `[[` on a selection is overwritten cleanly.
+ */
 function apply(view: EditorView, from: number, to: number, insert: string) {
-  const closed = view.state.sliceDoc(to, to + 2) === ']]';
+  const line = view.state.doc.lineAt(to);
+  const rest = view.state.sliceDoc(to, line.to);
+  const tail = /^[^\][|#]*/.exec(rest)?.[0] ?? '';
+  const after = rest.slice(tail.length);
+  const closed = /^[^[\]]*\]\]/.test(after);
+  const end = closed ? to + tail.length : to;
   view.dispatch({
-    changes: { from, to, insert: closed ? insert : `${insert}]]` },
+    changes: { from, to: end, insert: closed ? insert : `${insert}]]` },
     selection: { anchor: from + insert.length },
     userEvent: 'input.complete',
   });

@@ -16,11 +16,13 @@ export type HitPoints = z.infer<typeof hitPointsSchema>;
 
 export const attackSchema = z.looseObject({
   name: z.string(),
-  /** Attack roll bonus, e.g. 5 for "+5 to hit". */
-  toHit: z.number(),
+  /** Attack roll bonus, e.g. 5 for "+5 to hit". Absent: no attack roll (no button), e.g. a healing action; 0 is a roll. */
+  toHit: z.number().optional(),
   /** Dice notation, e.g. "1d8+3". */
   damage: z.string(),
   damageType: z.string().optional(),
+  /** A healing action: its roll heals (green button), and it has no attack roll and no damage type. */
+  healing: z.boolean().optional(),
   notes: z.string().optional(),
 });
 export type Attack = z.infer<typeof attackSchema>;

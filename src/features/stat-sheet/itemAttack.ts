@@ -152,3 +152,11 @@ export function spellAttack(sheet: StatSheet, spell: Pick<Spell, 'name' | 'damag
   if (damage.type) attack.damageType = damage.type;
   return attack;
 }
+
+/** The attack as a healing action: it heals, and has no attack roll and no damage type. */
+export function asHealingAction(attack: Attack): Attack {
+  const healing: Attack = { ...attack, healing: true };
+  delete healing.toHit;
+  delete healing.damageType;
+  return healing;
+}

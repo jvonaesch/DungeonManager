@@ -48,3 +48,10 @@
 - The sidebar supports keyboard multi-select and middle-click to open in the background.
 - The example campaign is up to date: library spells, item stats and tags, spending keywords and a checklist of things to try.
 - **Text.** Ctrl+Z / Ctrl+Y work while a table or a table cell has the focus. The add row / column buttons of a table float over the text (shown only while the pointer is on them), so text can sit closer to a table. Links inside hover previews show previews too; hover previews no longer have an enlarge button.
+- Cards have more padding.
+- Choosing a link suggestion after typing `[[` over a selected word now replaces the word cleanly.
+- In the attack lists of initiative and party, drag an attack's damage button onto a card to roll the damage and apply it to that target.
+- Healing spells such as Cure Wounds label their roll as healing, not damage,.
+- **Healing actions.** A toggle on an attack makes it a healing action (green roll, no to-hit or damage type); *Add attack/healing* adds either, Shift-dropping an item or attack onto the attacks, or right-clicking a spell with dice and choosing *Player action from spell › Healing action*, makes a healing action, and dragging a healing roll onto a target heals it. A setting shows a minus sign before healing rolls.
+- An attack's to-hit can be left empty (no attack roll button; 0 still shows one), new attacks start without one, and the damage field of an attack being edited is wide enough to read.
+- Rolling a hit die on a sheet heals the character and uses that die up (a setting turns off the spending); a used up row is greyed out and still rolls, but heals nothing; at full hit points no die is used.

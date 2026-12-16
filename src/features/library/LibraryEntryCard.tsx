@@ -8,7 +8,7 @@ import { useFeatureLibrary } from './featureLibrary';
 import { itemStatRows } from '../items/itemFields';
 import { useItemLibrary, type LibraryItem } from './itemLibrary';
 import { useSheetLibrary, sheetSummary } from './sheetLibrary';
-import { spellDetailRows, spellLevelLabel, useSpellLibrary, type LibrarySpell } from './spellLibrary';
+import { spellDetailRows, spellLevelLabel, spellRollKind, useSpellLibrary, type LibrarySpell } from './spellLibrary';
 import { fromLibraryTable, useTableLibrary, type LibraryTable } from './tableLibrary';
 import { TablesView } from '../tables/TablesView';
 import type { Tables } from '../../types/tables';
@@ -93,7 +93,9 @@ export function EntryBody({ kind, entry }: { kind: LibraryKind; entry: unknown }
             rows={[
               ['Level', spellLevelLabel(s.level)],
               ...spellDetailRows(s),
-              ...(s.damage ? ([['Damage', s.damage]] as [string, string][]) : []),
+              ...(s.damage
+                ? ([[spellRollKind(s) === 'healing' ? 'Healing' : 'Damage', s.damage]] as [string, string][])
+                : []),
               ...(s.source ? ([['Source', s.source]] as [string, string][]) : []),
             ]}
           />

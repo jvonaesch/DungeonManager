@@ -1,4 +1,4 @@
-import type { MenuEntry } from '../../app/menu/menuStore';
+import { isSubmenu, type MenuEntry } from '../../app/menu/menuStore';
 
 /** The parts of the link options of an item, spell or feature in a right-click menu. */
 export interface LinkMenuParts {
@@ -19,7 +19,7 @@ export interface LinkMenuParts {
 /**
  * Lays out link options the same way for items, spells and features: the single most important option goes right
  * under *Edit* (the entry's own link submenu when it is linked, else link to the file with its name, else link to the
- * library entry with its name, else make a file, else *Link to library …*), everything else sits in a *File* and a *Library* submenu. Empty
+ * library entry with its name, else make a file, else *Link to library …*), everything else sits in a *File* and a *Library* submenu (for a linked entry the *Library* options move into its link submenu). Empty
  * submenus are left out. See docs/ui/Library Links.md#Right-click menu
  */
 export function layoutLinkMenu(parts: LinkMenuParts): MenuEntry[] {
@@ -35,6 +35,18 @@ export function layoutLinkMenu(parts: LinkMenuParts): MenuEntry[] {
     ...(saves.length && links.length ? ['separator' as const] : []),
     ...saves,
   ];
+  // A linked entry has its library options (save, update …) inside its own link submenu.
+  const own = linked.findLast(isSubmenu);
+  if (own && libraryMenu.length) {
+    const merged = {
+      ...own,
+      submenu: [...own.submenu, ...(own.submenu.length ? ['separator' as const] : []), ...libraryMenu],
+    };
+    return [
+      ...top.map((e) => (e === own ? merged : e)),
+      ...(fileMenu.length ? [{ label: 'File', icon: 'chest' as const, submenu: fileMenu }] : []),
+    ];
+  }
   return [
     ...top,
     ...(fileMenu.length ? [{ label: 'File', icon: 'chest' as const, submenu: fileMenu }] : []),

@@ -22,6 +22,9 @@ import {
  * `useItemFileMatches`); the item follows the file and shows its content. None without such a file or once linked.
  * See docs/ui/Item Links.md#Same name
  */
+/** Whether two names differ (ignoring case): only then the menu names the source. */
+const differs = (a: string, b: string) => a.trim().toLocaleLowerCase() !== b.trim().toLocaleLowerCase();
+
 export function itemFileEntries<T extends Linkable>(
   item: T,
   file: string | undefined,
@@ -71,7 +74,9 @@ export function itemLinkEntries<T extends Linkable>(
   const where = itemLinkWhere(link);
   // Everything about the link sits in one submenu named after what the item is linked to.
   const target = link.file ? displayName(link.file) : (link.global ?? link.library ?? '');
-  const title = link.file ? `Linked to "${target}" (${where})` : `Linked to "${target}" in ${where}`;
+  const title = link.file
+    ? `Linked to "${target}" (${where})`
+    : `Linked to ${where}${differs(target, item.name) ? ` (${target})` : ''}`;
   return [
     {
       label: title,

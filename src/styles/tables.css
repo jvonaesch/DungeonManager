@@ -34,8 +34,8 @@
 }
 
 .tables__card {
-  gap: 10px;
-  padding: 14px 16px 10px;
+  gap: 12px;
+  padding: 18px 20px 14px;
   background: var(--color-surface-raised);
 }
 

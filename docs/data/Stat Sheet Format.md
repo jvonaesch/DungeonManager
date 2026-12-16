@@ -31,7 +31,7 @@ A Stat Sheet describes a **player character** or a **creature**, following the b
 | `skillOverrides` | `{ [skill]: number }`? | Manual value a skill adds to its ability modifier, instead of proficiency bonus × level. Set per skill in edit mode, see [[Stat Sheet View#Manual proficiency values]]. |
 | `proficiencies` | string[] | Armor, weapons, tools, languages. |
 | `features` | `{ name, description, source?, link? }[]` | Features and traits. `description` is markdown ([[Markdown Fields]]); plain text stays valid. `link` as in [[Feature Links]]. |
-| `attacks` | `{ name, toHit, damage, damageType?, notes? }[]` | `toHit` is the attack bonus; `damage` uses dice notation, see [[Dice Roller#Notation]]. |
+| `attacks` | `{ name, toHit?, damage, damageType?, healing?, notes? }[]` | `healing` marks a healing action (green roll, no attack roll or damage type); `toHit` is the attack bonus (absent = no attack roll and no button, e.g. for healing; `0` is a roll); `damage` uses dice notation, see [[Dice Roller#Notation]]. |
 | `spellcasting` | object? | See [[#Spellcasting]]. Absent for non-casters. |
 | `resources` | `{ name, max, used, recharge? }[]`? | Custom resources such as ki points, see [[#Resources]]. |
 | `statusEffects` | string[] | Editable in view mode. |

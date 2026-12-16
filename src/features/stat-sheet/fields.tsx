@@ -5,6 +5,7 @@ import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import { useRoller } from '../dice/rollerStore';
 import { formatNotation, parseNotation } from '../dice/notation';
+import { useSettings } from '../settings/settingsStore';
 import type { DiceRoll } from '../dice/dice';
 import type { DeathSaves } from '../../types/statSheet';
 
@@ -198,6 +199,10 @@ export function Rollable({
   onRolled,
   target,
   disabled,
+  onDragStart,
+  healing,
+  onPress,
+  spent,
 }: {
   dice: DiceRoll;
   /** Caption in the dice popup, e.g. "Aria · Stealth". */
@@ -211,20 +216,31 @@ export function Rollable({
   /** Shown in the popup when `onRolled` is set, e.g. "Entered as initiative". */
   target?: string;
   disabled?: boolean;
+  /** Makes the button draggable (e.g. damage onto a target). */
+  onDragStart?: (e: DragEvent<HTMLButtonElement>) => void;
+  /** A healing roll: the button is green. */
+  healing?: boolean;
+  /** Called once per press of the button (not for rerolls in the popup). */
+  onPress?: () => void;
+  /** Greyed out (something is used up) but still works. */
+  spent?: boolean;
 }) {
   const notation = formatNotation(dice);
   return (
     <button
       type="button"
-      className={`roll ${className ?? ''}`}
+      className={`roll${healing ? ' roll--heal' : ''}${spent ? ' roll--spent' : ''} ${className ?? ''}`}
       disabled={disabled}
-      title={`Roll ${notation}`}
+      draggable={onDragStart ? true : undefined}
+      onDragStart={onDragStart}
+      title={onDragStart ? `Roll ${notation}, or drag onto a target` : `Roll ${notation}`}
       aria-label={`Roll ${name}: ${notation}`}
-      onClick={() =>
+      onClick={() => {
+        onPress?.();
         useRoller
           .getState()
-          .openRoller(dice, label, onRolled && Object.assign((total: number) => onRolled(total), { target }))
-      }
+          .openRoller(dice, label, onRolled && Object.assign((total: number) => onRolled(total), { target }));
+      }}
     >
       {children}
     </button>
@@ -232,12 +248,26 @@ export function Rollable({
 }
 
 /** Dice notation from the file (e.g. damage "1d8+3"): clickable when it can be read, plain text otherwise. */
-export function RollableNotation({ notation, label, name }: { notation: string; label: string; name: string }) {
+export function RollableNotation({
+  notation,
+  label,
+  name,
+  onDragStart,
+  healing,
+}: {
+  notation: string;
+  label: string;
+  name: string;
+  onDragStart?: (e: DragEvent<HTMLButtonElement>) => void;
+  /** A healing roll: green button, with a minus sign only when the setting asks for it. */
+  healing?: boolean;
+}) {
   const parsed = parseNotation(notation);
+  const showSign = useSettings((s) => s.showHealingSign);
   if (!parsed.ok) return <span className="text-muted">{notation || '—'}</span>;
   return (
-    <Rollable dice={parsed.dice} label={label} name={name}>
-      {notation}
+    <Rollable dice={parsed.dice} label={label} name={name} onDragStart={onDragStart} healing={healing}>
+      {healing && showSign ? `−${notation}` : notation}
     </Rollable>
   );
 }

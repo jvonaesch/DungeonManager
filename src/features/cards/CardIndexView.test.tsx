@@ -383,7 +383,7 @@ describe('linked cards', () => {
     expect(screen.getByRole('link', { name: 'Rage' })).toBeInTheDocument();
     expect(screen.getByText('Library text')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Rage actions' }));
-    expect(items().some((i) => i.label.startsWith('Linked to "Rage"'))).toBe(true);
+    expect(items().some((i) => i.label.startsWith('Linked to global library'))).toBe(true);
     useFeatureLibrary.setState({ global: [] });
   });
 });

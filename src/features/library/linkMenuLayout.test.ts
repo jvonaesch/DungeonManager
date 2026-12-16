@@ -30,13 +30,14 @@ describe('layoutLinkMenu', () => {
 
   it('shows the link submenu of a linked entry on top and leaves empty submenus out', () => {
     const menu = layoutLinkMenu({
-      linked: [e('Linked to')],
+      linked: [{ label: 'Linked to', submenu: [] }],
       makeFile: [e('make')],
       saves: [e('save')],
       pick: e('pick'),
     });
-    expect(labels(menu)).toEqual(['Linked to', 'File', 'Library']);
-    expect(sub(menu, 'Library')).toEqual(['save']);
-    expect(labels(layoutLinkMenu({ linked: [e('Linked to')] }))).toEqual(['Linked to']);
+    // The library options of a linked entry sit in its own link submenu.
+    expect(labels(menu)).toEqual(['Linked to', 'File']);
+    expect(sub(menu, 'Linked to')).toEqual(['save']);
+    expect(labels(layoutLinkMenu({ linked: [{ label: 'Linked to', submenu: [] }] }))).toEqual(['Linked to']);
   });
 });
