@@ -1002,6 +1002,26 @@
   scrollbar-width: none;
 }
 
+/* Hover preview of a link (HoverPreview.tsx): a small read-only card next to the pointer. */
+.hover-preview {
+  position: fixed;
+  z-index: 60;
+  width: min(26rem, calc(100vw - 1rem));
+  max-height: 18rem;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+  background: var(--color-surface-raised);
+  animation: hover-preview-in var(--duration) ease-out;
+}
+
+@keyframes hover-preview-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ---- Picture and tags of a note (front matter): docs/ui/Text View.md#Picture and tags ---- */
 .text__identity {
   display: flex;

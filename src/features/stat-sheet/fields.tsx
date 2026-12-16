@@ -475,6 +475,15 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
   );
 }
 
+/** Small icon button that ends editing a single row in view mode. */
+export function DoneButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="icon-button icon-button--small sheet__done" title={label} onClick={onClick}>
+      <Icon name="check" size={14} label={label} />
+    </button>
+  );
+}
+
 /** "+ Add …" button at the end of an editable list. */
 export function AddButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (

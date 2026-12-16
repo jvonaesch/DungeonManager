@@ -32,6 +32,7 @@ import {
 } from '../library/spellLibrary';
 import { useSpellLookup } from './useSpellLookup';
 import { LinkedName } from '../library/LinkedName';
+import { libraryFallback } from '../library/libraryRef';
 import { EntryBody } from '../library/LibraryEntryCard';
 import { isSynced, resolveSpell } from './spellLinks';
 import { spellLinkItems } from './spellLinkMenu';
@@ -140,7 +141,12 @@ export function SpellListView({ path, lists: file, mode, writable, onChange, bar
     if (fromSheet) {
       // The sheet's spell is copied here and links to the new card when the drag ends.
       const spell = listedSpell(file, fromSheet.spell);
-      markSheetSpellLink(fromSheet.file, fromSheet.index, { file: path, spell: spell.id, sync: true });
+      markSheetSpellLink(fromSheet.file, fromSheet.index, {
+        file: path,
+        spell: spell.id,
+        ...libraryFallback(fromSheet.spell.link),
+        sync: true,
+      });
       const added = addSpell(file, spell);
       return onChange(onto ? dropSpell(added, spell.id, onto.id, onto.zone !== 'swap' && isAfter(onto.zone)) : added);
     }

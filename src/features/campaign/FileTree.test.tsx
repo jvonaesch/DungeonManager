@@ -165,4 +165,22 @@ describe('FileTree', () => {
     fireEvent.drop(screen.getByText('goblin'), { dataTransfer: data('items', { name: 'Net' }) });
     await vi.waitFor(async () => expect(await fs.exists('creatures/Net.json')).toBe(true));
   });
+
+  it('Shift+arrows extend the selection and Ctrl+A selects every shown row', () => {
+    render(<FileTree />);
+    const state = () => useCampaign.getState();
+    state().select('creatures');
+    fireEvent.keyDown(screen.getByText('creatures'), { key: 'ArrowDown', shiftKey: true });
+    expect(state().selection.length).toBe(2);
+    fireEvent.keyDown(screen.getByText('creatures'), { key: 'a', ctrlKey: true });
+    expect(state().selection).toEqual(expect.arrayContaining(['creatures', 'notes.json']));
+  });
+
+  it('a middle click opens a file in a background tab', () => {
+    const open = vi.spyOn(useWorkspace.getState(), 'openFile').mockImplementation(() => undefined);
+    useWorkspace.setState({ openFile: open });
+    render(<FileTree />);
+    fireEvent(screen.getByText('notes'), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+    expect(open).toHaveBeenCalledWith('notes.json', { newTab: 'background' });
+  });
 });

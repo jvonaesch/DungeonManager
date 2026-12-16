@@ -26,6 +26,7 @@ import {
 import { classifyHref, resolvePathTarget, resolveWikiTarget } from './links';
 import { embedOf } from './embeds';
 import { EmbedPreview } from './EmbedPreview';
+import { previewAttributes } from './hoverPreview';
 import { asksTab, useLinkActions, type LinkActions } from './linkActions';
 import {
   calloutOf,
@@ -470,7 +471,7 @@ function FileLink({
       <a
         className="text__link"
         href={`#${found}`}
-        title={found}
+        {...previewAttributes({ file: found, heading })}
         onClick={(e) => {
           e.preventDefault();
           ctx.open(found, heading, asksTab(e));
@@ -511,6 +512,7 @@ function LibraryLink({ target, label }: { target: string; label?: ReactNode }) {
     <a
       className="text__link text__link--library"
       href="#"
+      {...previewAttributes({ library: target })}
       title={`Open ${hit.name} from the ${hit.scope} library`}
       onClick={(e) => {
         e.preventDefault();
