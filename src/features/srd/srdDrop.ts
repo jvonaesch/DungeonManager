@@ -12,9 +12,8 @@ import { itemStats } from '../items/itemFields';
 import { hasItem, toLibraryItem, useItemLibrary } from '../library/itemLibrary';
 import { hasSpell, useSpellLibrary } from '../library/spellLibrary';
 import { useSettings, type SrdDropDefault } from '../settings/settingsStore';
-import type { EquipmentItem } from '../../types/statSheet';
 import type { SrdEntry } from './SrdSearch';
-import type { SrdItem } from './srdApi';
+import { pickedItem } from './equipmentPicker';
 
 /**
  * What an SRD entry dropped into a card index becomes: a **card** that stores the entry (features, spells, items), a
@@ -83,7 +82,7 @@ export async function dropSrdEntry(
   if (choice === 'card') {
     if (item.kind === 'features') return add(featureCard(index, item.entry));
     if (item.kind === 'spells') return add(spellCard(index, item.entry));
-    if (item.kind === 'equipment') return add(itemCard(index, withoutDescription(item.entry)));
+    if (item.kind === 'equipment') return add(itemCard(index, pickedItem(item.entry)));
     return index;
   }
 
@@ -101,7 +100,7 @@ export async function dropSrdEntry(
       return add(spellCard(index, { ...item.entry, link: libraryLink(name) }));
     }
     if (item.kind === 'equipment') {
-      const entry = toLibraryItem(withoutDescription(item.entry));
+      const entry = toLibraryItem(pickedItem(item.entry));
       const library = useItemLibrary.getState();
       if (!hasItem(library.campaign, entry.name) && !(await library.save('campaign', entry))) return index;
       return add(itemCard(index, { ...entry, link: libraryItemLink(entry.name) }));
@@ -117,7 +116,7 @@ export async function dropSrdEntry(
     return created ? add(statCard(index, created, item.entry.sheet)) : index;
   }
   if (item.kind === 'equipment') {
-    const { name, notes, contents, ...rest } = withoutDescription(item.entry);
+    const { name, notes, contents, ...rest } = pickedItem(item.entry);
     const file = {
       ...newItemFile(name),
       ...(notes ? { notes } : {}),
@@ -129,11 +128,4 @@ export async function dropSrdEntry(
     return add(itemCard(index, { ...file, link: itemFileLink(created, true) }));
   }
   return index;
-}
-
-/** Items of the SRD carry the text of the search result as `description`; items themselves don't. */
-function withoutDescription(entry: SrdItem): EquipmentItem {
-  const { description: _description, ...rest } = entry;
-  void _description;
-  return rest;
 }

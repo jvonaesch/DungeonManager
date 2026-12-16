@@ -109,6 +109,29 @@ describe('dropping', () => {
   });
 });
 
+describe('item prose', () => {
+  const hammer: SrdEntry = {
+    kind: 'equipment',
+    entry: { name: 'Warhammer', quantity: 1, notes: 'Weapon, rare', description: 'search text', text: 'It glows.' },
+  };
+  const prose = 'Weapon, rare\n\nIt glows.';
+
+  it('keeps the prose in every way an SRD item is imported', async () => {
+    const dragged: Record<string, string> = {};
+    srdDragProps(hammer).onDragStart({
+      dataTransfer: { setData: (t: string, v: string) => (dragged[t] = v) },
+    } as never);
+    const item = JSON.parse(Object.entries(dragged).find(([t]) => t !== SRD_DRAG_TYPE)![1]).item;
+    expect(item.notes).toBe(prose);
+    expect(item).not.toHaveProperty('text');
+    expect((await dropSrdEntry(index, 'cards/i.json', hammer, 'card')).cards[0]).toMatchObject({ notes: prose });
+    expect((await dropSrdEntry(index, 'cards/i.json', hammer, 'library')).cards[0]).toMatchObject({ notes: prose });
+    await dropSrdEntry(newCardIndex('I'), 'cards/i.json', hammer, 'file');
+    const fs = useCampaign.getState().fs!;
+    expect(JSON.parse((await fs.readText('cards/Warhammer.json')).text)).toMatchObject({ notes: prose });
+  });
+});
+
 describe('the popup', () => {
   it('asks, and remembers the choice as the default when asked to', async () => {
     render(<SrdDropDialog />);

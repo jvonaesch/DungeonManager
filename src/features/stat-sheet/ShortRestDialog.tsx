@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Popup } from '../../app/dialogs/Popup';
 import { Icon } from '../../icons/Icon';
 import type { StatSheet } from '../../types/statSheet';
 import { formatModifier, modifierOf } from './abilities';
-import { NumberField } from './fields';
-import { countSpend, hitDicePool, spendHitDice, type HitDiceSpend, type HitDiceSpent } from './hitDice';
+import { dice } from '../dice/dice';
+import { formatNotation } from '../dice/notation';
+import { Rollable } from './fields';
+import { countSpend, hitDicePool, spendHitDie, spendHitDice, type HitDiceSpend, type HitDiceSpent } from './hitDice';
 
 /** A character that takes the short rest: a stat sheet (one entry) or a synced party member. */
 export interface ShortRestCharacter {
@@ -58,13 +60,12 @@ function HealthBar({ name, hp }: { name: string; hp: StatSheet['hitPoints'] }) {
 function HitDiceRows({
   name,
   work,
-  onSpend,
   onRoll,
 }: {
   name: string;
   work: Work;
-  onSpend: (sides: number, count: number) => void;
-  onRoll: (sides: number) => void;
+  /** A hit die was rolled in the dice popup: its size and the die's own value. */
+  onRoll: (sides: number, value: number) => void;
 }) {
   const sheet = work.spent.sheet;
   const con = modifierOf(sheet, 'con');
@@ -76,34 +77,23 @@ function HitDiceRows({
       </p>
       <ul className="hit-dice-dialog__list">
         {hitDicePool(sheet).map((d) => {
-          const count = Math.min(work.spend[d.sides] ?? 0, d.left);
           return (
             <li key={d.sides}>
               <span className="hit-dice-dialog__die">
                 d{d.sides}
                 <span className="text-muted">
-                  {' '}
-                  {d.total - d.left} of {d.total} used
+                  ({d.total - d.left} of {d.total} used)
                 </span>
               </span>
-              <NumberField
-                label={`Spend d${d.sides} hit dice of ${name}`}
-                value={count}
-                min={0}
-                max={d.left}
-                editable={d.left > 0}
-                onChange={(next) => onSpend(d.sides, next)}
-              />
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={count <= 0}
-                title={`Roll one d${d.sides} hit die`}
-                aria-label={`Roll d${d.sides} hit die of ${name}`}
-                onClick={() => onRoll(d.sides)}
+              <Rollable
+                dice={dice(1, d.sides, con)}
+                label={`${name} · Hit die`}
+                name={`d${d.sides} hit die of ${name}`}
+                className={`short-rest__roll${d.left <= 0 ? ' short-rest__roll--spent' : ''}`}
+                onRolled={(total) => onRoll(d.sides, total - con)}
               >
-                Roll
-              </button>
+                {formatNotation(dice(1, d.sides, con))}
+              </Rollable>
             </li>
           );
         })}
@@ -120,35 +110,39 @@ function HitDiceRows({
  * its rolls. See docs/ui/Stat Sheet View.md#Hit dice
  */
 export function ShortRestDialog({
-  characters,
+  characters: given,
+  onSpend,
   onRest,
   onClose,
 }: {
   characters: ShortRestCharacter[];
+  /** A hit die was spent: the character's sheet with it applied, to write right away (not only when the rest is taken). */
+  onSpend?: (id: string, sheet: StatSheet) => void;
   onRest: (results: { id: string; spent: HitDiceSpent }[]) => void;
   onClose: () => void;
 }) {
+  // The list stays as it was when the popup opened, even when spending dice changes who could still spend some.
+  const [characters] = useState(given);
   const [work, setWork] = useState<Record<string, Work>>(() =>
     Object.fromEntries(characters.map((c) => [c.id, { spent: { sheet: c.sheet, rolls: [], healed: 0 }, spend: {} }])),
   );
   const workOf = (c: ShortRestCharacter): Work =>
     work[c.id] ?? { spent: { sheet: c.sheet, rolls: [], healed: 0 }, spend: {} };
-  const update = (id: string, change: (w: Work) => Work) =>
-    setWork((all) => {
-      const current = characters.find((c) => c.id === id);
-      const w = all[id] ?? { spent: { sheet: current!.sheet, rolls: [], healed: 0 }, spend: {} };
-      return { ...all, [id]: change(w) };
-    });
-  const roll = (id: string, sides: number) =>
-    update(id, (w) => {
-      const next = spendHitDice(w.spent.sheet, { [sides]: 1 });
-      if (next.rolls.length === 0) return w;
-      return {
-        spent: joined(w.spent, next),
-        // The number is the dice left to roll: one is used up.
-        spend: { ...w.spend, [sides]: Math.max(0, (w.spend[sides] ?? 0) - 1) },
-      };
-    });
+  // The dice popup reports every (re)roll through the closure of the click: read the latest state from a ref.
+  const latest = useRef(work);
+  useEffect(() => {
+    latest.current = work;
+  }, [work]);
+  const roll = (id: string, sides: number, value: number) => {
+    const current = latest.current[id];
+    if (!current) return;
+    const next = spendHitDie(current.spent.sheet, sides, value);
+    if (next.rolls.length === 0) return;
+    const after = { spent: joined(current.spent, next), spend: current.spend };
+    latest.current = { ...latest.current, [id]: after };
+    setWork(latest.current);
+    onSpend?.(id, next.sheet);
+  };
   const pending = characters.reduce((n, c) => n + countSpend(workOf(c).spend), 0);
   const rolled = characters.reduce((n, c) => n + workOf(c).spent.rolls.length, 0);
   const finish = () =>
@@ -170,7 +164,7 @@ export function ShortRestDialog({
       footer={
         <>
           <button type="button" className="text-button" onClick={onClose}>
-            Cancel
+            {rolled > 0 ? 'Close' : 'Cancel'}
           </button>
           <button type="button" className="mana-button" onClick={finish}>
             <Icon name="hourglass" size={14} />
@@ -198,12 +192,7 @@ export function ShortRestDialog({
                 {count > 0 && <span className="text-muted"> · {diceLabel(count)}</span>}
                 <HealthBar name={c.name} hp={w.spent.sheet.hitPoints} />
               </summary>
-              <HitDiceRows
-                name={c.name}
-                work={w}
-                onSpend={(sides, n) => update(c.id, (x) => ({ ...x, spend: { ...x.spend, [sides]: n } }))}
-                onRoll={(sides) => roll(c.id, sides)}
-              />
+              <HitDiceRows name={c.name} work={w} onRoll={(sides, value) => roll(c.id, sides, value)} />
             </details>
           );
         })}

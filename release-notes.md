@@ -1,0 +1,41 @@
+<!-- release-notes-base: v0.4.6-beta -->
+<!--
+  Notes of the NEXT release. The tag above is the latest release these notes were started after. Claude sessions: read
+  CLAUDE.md ("Release notes") before touching this file. Everything from the line "## Notes" down is published as the
+  release text, so keep it user-facing, short and free of internals.
+-->
+
+## Notes
+
+### Cards, stat sheets and items
+
+- **Spending buttons.** Action resources named in SRD and Open5e text (action, bonus action, reaction, …) become buttons that spend that resource, on sheets, cards, initiative and party lists. Used-up buttons are greyed out, casting times are buttons too.
+- **Items.** Imported SRD and Open5e items keep their text however they are imported (library button, SRD search, dragging, card index), damage and properties (properties also become tags, and a *finesse* tag adds the finesse rule). Dice in the prose become roll buttons. Items have their own list in the button bar, and item files can be linked from an item.
+- **Attack rolls.** Add an attack roll from an item or spell menu, or drop an item on the Attacks card. When the proficiency is unclear a popup asks (default setting), and the program's guess is the default answer. Martial Weapons count as proficiency with every martial weapon.
+- **Spell attacks and the attack list** on initiative and party cards, plus a View submenu.
+- **Hit dice** are rows of `x/y dz` on the sheet. A short rest opens one popup for a sheet or a whole party: per character a health bar and one blue dice button per die size that rolls in the dice popup and heals right away (the dice are spent on the sheet at once). A long rest gives back half of the hit dice.
+- **Dice roller:** a natural 1 is marked, like the natural 20.
+- **Status effects** can be removed automatically once their rounds are over (setting).
+- **Saving throws** can be set by hand.
+- **Item rows** on the sheet are one line with a chevron for details; linked spells can be edited at their source from the sheet.
+- **Item menus** offer one link option with File/Library submenus and name the matching proficiency; the hide toggles on an item field keep the value.
+- Attack rows align their damage type in its own column, bar icons no longer leave gaps, and the attack icon is a double-sided battleaxe.
+- Fixed a stat sheet turning invalid after linking a feature to a feature card.
+
+### Notes and editing
+
+- **Hover previews** of linked cards and files; they scroll, and stay open while enlarged.
+- **Right-click editing** of single spells, features and attacks, and "add new" from the same menu.
+- **Typing helpers:** `*`, `_`, `(`, `[`, `{` wrap a selection or write their counterpart; typing a closer steps over an existing one.
+- **Tables** are always drawn as tables, the cursor stays out of them, and several cells can be selected to delete or copy.
+- **Task checkboxes** can be ticked in the reading view.
+- **Pictures and tags** of a note: set them from the header (`image:` and `tags:` in the front matter), optionally show the whole front matter as a table (setting).
+- Several embedded cards on one line sit next to each other when there is room.
+- Inline markdown in the library and SRD search previews.
+- Clicking a linked feature, spell or item scrolls to its card and highlights it.
+
+### App
+
+- **Settings search** and **colour themes**.
+- The sidebar supports keyboard multi-select and middle-click to open in the background.
+- The example campaign is up to date: library spells, item stats and tags, spending keywords and a checklist of things to try.

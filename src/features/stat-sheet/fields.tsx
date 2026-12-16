@@ -197,6 +197,7 @@ export function Rollable({
   className,
   onRolled,
   target,
+  disabled,
 }: {
   dice: DiceRoll;
   /** Caption in the dice popup, e.g. "Aria · Stealth". */
@@ -209,12 +210,14 @@ export function Rollable({
   onRolled?: (total: number) => void;
   /** Shown in the popup when `onRolled` is set, e.g. "Entered as initiative". */
   target?: string;
+  disabled?: boolean;
 }) {
   const notation = formatNotation(dice);
   return (
     <button
       type="button"
       className={`roll ${className ?? ''}`}
+      disabled={disabled}
       title={`Roll ${notation}`}
       aria-label={`Roll ${name}: ${notation}`}
       onClick={() =>

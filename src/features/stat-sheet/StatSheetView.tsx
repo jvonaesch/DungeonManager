@@ -467,6 +467,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
             <ShortRestDialog
               characters={[{ id: 'sheet', name: sheet.name.trim() || 'Unnamed', sheet }]}
               onClose={() => setChoosingHitDice(false)}
+              onSpend={(_, spent) => onChange(spent)}
               onRest={(results) => {
                 setChoosingHitDice(false);
                 takeRest('short', results[0]?.spent);

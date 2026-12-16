@@ -221,6 +221,10 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
           <ShortRestDialog
             characters={spenders()}
             onClose={() => setChoosingHitDice(false)}
+            onSpend={(id, spent) => {
+              const path = party.members.find((m) => m.id === id)?.statSheet;
+              if (path) writeSheet(path, spent);
+            }}
             onRest={(results) => {
               setChoosingHitDice(false);
               rest('short', Object.fromEntries(results.map((r) => [r.id, r.spent])));

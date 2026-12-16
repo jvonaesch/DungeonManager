@@ -128,12 +128,18 @@ node scripts/package-desktop.mjs --platform=win32 --arch=x64   # after `npm run 
 - **As a GitHub release, by hand**: the separate **Release** workflow (`.github/workflows/release.yml`). *Actions → Release → Run workflow* with a new **tag** (e.g. `v0.2.0`), an optional **title** and **prerelease** (on by default). It builds all packages by calling the Desktop workflow and the APK by calling the Android workflow ([[Android App#Building]]), then creates the tag on the built commit and publishes the release with every package attached. To keep releases fast, the Release workflow calls both with `skip-tests: true`: the checks (audit, lint, format, mandatory tests, build) run once in a `check` job *before* the package jobs, which `need` it and package its build (artifact `web-dist`) instead of each building the web app again; they only package, and the installer smoke tests (including the setup wizard test) are left to the Desktop runs on pull requests and by hand. Run *Actions → Desktop → Run workflow* before a release if `desktop/` changed without a pull request. Every package job stops after 30 minutes at most.
 - **As a GitHub release, with a version tag**: `git tag v0.2.0 && git push origin v0.2.0` runs the Release workflow too; tags with a `-` (e.g. `v0.2.0-beta.1`) become pre-releases.
 - **Update manifest**: with the `UPDATE_SIGNING_KEY` secret, the release also gets the signed `update-manifest.json` that installed apps update from, see [[Auto Updates]].
-- **Release notes** come from `.github/release-notes/<tag>.md` when that file exists (write it before releasing), otherwise GitHub generates them from the merged PRs.
+- **Release notes** come from `.github/release-notes/<tag>.md` when that file exists, else from `release-notes.md` (see [[#Release notes]]), otherwise GitHub generates them from the merged PRs.
 - **Version from the tag**: the Release workflow passes its tag to the Desktop and Android workflows (input `version`), which set it as the version (`npm version`, `v0.2.0` → `0.2.0`) before building. The packages, their file names (`DungeonManager-0.2.0-…`), the installers and the APK's version name therefore always match the tag, even when `package.json` was not bumped; still bump it after a release so local builds and runs by hand show the right version. Windows version resources only hold numbers, so for a pre-release tag such as `v0.2.0-beta.1` the file version of the `.exe` and the setup is `0.2.0` while names and texts keep the full version.
 
 Releases: **v0.1.0** (alpha, pre-release), notes in `.github/release-notes/v0.1.0.md`.
 
 The packages are **not code-signed**. Signing needs a paid certificate (Windows) or Apple Developer account (macOS); until then the first start shows a warning, see [[#Using it]].
+
+## Release notes
+
+`release-notes.md` in the repository root holds the notes of the **next** release, written while the work happens (rule in `CLAUDE.md`, so every Claude session keeps it current). Its first line `<!-- release-notes-base: <tag> -->` names the latest release the notes were started after. Nothing has to be cleared at release time: once the new tag exists, the base no longer equals the latest tag (`git describe --tags --abbrev=0`), so the file is **recognisably old**, and the next session that makes a change clears everything below `## Notes`, sets the base to the new tag and starts over. That keeps the notes to what is actually different between two releases: a change made and undone, or reworked, within one release appears once in its final form or not at all.
+
+The Release workflow publishes the text below `## Notes` as the release description (when it has any, and no `.github/release-notes/<tag>.md` exists). Before releasing, check that the base is the previous release; if the file is stale, the notes are of the wrong release and must be rebuilt from the changes since that tag (`git log <tag>..HEAD`) first.
 
 ## Icons
 

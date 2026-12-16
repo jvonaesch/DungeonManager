@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useCampaign } from '../campaign/campaignStore';
 import { listFiles } from '../text/links';
+import { useTableFocus } from '../tables/tableFocus';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { editLibraryEntry, openLibraryEntry } from './libraryCardStore';
 import { manageLibrary, type LibraryKind } from './libraryPicker';
@@ -11,6 +12,10 @@ export interface LinkTarget {
   file?: string;
   global?: string;
   library?: string;
+  /** The id of the card in `file` (`feature`, `spell` or `item` of the link): it is scrolled to and flashes. */
+  feature?: string;
+  spell?: string;
+  item?: string;
 }
 
 /** Whether the file of a link is still in the campaign. */
@@ -23,8 +28,11 @@ const fileExists = (file: string) => listFiles(useCampaign.getState().tree).incl
  */
 export function openLinkSource(link: LinkTarget, kind: LibraryKind) {
   const hit = libraryHitOf(link, kind);
-  if (link.file && (fileExists(link.file) || !hit)) useWorkspace.getState().openFile(link.file, { newTab: true });
-  else if (hit) {
+  if (link.file && (fileExists(link.file) || !hit)) {
+    const card = link.feature ?? link.spell ?? link.item;
+    if (card) useTableFocus.getState().request(link.file, card);
+    useWorkspace.getState().openFile(link.file, { newTab: true });
+  } else if (hit) {
     if (libraryEntryOf(hit.kind, hit.scope, hit.name)) editLibraryEntry(hit);
     else openLibraryEntry(hit);
   } else manageLibrary();

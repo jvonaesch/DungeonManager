@@ -3,7 +3,8 @@
 # the Desktop and Android workflows, creates the tag on the built commit and publishes the release. Pushing a version tag
 # (git tag v0.2.0 && git push origin v0.2.0) does the same; tags with a "-" (v0.2.0-beta.1) become pre-releases.
 # The packages are named after the tag: the Desktop and Android workflows set the version from it (v0.2.0 → 0.2.0).
-# Release notes come from .github/release-notes/<tag>.md when that file exists, otherwise GitHub generates them.
+# Release notes come from .github/release-notes/<tag>.md when that file exists, else from release-notes.md (the text below
+# its "## Notes" line), otherwise GitHub generates them.
 # Updates: with the repository secret UPDATE_SIGNING_KEY, the release also gets update-manifest.json and its
 # signature (.sig), which installed desktop apps check on start (docs/setup/Auto Updates.md). Without the secret
 # the release is published as before and the run shows a warning.
@@ -72,6 +73,7 @@ jobs:
         with:
           sparse-checkout: |
             .github/release-notes
+            release-notes.md
             scripts
       - uses: actions/setup-node@v7
         with:
@@ -107,6 +109,14 @@ jobs:
           PRERELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.prerelease) || contains(github.ref_name, '-') }}
         run: |
           args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "${TITLE:-Dungeon Manager $TAG}")
-          if [ -f ".github/release-notes/$TAG.md" ]; then args+=(--notes-file ".github/release-notes/$TAG.md"); else args+=(--generate-notes); fi
+          if [ -f ".github/release-notes/$TAG.md" ]; then
+            args+=(--notes-file ".github/release-notes/$TAG.md")
+          elif [ -f release-notes.md ] && sed '1,/^## Notes/d' release-notes.md | grep -q '[^[:space:]]'; then
+            # release-notes.md: the text below its "## Notes" line (see docs/setup/Desktop App.md#Release notes).
+            sed '1,/^## Notes/d' release-notes.md > "$RUNNER_TEMP/notes.md"
+            args+=(--notes-file "$RUNNER_TEMP/notes.md")
+          else
+            args+=(--generate-notes)
+          fi
           if [ "$PRERELEASE" = true ]; then args+=(--prerelease); fi
           gh release create "$TAG" release/* "${args[@]}"

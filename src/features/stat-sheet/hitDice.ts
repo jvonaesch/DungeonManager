@@ -69,6 +69,11 @@ export function spendHitDice(
   };
 }
 
+/** Spends one hit die of `sides` that was rolled elsewhere (e.g. in the dice popup) as `value`. */
+export function spendHitDie(sheet: StatSheet, sides: number, value: number): HitDiceSpent {
+  return spendHitDice(sheet, { [sides]: 1 }, () => (Math.min(Math.max(value, 1), sides) - 0.5) / sides);
+}
+
 /** What a long rest gives back: half of the pool (at least one die), the largest dice first. */
 export function regainHitDice(sheet: StatSheet): StatSheet {
   const used = sheet.hitDiceUsed;

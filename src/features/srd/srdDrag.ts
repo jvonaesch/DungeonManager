@@ -2,6 +2,7 @@ import type { DragEvent } from 'react';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE } from '../cards/cardEdits';
 import { SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
 import type { SrdEntry } from './SrdSearch';
+import { pickedItem } from './equipmentPicker';
 
 /**
  * Dragging results of the SRD search. A result is dragged as an {@link SRD_DRAG_TYPE} (JSON `{ kind, entry }`), which a
@@ -40,10 +41,8 @@ export function srdDragProps(item: SrdEntry) {
         data.setData(SPELL_DRAG_TYPE, JSON.stringify({ file, spell }));
       }
       if (item.kind === 'equipment') {
-        // The description is only the text of the search result; the item keeps name, quantity, notes and contents.
-        const { description: _description, ...rest } = item.entry;
-        void _description;
-        data.setData(ITEM_DRAG_TYPE, JSON.stringify({ file, item: rest }));
+        // The same import as every other way in: the prose stays in the notes (see `pickedItem`).
+        data.setData(ITEM_DRAG_TYPE, JSON.stringify({ file, item: pickedItem(item.entry) }));
       }
       data.effectAllowed = 'copy';
     },

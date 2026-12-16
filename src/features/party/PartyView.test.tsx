@@ -104,11 +104,10 @@ describe('PartyView', () => {
     act(() => useDocuments.getState().setText(MIRA, serializeDataFile({ ...sheetOf(MIRA), hitDice: '2d8' })));
     fireEvent.click(screen.getByRole('button', { name: /Short rest/ }));
     fireEvent.click(await screen.findByText('Mira', { selector: 'summary span' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Spend d8 hit dice of Mira', hidden: true }), {
-      target: { value: '1' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Roll d8 hit die of Mira', hidden: true }));
-    fireEvent.click(screen.getByRole('button', { name: 'Rest (1 hit die spent)', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die of Mira/, hidden: true }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Rest (1 hit die spent)', hidden: true }, { timeout: 4000 }),
+    );
     await waitFor(() => expect(sheetOf(MIRA).hitDiceUsed).toEqual({ '8': 1 }));
     expect(sheetOf(MIRA).hitPoints.current).toBeGreaterThan(4);
   });

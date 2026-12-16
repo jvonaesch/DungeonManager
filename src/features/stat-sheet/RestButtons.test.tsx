@@ -47,7 +47,7 @@ describe('rests', () => {
     expect(onChange.mock.lastCall![0].hitPoints).toEqual({ current: 28, max: 28, temp: 0 });
   });
 
-  it('offers to spend hit dice on a short rest, and a long rest gives half of them back', () => {
+  it('offers to spend hit dice on a short rest, and a long rest gives half of them back', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const hurt: StatSheet = {
       ...aria,
@@ -65,20 +65,19 @@ describe('rests', () => {
       'aria-valuenow',
       '5',
     );
-    const spend = screen.getByRole('textbox', { name: /^Spend d8 hit dice/, hidden: true });
-    fireEvent.change(spend, { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Roll d8 hit die of Aria Windrunner', hidden: true }));
-    expect(spend).toHaveValue('1');
-    expect(screen.getByText('2 of 4 used', { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die of Aria Windrunner/, hidden: true }));
+    expect(await screen.findByText('2 of 4 used', { exact: false }, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByRole('meter', { name: 'Aria Windrunner hit points', hidden: true })).toHaveAttribute(
       'aria-valuenow',
       '12',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Rest and roll 1 hit die', hidden: true }));
+    // The die counts as soon as it is rolled, before the rest is taken.
+    expect((onChange.mock.lastCall![0] as StatSheet).hitDiceUsed).toEqual({ '8': 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'Rest (1 hit die spent)', hidden: true }));
     const saved = onChange.mock.lastCall![0] as StatSheet;
-    expect(saved.hitDiceUsed).toEqual({ '8': 3 });
-    expect(saved.hitPoints.current).toBe(5 + 7 + 7); // d8 rolls 5, Con +2
-    expect(screen.getByText(/Spent 2 hit dice \(d8: 5, d8: 5\), healed 14 HP/)).toBeInTheDocument();
+    expect(saved.hitDiceUsed).toEqual({ '8': 2 });
+    expect(saved.hitPoints.current).toBe(5 + 7); // d8 rolls 5, Con +2
+    expect(screen.getByText(/Spent 1 hit die \(d8: 5\), healed 7 HP/)).toBeInTheDocument();
     vi.restoreAllMocks();
   });
 
@@ -103,7 +102,7 @@ describe('rests', () => {
 
   it('rolls a hit die plus the Constitution modifier in view mode', () => {
     renderSheet('view', { ...aria, abilities: { ...aria.abilities, con: 14 }, hitDice: '2d8' });
-    fireEvent.click(screen.getByRole('button', { name: 'Roll d8 hit die: 1d8 + 2' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Roll d8 hit die/ }));
     expect(useRoller.getState().open).toBe(true);
   });
 

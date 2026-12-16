@@ -360,7 +360,9 @@ export function LibraryContent({
 
   function srdActions(item: SrdEntry) {
     // SRD creatures are saved and picked as stat sheet templates.
-    const entry: Entry = item.kind === 'monsters' ? item.entry.sheet : item.entry;
+    // Items go through `pickedItem`, like every other import of an SRD item: it keeps the prose in the notes.
+    const entry: Entry =
+      item.kind === 'monsters' ? item.entry.sheet : item.kind === 'equipment' ? pickedItem(item.entry) : item.entry;
     if (onPick)
       return (
         <button type="button" className="mana-button" onClick={() => void pickFromSrd(entry)}>
