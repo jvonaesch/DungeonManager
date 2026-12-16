@@ -8,22 +8,25 @@ import { HOVER_DELAY, LEAVE_DELAY, previewOf, previewPosition, STATIC_DISTANCE }
 
 /**
  * Hover previews (mounted once in `App.tsx`): when the pointer rests on a link to a note, a data file or a library
- * entry, a small read-only card of it appears next to the pointer, rendered like an embed (`EmbedPreview`). Links
+ * entry, a small read-only card of it (links inside a card open their own cards on top of it) appears next to the pointer, rendered like an embed (`EmbedPreview`). Links
  * carry the target in `data-preview-*` attributes (`linkPreview.ts`). The pointer can move onto the card and
  * scroll it; the card goes away when the pointer leaves the link and the card, a button is pressed, a key is typed or
  * the page scrolls. *Enlarging* the card (its button opens a popup) keeps it, and the popup, until the popup is closed. See docs/ui/Text View.md#Hover previews
  */
 export function HoverPreview() {
-  const [shown, setShown] = useState<{ target: EmbedTarget; x: number; y: number } | null>(null);
+  const [shown, setShown] = useState<{ target: EmbedTarget; x: number; y: number }[]>([]);
   useEffect(() => {
     let timer: number | undefined;
     let leaving: number | undefined;
     let anchor = { x: 0, y: 0 };
-    /** The link element the shown preview belongs to. */
-    let holder: Element | null = null;
+    /** The shown cards, outermost first; a card opened from a link inside a card follows it. `holder` is the card's link. */
+    let stack: { target: EmbedTarget; x: number; y: number; holder: Element | null }[] = [];
+    /** How many cards the pointer's position keeps (the rest closes after the leave delay). */
+    let keep = 0;
+    const publish = () => setShown(stack.map(({ target, x, y }) => ({ target, x, y })));
     /**
-     * The card's enlarge button opened a popup: the card (which owns the popup) stays while it is open, whatever
-     * the pointer does; it closes with the first event after the popup is gone.
+     * The card's enlarge button opened a popup: the cards (which own the popup) stay while it is open, whatever
+     * the pointer does; they close with the first event after the popup is gone.
      */
     let pinned = false;
     /** Whether the popup has been seen open (it mounts a moment after the click). */
@@ -51,44 +54,56 @@ export function HoverPreview() {
       leaving = undefined;
     };
     const inPreview = (t: EventTarget | null) => t instanceof Element && !!t.closest('.hover-preview');
+    /** The nesting level of the card the element is in (0 = outermost), -1 outside all cards. */
+    const levelOf = (t: Element | null) => {
+      const card = t?.closest<HTMLElement>('.hover-preview');
+      return card ? Number(card.dataset.depth ?? 0) : -1;
+    };
+    const close = (count: number) => {
+      window.clearTimeout(leaving);
+      leaving = undefined;
+      if (count >= stack.length) return;
+      stack = stack.slice(0, count);
+      publish();
+    };
     const hide = () => {
       window.clearTimeout(timer);
-      window.clearTimeout(leaving);
-      timer = leaving = undefined;
-      holder = null;
-      setShown(null);
+      timer = undefined;
+      close(0);
     };
     const onMove = (e: MouseEvent) => {
       if (pinnedNow()) return;
-      if (inPreview(e.target)) {
-        // The pointer moved onto the card: it stays (and can be scrolled) until the pointer leaves it.
-        window.clearTimeout(leaving);
-        leaving = undefined;
-        return;
-      }
-      if (e.buttons) return hide();
+      if (e.buttons && !inPreview(e.target)) return hide();
       const target = e.target instanceof Element ? e.target : null;
       const link = target?.closest('[data-preview-file], [data-preview-library]') ?? null;
-      if (holder) {
-        // A preview is shown: staying on its link keeps it, anything else closes it after a short grace time
-        // that lets the pointer cross the gap to the card.
-        if (link === holder) {
-          window.clearTimeout(leaving);
-          leaving = undefined;
-        } else if (leaving === undefined) leaving = window.setTimeout(hide, LEAVE_DELAY);
-        return;
+      const level = levelOf(target);
+      // Cards the pointer keeps open: the one it is in and those before it, and those whose link it is on.
+      keep = level + 1;
+      stack.forEach((card, i) => {
+        if (link && card.holder === link) keep = Math.max(keep, i + 1);
+      });
+      if (keep >= stack.length) {
+        window.clearTimeout(leaving);
+        leaving = undefined;
+      } else if (leaving === undefined) {
+        // A short grace time lets the pointer cross the gap between a link and its card.
+        leaving = window.setTimeout(() => close(keep), LEAVE_DELAY);
       }
+      const holds = stack[level + 1]?.holder === link;
       const moved = Math.hypot(e.clientX - anchor.x, e.clientY - anchor.y) > STATIC_DISTANCE;
       if (!moved && timer !== undefined) return;
       if (moved) anchor = { x: e.clientX, y: e.clientY };
       window.clearTimeout(timer);
+      timer = undefined;
       const preview = previewOf(target);
-      if (!preview) return;
+      if (!preview || holds) return;
       timer = window.setTimeout(() => {
         void resolve(preview).then((found) => {
           if (!found) return;
-          holder = link;
-          setShown({ target: found, x: anchor.x, y: anchor.y });
+          stack = [...stack.slice(0, level + 1), { target: found, x: anchor.x, y: anchor.y, holder: link }];
+          window.clearTimeout(leaving);
+          leaving = undefined;
+          publish();
         });
       }, HOVER_DELAY);
     };
@@ -115,7 +130,12 @@ export function HoverPreview() {
       document.removeEventListener('mouseleave', onLeave);
     };
   }, []);
-  return shown ? createPortal(<Card {...shown} />, document.body) : null;
+  return shown.length
+    ? createPortal(
+        shown.map((card, depth) => <Card key={depth} {...card} depth={depth} />),
+        document.body,
+      )
+    : null;
 }
 
 /** The embed a link stands for; null when the file has no view (not loadable, or a data file of an unknown shape). */
@@ -133,7 +153,7 @@ async function resolve(preview: NonNullable<ReturnType<typeof previewOf>>): Prom
   return { file: preview.file, heading: preview.heading };
 }
 
-function Card({ target, x, y }: { target: EmbedTarget; x: number; y: number }) {
+function Card({ target, x, y, depth }: { target: EmbedTarget; x: number; y: number; depth: number }) {
   useLibraryVersion();
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState({ left: x + 14, top: y + 20 });
@@ -149,7 +169,7 @@ function Card({ target, x, y }: { target: EmbedTarget; x: number; y: number }) {
       );
   }, [x, y, target]);
   return (
-    <div ref={ref} className="hover-preview" role="tooltip" style={at}>
+    <div ref={ref} className="hover-preview" role="tooltip" data-depth={depth} style={at}>
       <EmbedPreview target={target} open={() => undefined} />
     </div>
   );

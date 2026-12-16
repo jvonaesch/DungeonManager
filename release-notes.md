@@ -36,6 +36,8 @@
 - **Task checkboxes** can be ticked in the reading view.
 - **Pictures and tags** of a note: set them from the header (`image:` and `tags:` in the front matter), optionally show the whole front matter as a table (setting).
 - Several embedded cards on one line sit next to each other when there is room.
+- Pressing Delete on selected table cells removes whole rows, columns or the whole table when the selection covers them.
+- Tables and the cursor: the cursor never rests on a table (Left and Right step over it), typing or pasting next to a table lands in its own paragraph, and Backspace or Delete can no longer swallow the line below a table or delete the table.
 - Pasting a table right after another keeps them separate, and links like `[[page|text]]` work inside table cells.
 - Inline markdown in the library and SRD search previews.
 - Clicking a linked feature, spell or item scrolls to its card and highlights it.
@@ -45,3 +47,4 @@
 - **Settings search** and **colour themes**; settings are grouped by sub-topic (with a clickable topic index on the left of the dialog in wide windows), and the dialog no longer shows a second scroll bar.
 - The sidebar supports keyboard multi-select and middle-click to open in the background.
 - The example campaign is up to date: library spells, item stats and tags, spending keywords and a checklist of things to try.
+- **Text.** Ctrl+Z / Ctrl+Y work while a table or a table cell has the focus. The add row / column buttons of a table float over the text (shown only while the pointer is on them), so text can sit closer to a table. Links inside hover previews show previews too; hover previews no longer have an enlarge button.

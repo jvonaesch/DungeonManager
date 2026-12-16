@@ -39,6 +39,25 @@ describe('HoverPreview', () => {
     a.remove();
   });
 
+  it('opens a preview from a link inside a preview, and closes the inner one first', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    const outer = screen.getByRole('tooltip');
+    outer.insertAdjacentHTML('beforeend', '<a id="inner" data-preview-file="Other.md" data-preview-heading="">y</a>');
+    const inner = document.getElementById('inner')!;
+    fireEvent.mouseMove(inner, { clientX: 80, clientY: 80 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    expect(screen.getAllByRole('tooltip')).toHaveLength(2);
+    // Moving back to the outer card closes only the inner one.
+    fireEvent.mouseMove(outer, { clientX: 70, clientY: 70 });
+    await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY + 10));
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('preview of Note.md');
+    a.remove();
+  });
+
   it('lets the pointer move onto the card and scroll it, and closes when it leaves the card', async () => {
     render(<HoverPreview />);
     const a = link();

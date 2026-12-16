@@ -2,6 +2,7 @@ import type { TabOpen } from '../workspace/workspaceStore';
 import { spendText } from '../uses/useCode';
 import { previewAttributes } from './linkPreview';
 import { EditorView, WidgetType } from '@codemirror/view';
+import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import { useRoller } from '../dice/rollerStore';
 import { useCampaign } from '../campaign/campaignStore';
 import type { Inline } from './markdown';
@@ -24,6 +25,8 @@ import {
   type TableData,
   cellsAsTabs,
   clearCells,
+  deleteCells,
+  deleteKind,
   parseGrid,
   pasteGrid,
   rectBetween,
@@ -604,6 +607,28 @@ export class TableWidget extends WidgetType {
         mainText: () => view.state.doc.toString(),
         keys: [
           { key: 'Tab', run: () => go(1), shift: () => go(-1) },
+          // The cell's own history first; when it has nothing left, undo/redo belong to the note.
+          {
+            key: 'Mod-z',
+            run: () => {
+              if (undoDepth(sub.state) > 0) return false;
+              finish();
+              return undo(view);
+            },
+            shift: () => {
+              if (redoDepth(sub.state) > 0) return false;
+              finish();
+              return redo(view);
+            },
+          },
+          {
+            key: 'Mod-y',
+            run: () => {
+              if (redoDepth(sub.state) > 0) return false;
+              finish();
+              return redo(view);
+            },
+          },
           {
             key: 'Enter',
             run: () => {
@@ -725,6 +750,16 @@ export class TableWidget extends WidgetType {
       }
     });
     wrap.addEventListener('keydown', (e) => {
+      // Focus on the table itself (not in a cell): undo and redo are the note's.
+      if (e.target === wrap && (e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' || k === 'y') {
+          e.preventDefault();
+          if (k === 'y' || e.shiftKey) redo(view);
+          else undo(view);
+          return;
+        }
+      }
       if (!sel || e.target !== wrap) return;
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -732,7 +767,9 @@ export class TableWidget extends WidgetType {
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         const rect = sel;
-        this.apply(view, (t) => clearCells(t, rect));
+        select(null);
+        // Whole rows, columns or the whole table are removed; other selections are emptied.
+        this.apply(view, (t) => deleteCells(t, rect));
       }
     });
     const clipboardOf = (e: ClipboardEvent) => {
@@ -772,6 +809,18 @@ export class TableWidget extends WidgetType {
               icon: 'copy',
               onSelect: () => void navigator.clipboard?.writeText(subTable(raw, rect)),
             },
+            ...(raw && deleteKind(raw, rect) !== 'cells'
+              ? [
+                  {
+                    label: { table: 'Delete table', rows: 'Delete rows', columns: 'Delete columns', cells: '' }[
+                      deleteKind(raw, rect)
+                    ],
+                    icon: 'trash' as const,
+                    danger: true,
+                    onSelect: () => this.apply(view, (t) => deleteCells(t, rect)),
+                  },
+                ]
+              : []),
             {
               label: `Clear ${n} cells`,
               icon: 'close',

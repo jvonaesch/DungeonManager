@@ -207,3 +207,68 @@ describe('separatedPaste', () => {
     expect(separatedPaste(para, para.length, para.length, table)).toBe(table);
   });
 });
+
+describe('deleteCells', () => {
+  const t = {
+    head: ['A', 'B', 'C'],
+    align: [null, null, null] as (null | 'left' | 'center' | 'right')[],
+    rows: [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+    ],
+  };
+  it('removes whole rows, whole columns and the whole table, and only empties other selections', async () => {
+    const { deleteCells, deleteKind } = await import('./tableEdit');
+    expect(deleteKind(t, { r0: 1, r1: 1, c0: 0, c1: 2 })).toBe('rows');
+    expect(deleteCells(t, { r0: 0, r1: 1, c0: 0, c1: 2 })?.rows).toEqual([['7', '8', '9']]);
+    // Header + first row: the header is emptied, the row removed.
+    const withHeader = deleteCells(t, { r0: -1, r1: 0, c0: 0, c1: 2 });
+    expect(withHeader?.head).toEqual(['', '', '']);
+    expect(withHeader?.rows).toHaveLength(2);
+    expect(deleteCells(t, { r0: -1, r1: 2, c0: 1, c1: 1 })).toMatchObject({
+      head: ['A', 'C'],
+      rows: [
+        ['1', '3'],
+        ['4', '6'],
+        ['7', '9'],
+      ],
+    });
+    expect(deleteCells(t, { r0: -1, r1: 2, c0: 0, c1: 2 })).toBeNull();
+    expect(deleteCells(t, { r0: 0, r1: 1, c0: 0, c1: 1 })?.rows[0]).toEqual(['', '', '3']);
+  });
+});
+
+describe('outsideTableInsert', () => {
+  it('puts text typed or pasted at the edges of a table above or below it', async () => {
+    const { Text } = await import('@codemirror/state');
+    const { outsideTableInsert } = await import('./tableField');
+    const doc = Text.of(['| a |', '| - |', '| 1 |', '', 'next']);
+    const tables = [{ from: 0, to: 17 }];
+    expect(outsideTableInsert(doc, tables, 0, 'X')).toEqual({ from: 0, insert: 'X\n\n' });
+    expect(outsideTableInsert(doc, tables, 17, 'X')).toEqual({ from: 18, insert: '\nX' });
+    const glued = Text.of(['| a |', '| - |', '| 1 |', 'next']);
+    expect(outsideTableInsert(glued, [{ from: 0, to: 17 }], 17, 'X')).toEqual({ from: 18, insert: '\nX\n\n' });
+    expect(outsideTableInsert(Text.of(['| a |', '| - |', '| 1 |']), [{ from: 0, to: 17 }], 17, 'X')).toEqual({
+      from: 17,
+      insert: '\n\nX',
+    });
+    // A pasted table is left to `separatedPaste`; other positions are not touched.
+    expect(outsideTableInsert(doc, tables, 17, '| t |')).toBeNull();
+    expect(outsideTableInsert(doc, tables, 25, 'X')).toBeNull();
+  });
+});
+
+describe('settleOutsideTable', () => {
+  it('moves a cursor at or in a table to the line below or above it, by direction', async () => {
+    const { Text } = await import('@codemirror/state');
+    const { settleOutsideTable } = await import('./tableField');
+    const doc = Text.of(['top', '| a |', '| - |', '| 1 |', '', 'next']);
+    const t = { from: 4, to: 21 };
+    expect(settleOutsideTable(doc, t, 21, 22, false)).toBe(3); // Left from below: end of the line above
+    expect(settleOutsideTable(doc, t, 21, 3, false)).toBe(22); // coming from above: the empty line below
+    expect(settleOutsideTable(doc, t, 4, 3, false)).toBe(22); // Right from above steps over
+    expect(settleOutsideTable(doc, t, 21, 99, true)).toBe(22); // a click at the end
+    expect(settleOutsideTable(doc, t, 30, 3, false)).toBeNull();
+  });
+});

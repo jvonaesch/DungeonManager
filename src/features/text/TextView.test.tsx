@@ -394,12 +394,43 @@ describe('TextView (editor)', () => {
     view.dispatch({ effects: setFocus.of(true) });
     view.dispatch({ selection: { anchor: 5 } });
     const tableEnd = text.indexOf('\n\nend');
-    expect(view.state.selection.main.head).toBe(tableEnd);
+    // ... onto the empty line below the table.
+    expect(view.state.selection.main.head).toBe(tableEnd + 1);
     view.dispatch({ selection: { anchor: tableEnd + 3 } });
     view.dispatch({ selection: { anchor: 7 } });
     expect(view.state.selection.main.head).toBe(0);
     expect(container.querySelector('.cm-md-table-widget')).not.toBeNull();
     expect(view.state.doc.toString()).toBe(text);
+  });
+
+  it('never rests the cursor on a table, and keeps typing, pasting and deleting out of it', async () => {
+    const table = '| a | b |\n| --- | --- |\n| 1 | 2 |';
+    const text = `# T\n\n${table}\n\nnext line here`;
+    const { container } = render(<Harness text={text} />);
+    const view = await editor(container);
+    view.dispatch({ effects: setFocus.of(true) });
+    const from = text.indexOf('| a');
+    const to = from + table.length;
+    const key = (anchor: number) => view.dispatch({ selection: { anchor }, userEvent: 'select' });
+    const head = () => view.state.selection.main.head;
+    // Click after the table; Left steps over the table to the line above; Right steps back below it.
+    view.dispatch({ selection: { anchor: to + 1 }, userEvent: 'select.pointer' });
+    expect(head()).toBe(to + 1);
+    key(to);
+    expect(head()).toBe(from - 1);
+    key(from);
+    expect(head()).toBe(to + 1);
+    // Typing or pasting there keeps an empty line between the table and the text.
+    view.dispatch({ changes: { from: head(), insert: 'PASTED' }, userEvent: 'input.paste' });
+    expect(view.state.doc.toString()).toBe(`# T\n\n${table}\n\nPASTED\nnext line here`);
+    // Backspace on the empty line and at the edges never deletes the table or pulls the text up to it.
+    const { deleteCharBackward, deleteCharForward } = await import('@codemirror/commands');
+    view.dispatch({ selection: { anchor: to + 1 } });
+    deleteCharBackward(view);
+    expect(view.state.doc.toString()).toBe(`# T\n\n${table}\n\nPASTED\nnext line here`);
+    expect(head()).toBe(from - 1);
+    deleteCharForward(view);
+    expect(view.state.doc.toString()).toContain(table);
   });
 
   it('draws pictures of the campaign and not pictures from the web', async () => {

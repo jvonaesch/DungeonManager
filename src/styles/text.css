@@ -554,15 +554,13 @@
 }
 
 .cm-md-table-widget {
-  display: grid;
-  /* The table is as wide as its content, but never wider than the note (22px stay for the add-column button); wider tables scroll inside .cm-md-table-scroll. */
-  grid-template-columns: fit-content(calc(100% - 26px)) 22px;
+  /* The add-row/column buttons float over the note's text (hover only) and take no room of their own. */
+  position: relative;
+  display: block;
+  width: fit-content;
   box-sizing: border-box;
   max-width: 100%;
-  align-items: stretch;
-  justify-content: start;
-  gap: 4px;
-  padding: 0 0 0.8em;
+  padding: 0;
   cursor: text;
 }
 
@@ -646,11 +644,6 @@
     color var(--duration);
 }
 
-.cm-md-table-widget:hover .cm-md-table-add,
-.cm-md-table-widget:focus-within .cm-md-table-add {
-  opacity: 0.6;
-}
-
 /* No hover on touch screens: the buttons stay visible. */
 @media (hover: none) {
   .cm-md-table-add {
@@ -665,16 +658,26 @@
   opacity: 1;
 }
 
+/* Overlays on the table's edge; they only appear while the pointer is on them. */
+.cm-md-table-add {
+  position: absolute;
+  z-index: 1;
+}
+
 .cm-md-table-add-col {
-  grid-column: 2;
-  grid-row: 1;
+  top: 0;
+  bottom: 0;
+  left: 100%;
   width: 22px;
+  margin-left: 4px;
 }
 
 .cm-md-table-add-row {
-  grid-column: 1;
-  grid-row: 2;
+  top: 100%;
+  right: 0;
+  left: 0;
   height: 22px;
+  margin-top: 4px;
 }
 
 .cm-md-table-widget mark {
@@ -1020,6 +1023,11 @@
   /* The card scrolls as a whole: a second scroll bar inside the embed would be one too many. */
   max-height: none;
   overflow: visible;
+}
+
+/* Enlarging a hover preview is deprecated: the button is hidden (the pinning code in HoverPreview.tsx stays unused). */
+.hover-preview .embed__enlarge {
+  display: none;
 }
 
 .hover-preview .embed__body {

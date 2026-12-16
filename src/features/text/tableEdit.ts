@@ -126,6 +126,38 @@ export function clearCells(t: TableData, rect: CellRect): TableData {
   };
 }
 
+/** What Delete does with a selection: the whole table, whole rows, whole columns, or only empties the cells. */
+export type DeleteKind = 'table' | 'rows' | 'columns' | 'cells';
+
+export function deleteKind(t: TableData, rect: CellRect): DeleteKind {
+  const allCols = rect.c0 <= 0 && rect.c1 >= t.head.length - 1;
+  const allRows = rect.r0 <= -1 && rect.r1 >= t.rows.length - 1;
+  if (allCols && allRows) return 'table';
+  // The header row cannot be removed: a selection of only the header just empties it.
+  if (allCols && rect.r1 >= 0) return 'rows';
+  if (allRows) return 'columns';
+  return 'cells';
+}
+
+/**
+ * Delete on a selection: a whole table is removed (null), whole rows or columns are removed with their cells (a
+ * header that is part of a rows selection is only emptied), anything else is emptied.
+ */
+export function deleteCells(t: TableData, rect: CellRect): TableData | null {
+  const kind = deleteKind(t, rect);
+  if (kind === 'table') return null;
+  if (kind === 'rows') {
+    const cleared = rect.r0 < 0 ? clearCells(t, { ...rect, r0: -1, r1: -1 }) : t;
+    return { ...cleared, rows: cleared.rows.filter((_, y) => y < rect.r0 || y > rect.r1) };
+  }
+  if (kind === 'columns') {
+    let next = t;
+    for (let c = Math.min(rect.c1, t.head.length - 1); c >= Math.max(rect.c0, 0); c--) next = removeColumn(next, c);
+    return next;
+  }
+  return clearCells(t, rect);
+}
+
 /** The raw texts of the rectangle, row by row. */
 export function cellsOf(t: TableData, rect: CellRect): string[][] {
   const out: string[][] = [];
