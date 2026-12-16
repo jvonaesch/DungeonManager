@@ -419,7 +419,7 @@ function AttackListPanel({ name, attacks }: { name: string; attacks: readonly At
                 label={`${name} · ${attack.name} damage`}
                 name={`${attack.name} damage`}
               />
-              {attack.damageType && <span className="text-muted"> {attack.damageType}</span>}
+              {attack.damageType && <span className="attack__damage-type text-muted"> {attack.damageType}</span>}
             </span>
             {attack.notes && <span className="attack__notes text-muted">{attack.notes}</span>}
           </li>

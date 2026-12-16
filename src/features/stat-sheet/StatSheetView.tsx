@@ -1019,7 +1019,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                           name={`${plainName(attack.name)} damage`}
                         />
                         {attack.damageType && (
-                          <span className="text-muted">
+                          <span className="attack__damage-type text-muted">
                             {' '}
                             <InlineMarkdown path={path} text={attack.damageType} />
                           </span>
