@@ -14,7 +14,7 @@ Features work like [[Item Links|items]] and [[Spell Links|spells]]: a feature of
 | `file`, `feature` | Path of a card index file and the `id` of the feature card in it. |
 | `sync` | `true`: the feature **updates**, it shows the content of its source (`name`, `description`, `source`). Absent: it keeps its own copy and only remembers where it came from. |
 
-The hierarchy, cycles and missing sources behave as for items; a missing source **decouples** the feature ([[Library Links#Source gone decoupled]]). *Add from library* on a stat sheet adds a feature **linked and updating** to the global or campaign library entry (the global library is no longer copied into the campaign library). A synced feature on a sheet is read-only (name, source and description), its name is a link to the source ([[Library Links]]), and its `...` menu has the link options, including links to a same-named library feature.
+A linked feature may omit `description` in the file (it reads as an empty text), so linking to a feature card does not make the sheet invalid. The hierarchy, cycles and missing sources behave as for items; a missing source **decouples** the feature ([[Library Links#Source gone decoupled]]). *Add from library* on a stat sheet adds a feature **linked and updating** to the global or campaign library entry (the global library is no longer copied into the campaign library). A synced feature on a sheet is read-only (name, source and description), its name is a link to the source ([[Library Links]]), and its `...` menu has the link options, including links to a same-named library feature.
 
 ## Feature cards of a card index
 

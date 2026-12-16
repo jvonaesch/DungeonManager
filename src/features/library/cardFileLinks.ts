@@ -71,7 +71,14 @@ export function featureCardEntries<T extends Pick<Feature, 'name' | 'link'>>(
       icon: 'cards',
       onSelect: () => {
         const base = Object.fromEntries(FEATURE_LINKED_FIELDS.map((f) => [f, undefined]));
-        apply({ ...feature, ...base, name: feature.name, link: featureCardLink(match.file, match.card) } as T);
+        // `description` is required by the stat sheet schema, so a linked feature keeps an empty one.
+        apply({
+          ...feature,
+          ...base,
+          name: feature.name,
+          description: '',
+          link: featureCardLink(match.file, match.card),
+        } as T);
       },
     },
   ];
