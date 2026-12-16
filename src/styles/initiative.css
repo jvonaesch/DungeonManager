@@ -590,12 +590,6 @@
   gap: 2px;
 }
 
-/* A list the character does not have keeps its place, so each kind of button lines up from card to card. */
-.combatant-bar__slot {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 /* The remove button sits at the right end. */
 .combatant-bar__end {
   display: inline-flex;
