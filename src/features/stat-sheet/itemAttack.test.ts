@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
 import {
   attackAbility,
+  matchingProficiency,
   hasMartialWeapons,
+  hasSpellAttackDamage,
+  spellAttack,
   hasAttackDamage,
   isProficientWith,
   itemAttack,
@@ -84,5 +87,39 @@ describe('martial weapons', () => {
     expect(itemAttack(fighter, club)?.proficient).toBe(true);
     expect(itemAttack(fighter, club)?.attack.toHit).toBe(3 + 3);
     expect(itemAttack({ ...fighter, proficiencies: [] }, club)?.proficient).toBe(false);
+  });
+});
+
+describe('spell attacks', () => {
+  const wizard: StatSheet = {
+    ...newStatSheet('Mira'),
+    abilities: { str: 8, dex: 14, con: 10, int: 18, wis: 10, cha: 10 },
+    proficiencyBonus: 3,
+    spellcasting: { ability: 'int', slots: [], spells: [] },
+  };
+  it('uses the spell attack bonus and the damage of the spell', () => {
+    expect(spellAttack(wizard, { name: 'Fire Bolt', damage: '2d10 fire' })).toEqual({
+      name: 'Fire Bolt',
+      toHit: 7,
+      damage: '2d10',
+      damageType: 'fire',
+    });
+  });
+  it('needs spellcasting and a damage text', () => {
+    expect(spellAttack(wizard, { name: 'Light' })).toBeNull();
+    expect(spellAttack(fighter, { name: 'Fire Bolt', damage: '1d10' })).toBeNull();
+    expect(hasSpellAttackDamage(wizard, { damage: '8d6' })).toBe(true);
+    expect(hasSpellAttackDamage(wizard, {})).toBe(false);
+  });
+});
+
+describe('matching proficiency', () => {
+  it('names the proficiency that was found, as written on the sheet', () => {
+    expect(matchingProficiency(fighter.proficiencies, { name: 'Longsword' })).toBe('Longswords');
+    expect(matchingProficiency(['Simple Weapons'], { name: 'Club', tags: ['simple'] })).toBe('Simple Weapons');
+    expect(matchingProficiency([], { name: 'Club' })).toBeUndefined();
+    const odd = { name: 'Odd Blade', damage: '1d6 slashing' };
+    expect(itemAttack(fighter, odd)?.matched).toBe('Martial Weapons');
+    expect(itemAttack({ ...fighter, proficiencies: [] }, odd)?.matched).toBeUndefined();
   });
 });

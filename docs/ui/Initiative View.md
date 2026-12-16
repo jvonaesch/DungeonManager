@@ -176,11 +176,12 @@ Each status effect chip has a small **rounds left** field (empty, shown as ∞, 
 
 Below each card's main line sits the **button bar** (`CombatantBar.tsx`), the same widget as on [[Party View]] cards:
 
-- Left: the **flask** (*Add a status effect*: unfolds the status effect input below the bar, focused; it folds back on blur or Escape), the **spell list** (scroll), the **feature list** (list) and the **item list** (chest), shown when the linked sheet has spells, features or equipment, then the **bolt** (*Actions and resources*) for the [[#Resource panel]].
+- Left: the **flask** (*Add a status effect*: unfolds the status effect input below the bar, focused; it folds back on blur or Escape), the **spell list** (scroll), the **feature list** (list) and the **item list** (chest) and the **attack list** (`axe`: the sheet's attacks with their to-hit and damage as dice buttons), shown when the linked sheet has spells, features, equipment or attacks, then the **bolt** (*Actions and resources*) for the [[#Resource panel]].
 - Right: **remove**.
 - The pressed flask and the button of the open panel turn mana-coloured.
 - The item list unfolds the sheet's equipment (links resolved, `useResolvedItems`): a row per item with its quantity (when not 1), expanding to its stat rows (damage, armor class, range, rarity, cost, weight, tags) and notes; the keywords in the notes (`bonus action`, `resource: …`) are spending buttons like in the other lists (`ItemListPanel` in `CombatantBar.tsx`).
-- The spell list, the feature list, the item list and the resources open **one at a time**. On desktop they **float** over the app (`FloatingPanel`, see [[Window Layout#Floating panels]]) below the button bar instead of extending the card, so the cards do not shift; on phones they unfold inside the card. A list row expands to its details, one at a time; a concentration spell's *Concentrate* button sets the participant's concentration.
+- **Right-click** a card (also in the [[Party View]]) for a **View** submenu that lists the same lists (spells, features, attacks, items, actions and resources) by name, a tick on the open one; the card keeps the open list (`useBarPanel`, `barViewMenu` in `CombatantBar.tsx`), so the menu and the buttons agree.
+- The spell list, the feature list, the attack list, the item list and the resources open **one at a time**. On desktop they **float** over the app (`FloatingPanel`, see [[Window Layout#Floating panels]]) below the button bar instead of extending the card, so the cards do not shift; on phones they unfold inside the card. A list row expands to its details, one at a time; a concentration spell's *Concentrate* button sets the participant's concentration.
 - An open panel (with its expanded rows) folds back when the user clicks or taps anywhere outside the card's bar and panels, or presses Escape. Clicks inside a dialog or menu opened from it (such as the dice popup) keep it open.
 - Status effect chips follow below.
 

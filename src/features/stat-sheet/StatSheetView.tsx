@@ -17,7 +17,7 @@ import {
 } from './attackDrag';
 import { moveOrCopy } from '../workspace/dragCopy';
 import { RowMenu } from './RowMenu';
-import { hasAttackDamage, itemAttack } from './itemAttack';
+import { hasAttackDamage, hasSpellAttackDamage, itemAttack, spellAttack } from './itemAttack';
 import {
   nameEditable as spellNameEditable,
   sourceOf as spellSourceOf,
@@ -1435,7 +1435,7 @@ async function addAttackFromItem(
   if (ask === 'always' || (ask === 'unsure' && !made.proficient)) {
     const proficient = await choose({
       title: 'Proficient?',
-      message: `Is ${plainName(sheet.name) || 'the character'} proficient with ${plainName(item.name)}? ${made.proficient ? 'A matching proficiency was found.' : 'No matching proficiencies found.'}`,
+      message: `Is ${plainName(sheet.name) || 'the character'} proficient with ${plainName(item.name)}? ${made.matched ? `Matching proficiency found: “${made.matched}”.` : 'No matching proficiencies found.'}`,
       confirmLabel: 'Proficient',
       cancelLabel: 'Not proficient',
       dismissLabel: 'Cancel',
@@ -1594,6 +1594,55 @@ function EquipmentCard({
   // Enter, Escape and leaving the field each end a rename once, whatever fires first.
   const renamed = useRef(false);
   const addItemAttack = (item: EquipmentItem) => addAttackFromItem(sheet, set, item);
+  /**
+   * The link options of an item: the most important one right under *Edit* (link to the item file with its name, else
+   * to the library entry with its name, else make an item file; a linked item's own *Linked to …* submenu), the rest in
+   * a *File* and a *Library* submenu. See docs/ui/Item Links.md#Link options
+   */
+  const itemLinkMenu = (item: EquipmentItem, i: number): MenuEntry[] => {
+    const apply = (next: EquipmentItem) => set({ equipment: items.map((x, j) => (j === i ? next : x)) });
+    const linked = !!items[i]?.link;
+    const fileLinks = itemFileEntries(items[i], fileMatches[items[i].name.trim().toLocaleLowerCase()], apply);
+    const libraryLinks = itemLinkEntries(items[i], itemLookup, apply);
+    const makeFile: MenuEntry[] = live
+      ? [
+          {
+            label: 'Make item file',
+            icon: 'chest' as const,
+            disabled: !!items[i]?.link?.file,
+            onSelect: () =>
+              void itemToFile(path, item).then((link) => {
+                if (link) set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
+              }),
+          },
+        ]
+      : [];
+    const saves = saveToLibraryEntries(
+      toLibraryItem(item),
+      useItemLibrary,
+      (scope) => {
+        if (items[i]?.link) return;
+        const link = scope === 'global' ? globalItemLink(item.name.trim()) : libraryItemLink(item.name.trim());
+        set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
+      },
+      syncedLibraryOf(items[i]!),
+    );
+    // A linked item shows its own link submenu first; otherwise the best way to link comes first.
+    const sameName = linked ? [] : libraryLinks.slice(0, -1);
+    const top: MenuEntry[] = linked ? libraryLinks : [fileLinks[0] ?? sameName[0] ?? makeFile[0]].filter(Boolean);
+    const rest = (list: MenuEntry[]) => list.filter((e) => !top.includes(e));
+    const fileMenu = rest([...fileLinks, ...makeFile]);
+    const libraryMenu = rest([
+      ...(linked ? [] : libraryLinks),
+      ...(saves.length && !linked ? ['separator' as const] : []),
+      ...saves,
+    ]);
+    return [
+      ...top,
+      ...(fileMenu.length ? [{ label: 'File', icon: 'chest' as const, submenu: fileMenu }] : []),
+      ...(libraryMenu.length ? [{ label: 'Library', icon: 'book' as const, submenu: libraryMenu }] : []),
+    ];
+  };
   const itemMenuEntries = (item: EquipmentItem, i: number): MenuEntry[] => {
     const synced = isItemSynced(items[i]);
     return [
@@ -1619,10 +1668,7 @@ function EquipmentCard({
               },
             },
           ]),
-      ...itemFileEntries(items[i], fileMatches[items[i].name.trim().toLocaleLowerCase()], (next) =>
-        set({ equipment: items.map((x, j) => (j === i ? next : x)) }),
-      ),
-      ...itemLinkEntries(items[i], itemLookup, (next) => set({ equipment: items.map((x, j) => (j === i ? next : x)) })),
+      ...itemLinkMenu(item, i),
       ...(live && hasAttackDamage(item)
         ? [
             {
@@ -1632,29 +1678,6 @@ function EquipmentCard({
             },
           ]
         : []),
-      ...(live
-        ? [
-            {
-              label: 'Make item file',
-              icon: 'chest' as const,
-              disabled: !!items[i]?.link?.file,
-              onSelect: () =>
-                void itemToFile(path, item).then((link) => {
-                  if (link) set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
-                }),
-            },
-          ]
-        : []),
-      ...saveToLibraryEntries(
-        toLibraryItem(item),
-        useItemLibrary,
-        (scope) => {
-          if (items[i]?.link) return;
-          const link = scope === 'global' ? globalItemLink(item.name.trim()) : libraryItemLink(item.name.trim());
-          set({ equipment: latestItems.current.map((x, j) => (j === i ? { ...x, link } : x)) });
-        },
-        syncedLibraryOf(items[i]!),
-      ),
       'separator' as const,
       { label: 'Move up', icon: 'chevron-up' as const, disabled: i === 0, onSelect: () => moveItem(i, i - 1) },
       {
@@ -2305,7 +2328,21 @@ function SpellcastingCard({
             count={sc.spells.length}
             onMove={moveSpell}
             handleProps={handle}
-            extraItems={spellLinkItems(own, lookup, (next) => setSpell(i, next))}
+            extraItems={[
+              ...(live && hasSpellAttackDamage(sheet, spell)
+                ? [
+                    {
+                      label: 'Add attack roll',
+                      icon: 'sword' as const,
+                      onSelect: () => {
+                        const made = spellAttack(sheet, spell);
+                        if (made) set({ attacks: insertAttack(sheet.attacks, sheet.attacks.length, made) });
+                      },
+                    },
+                  ]
+                : []),
+              ...spellLinkItems(own, lookup, (next) => setSpell(i, next)),
+            ]}
             onSaved={(scope) =>
               !own.link &&
               setSpell(i, {

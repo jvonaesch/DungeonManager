@@ -3,20 +3,58 @@ import { Icon } from '../../icons/Icon';
 import { useUi } from '../../app/uiStore';
 import { MarkdownField } from '../text/MarkdownField';
 import { FloatingPanel } from '../../app/floating/FloatingPanel';
-import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
+import type { Attack, EquipmentItem, Feature, Spell } from '../../types/statSheet';
 import { itemStatRows } from '../items/itemFields';
 import { SPELL_DETAIL_LABELS, SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
 import { ConcentrationMark } from '../stat-sheet/ConcentrationMark';
-import { RemoveButton, TagList } from '../stat-sheet/fields';
+import { Rollable, RollableNotation, RemoveButton, TagList } from '../stat-sheet/fields';
 import { EffectRoundsField } from '../stat-sheet/EffectRoundsField';
 import { UseContext, type UseApi } from '../uses/useContext';
 import { UseButton } from '../uses/UseButton';
 import { castingTimeUse } from '../uses/useCode';
+import { d20 } from '../dice/dice';
+import { formatModifier } from '../stat-sheet/abilities';
+import type { MenuEntry } from '../../app/menu/menuStore';
 import { isExpired, roundsLeft, withRoundsLeft, type EffectRounds } from '../stat-sheet/effectRounds';
 
 const NO_ITEMS: readonly EquipmentItem[] = [];
 
-type Panel = 'spells' | 'features' | 'items' | 'resources';
+const NO_ATTACKS: readonly Attack[] = [];
+
+export type BarPanel = 'spells' | 'features' | 'items' | 'attacks' | 'resources';
+type Panel = BarPanel;
+
+const PANEL_LABELS: Record<BarPanel, { label: string; icon: 'scroll' | 'list' | 'chest' | 'axe' | 'bolt' }> = {
+  spells: { label: 'Spell list', icon: 'scroll' },
+  features: { label: 'Feature list', icon: 'list' },
+  items: { label: 'Item list', icon: 'chest' },
+  attacks: { label: 'Attack list', icon: 'axe' },
+  resources: { label: 'Actions and resources', icon: 'bolt' },
+};
+
+/** The open list of a card's button bar; lifted into the card so its right-click menu can open the lists too. */
+export function useBarPanel(): [BarPanel | null, (panel: BarPanel | null) => void] {
+  return useState<BarPanel | null>(null);
+}
+
+/**
+ * The *View* submenu of a card's right-click menu: one entry per list of the button bar that the card has (a tick
+ * marks the open one), for readability. See docs/ui/Initiative View.md#Button bar
+ */
+export function barViewMenu(
+  available: Partial<Record<BarPanel, boolean>>,
+  panel: BarPanel | null,
+  setPanel: (panel: BarPanel | null) => void,
+): MenuEntry[] {
+  const entries = (Object.keys(PANEL_LABELS) as BarPanel[])
+    .filter((key) => available[key])
+    .map((key) => ({
+      label: PANEL_LABELS[key].label,
+      icon: panel === key ? ('check' as const) : PANEL_LABELS[key].icon,
+      onSelect: () => setPanel(panel === key ? null : key),
+    }));
+  return entries.length ? [{ label: 'View', icon: 'list' as const, submenu: entries }] : [];
+}
 
 /**
  * The button bar of an initiative participant or party member, the same widget in both views: on the left the
@@ -35,6 +73,9 @@ export function CombatantBar({
   spells,
   features,
   items = NO_ITEMS,
+  attacks = NO_ATTACKS,
+  panel: controlledPanel,
+  onPanel,
   concentration,
   onConcentrate,
   concentrationControl,
@@ -54,6 +95,11 @@ export function CombatantBar({
   features: readonly Feature[];
   /** The equipment of the sheet (links resolved); the item list button shows when there is any. */
   items?: readonly EquipmentItem[];
+  /** The attacks of the sheet; the attack list button (axe) shows when there are any. */
+  attacks?: readonly Attack[];
+  /** The open list, when the card keeps it (`useBarPanel`); absent: the bar keeps it itself. */
+  panel?: BarPanel | null;
+  onPanel?: (panel: BarPanel | null) => void;
   concentration: string | null;
   onConcentrate: (spell: string | null) => void;
   /** The concentration icon or *Concentrating on …* line, the rightmost item of the button row (before remove) (initiative only). */
@@ -66,7 +112,9 @@ export function CombatantBar({
   onUse?: UseApi;
 }) {
   const [adding, setAdding] = useState(false);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [ownPanel, setOwnPanel] = useState<Panel | null>(null);
+  const panel = onPanel ? (controlledPanel ?? null) : ownPanel;
+  const setPanel = onPanel ?? setOwnPanel;
   const toggle = (next: Panel) => setPanel(panel === next ? null : next);
   // An open list or the resources fold back when the user clicks or taps anywhere else (not in a dialog or menu
   // opened from it, e.g. the dice popup), or presses Escape.
@@ -95,7 +143,13 @@ export function CombatantBar({
     };
   }, [panel]);
   const hasButtons =
-    live || !!concentrationControl || spells.length > 0 || features.length > 0 || items.length > 0 || !!resources;
+    live ||
+    !!concentrationControl ||
+    spells.length > 0 ||
+    features.length > 0 ||
+    items.length > 0 ||
+    attacks.length > 0 ||
+    !!resources;
   if (!hasButtons && statusEffects.length === 0) return null;
 
   return (
@@ -133,6 +187,17 @@ export function CombatantBar({
               onClick={() => toggle('features')}
             >
               <Icon name="list" size={16} label={`${name} feature list`} />
+            </button>
+          )}
+          {attacks.length > 0 && (
+            <button
+              type="button"
+              className="icon-button icon-button--small"
+              aria-expanded={panel === 'attacks'}
+              title="Attack list"
+              onClick={() => toggle('attacks')}
+            >
+              <Icon name="axe" size={16} label={`${name} attack list`} />
             </button>
           )}
           {items.length > 0 && (
@@ -174,6 +239,7 @@ export function CombatantBar({
           />,
         )}
       {panel === 'features' && shell(<FeatureListPanel name={name} features={features} />)}
+      {panel === 'attacks' && shell(<AttackListPanel name={name} attacks={attacks} />)}
       {panel === 'items' && shell(<ItemListPanel name={name} items={items} />)}
       {panel === 'resources' && shell(resources)}
       <TagList
@@ -336,6 +402,33 @@ function FeatureListPanel({ name, features }: { name: string; features: readonly
   );
 }
 
+/** The attacks of the sheet with their to-hit and damage as dice buttons, like on the stat sheet. */
+function AttackListPanel({ name, attacks }: { name: string; attacks: readonly Attack[] }) {
+  return (
+    <div className="combatant-bar__panel" role="region" aria-label={`${name} attack list`}>
+      <ul className="attacks">
+        {attacks.map((attack, i) => (
+          <li key={i} className="attack">
+            <span className="attack__name">{attack.name || 'Unnamed attack'}</span>
+            <Rollable dice={d20(attack.toHit)} label={`${name} · ${attack.name} attack`} name={`${attack.name} attack`}>
+              {formatModifier(attack.toHit)}
+            </Rollable>
+            <span className="attack__damage">
+              <RollableNotation
+                notation={attack.damage}
+                label={`${name} · ${attack.name} damage`}
+                name={`${attack.name} damage`}
+              />
+              {attack.damageType && <span className="text-muted"> {attack.damageType}</span>}
+            </span>
+            {attack.notes && <span className="attack__notes text-muted">{attack.notes}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function ItemListPanel({ name, items }: { name: string; items: readonly EquipmentItem[] }) {
   const [open, setOpen] = useState<number | null>(null);
   return (
@@ -365,13 +458,7 @@ function ItemListPanel({ name, items }: { name: string; items: readonly Equipmen
                   ))}
                 </dl>
               )}
-              <MarkdownField
-                label={`${item.name} notes`}
-                value={item.notes ?? ''}
-                editable={false}
-                empty="No description"
-                compact
-              />
+              <MarkdownField label={`${item.name} notes`} value={item.notes ?? ''} editable={false} compact />
             </ListRow>
           );
         })}

@@ -1058,6 +1058,8 @@ describe('items of a stat sheet: order and library', () => {
     useItemLibrary.setState({ global: [] });
     const onChange = renderSheet('view', sheet);
     fireEvent.click(screen.getByRole('button', { name: 'Torch actions' }));
+    // Library options sit in a submenu; with nothing to link to, *Make item file* is the one right under Edit.
+    fireEvent.pointerEnter(screen.getByRole('menuitem', { name: 'Library' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to global library' })));
     expect(useItemLibrary.getState().global).toEqual([{ name: 'Torch' }]);
     expect(onChange.mock.lastCall![0].equipment[1]).toEqual({

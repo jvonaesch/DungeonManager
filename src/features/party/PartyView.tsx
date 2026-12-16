@@ -1,6 +1,6 @@
 import { useResolvedFeatures } from '../features/useFeatureLookup';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
-import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
+import type { Attack, EquipmentItem, Feature, Spell } from '../../types/statSheet';
 import { useResolvedItems } from '../items/useItemLookup';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Icon } from '../../icons/Icon';
@@ -16,7 +16,7 @@ import { dirname, displayName } from '../campaign/fs/paths';
 import { NotesPanel } from '../stat-sheet/MarkdownNotes';
 import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
-import { CombatantBar } from '../initiative/CombatantBar';
+import { CombatantBar, barViewMenu, useBarPanel } from '../initiative/CombatantBar';
 import { Avatar, CardEditToggle, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
 import {
   isSynced,
@@ -70,6 +70,7 @@ import '../../styles/party.css';
 const NO_SPELLS: Spell[] = [];
 const NO_FEATURES: Feature[] = [];
 const NO_ITEMS: EquipmentItem[] = [];
+const NO_ATTACKS: Attack[] = [];
 
 export interface PartyViewProps {
   path: string;
@@ -341,6 +342,8 @@ function MemberCard({
   // Linked features show the content of their library feature or feature card.
   const features = useResolvedFeatures(sheet?.features ?? NO_FEATURES);
   const items = useResolvedItems(sheet?.equipment ?? NO_ITEMS);
+  const [barPanel, setBarPanel] = useBarPanel();
+  const attacks = sheet?.attacks ?? NO_ATTACKS;
   const library = useSaveToLibrary(sheet ?? ({ name } as StatSheet), useSheetLibrary);
 
   return (
@@ -349,47 +352,57 @@ function MemberCard({
       aria-label={name}
       onContextMenu={(e) => {
         // The same options as the card's buttons (edit, move, remove) and, for a linked sheet, the library entries.
-        if (
-          !live ||
-          e.defaultPrevented ||
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement
-        )
+        if (e.defaultPrevented || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
           return;
+        const view = barViewMenu(
+          {
+            spells: spells.length > 0,
+            features: features.length > 0,
+            attacks: attacks.length > 0,
+            items: items.length > 0,
+            resources: true,
+          },
+          barPanel,
+          setBarPanel,
+        );
+        if (!live && view.length === 0) return;
         e.preventDefault();
         openMenu(
           { x: e.clientX, y: e.clientY },
-          [
-            ...(tabEdit
-              ? []
-              : [
-                  {
-                    label: editing ? 'Done editing' : 'Edit',
-                    icon: editing ? ('check' as const) : ('pencil' as const),
-                    onSelect: () => setEditing(!editing),
-                  },
-                ]),
-            ...(member.statSheet && sheet
-              ? [
-                  {
-                    label: 'Open stat sheet',
-                    icon: 'user' as const,
-                    onSelect: () => openInOtherTile(member.statSheet!, groupId, true),
-                  },
-                ]
-              : []),
-            'separator' as const,
-            { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
-            {
-              label: 'Move down',
-              icon: 'chevron-down' as const,
-              disabled: index === count - 1,
-              onSelect: () => onMove(1),
-            },
-            'separator' as const,
-            { label: 'Remove from party', icon: 'trash' as const, danger: true, onSelect: onRemove },
-            ...(sheet ? (['separator', ...library.items] as MenuEntry[]) : []),
-          ],
+          !live
+            ? view
+            : [
+                ...(tabEdit
+                  ? []
+                  : [
+                      {
+                        label: editing ? 'Done editing' : 'Edit',
+                        icon: editing ? ('check' as const) : ('pencil' as const),
+                        onSelect: () => setEditing(!editing),
+                      },
+                    ]),
+                ...(member.statSheet && sheet
+                  ? [
+                      {
+                        label: 'Open stat sheet',
+                        icon: 'user' as const,
+                        onSelect: () => openInOtherTile(member.statSheet!, groupId, true),
+                      },
+                    ]
+                  : []),
+                'separator' as const,
+                { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
+                {
+                  label: 'Move down',
+                  icon: 'chevron-down' as const,
+                  disabled: index === count - 1,
+                  onSelect: () => onMove(1),
+                },
+                'separator' as const,
+                { label: 'Remove from party', icon: 'trash' as const, danger: true, onSelect: onRemove },
+                ...(view.length ? (['separator', ...view] as MenuEntry[]) : []),
+                ...(sheet ? (['separator', ...library.items] as MenuEntry[]) : []),
+              ],
           `${name} options`,
         );
       }}
@@ -551,6 +564,9 @@ function MemberCard({
             spells={spells}
             features={features}
             items={items}
+            attacks={attacks}
+            panel={barPanel}
+            onPanel={setBarPanel}
             concentration={values.concentration}
             onConcentrate={(concentration) => onLive({ concentration })}
             onRemove={live ? onRemove : undefined}
