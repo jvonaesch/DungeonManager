@@ -22,4 +22,4 @@
 - Undo and redo no longer switch a sheet or initiative to edit mode
 - Hover previews of links can be enlarged again and also work inside enlarged cards and popups; enlarging one replaces the one enlarged before
 - Notes: with *Show front matter in notes* off, the front matter is now hidden in the editor too
-- Notes tagged Location, City, Town, Village or NPC show a fitting default picture icon instead of a document
+- Notes tagged Location, City, Town, Village or NPC show a fitting default picture icon instead of a document, and the same icon in the file tree

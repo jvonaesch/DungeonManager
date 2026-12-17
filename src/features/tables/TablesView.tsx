@@ -20,6 +20,7 @@ import { focusAnchor } from './focusAnchor';
 import { updateTableLinks } from '../documents/references';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
+import { useNoteIcon } from '../text/useNoteIcon';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { InlineField } from '../text/InlineField';
@@ -634,9 +635,10 @@ function RowTarget({
 
 /** The icon of a linked entry's file type; the tooltip names it. */
 function RowFileIcon({ path, type }: { path: string; type: DataFileType | null | undefined }) {
+  const noteIcon = useNoteIcon(path);
   return (
     <span className="tables__row-file-icon" title={isMarkdownPath(path) ? 'Text' : fileTypeLabel(type)}>
-      <Icon name={isMarkdownPath(path) ? 'text' : fileTypeIcon(type)} size={14} />
+      <Icon name={isMarkdownPath(path) ? noteIcon : fileTypeIcon(type)} size={14} />
     </span>
   );
 }

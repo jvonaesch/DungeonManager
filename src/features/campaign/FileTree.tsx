@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon } from '../../icons/Icon';
 import { fileTypeIcon, useFileType } from './fileType';
+import { useNoteIcon } from '../text/useNoteIcon';
 import { openMenu } from '../../app/menu/menuStore';
 import { useCampaign } from './campaignStore';
 import { useTreeUi } from './treeUi';
@@ -77,11 +78,13 @@ export function FileTree() {
   );
 }
 
-/** The icon of a file's type in the tree; only JSON files are read to find it, everything else is a plain file. */
+/** The icon of a file's type in the tree; only JSON files are read to find it, everything else is a plain file; notes (markdown) are read for their tags. */
 function FileTypeIcon({ path }: { path: string }) {
   const type = useFileType(path.toLowerCase().endsWith('.json') ? path : undefined);
+  // A note's icon follows its tags (Location, City, NPC…), like the picture of the note.
+  const noteIcon = useNoteIcon(path);
   return (
-    <Icon name={isMarkdownPath(path) ? 'text' : fileTypeIcon(type)} size={14} className="icon file-tree__file-icon" />
+    <Icon name={isMarkdownPath(path) ? noteIcon : fileTypeIcon(type)} size={14} className="icon file-tree__file-icon" />
   );
 }
 

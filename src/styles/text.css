@@ -12,6 +12,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
+  /* A little air between the title block and the first line of the text. */
+  margin-bottom: 10px;
 }
 
 .text__title {
@@ -1124,4 +1126,12 @@
   background: transparent;
   color: var(--color-text-muted);
   text-decoration: line-through;
+}
+
+/* The picture and tag toggles on the left of the tag chips. */
+.text__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }

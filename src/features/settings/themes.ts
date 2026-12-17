@@ -197,6 +197,28 @@ export function withoutFont<T extends ThemeFile>(theme: T, family: string): T {
  * stay the app's own.
  */
 const PRESET_FILES: ThemeFile[] = [
+  {
+    name: 'Ink',
+    dark: {
+      bg: '#0b0b0c',
+      surface: '#131314',
+      'surface-raised': '#1b1b1d',
+      border: '#2d2d30',
+      'mana-1': '#cfcfd2',
+      'mana-2': '#8f8f94',
+      'on-mana': '#0b0b0c',
+    },
+    light: {
+      bg: '#ffffff',
+      surface: '#f4f4f4',
+      'surface-raised': '#ffffff',
+      border: '#cfcfcf',
+      'mana-1': '#000000',
+      'mana-2': '#4a4a4a',
+      'on-mana': '#ffffff',
+    },
+    shared: { radius: '0px' },
+  },
   EXAMPLE_THEME,
   {
     name: 'Forest',
@@ -218,28 +240,6 @@ const PRESET_FILES: ThemeFile[] = [
     name: 'Amethyst',
     dark: { bg: '#15111d', surface: '#1d1828', 'surface-raised': '#262033', 'mana-1': '#b58cf0', 'mana-2': '#f07cb8' },
     light: { bg: '#ece6f4', surface: '#f4eff9', 'mana-1': '#6b3fb5', 'mana-2': '#b5336f' },
-  },
-  {
-    name: 'Ink',
-    dark: {
-      bg: '#000000',
-      surface: '#0a0a0a',
-      'surface-raised': '#141414',
-      border: '#2a2a2a',
-      'mana-1': '#ffffff',
-      'mana-2': '#bdbdbd',
-      'on-mana': '#000000',
-    },
-    light: {
-      bg: '#ffffff',
-      surface: '#f4f4f4',
-      'surface-raised': '#ffffff',
-      border: '#cfcfcf',
-      'mana-1': '#000000',
-      'mana-2': '#4a4a4a',
-      'on-mana': '#ffffff',
-    },
-    shared: { radius: '0px' },
   },
 ];
 

@@ -203,8 +203,15 @@ export function SettingsDialog() {
                     value={settings.colorTheme}
                     onChange={(colorTheme) => settings.update({ colorTheme })}
                     choices={[
-                      ...BUILT_IN_THEMES.map((t) => ({ value: t.id as string, label: t.label })),
-                      ...PRESET_THEMES.map((t) => ({
+                      // Default, Ink (the first ready-made theme), Futuristic, then the other ready-made themes.
+                      ...BUILT_IN_THEMES.slice(0, 1).map((t) => ({ value: t.id as string, label: t.label })),
+                      ...PRESET_THEMES.slice(0, 1).map((t) => ({
+                        value: t.id,
+                        label: t.name,
+                        onContextMenu: () => downloadTheme(t),
+                      })),
+                      ...BUILT_IN_THEMES.slice(1).map((t) => ({ value: t.id as string, label: t.label })),
+                      ...PRESET_THEMES.slice(1).map((t) => ({
                         value: t.id,
                         label: t.name,
                         onContextMenu: () => downloadTheme(t),

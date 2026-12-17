@@ -114,8 +114,13 @@ export function TextView({
             }}
             className="text__title"
           />
-          {meta.buttons}
-          {meta.tags}
+          {(meta.buttons || meta.tags) && (
+            // The two toggles sit just left of the tag chips, on one row (wrapping on a narrow tile).
+            <div className="text__meta">
+              {meta.buttons}
+              {meta.tags}
+            </div>
+          )}
         </div>
       </div>
       {!editing && showFrontMatter && <FrontMatterTable text={text} />}

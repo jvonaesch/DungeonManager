@@ -7,6 +7,7 @@ import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { asksTab, followLink, linkOf, type LinkActions } from './linkActions';
 import { cursorInElement, frontMatterEnd, livePreview, refreshLive } from './livePreview';
+import { hiddenFrontMatter } from './hiddenFrontMatter';
 import { tableExtensions, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
 import { calloutFolding, initialFolds } from './calloutFold';
@@ -130,6 +131,7 @@ export default function LiveEditor({
         doc: latest.current.text,
         extensions: [
           history(),
+          ...(hideFrontMatter ? hiddenFrontMatter(external) : []),
           closeBrackets(),
           markdownLanguage,
           calloutFolding,
@@ -249,7 +251,11 @@ export default function LiveEditor({
     editor.dispatch({ effects: initialFolds(editor.state) });
     // Hidden front matter must not hold the cursor: start in the first line below it.
     const fmEnd = hideFrontMatter ? frontMatterEnd(editor.state.doc) : 0;
-    if (fmEnd) editor.dispatch({ selection: { anchor: Math.min(editor.state.doc.length, fmEnd + 1) } });
+    if (fmEnd) {
+      // A note that is only front matter gets the line the cursor lives in (the front matter has no line after it).
+      if (editor.state.doc.length === fmEnd) editor.dispatch({ changes: { from: fmEnd, insert: '\n' } });
+      editor.dispatch({ selection: { anchor: fmEnd + 1 } });
+    }
     // The on-screen keyboard shrinks the visual viewport without resizing the page: keep the cursor above it.
     const viewport = window.visualViewport;
     const keepCursorVisible = () => {
