@@ -273,6 +273,9 @@ function SpellPreview({ file, lists, onOpen }: { file: string; lists: SpellList;
   );
 }
 
+/** Closes the popup of the enlarged hover preview, if one is open: enlarging another one replaces it. */
+let closeEnlargedHover: (() => void) | null = null;
+
 /** Frame of a tile: title (opens the file), type, optional buttons, the enlarge button and the scrollable body. */
 function Shell({
   title,
@@ -305,7 +308,13 @@ function Shell({
           type="button"
           className="icon-button icon-button--small embed__enlarge"
           title="Enlarge"
-          onClick={() => setPopup(true)}
+          onClick={(e) => {
+            if (e.currentTarget.closest('.hover-preview')) {
+              closeEnlargedHover?.();
+              closeEnlargedHover = () => setPopup(false);
+            }
+            setPopup(true);
+          }}
         >
           <Icon name="expand" size={14} label="Enlarge" />
         </button>

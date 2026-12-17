@@ -279,7 +279,7 @@ export function SettingsDialog() {
                 <Group title="Notes">
                   <Toggle
                     label="Show front matter in notes"
-                    hint="Shows the front matter of a note (the --- block at the top) as a table above its rendered text."
+                    hint="Shows the front matter of a note (the --- block at the top) as a table above its rendered text, and in the editor. Hidden otherwise."
                     checked={settings.showFrontMatter}
                     onChange={(showFrontMatter) => settings.update({ showFrontMatter })}
                   />

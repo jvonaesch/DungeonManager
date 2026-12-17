@@ -53,6 +53,13 @@ export function frontMatterEntries(text: string): FrontMatterEntry[] {
 
 const unquote = (v: string) => v.trim().replace(/^(["'])(.*)\1$/, '$2');
 
+/** What `image:` holds while the picture is switched on but none is chosen (the key stays, so the switch is remembered). */
+export const NO_IMAGE = '-';
+
+/** The note has an `image:` key, with or without a picture (see `NO_IMAGE`). */
+export const hasImageKey = (text: string): boolean =>
+  frontMatterEntries(text).some((e) => e.key.toLowerCase() === 'image');
+
 /** The picture of a note: `image: portraits/dragon.png` (also `"[[dragon.png]]"`), or undefined. */
 export function noteImage(text: string): string | undefined {
   const value = frontMatterEntries(text).find((e) => e.key.toLowerCase() === 'image')?.value;
@@ -61,7 +68,7 @@ export function noteImage(text: string): string | undefined {
         .replace(/^!?\[\[(.*?)(\|.*)?\]\]$/, '$1')
         .trim()
     : '';
-  return path || undefined;
+  return path && path !== NO_IMAGE ? path : undefined;
 }
 
 /** Splits at commas outside quotes. */

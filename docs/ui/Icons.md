@@ -46,6 +46,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | `star` | Inspiration in the [[Stat Sheet View]] (filled when inspired) |
 | `expand` | *Enlarge* button of embedded previews ([[Text View#Embeds]]) and of the stat sheet's Notes card ([[Stat Sheet View#Notes]]); opens a [[Popup]] |
 | `braces` | *Show JSON source* in the tile menu (with *Show JSON data options* on) |
+| `pin`, `village`, `town`, `city`, `npc` | The default picture of a [[Text View#Picture and tags|note]] with the tag Location, Village, Town, City or NPC (`noteIcon()` in `features/text/noteIcon.ts`) |
 | `chevron-left` | Spare left arrow (pairs with `chevron-right`) |
 | `skip-back`, `skip-forward` | *Previous* / *Next turn* in the [[Initiative View]] and its floating buttons on phones |
 | `sort` | *Sort* turn order in the [[Initiative View]] |

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../icons/Icon';
 import { TagList } from '../stat-sheet/fields';
-import { frontMatterEntries, noteImage, noteTags, setFrontMatterKey } from './frontMatter';
+import { frontMatterEntries, hasImageKey, noteImage, noteTags, NO_IMAGE, setFrontMatterKey } from './frontMatter';
 
 /**
  * The picture and tags of a note, kept in its front matter (`image:` and `tags:`, see `frontMatter.ts`). In edit mode
@@ -12,7 +12,6 @@ import { frontMatterEntries, noteImage, noteTags, setFrontMatterKey } from './fr
 export function useNoteMeta(text: string, edit: boolean, onChange: (text: string) => void) {
   const imagePath = noteImage(text);
   const tagList = noteTags(text);
-  const [imageOn, setImageOn] = useState(false);
   const [tagsOn, setTagsOn] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<'image' | 'tags'>>(new Set());
   const hide = (key: 'image' | 'tags', on: boolean) =>
@@ -22,18 +21,27 @@ export function useNoteMeta(text: string, edit: boolean, onChange: (text: string
       else next.delete(key);
       return next;
     });
-  const image = !(edit && hidden.has('image')) && (!!imagePath || (edit && imageOn));
+  const image = !(edit && hidden.has('image')) && hasImageKey(text);
   const tagsShown = !(edit && hidden.has('tags')) && (tagList.length > 0 || (edit && tagsOn));
 
-  const button = (key: 'image' | 'tags', on: boolean, icon: 'image' | 'nametag', label: string, turnOn: () => void) => (
+  const button = (
+    key: 'image' | 'tags',
+    on: boolean,
+    icon: 'image' | 'nametag',
+    label: string,
+    turnOn: () => void,
+    turnOff?: () => void,
+  ) => (
     <button
       type="button"
       className={`icon-button icon-button--small item-file__pack-toggle${on ? ' item-file__pack-toggle--on' : ''}`}
       title={on ? `Hide ${label}` : `Show ${label}`}
       aria-pressed={on}
       onClick={() => {
-        if (on) hide(key, true);
-        else {
+        if (on) {
+          if (turnOff) turnOff();
+          else hide(key, true);
+        } else {
           hide(key, false);
           turnOn();
         }
@@ -46,10 +54,19 @@ export function useNoteMeta(text: string, edit: boolean, onChange: (text: string
   return {
     image,
     imagePath,
-    setImage: (picture: string | undefined) => onChange(setFrontMatterKey(text, 'image', picture)),
+    // Without a picture the key keeps a dash, so the switch stays on (and is remembered in the file).
+    setImage: (picture: string | undefined) => onChange(setFrontMatterKey(text, 'image', picture ?? NO_IMAGE)),
     buttons: edit ? (
       <p className="text__buttons" role="group" aria-label="Picture and tags">
-        {button('image', image, 'image', 'picture', () => setImageOn(true))}
+        {button(
+          'image',
+          image,
+          'image',
+          'picture',
+          () => onChange(setFrontMatterKey(text, 'image', imagePath ?? NO_IMAGE)),
+          // A switched-on picture without an image is switched off by removing its key; a picture is only hidden.
+          imagePath ? undefined : () => onChange(setFrontMatterKey(text, 'image', undefined)),
+        )}
         {button('tags', tagsShown, 'nametag', 'tags', () => setTagsOn(true))}
       </p>
     ) : null,

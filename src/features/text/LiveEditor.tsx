@@ -6,7 +6,7 @@ import { markdownLanguage } from './markdownLanguage';
 import { Annotation, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { asksTab, followLink, linkOf, type LinkActions } from './linkActions';
-import { cursorInElement, livePreview, refreshLive } from './livePreview';
+import { cursorInElement, frontMatterEnd, livePreview, refreshLive } from './livePreview';
 import { tableExtensions, widgetContext } from './tableField';
 import { wikiCompletion } from './wikiCompletion';
 import { calloutFolding, initialFolds } from './calloutFold';
@@ -101,6 +101,7 @@ export default function LiveEditor({
   onBlur,
   label,
   placeholder: hint = '',
+  hideFrontMatter = false,
 }: {
   /** Accessible name of the editor; defaults to the text of the file. */
   label?: string;
@@ -110,6 +111,8 @@ export default function LiveEditor({
   actions: LinkActions;
   onChange: (text: string) => void;
   onBlur?: () => void;
+  /** The front matter is hidden by the page (CSS); the cursor starts below it. */
+  hideFrontMatter?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -244,6 +247,9 @@ export default function LiveEditor({
       }),
     });
     editor.dispatch({ effects: initialFolds(editor.state) });
+    // Hidden front matter must not hold the cursor: start in the first line below it.
+    const fmEnd = hideFrontMatter ? frontMatterEnd(editor.state.doc) : 0;
+    if (fmEnd) editor.dispatch({ selection: { anchor: Math.min(editor.state.doc.length, fmEnd + 1) } });
     // The on-screen keyboard shrinks the visual viewport without resizing the page: keep the cursor above it.
     const viewport = window.visualViewport;
     const keepCursorVisible = () => {
@@ -260,7 +266,7 @@ export default function LiveEditor({
       view.current = null;
     };
     // The editor is created once per file; props are read through `latest`.
-  }, [path, label, hint]);
+  }, [path, label, hint, hideFrontMatter]);
 
   // Changes from outside (undo of the tab, the file reloaded from disk).
   useEffect(() => {

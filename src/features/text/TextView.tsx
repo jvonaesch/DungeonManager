@@ -44,6 +44,8 @@ import { useTextUi } from './textUi';
 import { RollButton } from './RollButton';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { FrontMatterTable, useNoteMeta } from './NoteMeta';
+import { noteTags } from './frontMatter';
+import { noteIcon } from './noteIcon';
 import { PortraitField } from '../stat-sheet/PortraitField';
 import '../../styles/text.css';
 
@@ -85,7 +87,7 @@ export function TextView({
   const meta = useNoteMeta(text, editing, onChange);
 
   return (
-    <div className="text">
+    <div className="text" data-hide-frontmatter={editing && !showFrontMatter ? '' : undefined}>
       <div className="text__top">
         {meta.image && (
           <PortraitField
@@ -95,7 +97,7 @@ export function TextView({
             editable={editing}
             onChange={meta.setImage}
             noun="picture"
-            icon="text"
+            icon={noteIcon(noteTags(text))}
           />
         )}
         <div className="text__identity">
@@ -119,7 +121,14 @@ export function TextView({
       {!editing && showFrontMatter && <FrontMatterTable text={text} />}
       {editing ? (
         <Suspense fallback={<div className="text__editor text__editor--loading" aria-busy="true" />}>
-          <LiveEditor path={path} text={text} actions={actions} onChange={onChange} onBlur={onBlur} />
+          <LiveEditor
+            path={path}
+            text={text}
+            actions={actions}
+            onChange={onChange}
+            onBlur={onBlur}
+            hideFrontMatter={!showFrontMatter}
+          />
         </Suspense>
       ) : (
         <Rendered path={path} text={text} actions={actions} onToggleTask={writable ? onChange : undefined} />

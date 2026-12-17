@@ -107,11 +107,20 @@ describe('HoverPreview', () => {
     await act(async () => void vi.advanceTimersByTime(20));
     dialog.setAttribute('open', '');
     document.body.append(dialog);
+    // A link inside the popup gets its own preview, mounted in the popup, and the enlarged card stays.
+    dialog.insertAdjacentHTML(
+      'beforeend',
+      '<a id="inpopup" data-preview-file="Other.md" data-preview-heading="">z</a>',
+    );
+    fireEvent.mouseMove(document.getElementById('inpopup')!, { clientX: 300, clientY: 300 });
+    await act(async () => void vi.advanceTimersByTime(HOVER_DELAY + 10));
+    expect(screen.getAllByRole('tooltip')).toHaveLength(2);
+    expect(dialog.querySelector('[role="tooltip"]')).toHaveTextContent('preview of Other.md');
     fireEvent.mouseMove(document.body, { clientX: 600, clientY: 500 });
     fireEvent.scroll(document.body);
     fireEvent.keyDown(document.body, { key: 'a' });
     await act(async () => void vi.advanceTimersByTime(LEAVE_DELAY * 3));
-    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    expect(screen.getAllByRole('tooltip').length).toBeGreaterThan(0);
     dialog.remove();
     fireEvent.mouseMove(document.body, { clientX: 620, clientY: 520 });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();

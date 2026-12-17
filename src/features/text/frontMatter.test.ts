@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frontMatterEntries, noteImage, noteTags, setFrontMatterKey } from './frontMatter';
+import { frontMatterEntries, hasImageKey, noteImage, noteTags, setFrontMatterKey } from './frontMatter';
 
 const note = '---\ntitle: Goblin\nimage: portraits/goblin.png\ntags: [monster, "big, bad"]\n---\n# Goblin';
 
@@ -36,5 +36,14 @@ describe('front matter', () => {
     expect(setFrontMatterKey('---\ntags: [a]\n---\n# Hi', 'tags', [])).toBe('# Hi');
     expect(setFrontMatterKey('# Hi', 'tags', [])).toBe('# Hi');
     expect(setFrontMatterKey('a\r\nb', 'image', 'x.png')).toBe('---\r\nimage: x.png\r\n---\r\na\r\nb');
+  });
+});
+
+describe('the dash of a switched-on picture', () => {
+  it('is no picture, but the key exists', () => {
+    const text = '---\nimage: -\n---\nx';
+    expect(noteImage(text)).toBeUndefined();
+    expect(hasImageKey(text)).toBe(true);
+    expect(hasImageKey('---\ntags: [a]\n---\nx')).toBe(false);
   });
 });

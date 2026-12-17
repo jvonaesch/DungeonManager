@@ -262,6 +262,43 @@ export const icons = {
       <path d="M19.5 9h-10a5 5 0 0 0 0 10H15" />
     </>
   ),
+  pin: (
+    <>
+      <path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11Z" />
+      <circle cx="12" cy="10" r="2.25" />
+    </>
+  ),
+  village: (
+    <>
+      <path d="M3.5 11.5 12 4.5l8.5 7" />
+      <path d="M6 10v10h12V10" />
+      <path d="M10.25 20v-5h3.5v5" />
+    </>
+  ),
+  town: (
+    <>
+      <path d="M2.5 12.5 7.5 8.5l5 4" />
+      <path d="M4 11.5V20h7V11.5" />
+      <rect x="13.5" y="5" width="7" height="15" rx="1" />
+      <path d="M17 20v-3M13.5 9h7" />
+    </>
+  ),
+  city: (
+    <>
+      <path d="M2.5 20h19" />
+      <rect x="4" y="10" width="5" height="10" rx="1" />
+      <rect x="9" y="4" width="6" height="16" rx="1" />
+      <rect x="15" y="9" width="5" height="11" rx="1" />
+      <path d="M12 8h.01M12 12h.01M12 16h.01M6.5 14h.01M17.5 13h.01" />
+    </>
+  ),
+  npc: (
+    <>
+      <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-4 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+      <circle cx="12" cy="8.75" r="2" />
+      <path d="M8.5 14a3.5 3.5 0 0 1 7 0" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8.5" r="3.75" />

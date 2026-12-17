@@ -269,6 +269,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.text[data-hide-frontmatter] .cm-md-frontmatter {
+  display: none;
+}
+
 .cm-md-frontmatter {
   color: var(--color-text-muted);
   font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
@@ -1023,11 +1027,6 @@
   /* The card scrolls as a whole: a second scroll bar inside the embed would be one too many. */
   max-height: none;
   overflow: visible;
-}
-
-/* Enlarging a hover preview is deprecated: the button is hidden (the pinning code in HoverPreview.tsx stays unused). */
-.hover-preview .embed__enlarge {
-  display: none;
 }
 
 .hover-preview .embed__body {

@@ -20,3 +20,6 @@
 - Dropping a library entry onto a feature, item, spell or card of exactly the same name now links that one instead of adding a duplicate
 - Features, items and spells can be dropped between the rows of a stat sheet list, with a blue line showing where
 - Undo and redo no longer switch a sheet or initiative to edit mode
+- Hover previews of links can be enlarged again and also work inside enlarged cards and popups; enlarging one replaces the one enlarged before
+- Notes: with *Show front matter in notes* off, the front matter is now hidden in the editor too
+- Notes tagged Location, City, Town, Village or NPC show a fitting default picture icon instead of a document

@@ -11,19 +11,19 @@ import { HOVER_DELAY, LEAVE_DELAY, previewOf, previewPosition, STATIC_DISTANCE }
  * entry, a small read-only card of it (links inside a card open their own cards on top of it) appears next to the pointer, rendered like an embed (`EmbedPreview`). Links
  * carry the target in `data-preview-*` attributes (`linkPreview.ts`). The pointer can move onto the card and
  * scroll it; the card goes away when the pointer leaves the link and the card, a button is pressed, a key is typed or
- * the page scrolls. *Enlarging* the card (its button opens a popup) keeps it, and the popup, until the popup is closed. See docs/ui/Text View.md#Hover previews
+ * the page scrolls. Inside an open popup the cards are mounted in that popup (`previewHost()`), so they show above it too. *Enlarging* the card (its button opens a popup) keeps it, and the popup, until the popup is closed. See docs/ui/Text View.md#Hover previews
  */
 export function HoverPreview() {
-  const [shown, setShown] = useState<{ target: EmbedTarget; x: number; y: number }[]>([]);
+  const [shown, setShown] = useState<{ target: EmbedTarget; x: number; y: number; host: HTMLElement }[]>([]);
   useEffect(() => {
     let timer: number | undefined;
     let leaving: number | undefined;
     let anchor = { x: 0, y: 0 };
     /** The shown cards, outermost first; a card opened from a link inside a card follows it. `holder` is the card's link. */
-    let stack: { target: EmbedTarget; x: number; y: number; holder: Element | null }[] = [];
+    let stack: { target: EmbedTarget; x: number; y: number; holder: Element | null; host: HTMLElement }[] = [];
     /** How many cards the pointer's position keeps (the rest closes after the leave delay). */
     let keep = 0;
-    const publish = () => setShown(stack.map(({ target, x, y }) => ({ target, x, y })));
+    const publish = () => setShown(stack.map(({ target, x, y, host }) => ({ target, x, y, host })));
     /**
      * The card's enlarge button opened a popup: the cards (which own the popup) stay while it is open, whatever
      * the pointer does; they close with the first event after the popup is gone.
@@ -32,6 +32,8 @@ export function HoverPreview() {
     /** Whether the popup has been seen open (it mounts a moment after the click). */
     let seen = false;
     let pinnedAt = 0;
+    /** How many cards the popup holds up (the enlarged card and its parents): they stay while it is open. */
+    let pinnedCount = 0;
     const popupOpen = () => !!document.querySelector('dialog.popup[open]');
     const pinnedNow = () => {
       if (!pinned) return false;
@@ -48,6 +50,7 @@ export function HoverPreview() {
     const onClick = (e: MouseEvent) => {
       if (!(e.target instanceof Element) || !e.target.closest('.hover-preview .embed__enlarge')) return;
       pinned = true;
+      pinnedCount = levelOf(e.target as Element) + 1;
       seen = false;
       pinnedAt = Date.now();
       window.clearTimeout(leaving);
@@ -72,13 +75,16 @@ export function HoverPreview() {
       close(0);
     };
     const onMove = (e: MouseEvent) => {
-      if (pinnedNow()) return;
-      if (e.buttons && !inPreview(e.target)) return hide();
+      // While a card is enlarged the page is inert, but links in the popup (or in cards on top of it) get previews.
+      const floor = pinnedNow() ? pinnedCount : 0;
+      if (floor && !(e.target instanceof Element && e.target.closest('dialog[open]'))) return;
+      if (e.buttons && !inPreview(e.target)) return floor ? close(floor) : hide();
       const target = e.target instanceof Element ? e.target : null;
       const link = target?.closest('[data-preview-file], [data-preview-library]') ?? null;
       const level = levelOf(target);
       // Cards the pointer keeps open: the one it is in and those before it, and those whose link it is on.
-      keep = level + 1;
+      const base = Math.max(level + 1, floor);
+      keep = base;
       stack.forEach((card, i) => {
         if (link && card.holder === link) keep = Math.max(keep, i + 1);
       });
@@ -89,7 +95,7 @@ export function HoverPreview() {
         // A short grace time lets the pointer cross the gap between a link and its card.
         leaving = window.setTimeout(() => close(keep), LEAVE_DELAY);
       }
-      const holds = stack[level + 1]?.holder === link;
+      const holds = stack[base]?.holder === link;
       const moved = Math.hypot(e.clientX - anchor.x, e.clientY - anchor.y) > STATIC_DISTANCE;
       if (!moved && timer !== undefined) return;
       if (moved) anchor = { x: e.clientX, y: e.clientY };
@@ -100,7 +106,10 @@ export function HoverPreview() {
       timer = window.setTimeout(() => {
         void resolve(preview).then((found) => {
           if (!found) return;
-          stack = [...stack.slice(0, level + 1), { target: found, x: anchor.x, y: anchor.y, holder: link }];
+          stack = [
+            ...stack.slice(0, base),
+            { target: found, x: anchor.x, y: anchor.y, holder: link, host: previewHost() },
+          ];
           window.clearTimeout(leaving);
           leaving = undefined;
           publish();
@@ -130,12 +139,23 @@ export function HoverPreview() {
       document.removeEventListener('mouseleave', onLeave);
     };
   }, []);
-  return shown.length
-    ? createPortal(
-        shown.map((card, depth) => <Card key={depth} {...card} depth={depth} />),
-        document.body,
-      )
-    : null;
+  // Each card stays in the host it was opened in (a card must not move when a popup opens: it would lose its state).
+  return (
+    <>
+      {shown.map(({ host, ...card }, depth) =>
+        createPortal(<Card key={depth} {...card} depth={depth} />, host, String(depth)),
+      )}
+    </>
+  );
+}
+
+/**
+ * Where the cards are mounted: the topmost open popup if there is one, else the page. A modal popup (a maximised card)
+ * sits in the top layer above the page and makes the rest inert, so cards in the page would be hidden behind it.
+ */
+function previewHost(): HTMLElement {
+  const dialogs = document.querySelectorAll<HTMLElement>('dialog[open]');
+  return dialogs[dialogs.length - 1] ?? document.body;
 }
 
 /** The embed a link stands for; null when the file has no view (not loadable, or a data file of an unknown shape). */
