@@ -32,8 +32,8 @@ export const THEME_COLOR_TOKENS = [
 ] as const;
 export type ThemeColorToken = (typeof THEME_COLOR_TOKENS)[number];
 
-/** Other tokens: fonts and the corner radius. */
-export const THEME_SHARED_TOKENS = ['font-body', 'font-heading', 'radius'] as const;
+/** Other tokens: fonts, the corner radius and the width of borders (frames). */
+export const THEME_SHARED_TOKENS = ['font-body', 'font-heading', 'radius', 'stroke'] as const;
 
 /** A font file a theme brings along, as a data URL (so the theme stays one file, and works offline). */
 export interface ThemeFont {
@@ -57,7 +57,7 @@ export interface ThemeFile {
   /** Colours for the dark and the light appearance; a mode that is left out keeps the default theme's colours. */
   dark?: Partial<Record<ThemeColorToken, string>>;
   light?: Partial<Record<ThemeColorToken, string>>;
-  /** Fonts and radius, shared by both appearances (e.g. `"font-body": "'Segoe UI', sans-serif"`, `"radius": "2px"`). */
+  /** Fonts, radius and border width (`"stroke": "2px"`), shared by both appearances (e.g. `"font-body": "'Segoe UI', sans-serif"`, `"radius": "2px"`). */
   shared?: Partial<Record<(typeof THEME_SHARED_TOKENS)[number], string>>;
 }
 
@@ -219,18 +219,54 @@ const PRESET_FILES: ThemeFile[] = [
     },
     shared: { radius: '0px' },
   },
+  {
+    name: 'Cyber',
+    dark: {
+      bg: '#0a0a05',
+      surface: '#15140a',
+      'surface-raised': '#201e0b',
+      hover: 'rgb(252 238 10 / 0.14)',
+      border: '#4a4500',
+      'border-strong': '#fcee0a',
+      text: '#f4f0c0',
+      'text-strong': '#ffffff',
+      'text-muted': '#aaa468',
+      'mana-1': '#fcee0a',
+      'mana-2': '#00f0e0',
+      'mana-soft': 'rgb(252 238 10 / 0.2)',
+      'on-mana': '#0a0a00',
+      danger: '#ff2a55',
+      crit: '#ff2a9d',
+      focus: '#00f0e0',
+    },
+    // The light side is the flashy one: a yellow base, white and light purple surfaces, black blocks, neon frames.
+    light: {
+      bg: '#fcee0a',
+      surface: '#ffffff',
+      'surface-raised': '#e2d2ff',
+      hover: 'rgb(120 40 220 / 0.14)',
+      border: '#00d9c6',
+      'border-strong': '#ff10b0',
+      text: '#000000',
+      'text-strong': '#000000',
+      'text-muted': '#3a3450',
+      'mana-1': '#000000',
+      'mana-2': '#008f82',
+      'mana-soft': 'rgb(120 40 220 / 0.16)',
+      'on-mana': '#fcee0a',
+      danger: '#d0002f',
+      crit: '#d6007a',
+      focus: '#ff10b0',
+    },
+    // Blocky: square corners, thick frames, a condensed system font for text and headings.
+    shared: {
+      radius: '0px',
+      stroke: '2px',
+      'font-body': "'Bahnschrift', 'Roboto Condensed', 'Segoe UI', sans-serif",
+      'font-heading': "'Bahnschrift SemiBold', 'Bahnschrift', 'Arial Narrow', sans-serif",
+    },
+  },
   EXAMPLE_THEME,
-  {
-    name: 'Forest',
-    dark: { bg: '#0f1713', surface: '#15201a', 'surface-raised': '#1c2a22', 'mana-1': '#7bc47f', 'mana-2': '#d4c26a' },
-    light: { bg: '#e6eee6', surface: '#eef4ee', 'mana-1': '#2f7a3a', 'mana-2': '#8a7a1c' },
-  },
-  {
-    name: 'Parchment',
-    dark: { bg: '#1d1a14', surface: '#26221a', 'surface-raised': '#302b21', 'mana-1': '#d9b66a', 'mana-2': '#c47a4a' },
-    light: { bg: '#f2e8d2', surface: '#f8f0dd', 'surface-raised': '#fffaf0', 'mana-1': '#8c5a14', 'mana-2': '#a0412a' },
-    shared: { radius: '2px' },
-  },
   {
     name: 'Deep sea',
     dark: { bg: '#0b1620', surface: '#102130', 'surface-raised': '#162b3f', 'mana-1': '#4fc3d9', 'mana-2': '#6f8cff' },

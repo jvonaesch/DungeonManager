@@ -58,69 +58,79 @@
   color-scheme: light;
 }
 
-/* ---- Colour theme "futuristic" (Settings → Appearance → Colour theme): near-black glass, cyan and magenta neon,
-   square corners and a technical type stack. Selected with data-color-theme on <html>. ---- */
+/* ---- Colour theme "futuristic" (Settings → Appearance → Colour theme): cyberpunk. Violet-black glass with neon pink
+   and cyan (yellow for crits), square corners and a condensed technical type stack (system fonts, no download).
+   Selected with data-color-theme on <html>. ---- */
 :root[data-color-theme='futuristic'] {
-  --font-body: 'Segoe UI', 'Roboto', 'Helvetica Neue', system-ui, sans-serif;
-  --font-heading: 'Bahnschrift', 'Eurostile', 'Segoe UI Semibold', 'Roboto Condensed', system-ui, sans-serif;
+  --font-body: 'Bahnschrift', 'Bahnschrift SemiCondensed', 'Roboto Condensed', 'Segoe UI', system-ui, sans-serif;
+  --font-heading: 'Share Tech Mono', 'Cascadia Mono', 'Consolas', 'SF Mono', ui-monospace, monospace;
   --radius: 2px;
 }
 
+/* The system fonts of this theme look larger than Alegreya Sans at the same size: scaled down to match the others. */
+:root[data-color-theme='futuristic'] body {
+  font-size: calc(var(--font-size) * 0.92);
+}
+
+:root[data-color-theme='futuristic'] :is(h1, h2, h3, h4) {
+  letter-spacing: 0.04em;
+}
+
 :root[data-color-theme='futuristic'][data-theme='dark'] {
-  --color-bg: #05070d;
-  --color-surface: #0a0f1a;
-  --color-surface-raised: #101827;
-  --color-hover: rgb(0 229 255 / 0.1);
-  --color-border: #16314a;
-  --color-border-strong: #22607e;
-  --color-text: #b6c8d9;
-  --color-text-strong: #e8f6ff;
-  --color-text-muted: #6f8ba3;
-  --color-mana-1: #19e3ff;
-  --color-mana-2: #ff3df0;
-  --color-mana-soft: rgb(25 227 255 / 0.14);
-  --color-on-mana: #02060b;
-  --color-danger: #ff5c7a;
-  --color-crit: #ffe14d;
-  --color-focus: #19e3ff;
-  --shadow-dialog: 0 0 0 1px #22607e, 0 18px 48px rgb(0 229 255 / 0.18);
+  --color-bg: #0a0612;
+  --color-surface: #110a1e;
+  --color-surface-raised: #1a1030;
+  --color-hover: rgb(255 46 151 / 0.12);
+  --color-border: #34195a;
+  --color-border-strong: #7a2fb8;
+  --color-text: #cdbfe8;
+  --color-text-strong: #fff2fe;
+  --color-text-muted: #8c7db0;
+  --color-mana-1: #ff2e97;
+  --color-mana-2: #00f0ff;
+  --color-mana-soft: rgb(255 46 151 / 0.16);
+  --color-on-mana: #12020c;
+  --color-danger: #ff5a36;
+  --color-crit: #fcee0a;
+  --color-focus: #00f0ff;
+  --shadow-dialog: 0 0 0 1px #7a2fb8, 0 18px 48px rgb(255 46 151 / 0.2);
 }
 
 :root[data-color-theme='futuristic'][data-theme='light'] {
-  --color-bg: #e4ecf3;
-  --color-surface: #eef4f9;
+  --color-bg: #ece3f6;
+  --color-surface: #f5eefb;
   --color-surface-raised: #ffffff;
-  --color-hover: rgb(0 120 160 / 0.09);
-  --color-border: #b7cbdb;
-  --color-border-strong: #7fa3bd;
-  --color-text: #1f3447;
-  --color-text-strong: #04121f;
-  --color-text-muted: #55708a;
-  --color-mana-1: #007fa8;
-  --color-mana-2: #b0129f;
-  --color-mana-soft: rgb(0 127 168 / 0.12);
+  --color-hover: rgb(196 0 95 / 0.09);
+  --color-border: #cdb9e6;
+  --color-border-strong: #9a78c8;
+  --color-text: #2b1b47;
+  --color-text-strong: #12061f;
+  --color-text-muted: #6b5a8c;
+  --color-mana-1: #c4005f;
+  --color-mana-2: #007f8c;
+  --color-mana-soft: rgb(196 0 95 / 0.12);
   --color-on-mana: #ffffff;
-  --color-danger: #c4254a;
-  --color-crit: #8a6a00;
-  --color-focus: #007fa8;
-  --shadow-dialog: 0 0 0 1px #7fa3bd, 0 18px 48px rgb(0 80 120 / 0.2);
+  --color-danger: #c23a12;
+  --color-crit: #8a7a00;
+  --color-focus: #007f8c;
+  --shadow-dialog: 0 0 0 1px #9a78c8, 0 18px 48px rgb(120 0 90 / 0.2);
 }
 
 :root[data-color-theme='futuristic'][data-theme='dark'][data-contrast='more'] {
   --color-text: #ffffff;
   --color-text-strong: #ffffff;
-  --color-text-muted: #cfe3f2;
-  --color-border: #4aa3c7;
-  --color-border-strong: #8fd8f2;
+  --color-text-muted: #e2d6f5;
+  --color-border: #a66bdc;
+  --color-border-strong: #d2a8f5;
   --color-focus: #ffffff;
 }
 
 :root[data-color-theme='futuristic'][data-theme='light'][data-contrast='more'] {
   --color-text: #000000;
   --color-text-strong: #000000;
-  --color-text-muted: #10212f;
-  --color-border: #2f5873;
-  --color-border-strong: #10212f;
+  --color-text-muted: #1c0f2e;
+  --color-border: #4d2f78;
+  --color-border-strong: #1c0f2e;
   --color-focus: #000000;
 }
 
@@ -191,4 +201,10 @@
   :root:not([data-motion]) {
     --duration: 0ms;
   }
+}
+
+/* Cyber (a ready-made theme, see PRESET_THEMES in themes.ts): flat blocks, so the default picture has no gradient. */
+:root[data-color-theme='preset-cyber'] .portrait,
+:root[data-color-theme='preset-cyber'] .app[data-layout='phone'] .sheet__top .portrait > .portrait__initial {
+  background: var(--color-mana-soft);
 }
