@@ -18,8 +18,7 @@ import { TablesView } from '../tables/TablesView';
 import { useTableLookup } from '../tables/useTableLookup';
 import { globalTableLink, libraryTableLink, resolveTable, tableLinkSource, unlinkTable } from '../tables/tableLinks';
 import { tableLinkEntries } from '../tables/tableLinkMenu';
-import { LinkIcon } from '../library/LinkIcon';
-import { LinkedName, openLinkSource } from '../library/LinkedName';
+import { LinkedName } from '../library/LinkedName';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import { toLibraryTable, useTableLibrary } from '../library/tableLibrary';
 import { SpellListView } from '../spell-list/SpellListView';
@@ -680,7 +679,6 @@ function LinkedTableCard({
               </LinkedName>
             )
           : undefined,
-        icon: <LinkIcon link={link} kind="tables" onOpen={link ? () => openLinkSource(link, 'tables') : undefined} />,
         items: writable ? [...tableLinkEntries(card, lookup, apply)] : [],
       }}
       onChange={change}

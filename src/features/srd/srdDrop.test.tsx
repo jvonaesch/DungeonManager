@@ -158,9 +158,9 @@ describe('the popup', () => {
     act(() => {
       result = chooseSrdDrop({ kind: 'spells', entry: { name: 'Fireball', level: 3 } as never });
     });
-    await waitFor(() => expect(screen.getByRole('button', { name: /Store in the card/, hidden: true })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Store in the file/, hidden: true })).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Create/, hidden: true })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Store in the card/, hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: /Store in the file/, hidden: true }));
     await expect(result).resolves.toBe('card');
     expect(useSettings.getState().srdDrop).toBe('ask');
   });
@@ -171,7 +171,7 @@ describe('the popup', () => {
     act(() => {
       result = chooseSrdDrop(feature);
     });
-    await screen.findByRole('button', { name: /Store in the card/, hidden: true });
+    await screen.findByRole('button', { name: /Store in the file/, hidden: true });
     act(() => useSrdDropRequest.getState().request!.resolve(null));
     await expect(result).resolves.toBeNull();
   });

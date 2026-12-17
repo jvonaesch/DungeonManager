@@ -122,7 +122,7 @@ In the [[Library#Library as a tab|library tab]] (not in the popups, whose modal 
 
 Dropped on the sidebar's file tree, equipment, spells and creatures become a local file that is not linked to anything (an item file, a spell list or a stat sheet; the drag also carries `LIBRARY_ENTRY_DRAG_TYPE` without a scope, see [[Library#Dragging entries]]).
 
-Choices that don't exist for a kind are not offered; a creature only has the file choice, so it is created without asking. Otherwise the popup (`SrdDropDialog.tsx`) lists the choices with a one-line explanation each and a switch *Always do this*. The setting *Dragging SRD entries into a card index* (Files tab, see [[Settings]]) holds the default: *Ask* (the popup), *Card*, *File* or *Library*. A default that doesn't exist for the dropped kind (a spell with *File*) asks instead. Logic in `srdDrop.ts` (`dropSrdEntry`, `chooseSrdDrop`).
+Choices that don't exist for a kind are not offered; a creature only has the file choice, so it is created without asking. Otherwise the popup (`SrdDropDialog.tsx`) lists the choices with a one-line explanation each and a switch *Always do this*. The setting *Dragging SRD entries into files* (Files tab, see [[Settings]]) holds the default: *Ask* (the popup), *Store*, *File* or *Library*; it applies wherever an entry is dropped (card index, stat sheet, spell list), see [[Drag and Drop]]. A default that doesn't exist for the dropped kind (a spell with *File*) asks instead. Logic in `srdDrop.ts` (`dropSrdEntry`, `chooseSrdDrop`).
 
 ## Coverage
 

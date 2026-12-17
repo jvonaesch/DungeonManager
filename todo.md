@@ -7,7 +7,11 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Cards
 
-- Make as many of the card features of _all_ card types intercompatible withot changing _any_ functionality. You may suggest unification features. This means, try to unify their library linking, title clicking, icon button and maximization behaviours with options to enable/disable these features on single types. Cards should all be the same category of element. 
+- Cards: the spell and table cards still draw their own frame (head, drag, drop zones) instead of the shared `PlainCard`; move them over so all cards are one component, and let the table card use the shared title (inline markdown, library link) and edit toggle
+
+## Drag'n'Drop
+
+- Drag and drop: the card index, spell list, tables, initiative and party views still outline their own targets (no body-level frames for every accepting widget as stat sheets have), and attacks dropped on a sheet's file row in the sidebar are not confirmed
 
 ## Desktop App
 
@@ -19,10 +23,6 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
 
 - Text: backlinks panel (which notes link to this one) and a search over note text
-
-## Later: Editing
-
-- Do the drag & drop overhaul
 
 ## Later: Suggested
 

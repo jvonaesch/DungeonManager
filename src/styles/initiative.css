@@ -843,3 +843,29 @@ button.turn-action {
   width: 14em;
   max-width: 100%;
 }
+
+/* The quantity of an item in the item list: right-aligned, a small arrow number field in the frame every number
+   field has (its focus is that frame turning mana-coloured, not the outline of the browser), that keeps the row's height. */
+.combatant-bar__panel .item-qty {
+  margin-left: auto;
+  flex: none;
+}
+
+.combatant-bar__panel .item-qty .num-field__input,
+.combatant-bar__panel .item-qty .num-field__input:focus-visible {
+  outline: none;
+}
+
+.combatant-bar__panel .item-qty .num-field__input {
+  width: 3.5ch;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 0.9em;
+  text-align: right;
+}
+
+.combatant-bar__panel .item-qty .num-field__arrows button {
+  height: 0.9rem;
+  padding: 0 2px;
+  line-height: 0;
+}

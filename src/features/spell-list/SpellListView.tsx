@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { LinkIcon } from '../library/LinkIcon';
+import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from '../cards/cardTools';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
 import { PopupEditButton } from '../cards/PlainCards';
@@ -502,7 +502,7 @@ function SpellCard({
             )}
           </h3>
         )}
-        {own.link && <LinkIcon link={own.link} kind="spells" />}
+        <CardLinkTool kind="spell" link={own.link} />
         {fields ? (
           <span className="attack__field">
             <span className="text-muted">Level</span>
@@ -519,25 +519,8 @@ function SpellCard({
           <span className="text-muted spell-list__level">{spellLevelLabel(spell.level)}</span>
         )}
         <SaveToLibraryButton<LibrarySpell> entry={spell} library={useSpellLibrary} noun="spell" />
-        <button
-          type="button"
-          className="icon-button icon-button--small card-index__enlarge"
-          title="Enlarge"
-          onClick={() => setEnlarged(true)}
-        >
-          <Icon name="expand" size={14} label={`Enlarge ${name}`} />
-        </button>
-        {live && (
-          <button
-            type="button"
-            className="icon-button icon-button--small tables__more"
-            title="Spell options"
-            aria-haspopup="menu"
-            onClick={(e) => openMenu(e.currentTarget, optionItems(), `${name} options`)}
-          >
-            <Icon name="more" size={14} label={`${name} actions`} />
-          </button>
-        )}
+        <CardEnlargeTool kind="spell" name={name} onEnlarge={() => setEnlarged(true)} />
+        <CardOptionsTool kind="spell" name={name} live={live} items={optionItems} />
       </header>
 
       {body}

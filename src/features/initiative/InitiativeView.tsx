@@ -35,6 +35,7 @@ import { serializeDataFile } from '../../types/dataFile';
 import {
   concentrationBonus,
   passLinkedRounds,
+  writeItemQuantity,
   writeSheets,
   hasDeathSaves,
   isSynced,
@@ -979,6 +980,9 @@ function ParticipantRow({
           features={features}
           items={items}
           attacks={attacks}
+          onItemQuantity={
+            p.statSheet && sheet ? (i, quantity) => writeItemQuantity(p.statSheet!, sheet, i, quantity) : undefined
+          }
           panel={barPanel}
           onPanel={setBarPanel}
           concentration={values.concentration}

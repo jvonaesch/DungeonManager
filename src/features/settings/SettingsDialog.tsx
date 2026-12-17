@@ -373,13 +373,13 @@ export function SettingsDialog() {
                     onChange={(linkLibraryDrops) => settings.update({ linkLibraryDrops })}
                   />
                   <Segmented<Settings['srdDrop']>
-                    label="Dragging SRD entries into a card index"
-                    hint="Ask: a popup offers the choices. Card: the entry is stored in the card. File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and the card links to it. An entry that can't be made that way asks instead."
+                    label="Dragging SRD entries into files"
+                    hint="Ask: a popup offers the choices. Store: the entry is stored in the file it is dropped on (a card, or a feature, item or spell of a stat sheet). File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and what it is dropped on links to it. An entry that can't be made that way asks instead."
                     value={settings.srdDrop}
                     onChange={(srdDrop) => settings.update({ srdDrop })}
                     choices={[
                       { value: 'ask', label: 'Ask' },
-                      { value: 'card', label: 'Card' },
+                      { value: 'card', label: 'Store' },
                       { value: 'file', label: 'File' },
                       { value: 'library', label: 'Library' },
                     ]}

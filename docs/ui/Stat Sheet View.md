@@ -219,6 +219,10 @@ The **Notes** card is by default the very last element of the sheet, in view and
 
 In view mode **spells and features always fold**: the head's chevron opens the description (one at a time), however short it is. Only **items** may show their notes inline: a note that **renders on a single line** (one block, measured in the browser against the card's width, never by counting characters) is shown whole right under the name; one that wraps or has several lines folds behind a chevron row that shows the first line, and opening it renders the full markdown (lists, tables, headings; a wide table scrolls sideways). See [[Library Links#Long descriptions]].
 
+## Dropping on the sheet
+
+What a sheet takes dragged over its body, and how its sections are outlined: see [[Drag and Drop]].
+
 ## Reordering features, items and spells
 
 All three work the same: pull a row onto another row to move it there (Ctrl / Cmd copies); the blue line shows where it lands. In edit mode the `...` button is the handle; in view mode pull the row (a feature's head, an item's `...` button or name, a spell's row) or right-click it for *Move up* / *Move down*. The same drag can still be dropped into a card index or onto another sheet.

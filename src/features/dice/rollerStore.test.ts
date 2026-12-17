@@ -181,6 +181,19 @@ describe('common rolls', () => {
     expect(useRoller.getState().history[0].label).toBe('Fireball');
   });
 
+  it('keeps sending the result where the roll sent it while the common roll keeps the name', () => {
+    const spy = vi.fn();
+    const entered = Object.assign((total: number) => spy(total), { target: 'Entered as initiative' });
+    useRoller.getState().openRoller(dice(1, 20, 3), 'Aria · Initiative', entered);
+    useRoller.getState().rollCommon('2d20kh1 + x', 'Advantage', true);
+    expect(useRoller.getState().resultTarget).toBe('Entered as initiative');
+    expect(spy).toHaveBeenCalledTimes(2);
+    // One that replaces the roll is not that roll any more.
+    useRoller.getState().rollCommon('8d6', 'Fireball');
+    expect(useRoller.getState().resultTarget).toBeUndefined();
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves repeated caption parts out', () => {
     expect(captionParts(['Advantage', null, 'Aria · Stealth', 'advantage', '', 'Stealth'])).toEqual([
       'Advantage',

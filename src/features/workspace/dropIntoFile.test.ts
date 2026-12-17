@@ -12,6 +12,7 @@ import { newSpellList } from '../../types/spellList';
 import { newTables } from '../../types/tables';
 import { useSheetDropRequest } from '../library/sheetDrop';
 import { dropIntoFile, readDropPayload, sidebarFileType } from './dropIntoFile';
+import { useSettings } from '../settings/settingsStore';
 import { DRAG_TYPE } from '../campaign/actions';
 import { MEMBER_DRAG_TYPE } from '../party/partyMembers';
 
@@ -138,6 +139,35 @@ describe('dropIntoFile', () => {
     expect(sheet.features.at(-1).name).toBe('Darkvision');
     expect(sheet.equipment.at(-1)).toMatchObject({ name: 'Rope', quantity: 1 });
     expect(sheet.spellcasting.spells.at(-1).name).toBe('Fireball');
+  });
+
+  it('takes attacks and proficiency chips from other sheets, and public content by the dragging setting', async () => {
+    await dropIntoFile(GOBLIN, {
+      paths: [],
+      member: null,
+      attacks: [{ name: 'Slash', damage: '1d8' } as never],
+      tags: [{ file: ARIA, label: 'Proficiencies', item: 'Lute' }],
+      from: ARIA,
+    });
+    const sheet = await read(GOBLIN);
+    expect(sheet.attacks.map((a: { name: string }) => a.name)).toContain('Slash');
+    expect(sheet.proficiencies).toContain('Lute');
+    // Dropped on the sheet it comes from, nothing changes.
+    await dropIntoFile(GOBLIN, {
+      paths: [],
+      member: null,
+      attacks: [{ name: 'Again', damage: '1' } as never],
+      from: GOBLIN,
+    });
+    expect((await read(GOBLIN)).attacks.map((a: { name: string }) => a.name)).not.toContain('Again');
+    // SRD content follows the setting: stored in the sheet when it says so.
+    useSettings.setState({ srdDrop: 'card' });
+    await dropIntoFile(GOBLIN, {
+      paths: [],
+      member: null,
+      srd: { kind: 'features', entry: { name: 'Keen Senses', description: 'x' } } as never,
+    });
+    expect((await read(GOBLIN)).features.map((f: { name: string }) => f.name)).toContain('Keen Senses');
   });
 
   it('refuses a table dropped onto a spell list', async () => {

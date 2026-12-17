@@ -3,32 +3,36 @@ tags: [ui]
 ---
 # Drag and Drop
 
-Back to [[index]] · Code: `src/features/workspace/dragCopy.ts`
+Back to [[index]] · Code: `src/features/workspace/dropIntoFile.ts`, `src/features/stat-sheet/sheetDrop.ts`, `src/features/stat-sheet/useSheetBodyDrop.ts`, `src/features/library/libraryDrag.ts`, `src/features/srd/srdDrag.ts`, `src/features/srd/srdDrop.ts`
 
-## Ctrl / Cmd copies instead of moving
+How things are dragged and what takes them. The rule: **a drag carries the thing itself, not the element that shows it.** A library entry (stat sheet, item, feature, spell, table), the content of a card (by its type: feature, item, spell, table, stat sheet) or a data item (an attack, a proficiency chip) is put into the drag data as JSON under a type of its own (`FEATURE_DRAG_TYPE`, `ITEM_DRAG_TYPE`, `SPELL_DRAG_TYPE`, `TABLE_DRAG_TYPE`, `ATTACK_DRAG_TYPE`, `TAG_DRAG_TYPE`, the library and SRD types, …); every target decides by those types what it takes. Entries dragged out of a library carry their library link, so the copy is linked.
 
-Wherever a drag **moves by default**, holding **Ctrl** (**Cmd** on a Mac) while dropping copies instead, and the cursor shows the copy symbol. Drags that already copy ignore the key.
+## What takes what
 
-| Drag | Without the key | With Ctrl / Cmd |
-| --- | --- | --- |
-| Files and folders in the sidebar tree, onto a folder or the empty tree | moved | copied (named like a paste, "name copy") |
-| Item card onto a stat sheet's Equipment (added linked to the card), sheet item into a card index (copied; the sheet item then links to the new card) | copied, linked | same |
-| Item file from the sidebar onto a stat sheet's Equipment or into a card index | copied (an item linked to the file) | same |
-| Card (random table, spell, feature, item, stat sheet) between card indexes | moved (the source removes it) | copied, the source keeps it |
-| Table, spell, row between tables files / spell lists / card indexes | moved | copied |
-| Card, table or row inside one file (reordering) | moved | a duplicate is added next to the card it was dropped on |
-| Feature or spell of a stat sheet dropped on another row of the same sheet | reordered | duplicated (a spell becomes an own, unlinked copy) |
+A file, or a section of a file, takes the kinds it holds (`takesDrops()` in `dropIntoFile.ts`; a file that can't hold what was dropped says so):
 
-Not affected: dragging a stat sheet into an initiative or party, a spell list spell onto a stat sheet, and a stat sheet spell into a spell list (these always copy); initiative rows and party members (reordering only for now).
+| Target | Takes |
+| --- | --- |
+| Stat sheet | features (*Features & Traits*), items (*Equipment*; also *Attacks*, where an item with damage becomes an attack), spells (*Spellcasting*), attacks (*Attacks*), proficiency chips (*Proficiencies & Languages*) |
+| Card index | files, stat sheets, party members, features, items, spells, tables |
+| Spell list | spells |
+| Tables file | tables |
+| Initiative, party | stat sheets, party members, files |
 
-## How it works
+Dropped on a **section** (the card of the sheet), only that section's own kind is taken; the section keeps its special handling (attacks outlined red, healing actions green, reordering). Dropped on the **body** of a stat sheet (anywhere on it that is not a section that takes the drag), or on its **file in the sidebar or its tab**, the thing goes into the section of its own kind: a sword goes into the equipment, not the attacks.
 
-`onDragOver` sets the drop effect with `moveOrCopy(e)`; the drop handlers read it back with `droppedAsCopy(dataTransfer)`. A copy skips the "moved out" mark (`markRowMovedOut`, `markTableMovedOut`, `markSpellMovedOut`, the card index set) that makes the source remove the item when the drag ends.
+## Hover frames
+
+Dragging something a stat sheet has a section for over the sheet outlines (dashed, blue) the sections that take it: `data-drag-kinds` on the sheet and `data-accepts` on each card (`stat-sheet.css`). Over a section that takes the drag only that section is outlined (the one that holds the same kind of data: over the equipment an item is outlined there, over the attacks it is the attacks, red); over the body every section that would take it is outlined, e.g. both equipment and attacks for an item. A drag that started in the sheet itself (reordering) never outlines the body.
+
+## Public content (SRD, Open5e)
+
+Search results of the SRD are dragged as `SRD_DRAG_TYPE` (and, for features, spells and equipment, as the library types too). **What they become follows the setting *Dragging SRD entries into files*** (Settings > Files, `srdDrop`), wherever they are dropped: a card index, a stat sheet (body, any section except the attacks, its sidebar row or tab) or a spell list. *Ask* opens the popup (`SrdDropDialog`) with the choices that exist for the kind and the switch *Always do this*; the choices are *Store in the file* (a card, or a feature, item or spell of the sheet, not linked), *Create a file* (items, creatures: the entry links to the new file) and *Save to the campaign library and link*. `srdThing()` makes the plain thing for stat sheets, `dropSrdEntry()` the card for a card index. In the sidebar's file tree, equipment, spells and creatures dropped on a folder become unlinked local files (see [[Library#Dragging entries]]).
+
+## Tests
+
+`sheetDrop.test.ts` (kinds and sections), `dropIntoFile.test.ts` (sidebar and tab drops, SRD choice), `StatSheetView.test.tsx` (body frames and drop).
 
 ## Related
-- [[Window Layout]]
-- [[Random Tables View]]
-- [[Spell List View]]
-- [[Card Index View]]
-- [[Stat Sheet View]]
-- [[Item View]]
+
+[[Library]], [[SRD Import]], [[Stat Sheet View]], [[Card Index View]], [[Window Layout]], [[Settings]]

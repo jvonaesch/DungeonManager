@@ -20,6 +20,13 @@ import {
   spellCard,
   tableCard,
 } from '../cards/cardEdits';
+import { ATTACK_DRAG_TYPE, readAttackDrag } from '../stat-sheet/attackDrag';
+import { TAG_DRAG_TYPE, readTagDrag, type TagDrag } from '../stat-sheet/tagDrag';
+import { addThingsToSheet } from '../stat-sheet/sheetDrop';
+import { SRD_DRAG_TYPE, readSrdDrag } from '../srd/srdDrag';
+import { chooseSrdDrop, dropSrdEntry, srdThing, type SrdDropChoice } from '../srd/srdDrop';
+import type { SrdEntry } from '../srd/SrdSearch';
+import type { Attack } from '../../types/statSheet';
 import { readSpellDrag, SPELL_DRAG_TYPE, addSpell, listedSpell } from '../spell-list/spellListEdits';
 import { readTableDrag, TABLE_DRAG_TYPE, addTable, copyTable } from '../tables/tableEdits';
 import type { Tables } from '../../types/tables';
@@ -49,16 +56,26 @@ export interface DropPayload {
   templates?: StatSheet[];
   /** Features, items, spells and tables dragged out of the library, a card index, a stat sheet, ... (copied). */
   things?: { features: Feature[]; items: EquipmentItem[]; spells: Spell[]; tables: RollTable[] };
+  /** Attacks and proficiency chips dragged out of a stat sheet (a stat sheet takes them). */
+  attacks?: Attack[];
+  tags?: TagDrag[];
+  /** The stat sheet the attacks and chips come from: dropped on that very sheet they change nothing. */
+  from?: string;
+  /** Public content (SRD, Open5e): what it becomes follows the setting or a popup (see srdDrop.ts); replaces `things`. */
+  srd?: SrdEntry;
 }
 
 const THING_TYPES = [FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE, SPELL_DRAG_TYPE, TABLE_DRAG_TYPE];
+/** What only stat sheets take (their attacks and proficiency chips). */
+const SHEET_TYPES = [ATTACK_DRAG_TYPE, TAG_DRAG_TYPE];
 
 /** Whether a drag carries sidebar files, a party member card, or a feature, item, spell or table. */
 export const carriesSheets = (types: readonly string[]) =>
   types.includes(DRAG_TYPE) ||
   types.includes(MEMBER_DRAG_TYPE) ||
   types.includes(LIBRARY_SHEET_DRAG_TYPE) ||
-  THING_TYPES.some((t) => types.includes(t));
+  THING_TYPES.some((t) => types.includes(t)) ||
+  SHEET_TYPES.some((t) => types.includes(t));
 
 /**
  * Whether a file of this type can hold what the drag carries: sheets, parties and members go into initiatives,
@@ -75,7 +92,7 @@ export const takesDrops = (type: DataFileType | null | undefined, types: readonl
     case 'cardIndex':
       return files || THING_TYPES.some(has);
     case 'statSheet':
-      return has(FEATURE_DRAG_TYPE) || has(ITEM_DRAG_TYPE) || has(SPELL_DRAG_TYPE);
+      return has(FEATURE_DRAG_TYPE) || has(ITEM_DRAG_TYPE) || has(SPELL_DRAG_TYPE) || SHEET_TYPES.some(has);
     case 'spellList':
       return has(SPELL_DRAG_TYPE);
     case 'tables':
@@ -92,16 +109,23 @@ export function readDropPayload(data: Pick<DataTransfer, 'types' | 'getData'>): 
   const item = read(ITEM_DRAG_TYPE, readItemDrag);
   const spell = read(SPELL_DRAG_TYPE, readSpellDrag);
   const table = read(TABLE_DRAG_TYPE, readTableDrag);
+  const attack = read(ATTACK_DRAG_TYPE, readAttackDrag);
+  const tag = read(TAG_DRAG_TYPE, readTagDrag);
+  const srd = read(SRD_DRAG_TYPE, readSrdDrag);
   return {
+    ...(attack ? { attacks: [attack.attack], from: attack.file } : {}),
+    ...(tag ? { tags: [tag], from: tag.file } : {}),
+    ...(srd && srd.kind !== 'monsters' ? { srd } : {}),
     paths: data.types.includes(DRAG_TYPE) ? draggedPaths(data) : [],
     member: data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null,
     templates: read(LIBRARY_SHEET_DRAG_TYPE, readLibrarySheetDrag)
       ? [read(LIBRARY_SHEET_DRAG_TYPE, readLibrarySheetDrag)!]
       : [],
+    // Public content comes through its own choice (`srd`), not as the library copies it also carries.
     things: {
-      features: feature ? [feature.feature] : [],
-      items: item ? [item.item] : [],
-      spells: spell ? [spell.spell as Spell] : [],
+      features: feature && !srd ? [feature.feature] : [],
+      items: item && !srd ? [item.item] : [],
+      spells: spell && !srd ? [spell.spell as Spell] : [],
       tables: table ? [table.table] : [],
     },
   };
@@ -115,26 +139,6 @@ function addThingCards(index: CardIndex, things: NonNullable<DropPayload['things
   for (const i of things.items) add(itemCard(next, i));
   for (const s of things.spells) add(spellCard(next, s));
   for (const t of things.tables) add(tableCard(next, t));
-  return next;
-}
-
-/** A stat sheet with the dragged features, items and spells appended (copies, links to other files dropped). */
-function addThingsToSheet(sheet: StatSheet, things: NonNullable<DropPayload['things']>): StatSheet {
-  const next: StatSheet = { ...sheet };
-  if (things.features.length) next.features = [...sheet.features, ...things.features];
-  if (things.items.length)
-    next.equipment = [...(sheet.equipment ?? []), ...things.items.map((i) => ({ ...i, quantity: i.quantity ?? 1 }))];
-  if (things.spells.length) {
-    const spells = things.spells.map(({ id: _id, prepared: _prepared, ...rest }: Spell & { id?: string }) => {
-      void _id;
-      void _prepared;
-      return rest as Spell;
-    });
-    next.spellcasting = {
-      ...(sheet.spellcasting ?? { ability: 'int', slots: [], spells: [] }),
-      spells: [...(sheet.spellcasting?.spells ?? []), ...spells],
-    } as StatSheet['spellcasting'];
-  }
   return next;
 }
 
@@ -183,7 +187,8 @@ export function sidebarFileType(path: string, lastModified: number): DataFileTyp
 }
 
 /** Adds what was dropped to the file at `target` and saves it. */
-export async function dropIntoFile(target: string, payload: DropPayload): Promise<void> {
+export async function dropIntoFile(target: string, dropped: DropPayload): Promise<void> {
+  let payload = dropped;
   const campaign = useCampaign.getState();
   const fs = campaign.fs;
   if (!fs?.writable) return;
@@ -216,6 +221,15 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
     ...(payload.things?.items.length ? [ITEM_DRAG_TYPE] : []),
     ...(payload.things?.spells.length ? [SPELL_DRAG_TYPE] : []),
     ...(payload.things?.tables.length ? [TABLE_DRAG_TYPE] : []),
+    ...(payload.attacks?.length ? [ATTACK_DRAG_TYPE] : []),
+    ...(payload.tags?.length ? [TAG_DRAG_TYPE] : []),
+    ...(payload.srd
+      ? [
+          { features: FEATURE_DRAG_TYPE, spells: SPELL_DRAG_TYPE, equipment: ITEM_DRAG_TYPE, monsters: '' }[
+            payload.srd.kind
+          ],
+        ]
+      : []),
   ];
   if (parsed?.status !== 'valid' || !takesDrops(parsed.type, types)) {
     if (!wasOpen) await useDocuments.getState().unload(target);
@@ -223,7 +237,26 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
       'This file cannot hold what was dropped. Stat sheets and parties can only be dropped onto an initiative, a party or a card index; features, items, spells and tables onto the files that hold them.',
     );
   }
-  const things = payload.things;
+  // Public content: the setting says what it becomes, or a popup asks (cancelling drops nothing).
+  let srdChoice: SrdDropChoice | null = null;
+  if (payload.srd) {
+    srdChoice = await chooseSrdDrop(payload.srd);
+    if (!srdChoice) {
+      if (!wasOpen) await useDocuments.getState().unload(target);
+      return;
+    }
+  }
+  let things = payload.things;
+  if (payload.from === target) payload = { ...payload, attacks: [], tags: [] };
+  if (payload.srd && srdChoice && parsed.type !== 'cardIndex') {
+    const made = await srdThing(payload.srd, srdChoice, dirname(target));
+    things = {
+      features: made?.feature ? [made.feature] : [],
+      items: made?.item ? [made.item] : [],
+      spells: made?.spell ? [made.spell] : [],
+      tables: [],
+    };
+  }
   const save = async (text: string) => {
     useDocuments.getState().setText(target, text);
     if (!wasOpen) {
@@ -231,8 +264,20 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
       await useDocuments.getState().unload(target);
     }
   };
-  if (parsed.type === 'statSheet' && things) {
-    return save(serializeDataFile(addThingsToSheet(parsed.data as StatSheet, things)));
+  if (parsed.type === 'statSheet' && (things || payload.attacks?.length || payload.tags?.length)) {
+    return save(
+      serializeDataFile(
+        addThingsToSheet(
+          parsed.data as StatSheet,
+          {
+            ...things,
+            attacks: payload.attacks,
+            tags: payload.tags,
+          },
+          target,
+        ),
+      ),
+    );
   }
   if (parsed.type === 'spellList' && things) {
     let list = parsed.data as SpellList;
@@ -250,7 +295,8 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
     const paths = payload.paths.filter((p) => p !== target && !folders.has(p) && !isPicture(p)).concat(ownPaths);
     if (payload.member?.member.statSheet) paths.push(payload.member.member.statSheet);
     const data = parsed.data as CardIndex;
-    const withThings = things ? addThingCards(data, things) : data;
+    let withThings = things ? addThingCards(data, things) : data;
+    if (payload.srd && srdChoice) withThings = await dropSrdEntry(withThings, target, payload.srd, srdChoice);
     const next = await addFileCards(withThings, paths);
     if (next !== data) useDocuments.getState().setText(target, serializeDataFile(next));
     if (!wasOpen) {
@@ -259,7 +305,11 @@ export async function dropIntoFile(target: string, payload: DropPayload): Promis
     }
     return;
   }
-  if (parsed.type !== 'initiative' && parsed.type !== 'party') return;
+  if (parsed.type !== 'initiative' && parsed.type !== 'party') {
+    // Nothing to add (e.g. an attack dropped on the sheet it comes from): the file is not kept open.
+    if (!wasOpen) await useDocuments.getState().unload(target);
+    return;
+  }
   const { entries, error } = await readDroppedFiles(
     fs,
     [...payload.paths.filter((p) => p !== target), ...ownPaths],

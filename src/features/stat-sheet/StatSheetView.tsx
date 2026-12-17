@@ -85,6 +85,7 @@ import { serializeDataFile } from '../../types/dataFile';
 import type { Initiative } from '../../types/initiative';
 import { PortraitField } from './PortraitField';
 import { DRAG_TYPE, draggedPaths } from '../campaign/actions';
+import { useSheetBodyDrop } from './useSheetBodyDrop';
 import type { ItemFile } from '../../types/item';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
@@ -431,8 +432,14 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
   const nameField = useNameField(path);
   usePortraitBanner(topRef, phone);
 
+  const body = useSheetBodyDrop(path, sheet, live, set);
+
   return (
-    <div className={`sheet sheet--${edit ? 'edit' : 'view'}`}>
+    <div
+      className={`sheet sheet--${edit ? 'edit' : 'view'}`}
+      data-drag-kinds={body.kinds.length ? body.kinds.join(' ') : undefined}
+      {...body.props}
+    >
       <header className="sheet__top" ref={topRef}>
         <PortraitField
           path={path}
@@ -880,6 +887,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
         <div className="sheet__column">
           <Card
             title="Attacks"
+            accepts="attack item"
             onAdd={live && !edit ? [{ label: 'New player action', onSelect: addAttack }] : undefined}
             drop={{
               over: !!attackOver,
@@ -1100,7 +1108,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
         </div>
 
         <div className="sheet__column">
-          <Card title="Proficiencies & Languages">
+          <Card title="Proficiencies & Languages" accepts="tag">
             <TagList
               label="Proficiencies"
               dragFile={live ? path : undefined}
@@ -1118,6 +1126,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
           )}
           <Card
             title="Features & Traits"
+            accepts="feature"
             drop={featureDrop}
             onAdd={live && !edit ? [{ label: 'New feature', onSelect: addFeature }] : undefined}
           >
@@ -1790,7 +1799,7 @@ function EquipmentCard({
   }
 
   return (
-    <Card title="Equipment" drop={equipmentDrop}>
+    <Card title="Equipment" accepts="item" drop={equipmentDrop}>
       <ul className="coins" aria-label="Currency">
         {COIN_KEYS.map((key) => (
           <li key={key} className="coin">
@@ -2269,7 +2278,7 @@ function SpellcastingCard({
   if (!sc) {
     if (!edit) return null;
     return (
-      <Card title="Spellcasting">
+      <Card title="Spellcasting" accepts="spell">
         <AddButton onClick={() => set({ spellcasting: { ability: 'int', slots: [], spells: [] } })}>
           Add spellcasting
         </AddButton>
@@ -2468,7 +2477,11 @@ function SpellcastingCard({
   };
 
   return (
-    <Card title="Spellcasting" onAdd={live && !edit ? [{ label: 'New spell', onSelect: addSpell }] : undefined}>
+    <Card
+      title="Spellcasting"
+      accepts="spell"
+      onAdd={live && !edit ? [{ label: 'New spell', onSelect: addSpell }] : undefined}
+    >
       <div className="spell-stats">
         <span className="stat__inline">
           <span className="text-muted">Ability</span>
@@ -2803,8 +2816,11 @@ function Card({
   children,
   drop,
   onAdd,
+  accepts,
 }: {
   title: string;
+  /** The kinds of element this card takes (`data-accepts`): outlined when one is dragged over the sheet's body. */
+  accepts?: string;
   children: ReactNode;
   /** Right-click on the card (not on a row) offers this entry, e.g. *Add attack* (view mode). */
   onAdd?: { label: string; onSelect: () => void }[];
@@ -2821,6 +2837,7 @@ function Card({
     <section
       className={`card${drop?.over ? ' card--drop' : ''}${drop?.over && drop.heal ? ' card--drop-heal' : ''}${drop?.over && drop.attack ? ' card--drop-attack' : ''}`}
       aria-label={title}
+      data-accepts={accepts}
       {...drop?.props}
       onContextMenu={
         onAdd

@@ -24,6 +24,7 @@ import {
   linkedSheetOf,
   liveValues,
   useLinkedSheets,
+  writeItemQuantity,
   writeLiveValues,
   type LinkedSheet,
   type LiveValues,
@@ -584,6 +585,11 @@ function MemberCard({
             features={features}
             items={items}
             attacks={attacks}
+            onItemQuantity={
+              member.statSheet && sheet
+                ? (i, quantity) => writeItemQuantity(member.statSheet!, sheet, i, quantity)
+                : undefined
+            }
             panel={barPanel}
             onPanel={setBarPanel}
             concentration={values.concentration}

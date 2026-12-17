@@ -167,3 +167,9 @@ export function concentrationBonus(p: Participant, sheets: Record<string, Linked
   const sheet = linkedSheetOf(p, sheets);
   return sheet ? savingThrowBonus(sheet, 'con') : 0;
 }
+
+/** Writes the quantity of the item at `index` of a stat sheet's equipment (autosaved like any edit): items consumed from the item list. */
+export function writeItemQuantity(path: string, sheet: StatSheet, index: number, quantity: number): void {
+  const equipment = (sheet.equipment ?? []).map((item, i) => (i === index ? { ...item, quantity } : item));
+  useDocuments.getState().setText(path, serializeDataFile({ ...sheet, equipment }));
+}

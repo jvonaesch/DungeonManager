@@ -89,7 +89,7 @@ interface RollerState {
   rollNotation: (text: string) => string | null;
   /**
    * Rolls an entry of the common rolls panel. Its name becomes the title, or with `keepName` is added to the caption
-   * of the roll before, which stays. Returns an error if the notation is unreadable.
+   * of the roll before, which stays, and so does where its result goes ("Entered as initiative"). Returns an error if the notation is unreadable.
    */
   rollCommon: (notation: string, label: string, keepName?: boolean) => string | null;
   clearHistory: () => void;
@@ -291,10 +291,12 @@ export const useRoller = create<RollerState>()(
         rollCommon: (notation, name, keepName = false) => {
           const parsed = parseNotation(notation, { previousModifier: get().dice.modifier });
           if (!parsed.ok) return parsed.error;
-          resultCallback = undefined;
+          // A common roll that keeps the name of the roll (advantage on an initiative roll) is still that roll: its
+          // result keeps going where the roll sent it ("Entered as initiative").
+          if (!keepName) resultCallback = undefined;
           set({
             ...(keepName ? { extra: name } : { label: undefined, title: name, extra: undefined }),
-            resultTarget: undefined,
+            ...(keepName ? {} : { resultTarget: undefined }),
             active: parsed.dice.groups.length - 1,
           });
           start(parsed.dice);

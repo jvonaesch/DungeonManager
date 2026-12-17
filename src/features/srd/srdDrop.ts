@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { CardIndex, Card } from '../../types/cardIndex';
 import { newItemFile } from '../../types/item';
+import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
 import { useCampaign } from '../campaign/campaignStore';
 import { dirname } from '../campaign/fs/paths';
 import { addCard, featureCard, itemCard, spellCard, statCard } from '../cards/cardEdits';
@@ -128,4 +129,48 @@ export async function dropSrdEntry(
     return add(itemCard(index, { ...file, link: itemFileLink(created, true) }));
   }
   return index;
+}
+
+/**
+ * The plain thing an SRD entry becomes in a document that holds the thing itself (a stat sheet's features, equipment
+ * and spells): the entry as it is (`card`: stored in the document), or linked to a copy in the campaign library
+ * (`library`), or linked to an item file made in `folder` (`file`, equipment only). Null when it could not be made.
+ * Dropped into a card index, `dropSrdEntry` does the same for cards. See docs/ui/Drag and Drop.md
+ */
+export async function srdThing(
+  item: SrdEntry,
+  choice: SrdDropChoice,
+  folder: string,
+): Promise<{ feature?: Feature; item?: EquipmentItem; spell?: Spell } | null> {
+  if (item.kind === 'monsters') return null;
+  if (choice === 'card' || (choice === 'file' && item.kind !== 'equipment')) {
+    if (item.kind === 'features') return { feature: item.entry };
+    if (item.kind === 'spells') return { spell: item.entry };
+    return { item: pickedItem(item.entry) };
+  }
+  if (choice === 'library') {
+    if (item.kind === 'features') {
+      const library = useFeatureLibrary.getState();
+      if (!hasFeature(library.campaign, item.entry.name) && !(await library.save('campaign', item.entry))) return null;
+      return { feature: { ...item.entry, link: libraryFeatureLink(item.entry.name) } };
+    }
+    if (item.kind === 'spells') {
+      const library = useSpellLibrary.getState();
+      if (!hasSpell(library.campaign, item.entry.name) && !(await library.save('campaign', item.entry))) return null;
+      return { spell: { ...item.entry, link: libraryLink(item.entry.name) } };
+    }
+    const entry = toLibraryItem(pickedItem(item.entry));
+    const library = useItemLibrary.getState();
+    if (!hasItem(library.campaign, entry.name) && !(await library.save('campaign', entry))) return null;
+    return { item: { ...entry, quantity: 1, link: libraryItemLink(entry.name) } };
+  }
+  const { name, notes, contents, ...rest } = pickedItem((item as Extract<SrdEntry, { kind: 'equipment' }>).entry);
+  const file = {
+    ...newItemFile(name),
+    ...(notes ? { notes } : {}),
+    ...(contents?.length ? { contents } : {}),
+    ...itemStats(rest),
+  };
+  const created = await useCampaign.getState().createFileWith(folder, name, file);
+  return created ? { item: { ...file, quantity: 1, link: itemFileLink(created, true) } as EquipmentItem } : null;
 }

@@ -176,6 +176,47 @@ describe('StatSheetView', () => {
     expect(next).toHaveLength(aria.proficiencies.length);
   });
 
+  it('outlines the sections that take what is dragged over the body, and drops it into its own section', () => {
+    const onChange = renderSheet('view');
+    const store: Record<string, string> = {
+      'application/x-dungeon-manager-feature': JSON.stringify({
+        file: '',
+        feature: { name: 'Keen Senses', description: 'x' },
+      }),
+    };
+    const dataTransfer = {
+      types: Object.keys(store),
+      setData: () => {},
+      getData: (t: string) => store[t] ?? '',
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    const card = screen.getByRole('region', { name: 'Saving Throws' });
+    const sheet = card.closest('.sheet')!;
+    fireEvent.dragOver(card, { dataTransfer });
+    expect(sheet.getAttribute('data-drag-kinds')).toBe('feature');
+    expect(screen.getByRole('region', { name: 'Features & Traits' }).getAttribute('data-accepts')).toContain('feature');
+    fireEvent.drop(card, { dataTransfer });
+    expect(onChange.mock.lastCall![0].features.at(-1).name).toBe('Keen Senses');
+    expect(sheet.hasAttribute('data-drag-kinds')).toBe(false);
+  });
+
+  it('clears the outline of a section when public content dropped on it is handled by the sheet', async () => {
+    renderSheet('view');
+    useSettings.setState({ srdDrop: 'card' });
+    const entry = { name: 'Keen Senses', description: 'x' };
+    const store: Record<string, string> = {
+      'application/x-dungeon-manager-srd': JSON.stringify({ kind: 'features', entry }),
+      'application/x-dungeon-manager-feature': JSON.stringify({ file: '', feature: entry }),
+    };
+    const dataTransfer = { types: Object.keys(store), getData: (t: string) => store[t] ?? '', dropEffect: '' };
+    const features = screen.getByRole('region', { name: 'Features & Traits' });
+    fireEvent.dragOver(features, { dataTransfer });
+    expect(features.className).toContain('card--drop');
+    fireEvent.drop(features, { dataTransfer });
+    await waitFor(() => expect(features.className).not.toContain('card--drop'));
+  });
+
   it('allows no changes at all in a read-only campaign', () => {
     renderSheet('edit', aria, false);
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);

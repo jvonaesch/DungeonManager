@@ -114,6 +114,44 @@ describe('item list', () => {
   });
 });
 
+describe('item quantities', () => {
+  const render2 = (onItemQuantity?: (i: number, q: number) => void, live = true) =>
+    render(
+      <CombatantBar
+        name="Aria"
+        live={live}
+        statusEffects={[]}
+        onStatusEffects={() => undefined}
+        spells={[]}
+        features={[]}
+        items={[{ name: 'Arrows', quantity: 20 }, { name: 'Rope' }]}
+        onItemQuantity={onItemQuantity}
+        concentration={null}
+        onConcentrate={() => undefined}
+      />,
+    );
+
+  it('consumes items with a small field without opening the row', () => {
+    const change = vi.fn();
+    render2(change);
+    fireEvent.click(screen.getByRole('button', { name: 'Aria item list' }));
+    const field = screen.getByRole('textbox', { name: 'Arrows quantity' });
+    fireEvent.click(field);
+    expect(field.closest('details')).not.toHaveAttribute('open');
+    fireEvent.change(field, { target: { value: '19' } });
+    expect(change).toHaveBeenCalledWith(0, 19);
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Rope quantity' }), { key: 'ArrowDown' });
+    expect(change).toHaveBeenCalledWith(1, 0);
+  });
+
+  it('shows plain text without a way to change it', () => {
+    render2(undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Aria item list' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText('× 20')).toBeInTheDocument();
+  });
+});
+
 describe('attack list', () => {
   it('opens from the axe button and lists the attacks with their dice', () => {
     render(

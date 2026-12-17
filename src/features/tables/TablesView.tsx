@@ -35,6 +35,8 @@ import { CARD_DRAG_TYPE } from '../cards/cardEdits';
 import { SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
+import { Popup } from '../../app/dialogs/Popup';
+import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from '../cards/cardTools';
 import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { openTableLibrary } from '../library/libraryPicker';
@@ -104,7 +106,6 @@ export interface TablesViewProps {
   bare?: boolean;
   /** A table card of a card index that is linked to the library: the icon after its name and the link entries of its menu. */
   linkOptions?: {
-    icon?: ReactNode;
     /** The name of a linked card, a link that opens the library entry (instead of the inline markdown). */
     name?: (text: string) => ReactNode;
     items?: MenuEntry[];
@@ -727,6 +728,7 @@ function TableCard({
   const [gap, setGap] = useDropHighlight<RowPlace>();
   /** A name or row is being typed in: its element is not draggable meanwhile, so text can be selected with the mouse. */
   const [naming, setNaming] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
   /** The entry being typed in (its editor is open); the others show their markdown. */
   const [active, setActive] = useState<string | null>(null);
   /** The text an entry had when typing in it started, for Escape. */
@@ -997,8 +999,6 @@ function TableCard({
             {linkOptions?.name?.(name) ?? <InlineMarkdown path={filePath} text={name} />}
           </h3>
         )}
-        {linkOptions?.icon}
-        <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />
         {edit ? (
           <DieField table={table} name={name} onDice={onDice} />
         ) : (
@@ -1020,18 +1020,28 @@ function TableCard({
           </button>
         )}
         {mismatch && <DiceWarning table={table} name={name} mismatch={mismatch} onDice={onDice} />}
-        {live && (
-          <button
-            type="button"
-            className="icon-button icon-button--small tables__more"
-            title="Table options"
-            aria-haspopup="menu"
-            onClick={(e) => openMenu(e.currentTarget, optionItems(), `${name} options`)}
-          >
-            <Icon name="more" size={14} label={`${name} actions`} />
-          </button>
-        )}
+        {/* The tools come last, in the place they have on every card (see cardTools.tsx). */}
+        <CardLinkTool kind="table" link={table.link} />
+        <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />
+        {linkOptions && <CardEnlargeTool kind="table" name={name} onEnlarge={() => setEnlarged(true)} />}
+        <CardOptionsTool kind="table" name={name} live={live} items={optionItems} />
       </header>
+
+      {linkOptions && (
+        <Popup open={enlarged} titleIcon="table" title={name} onClose={() => setEnlarged(false)}>
+          <p className="text-muted">{label}</p>
+          <ol className="tables__rows tables__rows--large" aria-label={`Rows of ${name}`}>
+            {table.rows.map((row, i) => (
+              <li key={row.id} className="tables__row">
+                <span className="tables__row-number num-value">{first + i}</span>
+                <span className="tables__row-text">
+                  <InlineMarkdown path={filePath} text={row.text} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Popup>
+      )}
 
       {rolled && (
         <p className="tables__result" role="status">

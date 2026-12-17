@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
-import { LinkIcon } from '../library/LinkIcon';
+import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from './cardTools';
+import type { CardToolsKind } from './cardToolsConfig';
 import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
@@ -76,6 +77,8 @@ import { editEntry, endEntries, libraryEntries, type PlainCardActions } from './
  */
 
 interface FrameProps {
+  /** Which card tools the head shows (see cardTools.tsx). */
+  kind: CardToolsKind;
   /** The name shown in the head (a button or text) and used in labels. */
   name: string;
   live: boolean;
@@ -111,6 +114,7 @@ export function PopupEditButton({ editing, onToggle }: { editing: boolean; onTog
 
 /** The frame of a feature, item or stat card. */
 function PlainCard({
+  kind,
   name,
   live,
   menu,
@@ -157,27 +161,8 @@ function PlainCard({
         {lead}
         <div className="card__title tables__name card-index__title">{title}</div>
         {extras}
-        {large && (
-          <button
-            type="button"
-            className="icon-button icon-button--small card-index__enlarge"
-            title="Enlarge"
-            onClick={() => setEnlarged(true)}
-          >
-            <Icon name="expand" size={14} label={`Enlarge ${name}`} />
-          </button>
-        )}
-        {live && (
-          <button
-            type="button"
-            className="icon-button icon-button--small tables__more"
-            title="Card options"
-            aria-haspopup="menu"
-            onClick={(e) => openMenu(e.currentTarget, entries, `${name} options`)}
-          >
-            <Icon name="more" size={14} label={`${name} actions`} />
-          </button>
-        )}
+        {large && <CardEnlargeTool kind={kind} name={name} onEnlarge={() => setEnlarged(true)} />}
+        <CardOptionsTool kind={kind} name={name} live={live} items={() => entries} />
       </header>
       {children}
       {large && (
@@ -231,6 +216,7 @@ export function FeatureCardView({
   });
   return (
     <PlainCard
+      kind="feature"
       lead={<Icon name="bolt" size={16} className="card-index__lead" />}
       cardId={card.id}
       name={name}
@@ -303,7 +289,7 @@ export function FeatureCardView({
               className="feature__source-input"
             />
           )}
-          {own.link && <LinkIcon link={own.link} kind="features" />}
+          <CardLinkTool kind="feature" link={own.link} />
           <SaveToLibraryButton entry={featureOfCard(card)} library={useFeatureLibrary} noun="feature" />
         </>
       }
@@ -373,6 +359,7 @@ export function ItemCardView({
   );
   return (
     <PlainCard
+      kind="item"
       lead={
         <PortraitButton
           name={name}
@@ -456,7 +443,7 @@ export function ItemCardView({
       }
       extras={
         <>
-          {own.link && <LinkIcon link={own.link} kind="items" />}
+          <CardLinkTool kind="item" link={own.link} />
           <SaveToLibraryButton
             entry={itemOfCard(card)}
             library={useItemLibrary}
@@ -537,6 +524,7 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
   };
   return (
     <PlainCard
+      kind="stat"
       cardId={card.id}
       name={name}
       live={live}
@@ -655,6 +643,7 @@ export function FileCardView({ card, actions }: { card: FileCard; actions: Plain
   const preview = <EmbedPreview frameless target={target} open={(_t, newTab) => open(newTab)} />;
   return (
     <PlainCard
+      kind="file"
       lead={<Icon name={fileTypeIcon(type)} size={16} className="card-index__lead" />}
       cardId={card.id}
       name={name}
@@ -710,6 +699,7 @@ export function PictureCardView({
     file && useWorkspace.getState().openFile(file, { newTab: asksTab(e) });
   return (
     <PlainCard
+      kind="picture"
       lead={<Icon name="image" size={16} className="card-index__lead" />}
       cardId={card.id}
       name={name}

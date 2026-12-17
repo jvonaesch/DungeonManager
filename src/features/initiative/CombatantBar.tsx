@@ -7,7 +7,7 @@ import type { Attack, EquipmentItem, Feature, Spell } from '../../types/statShee
 import { itemStatRows } from '../items/itemFields';
 import { SPELL_DETAIL_LABELS, SPELL_LEVEL_NAMES, spellDetailRows } from '../library/spellLibrary';
 import { ConcentrationMark } from '../stat-sheet/ConcentrationMark';
-import { Rollable, RollableNotation, RemoveButton, TagList } from '../stat-sheet/fields';
+import { NumberField, Rollable, RollableNotation, RemoveButton, TagList } from '../stat-sheet/fields';
 import { EffectRoundsField } from '../stat-sheet/EffectRoundsField';
 import { UseContext, type UseApi } from '../uses/useContext';
 import { UseButton } from '../uses/UseButton';
@@ -75,6 +75,7 @@ export function CombatantBar({
   features,
   items = NO_ITEMS,
   attacks = NO_ATTACKS,
+  onItemQuantity,
   panel: controlledPanel,
   onPanel,
   concentration,
@@ -98,6 +99,8 @@ export function CombatantBar({
   items?: readonly EquipmentItem[];
   /** The attacks of the sheet; the attack list button (axe) shows when there are any. */
   attacks?: readonly Attack[];
+  /** Changes the quantity of the item at an index of `items` (arrows, ammunition, potions…); absent: quantities are text. */
+  onItemQuantity?: (index: number, quantity: number) => void;
   /** The open list, when the card keeps it (`useBarPanel`); absent: the bar keeps it itself. */
   panel?: BarPanel | null;
   onPanel?: (panel: BarPanel | null) => void;
@@ -241,7 +244,8 @@ export function CombatantBar({
         )}
       {panel === 'features' && shell(<FeatureListPanel name={name} features={features} />)}
       {panel === 'attacks' && shell(<AttackListPanel name={name} attacks={attacks} />)}
-      {panel === 'items' && shell(<ItemListPanel name={name} items={items} />)}
+      {panel === 'items' &&
+        shell(<ItemListPanel name={name} items={items} onQuantity={live ? onItemQuantity : undefined} />)}
       {panel === 'resources' && shell(resources)}
       <TagList
         label={`${name} status effects`}
@@ -447,7 +451,15 @@ function AttackListPanel({ name, attacks }: { name: string; attacks: readonly At
   );
 }
 
-function ItemListPanel({ name, items }: { name: string; items: readonly EquipmentItem[] }) {
+function ItemListPanel({
+  name,
+  items,
+  onQuantity,
+}: {
+  name: string;
+  items: readonly EquipmentItem[];
+  onQuantity?: (index: number, quantity: number) => void;
+}) {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <div className="combatant-bar__panel" role="region" aria-label={`${name} item list`}>
@@ -460,10 +472,24 @@ function ItemListPanel({ name, items }: { name: string; items: readonly Equipmen
               open={open === i}
               onToggle={() => setOpen(open === i ? null : i)}
               summary={
-                <span className="spell__name">
-                  {item.name || 'Unnamed item'}
-                  {(item.quantity ?? 1) !== 1 && <span className="text-muted"> × {item.quantity}</span>}
-                </span>
+                <>
+                  <span className="spell__name">{item.name || 'Unnamed item'}</span>
+                  {/* Right-aligned; a small field that spends or adds one without opening the row. */}
+                  {onQuantity ? (
+                    <span className="item-qty" onClick={(e) => e.stopPropagation()}>
+                      <NumberField
+                        label={`${item.name || 'Item'} quantity`}
+                        value={item.quantity ?? 1}
+                        min={0}
+                        max={9999}
+                        editable
+                        onChange={(quantity) => onQuantity(i, quantity)}
+                      />
+                    </span>
+                  ) : (
+                    (item.quantity ?? 1) !== 1 && <span className="item-qty text-muted">× {item.quantity}</span>
+                  )}
+                </>
               }
             >
               {rows.length > 0 && (

@@ -18,27 +18,27 @@ function describe(choice: SrdDropChoice, kind: SrdEntry['kind']): { icon: IconNa
     case 'card':
       return {
         icon: 'plus',
-        label: `Store in the card`,
-        hint: `The ${NOUN[kind]} is stored inside the card index, in a card of its own.`,
+        label: `Store in the file`,
+        hint: `The ${NOUN[kind]} is stored in the file it is dropped on (a card index gets a card of its own).`,
       };
     case 'file':
       return {
         icon: 'file-plus',
         label: kind === 'monsters' ? 'Create a stat sheet file' : 'Create an item file',
-        hint: `A new file next to the card index holds the ${NOUN[kind]}; the card links to it.`,
+        hint: `A new file next to the one it is dropped on holds the ${NOUN[kind]}; the entry links to it.`,
       };
     case 'library':
       return {
         icon: 'bookmark',
         label: 'Save to the campaign library and link',
-        hint: `The ${NOUN[kind]} goes into the campaign library (unless it is there already) and the card follows it.`,
+        hint: `The ${NOUN[kind]} goes into the campaign library (unless it is there already) and the entry follows it.`,
       };
   }
 }
 
 /**
  * Popup that asks what an SRD entry dropped into a card index should become (see srdDrop.ts), with a switch that
- * makes the choice the default (the setting *Dragging SRD entries into a card index*). Mounted once in App.tsx.
+ * makes the choice the default (the setting *Dragging SRD entries*). Mounted once in App.tsx.
  */
 export function SrdDropDialog() {
   const request = useSrdDropRequest((s) => s.request);

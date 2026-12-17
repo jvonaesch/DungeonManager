@@ -86,6 +86,7 @@ flowchart LR
 - [[Card Index View]]: card index, cards of any kind with drag and drop, library and links, mirroring the spell list and random tables
 - [[Item View]]: item file, one item that sheets and card indexes follow
 - [[Feature Links]]: linking features to the feature libraries and to feature cards, with update options
+- [[Drag and Drop]]: what a drag carries, what files and sections take, hover frames, public content (SRD) following the dragging setting
 - [[Library Links]]: what linked features, items and spells share: name links, library links in markdown (`[[library:Name]]`) and the maximised library card, same-name links, fallback to the library, decoupling, saving links, long descriptions
 - [[Item Fields]]: optional damage, armor class, range, rarity, cost, weight and tags of an item
 - [[Item Links]]: linking items to the item libraries and to item cards of a card index, with update options

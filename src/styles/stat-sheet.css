@@ -1657,3 +1657,14 @@ button.spell__conc:hover {
   color: var(--rarity-uncommon);
   background: var(--color-hover);
 }
+
+/* Something a stat sheet has a section for is dragged over its body (useSheetBodyDrop): the sections that take it are
+   outlined like a section that is dragged over. */
+.sheet[data-drag-kinds~='feature'] .card[data-accepts~='feature'],
+.sheet[data-drag-kinds~='item'] .card[data-accepts~='item'],
+.sheet[data-drag-kinds~='spell'] .card[data-accepts~='spell'],
+.sheet[data-drag-kinds~='attack'] .card[data-accepts~='attack'],
+.sheet[data-drag-kinds~='tag'] .card[data-accepts~='tag'] {
+  outline: var(--focus-width) dashed var(--color-mana-1);
+  outline-offset: 2px;
+}
