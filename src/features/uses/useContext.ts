@@ -10,6 +10,10 @@ import type { UseCode } from './useCode';
 export interface UseApi {
   spend: (use: UseCode) => string | undefined;
   spent: (use: UseCode) => boolean;
+  /** How many of the resource or slot a use spends from are left, and how many there are (absent where unknown). */
+  remaining?: (use: UseCode) => { left: number; max: number } | undefined;
+  /** Why a use cannot be pressed here at all (its resource lives somewhere else); its button is disabled. */
+  unavailable?: (use: UseCode) => string | undefined;
 }
 export const UseContext = createContext<UseApi | null>(null);
 export const useSpender = () => useContext(UseContext);

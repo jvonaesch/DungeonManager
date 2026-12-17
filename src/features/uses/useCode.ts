@@ -5,10 +5,8 @@
  * buttons. See docs/ui/Markdown Fields.md#Spending buttons
  */
 import type { StatSheet } from '../../types/statSheet';
-import type { Initiative, TurnUsed } from '../../types/initiative';
 import type { Participant } from '../../types/initiative';
 import { participantResources, sheetResources, sheetWithResourceUsed, withTurnUsed } from '../initiative/resources';
-import { activeParticipant } from '../initiative/turnOrder';
 
 export type TurnKind = 'action' | 'bonusAction' | 'reaction' | 'interaction';
 
@@ -96,22 +94,6 @@ export function spendOnSheet(sheet: StatSheet, use: UseCode): UseResult {
   return { sheet: sheetWithResourceUsed(sheet, found.key, found.used + use.quantity) };
 }
 
-/**
- * Marks an action of the turn as used for the participant that follows the stat sheet `sheetPath` (the one whose turn
- * it is when several do). Null when the initiative has no such participant.
- */
-export function spendTurnAction(init: Initiative, sheetPath: string, turn: TurnKind): Initiative | null {
-  const linked = init.participants.filter((p) => p.statSheet === sheetPath);
-  if (!linked.length) return null;
-  const active = activeParticipant(init);
-  const target = linked.find((p) => p.id === active?.id) ?? linked[0];
-  const patch: Partial<TurnUsed> = { [turn]: true };
-  return {
-    ...init,
-    participants: init.participants.map((p) => (p === target ? { ...p, turnUsed: withTurnUsed(p, patch) } : p)),
-  };
-}
-
 /** The resource a use names among a list of resources (slot by level, custom resource by name, case ignored). */
 function findResource<T extends { key: string }>(resources: T[], use: UseCode): T | undefined {
   if (use.kind === 'turn') return undefined;
@@ -152,12 +134,14 @@ function runOut(resources: { key: string; used: number; max: number }[], use: Us
 export const spentOnSheet = (sheet: StatSheet, use: UseCode): boolean =>
   use.kind !== 'turn' && runOut(sheetResources(sheet), use);
 
-/** Whether the action of the turn is already used for the participant that follows `sheetPath`. */
-export function turnSpent(init: Initiative, sheetPath: string, turn: TurnKind): boolean {
-  const linked = init.participants.filter((p) => p.statSheet === sheetPath);
-  const active = activeParticipant(init);
-  const target = linked.find((p) => p.id === active?.id) ?? linked[0];
-  return !!target?.turnUsed?.[turn];
+/** How many of the resource or slot of `use` a participant or party member has left, and how many there are. */
+export function remainingForParticipant(
+  p: Participant,
+  sheet: StatSheet | undefined,
+  use: UseCode,
+): { left: number; max: number } | undefined {
+  const found = findResource(participantResources(p, sheet), use);
+  return found ? { left: Math.max(0, found.max - found.used), max: found.max } : undefined;
 }
 
 /** Whether `use` is used up for a participant or party member: the action of the turn, or the resource or slot. */

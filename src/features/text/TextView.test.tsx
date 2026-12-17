@@ -126,6 +126,26 @@ describe('TextView (cursor on click)', () => {
   });
 });
 
+describe('library links in the live editor', () => {
+  it('knows entries without a kind and links with spaces in the address', async () => {
+    useSpellLibrary.setState({ global: [{ name: 'Goblin Gamble', level: 1 }], campaign: [] });
+    const text =
+      '[[library:Goblin Gamble]] [a](library:Goblin%20Gamble) [c](library:Goblin Gamble) [d](library:Nope Nope)';
+    const { container } = render(<Harness text={text} />);
+    await editor(container);
+    const links = Array.from(container.querySelectorAll('.cm-md-link')).map((l) => [
+      l.textContent,
+      l.classList.contains('cm-md-link--missing'),
+    ]);
+    expect(links).toEqual([
+      ['Goblin Gamble', false],
+      ['a', false],
+      ['c', false],
+      ['d', true],
+    ]);
+  });
+});
+
 describe('TextView (read-only)', () => {
   it('shows the file name as title and renders markdown', () => {
     render(<Harness writable={false} text={'# Heading\n\nSome **bold** and *italic* text\n\n- one\n- two'} />);
@@ -168,6 +188,12 @@ describe('TextView (read-only)', () => {
     fireEvent.click(screen.getByRole('link', { name: 'the gamble' }));
     expect(useLibraryCard.getState().target).toEqual({ kind: 'spells', scope: 'global', name: 'Goblin Gamble' });
     expect(screen.getByText('nothing')).toHaveClass('text__link--missing');
+  });
+
+  it('reads [text](library:Name with spaces) without brackets or encoding', () => {
+    useSpellLibrary.setState({ global: [{ name: 'Goblin Gamble', level: 1 }], campaign: [] });
+    render(<Harness writable={false} text={'Cast [the gamble](library:Goblin Gamble) now.'} />);
+    expect(screen.getByRole('link', { name: 'the gamble' })).toBeInTheDocument();
   });
 
   it('opens [[Name]] links by file name, from any folder', () => {

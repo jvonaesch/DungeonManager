@@ -9,9 +9,9 @@ import { SPELL_DETAIL_LABELS, SPELL_LEVEL_NAMES, spellDetailRows } from '../libr
 import { ConcentrationMark } from '../stat-sheet/ConcentrationMark';
 import { NumberField, Rollable, RollableNotation, RemoveButton, TagList } from '../stat-sheet/fields';
 import { EffectRoundsField } from '../stat-sheet/EffectRoundsField';
-import { UseContext, type UseApi } from '../uses/useContext';
+import { UseContext, useSpender, type UseApi } from '../uses/useContext';
 import { UseButton } from '../uses/UseButton';
-import { castingTimeUse } from '../uses/useCode';
+import { castingTimeUse, type UseCode } from '../uses/useCode';
 import { d20 } from '../dice/dice';
 import { startDamageDrag } from './damageDrag';
 import { formatModifier } from '../stat-sheet/abilities';
@@ -303,6 +303,46 @@ function ListRow({
   );
 }
 
+/**
+ * The heading of a spell level in the spell list. In a list that can spend (the participant is live) a level from 1st
+ * has a small *Use slot* button next to its title that uses up one spell slot of that level (any of them); it is dimmed once none is left. Cantrips and
+ * lists that cannot spend show a plain heading.
+ */
+function SlotLevelHeading({ level }: { level: number }) {
+  const api = useSpender();
+  const [note, setNote] = useState('');
+  if (!api || level < 1) return <h5 className="sheet__subhead">{SPELL_LEVEL_NAMES[level]}</h5>;
+  const use: UseCode = { kind: 'slot', level, quantity: 1, label: `Level ${level} spell` };
+  const spent = api.spent(use);
+  const nth = SPELL_LEVEL_NAMES[level];
+  const left = api.remaining?.(use);
+  return (
+    <h5 className="sheet__subhead combatant-bar__level-head">
+      <span>{nth}</span>
+      <button
+        type="button"
+        className={`combatant-bar__slot${spent ? ' combatant-bar__slot--spent' : ''}${note ? ' combatant-bar__slot--failed' : ''}`}
+        title={note || (spent ? `No ${nth} spell slots left` : `Use up one ${nth} spell slot`)}
+        onClick={() => {
+          const error = api.spend(use);
+          setNote(error ?? '');
+          if (error) window.setTimeout(() => setNote(''), 2500);
+        }}
+      >
+        Use slot
+      </button>
+      {left && (
+        <span
+          className="combatant-bar__slots-left text-muted num-value"
+          title={`${left.left} of ${left.max} ${nth} spell slots left`}
+        >
+          {left.left}/{left.max} left
+        </span>
+      )}
+    </h5>
+  );
+}
+
 function SpellListPanel({
   name,
   spells,
@@ -322,7 +362,7 @@ function SpellListPanel({
     <div className="combatant-bar__panel" role="region" aria-label={`${name} spell list`}>
       {levels.map((level) => (
         <section key={level} className="combatant-bar__level">
-          <h5 className="sheet__subhead">{SPELL_LEVEL_NAMES[level]}</h5>
+          <SlotLevelHeading level={level} />
           <ul className="spells__list">
             {spells
               .map((spell, i) => ({ spell, i }))

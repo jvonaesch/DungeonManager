@@ -20,6 +20,21 @@ describe('LinkedName', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it('carries what it points at for the hover preview', () => {
+    useSpellLibrary.setState({ global: [{ name: 'Shield', level: 1 }], campaign: [] });
+    render(
+      <>
+        <LinkedName kind="spells" link={{ global: 'Shield' }}>
+          Shield
+        </LinkedName>
+      </>,
+    );
+    expect(screen.getByRole('link', { name: 'Shield' })).toHaveAttribute(
+      'data-preview-library',
+      'library:spell/Shield',
+    );
+  });
+
   it('opens the card index of a linked name without toggling its parent', () => {
     const openFile = vi.fn();
     vi.spyOn(useWorkspace, 'getState').mockReturnValue({ openFile } as never);

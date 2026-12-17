@@ -114,6 +114,47 @@ describe('item list', () => {
   });
 });
 
+describe('spell slot buttons', () => {
+  const withSlots = (api?: UseApi) =>
+    render(
+      <CombatantBar
+        name="Aria"
+        live
+        statusEffects={[]}
+        onStatusEffects={() => undefined}
+        spells={[
+          { name: 'Fire Bolt', level: 0 },
+          { name: 'Shield', level: 1 },
+        ]}
+        features={[]}
+        concentration={null}
+        onConcentrate={() => undefined}
+        onUse={api}
+      />,
+    );
+
+  it('puts a spend button next to the level title, for levels from 1st on', () => {
+    const spend = vi.fn(() => undefined);
+    withSlots({ spend, spent: () => false });
+    fireEvent.click(screen.getByRole('button', { name: 'Aria spell list' }));
+    expect(screen.getAllByRole('button', { name: 'Use slot' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Use slot' }));
+    expect(spend).toHaveBeenCalledWith(expect.objectContaining({ kind: 'slot', level: 1, quantity: 1 }));
+  });
+
+  it('shows how many slots are left next to the button', () => {
+    withSlots({ spend: () => undefined, spent: () => false, remaining: () => ({ left: 2, max: 4 }) });
+    fireEvent.click(screen.getByRole('button', { name: 'Aria spell list' }));
+    expect(screen.getByText('2/4 left')).toBeInTheDocument();
+  });
+
+  it('shows plain titles when nothing can be spent', () => {
+    withSlots();
+    fireEvent.click(screen.getByRole('button', { name: 'Aria spell list' }));
+    expect(screen.queryByRole('button', { name: 'Use slot' })).toBeNull();
+  });
+});
+
 describe('item quantities', () => {
   const render2 = (onItemQuantity?: (i: number, q: number) => void, live = true) =>
     render(

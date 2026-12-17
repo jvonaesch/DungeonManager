@@ -31,7 +31,7 @@ import {
 } from '../initiative/linkedSheets';
 import { effectRoundsAfter } from '../stat-sheet/effectRounds';
 import { ResourcePanel } from '../initiative/ResourcePanel';
-import { spendForParticipant, spentForParticipant } from '../uses/useCode';
+import { remainingForParticipant, spendForParticipant, spentForParticipant } from '../uses/useCode';
 import { sheetWithResourceUsed, withResourceUsed } from '../initiative/resources';
 import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary, useSheetLibrary } from '../library/sheetLibrary';
@@ -608,6 +608,7 @@ function MemberCard({
                         onResource,
                       ),
                     spent: (use) => spentForParticipant({ ...p, name }, sheet, use),
+                    remaining: (use) => remainingForParticipant({ ...p, name }, sheet, use),
                   }
                 : undefined
             }

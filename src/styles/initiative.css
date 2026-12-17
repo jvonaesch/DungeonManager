@@ -634,6 +634,58 @@
   margin: 0 0 4px;
 }
 
+/* The title of a spell level with its small spend button next to it. */
+.combatant-bar__level-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The button that uses up a slot of that level: like the spending buttons of texts, but small and not in capitals. */
+.combatant-bar__slot {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  /* The colour of the level's title. */
+  border: var(--stroke) solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: inherit;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--duration) var(--ease);
+}
+
+.combatant-bar__slot:hover {
+  background: var(--color-mana-soft);
+}
+
+/* How many slots of the level are left, next to the button. */
+.combatant-bar__slots-left {
+  font-size: 0.75rem;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 400;
+}
+
+/* No slot of the level is left: dimmed and struck through, still pressable. */
+.combatant-bar__slot--spent {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.combatant-bar__slot--failed {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
 /* The open list or panel and the pressed status effect flask are marked in the accent colour. */
 .combatant-bar__buttons .icon-button[aria-expanded='true'],
 .combatant-bar__buttons .icon-button[aria-pressed='true'] {

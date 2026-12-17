@@ -1109,6 +1109,16 @@
   color: var(--color-danger);
 }
 
+/* A spending button whose resource lives elsewhere (the actions of a turn on a stat sheet): disabled. */
+.text__use:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.text__use:disabled:hover {
+  background: var(--color-surface-raised);
+}
+
 /* A spending button whose action, resource or slot is used up right now: dimmed and struck through. */
 .text__use--spent {
   border-style: dashed;

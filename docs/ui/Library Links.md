@@ -24,7 +24,7 @@ Markdown reaches the library with wiki links whose name starts with `library:`:
 | `[[library:Goblin Gamble]]` | The entry with that name; the campaign library is searched before the global library, the kinds in the order spell, feature, item, table, stat sheet. |
 | `[[library:spell/Goblin Gamble]]` | The same, restricted to one kind: `feature`, `spell`, `item`, `sheet` (or `stat sheet`), `table` (a name containing `/` still works when what comes before it is no kind). |
 | `[[library:item/Rope\|a rope]]` | With an alias. |
-| `[a rope](library:item/Rope)` | The same as a markdown link; a name with spaces is written `[x](<library:spell/Goblin Gamble>)` or percent-encoded (`library:spell/Goblin%20Gamble`). |
+| `[a rope](library:item/Rope)` | The same as a markdown link (also in the live editor); the kind can be left out (`[a rope](library:Rope)`); a name with spaces can be written as it is (`[x](library:spell/Goblin Gamble)`, read by `markdown.ts` and the live editor's own pass `SPACED_LIBRARY_LINK`), in angle brackets (`[x](<library:spell/Goblin Gamble>)`) or percent-encoded (`library:spell/Goblin%20Gamble`). |
 
 Without an alias a link shows **only the entry name** (`[[library:spell/Water Walk]]` reads "Water Walk", like a normal `[[Note]]`), and so does a markdown link with empty text (`[](<library:spell/Water Walk>)`) in rendered text; the live editor hides the `library:kind/` part while the cursor is outside the link, and table entries show the name too (`libraryLinkLabel()` in `libraryRef.ts`). Aliases stay as written.
 

@@ -113,6 +113,8 @@ export function calloutOfLine(text: string): { type: string; start: number; end:
 
 const WIKILINK = /(!?)\[\[([^\]\n]*)\]\]/g;
 const HIGHLIGHT = /==(?=\S)(.+?)(?<=\S)==/g;
+/** `[text](library:Name with spaces)`: the markdown parser does not see a link when the address has spaces. */
+const SPACED_LIBRARY_LINK = /\[([^\][\n]+)\]\((library:[^)<>\n]*\s[^)<>\n]*)\)/gi;
 
 /** `inline`: one-line fields (names): only bold, italic, strikethrough, highlights, code and links are drawn. */
 export interface LiveOptions {
@@ -217,6 +219,26 @@ function build(view: EditorView, ctx: () => LiveContext, options: LiveOptions = 
         if (shownFrom > open) out.push(hideInline.range(open, shownFrom));
         if (shownFrom < b - 2) out.push(Decoration.mark({ class: cls, attributes }).range(shownFrom, b - 2));
         syntax(b - 2, b, 0, { from: a, to: b });
+      }
+      for (const m of text.matchAll(SPACED_LIBRARY_LINK)) {
+        const a = line.from + m.index;
+        const b = a + m[0].length;
+        if (inCode(a, b) || insideWiki(a, b)) continue;
+        const href = m[2].trim();
+        const textEnd = a + 1 + m[1].length;
+        syntax(a, a + 1, 0, { from: a, to: b });
+        out.push(
+          Decoration.mark({
+            class: `cm-md-link${resolveLibraryTarget(href) ? '' : ' cm-md-link--missing'}`,
+            attributes: {
+              'data-link-kind': 'markdown',
+              'data-link-target': href,
+              'data-link-heading': '',
+              ...previewAttributes({ library: href }),
+            },
+          }).range(a + 1, textEnd),
+        );
+        out.push((touched(a, b) ? syntaxMark : hideInline).range(textEnd, b));
       }
       for (const m of text.matchAll(HIGHLIGHT)) {
         const a = line.from + m.index;

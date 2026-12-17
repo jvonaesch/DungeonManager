@@ -5,18 +5,18 @@ Drop any ticked off entries!
 
 Work items that build up to the standard described in [project.md](project.md). Phases are roughly ordered; tick items off and keep the docs in sync (see [Documentation Guidelines](docs/conventions/Documentation%20Guidelines.md)).
 
-## Cards
+## Any
 
-- Cards: the spell and table cards still draw their own frame (head, drag, drop zones) instead of the shared `PlainCard`; move them over so all cards are one component, and let the table card use the shared title (inline markdown, library link) and edit toggle
-
-## Drag'n'Drop
-
-- Drag and drop: the card index, spell list, tables, initiative and party views still outline their own targets (no body-level frames for every accepting widget as stat sheets have), and attacks dropped on a sheet's file row in the sidebar are not confirmed
 
 ## Desktop App
 
 - Check the first start of the macOS package on real machines
 - Check mac and Linux updaters
+
+
+## Later
+- Cards: the spell and table cards still draw their own frame (head, drag, drop zones) instead of the shared `PlainCard`; move them over so all cards are one component, and let the table card use the shared title (inline markdown, library link) and edit toggle
+- Drag and drop: the card index, spell list, tables, initiative and party views still outline their own targets (no body-level frames for every accepting widget as stat sheets have), and attacks dropped on a sheet's file row in the sidebar are not confirmed
 
 ## Later: Game Systems
 
@@ -55,16 +55,10 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Tables: rows with ranges or weights (e.g. *01–02* on a d100), so printed tables can be copied as they are
 - Tables: *New Stat Sheet from library…* in the entry menu's *New file for entry* submenu, like the sidebar's new-file menu
 
-- Text: allow []() link notation for library link
-- Text: allow dropping the kind in library links (currently does not work)
 - Text: a formatting toolbar for touch screens, and remember which callouts are folded
 - Text: draw tables inside quotes and lists
 - Text: table menu also while the cursor is in the raw markdown lines, and drag handles to reorder rows and columns
 - Text: live-update embedded panels while the embedded file changes, and roll chained table entries in an embedded table
-- Text: follow heading and table renames made outside the app (or while the file was not open), and rename links when a table is deleted
 - Example campaign: a second small adventure (e.g. a haunted watchtower) to show a map picture and a handout
-- Text: roll syntax that names a character and a check (e.g. `` `roll: Aria stealth` ``) and takes the bonus from their stat sheet
-- Text: hover previews also for the linked names of stat sheet features, spells and items (today only links in texts)
 - Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
-- Text: spending buttons (`action`, `resource: …`, `spell: …`) on the cards of a card index (they have no character yet)
 - Themes: a built-in theme gallery and a font file import (today a theme names fonts the computer already has)

@@ -5,7 +5,8 @@ import { useTableFocus } from '../tables/tableFocus';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { editLibraryEntry, openLibraryEntry } from './libraryCardStore';
 import { manageLibrary, type LibraryKind } from './libraryPicker';
-import { libraryEntryOf, libraryHitOf } from './libraryRef';
+import { libraryEntryOf, libraryHitOf, libraryTargetFor } from './libraryRef';
+import { previewAttributes } from '../text/linkPreview';
 
 /** The parts of a feature, item or spell link that say where it points. */
 export interface LinkTarget {
@@ -46,7 +47,7 @@ export function linkSourceTitle(link: LinkTarget, kind: LibraryKind): string {
 }
 
 /**
- * The name of a linked feature, item or spell: a link to its source (the file it follows, or the library). An unlinked
+ * The name of a linked feature, item or spell (hover for a preview): a link to its source (the file it follows, or the library). An unlinked
  * name is not wrapped, so it stays free to hold inline markdown. See docs/ui/Library Links.md
  */
 export function LinkedName({
@@ -61,8 +62,17 @@ export function LinkedName({
   children: ReactNode;
 }) {
   if (!link) return <span className={className}>{children}</span>;
+  // Hovering the name previews what it points at, like a link in a text: the card of its file, or the library entry.
+  const hit = libraryHitOf(link, kind);
+  const preview =
+    link.file && fileExists(link.file)
+      ? previewAttributes({ file: link.file, heading: typeof children === 'string' ? children : '' })
+      : hit
+        ? previewAttributes({ library: libraryTargetFor(hit.kind, hit.name) })
+        : {};
   return (
     <a
+      {...preview}
       href="#"
       className={`linked-name ${className}`.trim()}
       title={linkSourceTitle(link, kind)}

@@ -4,13 +4,10 @@ import {
   parseUseCode,
   spendForParticipant,
   spendOnSheet,
-  spendTurnAction,
   spentForParticipant,
   spentOnSheet,
-  turnSpent,
 } from './useCode';
 import { newStatSheet, type StatSheet } from '../../types/statSheet';
-import type { Initiative } from '../../types/initiative';
 import { parseMarkdown } from './../text/markdown';
 
 describe('parseUseCode', () => {
@@ -54,23 +51,6 @@ describe('spendOnSheet', () => {
   });
 });
 
-describe('spendTurnAction', () => {
-  const init = {
-    round: 1,
-    turn: 0,
-    participants: [
-      { id: 'a', name: 'A', statSheet: 'x.json', initiative: 10, hp: { current: 1, max: 1, temp: 0 } },
-      { id: 'b', name: 'B', initiative: 5, hp: { current: 1, max: 1, temp: 0 } },
-    ],
-  } as unknown as Initiative;
-  it('marks the action of the participant that follows the sheet', () => {
-    const next = spendTurnAction(init, 'x.json', 'bonusAction')!;
-    expect(next.participants[0].turnUsed).toEqual({ bonusAction: true });
-    expect(next.participants[1].turnUsed).toBeUndefined();
-  });
-  it('is null when nobody follows the sheet', () => expect(spendTurnAction(init, 'other.json', 'action')).toBeNull());
-});
-
 describe('spendForParticipant', () => {
   const p = { id: 'a', name: 'A', initiative: 1, hp: { current: 1, max: 1, temp: 0 } } as never;
   it('marks turn actions and spends slots and resources through the callbacks', () => {
@@ -101,10 +81,6 @@ describe('used up', () => {
     expect(spentOnSheet(sheet(), parseUseCode('resource: Unknown')!)).toBe(false);
     expect(spentForParticipant(p, sheet(), parseUseCode('bonus action')!)).toBe(true);
     expect(spentForParticipant(p, sheet(), parseUseCode('action')!)).toBe(false);
-    const init = { round: 1, turn: 0, participants: [p] } as unknown as Initiative;
-    expect(turnSpent(init, 'x.json', 'bonusAction')).toBe(true);
-    expect(turnSpent(init, 'x.json', 'reaction')).toBe(false);
-    expect(turnSpent(init, 'other.json', 'bonusAction')).toBe(false);
   });
 });
 

@@ -58,7 +58,7 @@ import { openSheetLibrary } from '../library/libraryPicker';
 import { openMenu } from '../../app/menu/menuStore';
 import { CombatantBar, barViewMenu, useBarPanel } from './CombatantBar';
 import { ResourcePanel } from './ResourcePanel';
-import { spendForParticipant, spentForParticipant } from '../uses/useCode';
+import { remainingForParticipant, spendForParticipant, spentForParticipant } from '../uses/useCode';
 import { AddFold } from './AddFold';
 import { StrikeTools } from './StrikeTools';
 import { hitPointsAfter, type StrikeKind } from './strike';
@@ -1005,6 +1005,7 @@ function ParticipantRow({
               ? {
                   spend: (use) => spendForParticipant(p, sheet, use, onUpdate, onResource),
                   spent: (use) => spentForParticipant(p, sheet, use),
+                  remaining: (use) => remainingForParticipant(p, sheet, use),
                 }
               : undefined
           }

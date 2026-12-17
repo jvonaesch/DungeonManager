@@ -8,11 +8,13 @@ export function UseButton({ use, text }: { use: UseCode; text?: string }) {
   const [note, setNote] = useState('');
   if (!api) return <strong>{text ?? spendText(use)}</strong>;
   const spent = api.spent(use);
+  const unavailable = api.unavailable?.(use);
   return (
     <button
       type="button"
       className={`text__use${spent ? ' text__use--spent' : ''}${note ? ' text__use--failed' : ''}`}
-      title={note || (spent ? `${spendText(use)} is used up` : `Spend ${spendText(use)}`)}
+      disabled={!!unavailable}
+      title={unavailable || note || (spent ? `${spendText(use)} is used up` : `Spend ${spendText(use)}`)}
       onClick={() => {
         const error = api.spend(use);
         setNote(error ?? '');

@@ -151,6 +151,11 @@ const INLINE_RULES: { re: RegExp; make: (m: RegExpExecArray) => Inline | null }[
     make: (m) => ({ type: 'image', alt: m[1], src: m[2] ?? m[3] ?? '' }),
   },
   {
+    // A library link may have spaces in the name without brackets or encoding: `[the gamble](library:Goblin Gamble)`.
+    re: /\[((?:[^\][\n]|\[[^\]\n]*\])*)\]\((library:[^)<>\n]*\s[^)<>\n]*)\)/i,
+    make: (m) => ({ type: 'link', href: m[2].trim(), children: parseInline(m[1]) }),
+  },
+  {
     re: /\[((?:[^\][\n]|\[[^\]\n]*\])*)\]\((?:<([^>\n]*)>|([^)\s]*))(?:\s+"[^"\n]*")?\)/,
     make: (m) => ({ type: 'link', href: m[2] ?? m[3] ?? '', children: parseInline(m[1]) }),
   },

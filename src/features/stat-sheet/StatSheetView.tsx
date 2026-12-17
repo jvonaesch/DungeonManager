@@ -79,10 +79,8 @@ import { MarkdownField } from '../text/MarkdownField';
 import { useFocusNew } from './useFocusNew';
 import { useRowEdit } from './useRowEdit';
 import { UseContext, type UseApi } from '../uses/useContext';
-import { spendOnSheet, spendTurnAction, spentOnSheet, turnSpent } from '../uses/useCode';
+import { spendOnSheet, spentOnSheet } from '../uses/useCode';
 import { useDocuments } from '../documents/documentStore';
-import { serializeDataFile } from '../../types/dataFile';
-import type { Initiative } from '../../types/initiative';
 import { PortraitField } from './PortraitField';
 import { DRAG_TYPE, draggedPaths } from '../campaign/actions';
 import { useSheetBodyDrop } from './useSheetBodyDrop';
@@ -193,47 +191,31 @@ function withoutId(spell: Parameters<typeof spellForSheet>[0]) {
 
 /**
  * A stat sheet. Spending codes in its texts (`` `bonus action` ``, `` `resource: Rage` ``, `` `spell: 3` ``) are buttons
- * that spend them for this character: resources and spell slots on the sheet, actions in an open initiative that
- * has the character. See docs/ui/Markdown Fields.md#Spending buttons
+ * that spend them for this character: resources and spell slots on the sheet (the actions of a turn live in an
+ * initiative, so their buttons are disabled here). See docs/ui/Markdown Fields.md#Spending buttons
  */
 export function StatSheetView(props: StatSheetViewProps) {
-  const { path, sheet, writable, onChange } = props;
+  const { sheet, writable, onChange } = props;
   const sheetRef = useRef(sheet);
   useEffect(() => {
     sheetRef.current = sheet;
   });
-  // An initiative that changes (an action used, a turn that starts) redraws the buttons of the sheet.
-  const docs = useDocuments((s) => s.docs);
+  // The actions of a turn (action, bonus action, reaction, interaction) exist only in an initiative: their buttons are
+  // disabled here. Resources and spell slots are on the sheet and are spent from its buttons.
   const api = useMemo<UseApi | null>(() => {
     if (!writable) return null;
-    const initiatives = () =>
-      Object.entries(docs).flatMap(([file, doc]) =>
-        doc.parsed.status === 'valid' && doc.parsed.type === 'initiative'
-          ? [{ file, init: doc.parsed.data as Initiative }]
-          : [],
-      );
     return {
       spend: (use) => {
-        if (use.kind === 'turn') {
-          for (const { file, init } of initiatives()) {
-            const next = spendTurnAction(init, path, use.turn);
-            if (!next) continue;
-            useDocuments.getState().setText(file, serializeDataFile(next));
-            return undefined;
-          }
-          return 'Not in an open initiative';
-        }
+        if (use.kind === 'turn') return 'Actions of a turn are spent in an initiative';
         const result = spendOnSheet(sheetRef.current, use);
         if ('error' in result) return result.error;
         onChange(result.sheet);
         return undefined;
       },
-      spent: (use) =>
-        use.kind === 'turn'
-          ? initiatives().some(({ init }) => turnSpent(init, path, use.turn))
-          : spentOnSheet(sheetRef.current, use),
+      spent: (use) => use.kind !== 'turn' && spentOnSheet(sheetRef.current, use),
+      unavailable: (use) => (use.kind === 'turn' ? 'Actions of a turn are spent in an initiative' : undefined),
     };
-  }, [writable, path, onChange, docs]);
+  }, [writable, onChange]);
   return (
     <UseContext.Provider value={api}>
       <StatSheetBody {...props} />
