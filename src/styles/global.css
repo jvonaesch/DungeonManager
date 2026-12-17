@@ -1693,3 +1693,22 @@ select {
   flex: 0 1 auto;
   min-height: 0;
 }
+
+/* Many choices: wrap onto several rows, but never break a label across lines. */
+.segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.segmented__option span {
+  white-space: nowrap;
+}
+
+/* The note behind a popup title, e.g. "(campaign library)". */
+.popup__title-note {
+  margin-left: 0.4em;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.55em;
+  font-weight: 400;
+}

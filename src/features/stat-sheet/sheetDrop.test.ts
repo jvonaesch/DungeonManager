@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newStatSheet } from '../../types/statSheet';
 import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE } from '../cards/cardEdits';
 import { ATTACK_DRAG_TYPE } from './attackDrag';
-import { addThingsToSheet, sheetKinds } from './sheetDrop';
+import { addThingsToSheet, insertThingIntoSheet, sheetKinds } from './sheetDrop';
 import { TAG_DRAG_TYPE } from './tagDrag';
 
 describe('stat sheet drops', () => {
@@ -44,5 +44,57 @@ describe('stat sheet drops', () => {
       'a.json',
     );
     expect(other.proficiencies).toEqual(['Lute']);
+  });
+});
+
+describe('same name drops', () => {
+  const link = { library: 'Darkvision', sync: true };
+  it('link an own feature of exactly the same name instead of adding one', () => {
+    const sheet = { ...newStatSheet('character'), features: [{ name: 'darkvision ', description: 'mine' }] };
+    const next = addThingsToSheet(sheet, { features: [{ name: 'Darkvision', description: '', link }] });
+    expect(next.features).toEqual([{ name: 'Darkvision', description: '', link }]);
+  });
+  it('keep adding when the name differs, the newcomer is not linked or the old one is linked already', () => {
+    const sheet = {
+      ...newStatSheet('character'),
+      features: [{ name: 'Darkvision', description: '', link: { library: 'X' } }],
+    };
+    expect(
+      addThingsToSheet(sheet, { features: [{ name: 'Darkvision', description: '', link }] }).features,
+    ).toHaveLength(2);
+    const own = { ...newStatSheet('character'), features: [{ name: 'Rage', description: '' }] };
+    expect(addThingsToSheet(own, { features: [{ name: 'Rage', description: '' }] }).features).toHaveLength(2);
+    expect(addThingsToSheet(own, { features: [{ name: 'Darkvision', description: '', link }] }).features).toHaveLength(
+      2,
+    );
+  });
+  it('keep the quantity of a linked item', () => {
+    const sheet = { ...newStatSheet('character'), equipment: [{ name: 'Rope', quantity: 3 }] };
+    const next = addThingsToSheet(sheet, { items: [{ name: 'Rope', link: { library: 'Rope', sync: true } }] });
+    expect(next.equipment).toEqual([{ name: 'Rope', quantity: 3, link: { library: 'Rope', sync: true } }]);
+  });
+});
+
+describe('things inserted between the rows', () => {
+  it('go to the index, and link a same-named own entry in place', () => {
+    const sheet = {
+      ...newStatSheet('character'),
+      features: [
+        { name: 'A', description: '' },
+        { name: 'B', description: '' },
+      ],
+    };
+    const at = insertThingIntoSheet(sheet, { feature: { name: 'New', description: '' } }, 1);
+    expect(at.features.map((f) => f.name)).toEqual(['A', 'New', 'B']);
+    const linked = insertThingIntoSheet(sheet, { feature: { name: 'b', description: '', link: { library: 'b' } } }, 0);
+    expect(linked.features.map((f) => f.name)).toEqual(['A', 'b']);
+  });
+  it('insert items and spells', () => {
+    const sheet = { ...newStatSheet('character'), equipment: [{ name: 'Rope', quantity: 1 }] };
+    expect(insertThingIntoSheet(sheet, { item: { name: 'Torch' } }, 0).equipment?.map((i) => i.name)).toEqual([
+      'Torch',
+      'Rope',
+    ]);
+    expect(insertThingIntoSheet(sheet, { spell: { name: 'Bless', level: 1 } }, 0).spellcasting?.spells).toHaveLength(1);
   });
 });

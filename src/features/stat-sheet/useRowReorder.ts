@@ -4,11 +4,15 @@ import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 /**
  * Drag-and-drop reordering of one list of rows (the features, or the spells). Rows are dropped onto each other.
  * With `onCopy`, dropping with Ctrl / Cmd held duplicates the dragged row next to the one it was dropped on instead.
+ * With `external`, things dragged from elsewhere (a card, another sheet, the library) can be dropped between the rows:
+ * a line shows where they land, `take` gets the drag data type, its text and the index to insert at.
+ * See docs/ui/Drag and Drop.md#Between the rows
  */
 export function useRowReorder(
   count: number,
   onMove: (from: number, to: number) => void,
   onCopy?: (from: number, to: number) => void,
+  external?: { types: readonly string[]; enabled?: boolean; take: (type: string, text: string, at: number) => void },
 ) {
   const group = useId();
   const dragged = useRef<number | null>(null);
@@ -35,8 +39,21 @@ export function useRowReorder(
     }),
     /** Props for the row element itself (the drop target). */
     rowProps: (index: number) => ({
+      onDragLeave: (e: DragEvent) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setOver((cur) => (cur?.index === index ? null : cur));
+      },
       onDragOver: (e: DragEvent) => {
         const from = dragged.current;
+        const type = from === null ? external?.types.find((t) => e.dataTransfer.types.includes(t)) : undefined;
+        if (type && external?.enabled !== false) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = 'copy';
+          const after = afterMiddle(e);
+          setOver((cur) => (cur?.index === index && cur.after === after ? cur : { index, after }));
+          return;
+        }
         if (from === null || !e.dataTransfer.types.includes(mime)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = onCopy ? moveOrCopy(e) : 'move';
@@ -45,6 +62,20 @@ export function useRowReorder(
       },
       onDrop: (e: DragEvent) => {
         const from = dragged.current;
+        const type = from === null ? external?.types.find((t) => e.dataTransfer.types.includes(t)) : undefined;
+        if (type && external && external.enabled !== false) {
+          e.preventDefault();
+          e.stopPropagation();
+          const after = afterMiddle(e);
+          setOver(null);
+          // The section and the sheet never see this drop (it stops here), so their outlines would stay: tell them the
+          // drag left.
+          const row = e.currentTarget as HTMLElement;
+          for (const el of [row.closest('.card, .spells'), row.closest('.sheet')])
+            el?.dispatchEvent(new Event('dragleave', { bubbles: true }));
+          external.take(type, e.dataTransfer.getData(type), index + (after ? 1 : 0));
+          return;
+        }
         if (from === null || !e.dataTransfer.types.includes(mime)) return;
         e.preventDefault();
         end();
@@ -55,4 +86,10 @@ export function useRowReorder(
     /** Class for the row: a line where the dragged row would land, and a faded dragged row. */
     rowClass: (index: number) => (over?.index === index ? (over.after ? ' row--drop-after' : ' row--drop-before') : ''),
   };
+}
+
+/** The pointer is in the lower half of the row it is over. */
+function afterMiddle(e: DragEvent): boolean {
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  return e.clientY > rect.top + rect.height / 2;
 }

@@ -38,7 +38,7 @@ Every edit that goes through `setText()` (stat sheet, initiative view and the JS
 - **Saving**: undo and redo change the text with `setText()` like an edit, so they autosave, or wait for Ctrl+S with autosave off.
 - **Parties**: a group rest in the [[Party View]] changes every member's sheet in one step, and Ctrl+Z in the party tab undoes it for all of them.
 - **Initiative and linked sheets**: one click in the [[Initiative View]] can change the initiative file and a linked stat sheet (e.g. damage to a synced participant). Edits made in the same step share a group, and Ctrl+Z in an initiative tab undoes the newest group across the initiative file and its linked sheets together. In a stat sheet tab only that sheet's own changes are undone.
-- **Edit mode**: if the undone or redone change could only have been made in edit mode (max HP, names, abilities, features, renaming participants…), the tab switches to edit mode so the change is visible where it can be edited. Live play values that view mode can change (current and temporary HP, XP, conditions, concentration, death saves, coins, item quantities, spell slots and resources, rests, turns and initiative, adding, removing and sorting participants) leave the tab in its mode. The rules are in `editModeChanges.ts` and follow [[Stat Sheet View#Modes]] and [[Initiative View#Modes]].
+- **Mode**: undo and redo never change the mode of the tab: a change that can only be made in edit mode (max HP, names, features…) is undone in view mode too.
 - **Outside changes**: when a file is reloaded with a different version from disk, its history is dropped, since the old steps no longer fit. A step that does not match the current text is never applied; the history of that file starts over.
 
 ## Keyboard shortcuts

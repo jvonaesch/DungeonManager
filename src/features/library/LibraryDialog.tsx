@@ -803,6 +803,7 @@ function SavedEntries<T extends Entry>({
           open
           titleIcon="book"
           title={previewing.entry.name}
+          titleNote={libraryName(previewing.scope)}
           onClose={() => setPreviewing(null)}
           footer={
             <>
@@ -821,7 +822,6 @@ function SavedEntries<T extends Entry>({
           }
         >
           <div className="library-card" data-kind={kind}>
-            <p className="library-card__where text-muted">{libraryName(previewing.scope)}</p>
             <EntryBody kind={kind} entry={previewing.entry} />
           </div>
         </Popup>
@@ -909,6 +909,7 @@ function EntryEditor<T extends Entry>({
         open
         titleIcon="book"
         title={shown.name}
+        titleNote={libraryName(scope)}
         onClose={onDone}
         fit={table}
         footer={
@@ -935,7 +936,6 @@ function EntryEditor<T extends Entry>({
         }
       >
         <div className="library-card" data-kind={kind}>
-          <p className="library-card__where text-muted">{libraryName(scope)}</p>
           <EntryBody kind={kind} entry={shown} />
         </div>
       </Popup>
@@ -986,14 +986,19 @@ function EntryEditor<T extends Entry>({
           </p>
         )}
         {adapter.editable && !table && !item && (
-          <input
-            className="text-input"
-            autoComplete="off"
-            aria-label="Source"
-            placeholder="Source"
-            value={draft.source ?? ''}
-            onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
-          />
+          <div className="feature-library__source">
+            <span className="text-muted" aria-hidden="true">
+              Source
+            </span>
+            <input
+              className="text-input"
+              autoComplete="off"
+              aria-label="Source"
+              placeholder="Source"
+              value={draft.source ?? ''}
+              onChange={(e) => setDraft({ ...draft, source: e.target.value || undefined })}
+            />
+          </div>
         )}
         {spell && (
           <div className="feature-library__editor-row">

@@ -2,12 +2,10 @@ import { useEffect } from 'react';
 import type { IDockviewPanel } from 'dockview-react';
 import { useCampaign } from '../campaign/campaignStore';
 import { useSettings } from '../settings/settingsStore';
-import { useSheetUi } from '../stat-sheet/sheetUi';
 import { useWorkspace, type DocumentParams } from '../workspace/workspaceStore';
 import type { Initiative } from '../../types/initiative';
 import { memberSheets, type Party } from '../../types/party';
 import { documentHistory, useDocuments } from './documentStore';
-import { needsEditMode } from './editModeChanges';
 import { redoDelete, undoDelete } from '../campaign/deleteHistory';
 
 /**
@@ -55,14 +53,6 @@ function panelPath(panel: IDockviewPanel | undefined): string | undefined {
   return (panel?.params as Partial<DocumentParams> | undefined)?.path;
 }
 
-function parse(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 export function canUndo(panel: IDockviewPanel | undefined, kind: 'undo' | 'redo'): boolean {
   const path = panelPath(panel);
   if (!path || !useCampaign.getState().fs?.writable) return false;
@@ -71,8 +61,8 @@ export function canUndo(panel: IDockviewPanel | undefined, kind: 'undo' | 'redo'
 }
 
 /**
- * Undoes or redoes the last step of the tab's file. If the step changes something only edit mode can change
- * (e.g. max HP), the tab switches to edit mode; live values (HP, conditions) leave the mode as it is.
+ * Undoes or redoes the last step of the tab's file. The tab keeps its mode, also for a change that can only be
+ * made in edit mode (max HP, names…): the change is undone where the user is.
  * Returns whether anything changed.
  */
 export function undoInPanel(panel: IDockviewPanel | undefined, kind: 'undo' | 'redo'): boolean {
@@ -88,13 +78,6 @@ export function undoInPanel(panel: IDockviewPanel | undefined, kind: 'undo' | 'r
     textOf,
   );
   for (const step of steps) {
-    const doc = docs[step.path];
-    const type = doc.parsed.status === 'unknown' ? null : doc.parsed.type;
-    if (step.path === path && needsEditMode(type, parse(doc.text), parse(step.text))) {
-      const ui = useSheetUi.getState();
-      if (!ui.source[panel.id] && (ui.modes[panel.id] ?? useSettings.getState().defaultSheetMode) !== 'edit')
-        ui.setMode(panel.id, 'edit');
-    }
     setText(step.path, step.text, { history: false });
   }
   return steps.length > 0;

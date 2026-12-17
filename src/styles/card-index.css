@@ -85,7 +85,13 @@
 }
 
 .card-index__source {
+  display: inline-block;
+  max-width: 14em;
+  overflow: hidden;
   font-weight: 400;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 
 .card-index__notes,

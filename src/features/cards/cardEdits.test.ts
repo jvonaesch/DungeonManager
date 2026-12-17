@@ -143,3 +143,22 @@ describe('drag data', () => {
     expect(readItemDrag('{}')).toBeNull();
   });
 });
+
+describe('same name cards', () => {
+  it('a linked card replaces an own card of the same name', () => {
+    const file = addCard(newCardIndex('T'), { kind: 'feature', id: 'a', name: 'Rage', description: 'x' });
+    const next = addCard(file, {
+      kind: 'feature',
+      id: 'b',
+      name: 'rage',
+      description: '',
+      link: { library: 'Rage', sync: true },
+    });
+    expect(next.cards).toHaveLength(1);
+    expect(next.cards[0]).toMatchObject({ id: 'a', link: { library: 'Rage' } });
+  });
+  it('an unlinked card is added', () => {
+    const file = addCard(newCardIndex('T'), { kind: 'feature', id: 'a', name: 'Rage', description: 'x' });
+    expect(addCard(file, { kind: 'feature', id: 'b', name: 'Rage', description: '' }).cards).toHaveLength(2);
+  });
+});

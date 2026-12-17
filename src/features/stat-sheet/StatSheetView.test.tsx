@@ -678,7 +678,7 @@ describe('adding rows, features and spells', () => {
     expect(row('Shield').className).not.toMatch(/row--drop/);
     // The line is absolutely positioned, so every row that can show it must be its own anchor.
     const css = readFileSync('src/styles/stat-sheet.css', 'utf8');
-    expect(css).toMatch(/\.feature,\s*\.spell\s*\{\s*position: relative;/);
+    expect(css).toMatch(/\.feature,\s*\.item,\s*\.spell\s*\{\s*position: relative;/);
   });
 
   it('moves a spell up or down within its level from its right-click menu in view mode', () => {

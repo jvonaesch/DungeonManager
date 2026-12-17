@@ -1,0 +1,19 @@
+/* The font files of the chosen imported theme. */
+.theme-fonts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-fonts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.theme-fonts li > span {
+  flex: 1;
+}

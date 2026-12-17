@@ -5,7 +5,7 @@ import { SRD_DRAG_TYPE, readSrdDrag } from '../srd/srdDrag';
 import { chooseSrdDrop, srdThing } from '../srd/srdDrop';
 import { dirname } from '../campaign/fs/paths';
 import { markAttackTaken } from './attackDrag';
-import { addThingsToSheet, sheetKinds, type SheetKind } from './sheetDrop';
+import { addThingsToSheet, insertThingIntoSheet, sheetKinds, type SheetKind } from './sheetDrop';
 
 /**
  * A stat sheet as a drop target on the whole (not one of its sections): anything it has a section for, dragged over
@@ -63,6 +63,11 @@ export function useSheetBodyDrop(
       if (e.target instanceof Element && e.target.closest('[data-accepts~="attack"]')) return;
       const srd = readSrdDrag(e.dataTransfer.getData(SRD_DRAG_TYPE));
       if (!srd || srd.kind === 'monsters') return;
+      // Dropped on a row of a list: between its rows, like other things (see useRowReorder).
+      const row = e.target instanceof Element ? e.target.closest('[data-row]') : null;
+      const [rowKind, rowIndex] = (row?.getAttribute('data-row') ?? '').split(':');
+      const rect = row?.getBoundingClientRect();
+      const at = rect ? Number(rowIndex) + (e.clientY > rect.top + rect.height / 2 ? 1 : 0) : -1;
       e.preventDefault();
       e.stopPropagation();
       clear();
@@ -75,6 +80,8 @@ export function useSheetBodyDrop(
         const choice = await chooseSrdDrop(srd);
         const made = choice && (await srdThing(srd, choice, dirname(path)));
         if (!made) return;
+        const kind = made.feature ? 'feature' : made.item ? 'item' : made.spell ? 'spell' : '';
+        if (at >= 0 && kind === rowKind) return apply(insertThingIntoSheet(sheet, made, at));
         apply(
           addThingsToSheet(
             sheet,

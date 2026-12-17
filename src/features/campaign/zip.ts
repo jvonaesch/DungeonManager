@@ -99,3 +99,72 @@ export function createZip(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
   }
   return out;
 }
+
+const MAX_ENTRY_BYTES = 256 * 1024 * 1024;
+
+/** Inflates a raw deflate stream with the browser's own decompression. */
+async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot read compressed .zip files.');
+  const inflater = new DecompressionStream('deflate-raw');
+  const writer = inflater.writable.getWriter();
+  void writer.write(data as BufferSource).then(() => writer.close());
+  return new Uint8Array(await new Response(inflater.readable).arrayBuffer());
+}
+
+/**
+ * Reads the files of a ZIP archive (stored or deflated entries; folders are skipped). Names are read as UTF-8.
+ * Throws when the data is not a ZIP archive or uses something this reader does not do (encryption, ZIP64).
+ * See docs/concepts/Browser Support.md#Import a .zip
+ */
+export async function readZip(bytes: Uint8Array): Promise<ZipEntry[]> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // The end-of-central-directory record is in the last 64 KiB (a comment may follow it).
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new Error('This is not a .zip file.');
+  const count = view.getUint16(end + 10, true);
+  let pos = view.getUint32(end + 16, true);
+  if (count === 0xffff || pos === 0xffffffff) throw new Error('Archives of this size (ZIP64) are not supported.');
+  const decoder = new TextDecoder();
+  const entries: ZipEntry[] = [];
+  for (let n = 0; n < count; n++) {
+    if (view.getUint32(pos, true) !== 0x02014b50) throw new Error('The .zip file is damaged.');
+    const flags = view.getUint16(pos + 8, true);
+    const method = view.getUint16(pos + 10, true);
+    const time = view.getUint16(pos + 12, true);
+    const day = view.getUint16(pos + 14, true);
+    const compressed = view.getUint32(pos + 20, true);
+    const size = view.getUint32(pos + 24, true);
+    const nameLength = view.getUint16(pos + 28, true);
+    const extraLength = view.getUint16(pos + 30, true);
+    const commentLength = view.getUint16(pos + 32, true);
+    const offset = view.getUint32(pos + 42, true);
+    const path = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLength));
+    pos += 46 + nameLength + extraLength + commentLength;
+    if (path.endsWith('/')) continue;
+    if (flags & 1) throw new Error('Encrypted .zip files are not supported.');
+    if (size > MAX_ENTRY_BYTES) throw new Error(`“${path}” is too large.`);
+    if (view.getUint32(offset, true) !== 0x04034b50) throw new Error('The .zip file is damaged.');
+    const start = offset + 30 + view.getUint16(offset + 26, true) + view.getUint16(offset + 28, true);
+    const raw = bytes.subarray(start, start + compressed);
+    let data: Uint8Array;
+    if (method === 0) data = raw;
+    else if (method === 8) data = await inflateRaw(raw);
+    else throw new Error(`“${path}” uses a compression method that is not supported.`);
+    const date = new Date(
+      1980 + (day >> 9),
+      Math.max(0, ((day >> 5) & 15) - 1),
+      day & 31 || 1,
+      time >> 11,
+      (time >> 5) & 63,
+      (time & 31) * 2,
+    );
+    entries.push({ path, data, date });
+  }
+  return entries;
+}

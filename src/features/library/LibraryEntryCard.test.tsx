@@ -23,7 +23,7 @@ describe('LibraryEntryCard', () => {
   it('shows a spell with its details and description', () => {
     render(<LibraryEntryCard />);
     act(() => openLibraryEntry({ kind: 'spells', scope: 'global', name: 'Goblin Gamble' }));
-    expect(screen.getByRole('heading', { name: 'Goblin Gamble', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Goblin Gamble/, hidden: true })).toBeInTheDocument();
     expect(screen.getByText('Enchantment')).toBeInTheDocument();
     expect(screen.getByText('big')).toBeInTheDocument();
   });

@@ -48,7 +48,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - SRD: join 2024 words split by the PDF's line breaks ("ex- pended")
 - Initiative: add a library sheet as a linked participant (save it as a file in a chosen folder first) so its resources show in the resource panel
 - Library: show a stat sheet from the library read-only (preview) before using it
--> Browser: import a .zip into a new browser campaign (the counterpart of *Export as .zip*)
 - Browser: rename a campaign stored in the browser from the campaign menu
 - Desktop: *Check for updates* button in Settings (today the check only runs on start)
 - Desktop: Linux auto-update on systems that restrict user namespaces (needs sudo for `chrome-sandbox`; today they get the download page)
@@ -61,4 +60,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Text: live-update embedded panels while the embedded file changes, and roll chained table entries in an embedded table
 - Example campaign: a second small adventure (e.g. a haunted watchtower) to show a map picture and a handout
 - Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
-- Themes: a built-in theme gallery and a font file import (today a theme names fonts the computer already has)
+- Drag and drop: same-name linking for spell list files (stat sheets and card indexes do it)
+- Drag and drop: do the same between the cards of card indexes and spell list files

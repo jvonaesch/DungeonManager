@@ -99,6 +99,9 @@ import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { openFeatureLibrary, openItemLibrary, openSpellLibrary } from '../library/libraryPicker';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useFeatureLookup } from '../features/useFeatureLookup';
+import { featureNameEditable, featureSourceOf, writeFeatureSource } from '../features/featureSource';
+import { itemLinkWhere } from '../items/itemLinks';
+import { itemNameEditable, itemSourceOf, writeItemSource } from '../items/itemSource';
 import {
   featureLinkSource,
   globalFeatureLink,
@@ -152,6 +155,7 @@ import { saveToLibraryEntries } from '../library/useSaveToLibrary';
 import { ItemStatPills } from '../items/ItemFieldBar';
 import { itemFileEntries, itemLinkEntries } from '../items/itemLinkMenu';
 import { useItemFileMatches, useItemLookup } from '../items/useItemLookup';
+import { insertLinked, keepPrepared, keepQuantity, mergeLinked } from './sheetDrop';
 import { combineDrops, useCopyDrop } from '../cards/useCopyDrop';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { findPack } from '../srd/srdApi';
@@ -360,7 +364,15 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
       }
     },
   });
-  const featureDrag = useRowReorder(sheet.features.length, moveFeature, copyFeature);
+  const featureDrag = useRowReorder(sheet.features.length, moveFeature, copyFeature, {
+    types: [FEATURE_DRAG_TYPE],
+    enabled: live,
+    // Dropped between the features (a line shows where); one named like an own feature links that one instead.
+    take: (_type, text, at) => {
+      const dragged = readFeatureDrag(text);
+      if (dragged && dragged.file !== path) set({ features: insertLinked(sheet.features, dragged.feature, at) });
+    },
+  });
   // Features that link to a library feature or a feature card show the content of their source (see Feature Links).
   const featureLookup = useFeatureLookup(sheet.features);
   const featureCards = useSameNameCards(
@@ -399,7 +411,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
   /** Features dragged from a card index (or another sheet) are copied to the end of the list. */
   const featureDrop = useCopyDrop(FEATURE_DRAG_TYPE, live, (text) => {
     const dragged = readFeatureDrag(text);
-    if (dragged && dragged.file !== path) set({ features: [...sheet.features, dragged.feature] });
+    if (dragged && dragged.file !== path) set({ features: mergeLinked(sheet.features, [dragged.feature]) });
   });
   /** What a drag of feature `i` carries so it can be dropped into a card index or another stat sheet (copied there). */
   const featureData = (i: number) => (e: DragEvent) => {
@@ -1117,11 +1129,17 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
               {shownFeatures.map((feature, i) => {
                 const own = sheet.features[i];
                 const synced = isFeatureSynced(own);
+                // A synced feature is edited at its source (see Feature Links); one whose source can't be found is read-only.
+                const fsource = synced ? featureSourceOf(own, featureLookup) : undefined;
+                const fields = !synced || !!fsource;
+                const changeFeature = (patch: Partial<Feature>) =>
+                  fsource ? void writeFeatureSource(fsource, patch) : setFeature(i, patch);
                 const editing = edit || featureEdit.is(i);
                 return (
                   <li
                     key={i}
                     className={`feature${editing && featureFolds.isExpanded(i) ? ' feature--expanded' : ''}${live ? featureDrag.rowClass(i) : ''}`}
+                    data-row={`feature:${i}`}
                     {...(live ? featureDrag.rowProps(i) : {})}
                     {...(live && !editing
                       ? {
@@ -1170,93 +1188,103 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                     {editing ? (
                       <>
                         <div className="feature__head">
-                          <FoldToggle
-                            expanded={featureFolds.isExpanded(i)}
-                            name={plainName(feature.name) || 'feature'}
-                            onToggle={() => featureFolds.toggle(i)}
-                          />
-                          {synced ? (
-                            <span className="feature__name feature__name--linked">
-                              <LinkedName kind="features" link={own.link}>
-                                {plainName(feature.name)}
-                              </LinkedName>
-                              {feature.source && (
-                                <span className="text-muted">
-                                  {' · '}
-                                  <InlineMarkdown path={path} text={feature.source} />
-                                </span>
-                              )}
-                            </span>
+                          <div className="feature__row">
+                            <FoldToggle
+                              expanded={featureFolds.isExpanded(i)}
+                              name={plainName(feature.name) || 'feature'}
+                              onToggle={() => featureFolds.toggle(i)}
+                            />
+
+                            {synced && (!fsource || !featureNameEditable(fsource)) ? (
+                              <span className="feature__name feature__name--linked">
+                                <LinkedName kind="features" link={own.link}>
+                                  {plainName(feature.name)}
+                                </LinkedName>
+                              </span>
+                            ) : (
+                              <>
+                                <InlineField
+                                  path={path}
+                                  label="Feature name"
+                                  className="feature__name-input"
+                                  value={feature.name}
+                                  editable
+                                  focusRef={focusNew.ref(`feature:${i}`)}
+                                  onChange={(name) => changeFeature({ name })}
+                                />
+                              </>
+                            )}
+
+                            {own.link && <LinkIcon link={own.link} kind="features" />}
+                            <RowMenu
+                              entry={feature}
+                              link={featureLinkParts(own, i)}
+                              onSaved={(scope) =>
+                                !own.link &&
+                                setFeature(i, {
+                                  link:
+                                    scope === 'global'
+                                      ? globalFeatureLink(feature.name.trim())
+                                      : libraryFeatureLink(feature.name.trim()),
+                                })
+                              }
+                              noun="feature"
+                              library={useFeatureLibrary}
+                              index={i}
+                              count={sheet.features.length}
+                              onMove={moveFeature}
+                              handleProps={{
+                                ...featureDrag.handleProps(i),
+                                onDragStart: (e) => {
+                                  featureDrag.handleProps(i).onDragStart(e);
+                                  featureData(i)(e);
+                                },
+                              }}
+                              onRemove={() => {
+                                featureFolds.remove(i);
+                                featureEdit.reset();
+                                set({ features: sheet.features.filter((_, j) => j !== i) });
+                              }}
+                            />
+                            {!edit && <DoneButton label="Done editing feature" onClick={featureEdit.stop} />}
+                          </div>
+                          {fields ? (
+                            <InlineField
+                              path={path}
+                              label="Feature source"
+                              placeholder="Source"
+                              value={feature.source ?? ''}
+                              editable
+                              onChange={(source) => changeFeature({ source: source || undefined })}
+                              className="feature__source-input"
+                            />
                           ) : (
-                            <>
-                              <InlineField
-                                path={path}
-                                label="Feature name"
-                                className="feature__name-input"
-                                value={feature.name}
-                                editable
-                                focusRef={focusNew.ref(`feature:${i}`)}
-                                onChange={(name) => setFeature(i, { name })}
-                              />
-                              <InlineField
-                                path={path}
-                                label="Feature source"
-                                placeholder="Source"
-                                value={feature.source ?? ''}
-                                editable
-                                onChange={(source) => setFeature(i, { source: source || undefined })}
-                                className="feature__source-input"
-                              />
-                            </>
+                            feature.source && (
+                              <span className="text-muted feature__source" title={feature.source}>
+                                <InlineMarkdown path={path} text={feature.source} />
+                              </span>
+                            )
                           )}
-                          {own.link && <LinkIcon link={own.link} kind="features" />}
-                          <RowMenu
-                            entry={feature}
-                            link={featureLinkParts(own, i)}
-                            onSaved={(scope) =>
-                              !own.link &&
-                              setFeature(i, {
-                                link:
-                                  scope === 'global'
-                                    ? globalFeatureLink(feature.name.trim())
-                                    : libraryFeatureLink(feature.name.trim()),
-                              })
-                            }
-                            noun="feature"
-                            library={useFeatureLibrary}
-                            index={i}
-                            count={sheet.features.length}
-                            onMove={moveFeature}
-                            handleProps={{
-                              ...featureDrag.handleProps(i),
-                              onDragStart: (e) => {
-                                featureDrag.handleProps(i).onDragStart(e);
-                                featureData(i)(e);
-                              },
-                            }}
-                            onRemove={() => {
-                              featureFolds.remove(i);
-                              featureEdit.reset();
-                              set({ features: sheet.features.filter((_, j) => j !== i) });
-                            }}
-                          />
-                          {!edit && <DoneButton label="Done editing feature" onClick={featureEdit.stop} />}
                         </div>
                         {featureFolds.isExpanded(i) && (
-                          <MarkdownField
-                            path={path}
-                            label={`${plainName(feature.name)} description`}
-                            placeholder="Description (markdown)"
-                            value={feature.description}
-                            editable={!synced}
-                            compact
-                            onChange={(description) => setFeature(i, { description })}
-                          />
-                        )}
-                        {featureFolds.isExpanded(i) && synced && (
-                          <p className="text-muted spell__linked-note">
-                            Updates from its source. Switch that off in the feature's menu to edit a copy.
-                          </p>
+                          <div className="feature__body">
+                            <MarkdownField
+                              path={path}
+                              label={`${plainName(feature.name)} description`}
+                              placeholder="Description (markdown)"
+                              value={feature.description}
+                              editable={fields}
+                              compact
+                              onChange={(description) => changeFeature({ description })}
+                            />
+                            {synced && (
+                              <p className="text-muted spell__linked-note">
+                                {fsource
+                                  ? `This feature is linked: edits are saved to the original.`
+                                  : 'Updates from source.'}
+                              </p>
+                            )}
+                          </div>
                         )}
                       </>
                     ) : (
@@ -1292,7 +1320,7 @@ function StatSheetBody({ path, sheet, mode, writable, onChange }: StatSheetViewP
                               )}
                             </strong>
                             {feature.source && (
-                              <span className="text-muted">
+                              <span className="text-muted feature__source" title={feature.source}>
                                 {' · '}
                                 <InlineMarkdown path={path} text={feature.source} />
                               </span>
@@ -1557,24 +1585,40 @@ function EquipmentCard({
     itemFolds.move(from, to);
     set({ equipment: moveItems(items, from, to) });
   };
-  const itemDrag = useRowReorder(items.length, moveItem, (from, to) => {
-    itemFolds.copied(from, to);
-    set({ equipment: copyItem(items, from, to) });
-  });
-  const [newItem, setNewItem] = useState('');
-  /** Items dragged from a card index (or another sheet) are copied to the end of the list. */
-  const itemDrop = useCopyDrop(ITEM_DRAG_TYPE, live, (text) => {
+  /** What a dragged item (an item card, or an item of another sheet) becomes on this sheet; none for an own drag. */
+  const droppedItem = (text: string): EquipmentItem | undefined => {
     const dragged = readItemDrag(text);
-    if (!dragged || dragged.file === path) return;
+    if (!dragged || dragged.file === path) return undefined;
     // An item card is followed by the new item; an item of another sheet is copied with what it links to.
-    const added = dragged.id
+    return dragged.id
       ? linkedSheetItem(
           dragged.item,
           cardLink(dragged.file, dragged.id, true, dragged.item.link),
           dragged.item.quantity ?? 1,
         )
       : sheetItem(dragged.item);
-    set({ equipment: [...items, added] });
+  };
+  const itemDrag = useRowReorder(
+    items.length,
+    moveItem,
+    (from, to) => {
+      itemFolds.copied(from, to);
+      set({ equipment: copyItem(items, from, to) });
+    },
+    {
+      types: [ITEM_DRAG_TYPE],
+      enabled: live,
+      take: (_type, text, at) => {
+        const added = droppedItem(text);
+        if (added) set({ equipment: insertLinked(items, added, at, keepQuantity) });
+      },
+    },
+  );
+  const [newItem, setNewItem] = useState('');
+  /** Items dragged from a card index (or another sheet) are copied to the end of the list. */
+  const itemDrop = useCopyDrop(ITEM_DRAG_TYPE, live, (text) => {
+    const added = droppedItem(text);
+    if (added) set({ equipment: mergeLinked(items, [added], keepQuantity) });
   });
   /** Item files dragged from the sidebar are added as items that follow the file (see Item Links). */
   const fileDrop = useCopyDrop(DRAG_TYPE, live, (_text, data) => {
@@ -1589,7 +1633,7 @@ function EquipmentCard({
             linkedSheetItem(doc.parsed.data as ItemFile, itemFileLink(p, true, (doc.parsed.data as ItemFile).link)),
           );
       }
-      if (added.length) set({ equipment: [...latestItems.current, ...added] });
+      if (added.length) set({ equipment: mergeLinked(latestItems.current, added, keepQuantity) });
     })();
   });
   const equipmentDrop = combineDrops(itemDrop, fileDrop);
@@ -1805,10 +1849,16 @@ function EquipmentCard({
           {shown.map((item, i) => {
             const linked = items[i]?.link;
             const synced = isItemSynced(items[i]);
+            // A synced item is edited at its source (see Item Links); one whose source can't be found is read-only.
+            const source = synced ? itemSourceOf(items[i]!, itemLookup) : undefined;
+            const fields = !synced || !!source;
+            const changeItem = (patch: Partial<EquipmentItem>) =>
+              source ? void writeItemSource(source, patch) : setItem(i, patch);
             return edit ? (
               <li
                 key={i}
                 className={`item item--edit${itemFolds.isExpanded(i) ? ' feature--expanded' : ''}${itemDrag.rowClass(i)}`}
+                data-row={`item:${i}`}
                 {...itemDrag.rowProps(i)}
               >
                 <FoldToggle
@@ -1816,7 +1866,7 @@ function EquipmentCard({
                   name={plainName(item.name) || 'item'}
                   onToggle={() => itemFolds.toggle(i)}
                 />
-                {synced ? (
+                {synced && (!source || !itemNameEditable(source)) ? (
                   <span className="item__name">
                     <LinkedName kind="items" link={linked}>
                       {plainName(item.name)}
@@ -1829,7 +1879,7 @@ function EquipmentCard({
                     value={item.name}
                     editable
                     focusRef={focusNew.ref(`item:${i}`)}
-                    onChange={(name) => setItem(i, { name })}
+                    onChange={(name) => changeItem({ name })}
                   />
                 )}
                 {linked && <LinkIcon link={linked} kind="items" />}
@@ -1848,7 +1898,7 @@ function EquipmentCard({
                 {itemFolds.isExpanded(i) && (
                   <div className="item__notes item__notes--edit">
                     <ItemStatPills item={item} />
-                    {synced ? (
+                    {!fields ? (
                       <CollapsibleMarkdown
                         path={path}
                         label={`${plainName(item.name)} notes`}
@@ -1863,8 +1913,13 @@ function EquipmentCard({
                         value={item.notes ?? ''}
                         editable
                         compact
-                        onChange={(notes) => setItem(i, { notes: notes || undefined })}
+                        onChange={(notes) => changeItem({ notes: notes || undefined })}
                       />
+                    )}
+                    {synced && source && (
+                      <p className="text-muted spell__linked-note">
+                        {`This item is linked: edits are saved to the original in the ${itemLinkWhere(items[i]!.link!)}. To change only this sheet’s copy, switch off “Updates from…” in the item’s menu.`}
+                      </p>
                     )}
                   </div>
                 )}
@@ -1873,6 +1928,7 @@ function EquipmentCard({
               <li
                 key={i}
                 className={`${live ? 'item item--live' : 'item'}${itemFolds.open === i ? ' feature--expanded' : ''}${itemDrag.rowClass(i)}`}
+                data-row={`item:${i}`}
                 {...(live ? itemDrag.rowProps(i) : {})}
                 {...(live
                   ? {
@@ -2236,7 +2292,16 @@ function SpellcastingCard({
     folds.copied(from, to);
     set({ spellcasting: { ...sc, spells: copyItem(sc.spells, from, to) } });
   };
-  const spellDrag = useRowReorder(sc?.spells.length ?? 0, reorderSpell, copySpell);
+  const spellDrag = useRowReorder(sc?.spells.length ?? 0, reorderSpell, copySpell, {
+    types: [SPELL_DRAG_TYPE],
+    enabled: live && !!sc,
+    take: (_type, text, at) => {
+      const dragged = readSpellDrag(text);
+      if (!dragged || !sc) return;
+      const spell = dragged.file ? spellForSheet(dragged.spell, dragged.file) : withoutId(dragged.spell);
+      set({ spellcasting: { ...sc, spells: insertLinked(sc.spells, spell, at, keepPrepared) } });
+    },
+  });
   /** Drag handle props of spell `i`: reorders, and dragged onto a spell list it is copied there and linked to it. */
   const spellHandle = (i: number) => {
     const handle = spellDrag.handleProps(i);
@@ -2330,6 +2395,7 @@ function SpellcastingCard({
       <li
         key={i}
         className={`spell spell--edit${folds.isExpanded(i) ? ' spell--expanded' : ''}${spellDrag.rowClass(i)}`}
+        data-row={`spell:${i}`}
         {...spellDrag.rowProps(i)}
       >
         <div className="spell__head">
@@ -2600,11 +2666,13 @@ function SpellcastingCard({
           const dragged = readSpellDrag(e.dataTransfer.getData(SPELL_DRAG_TYPE));
           if (dragged)
             update({
-              spells: [
-                ...sc.spells,
-                // From the library (no file) the spell keeps its library link (or is a plain copy when it has none).
-                dragged.file ? spellForSheet(dragged.spell, dragged.file) : withoutId(dragged.spell),
-              ],
+              // From the library (no file) the spell keeps its library link (or is a plain copy when it has none).
+              // One named exactly like an own spell links that spell instead of being added.
+              spells: mergeLinked(
+                sc.spells,
+                [dragged.file ? spellForSheet(dragged.spell, dragged.file) : withoutId(dragged.spell)],
+                keepPrepared,
+              ),
             });
         }}
       >
@@ -2625,6 +2693,7 @@ function SpellcastingCard({
                       <li
                         key={i}
                         className={`spell${spellDrag.rowClass(i)}`}
+                        data-row={`spell:${i}`}
                         title={live ? 'Drag to reorder within the level, or onto a spell list' : undefined}
                         {...(live ? { ...spellDrag.rowProps(i), ...spellHandle(i) } : {})}
                         onContextMenu={(e) => {

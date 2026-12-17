@@ -1171,6 +1171,13 @@ button.spell__conc:hover {
   gap: 4px 14px;
 }
 
+/* Slim, so the widget is not taller with the button than without it. */
+.death-saves__reset {
+  padding: 0 4px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
 .death-saves__row {
   display: inline-flex;
   align-items: center;
@@ -1435,6 +1442,7 @@ button.spell__conc:hover {
 }
 
 .feature,
+.item,
 .spell {
   position: relative;
 }
@@ -1667,4 +1675,89 @@ button.spell__conc:hover {
 .sheet[data-drag-kinds~='tag'] .card[data-accepts~='tag'] {
   outline: var(--focus-width) dashed var(--color-mana-1);
   outline-offset: 2px;
+}
+
+/* A long source is cut off with an ellipsis (the full text is the tooltip). */
+.feature__source {
+  display: inline-block;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+/* A folded feature is one line: name, source (cut off with … when short of room) and link icon. */
+.feature summary .feature__name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.feature summary .feature__name > :not(.feature__source) {
+  flex: none;
+}
+
+.feature summary .feature__source {
+  display: block;
+  min-width: 0;
+  max-width: none;
+  flex: 0 1 auto;
+  margin-inline: 0.25em;
+}
+
+/* Edit mode keeps the layout of the folded row: the buttons stay in the top row with the name, the source sits under it. */
+.feature__head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.feature__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.feature__row .feature__name-input,
+.feature__row .feature__name--linked {
+  min-width: 0;
+  flex: 1;
+  font-weight: 700;
+}
+
+.feature__row .feature__name-input * {
+  font-weight: 700;
+}
+
+/* The source is indented like the text below it, and set like the source of the folded row. */
+.feature__head .feature__source-input,
+.feature__head .feature__source {
+  width: auto;
+  min-width: 0;
+  flex: none;
+  margin-left: 16px;
+  color: var(--color-text-muted);
+}
+
+.feature__head .feature__source {
+  max-width: none;
+}
+
+.feature__body {
+  padding: 2px 0 4px 16px;
+}
+
+.feature__body .spell__linked-note {
+  padding: 0;
+}
+
+/* The fold arrow is as wide as in the folded row (12px + 4px gap), so name, source and text start at the same edge. */
+.feature__row .fold-toggle {
+  width: 12px;
+  min-width: 0;
+  flex: none;
+  padding: 0;
 }

@@ -28,6 +28,7 @@ import {
   copyCampaign,
   copyFiles,
   createBrowserCampaign,
+  importCampaignZip,
   createBrowserCopy,
   deleteBrowserCopy,
   exportCampaign,
@@ -89,6 +90,8 @@ interface CampaignState {
   deleteBrowserCopy: (name: string) => Promise<void>;
   /** Creates a new, empty campaign in this browser's storage and opens it. Returns false if the name is invalid. */
   createCampaign: (name: string) => Promise<boolean>;
+  /** Creates a browser campaign from a .zip archive (what *Export as .zip* writes) and opens it. */
+  importZip: (file: File) => Promise<boolean>;
   /** The open browser copy or example can be saved to a real folder (the browser has a folder picker). */
   canSaveAs: () => boolean;
   /**
@@ -316,6 +319,18 @@ export const useCampaign = create<CampaignState>()((set, get) => {
         return true;
       } catch (e) {
         set({ error: `Could not create the campaign: ${(e as Error).message}` });
+        return false;
+      }
+    },
+
+    importZip: async (file) => {
+      try {
+        const fs = new HandleFs(await importCampaignZip(file));
+        set({ browserCopies: await listBrowserCopies() });
+        await get().openFs(fs, 'browser', { kind: 'browser', name: fs.name });
+        return true;
+      } catch (e) {
+        set({ error: `Could not import the .zip: ${(e as Error).message}` });
         return false;
       }
     },

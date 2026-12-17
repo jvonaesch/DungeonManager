@@ -14,3 +14,9 @@
 - In the initiative and party spell lists every spell level from 1st has a *Use slot* button that uses up a slot of that level; the action buttons (action, bonus action, reaction) are disabled on stat sheets, where only resources and spell slots can be spent.
 - Hovering the linked name of a feature, spell or item on a stat sheet or card shows a preview of it, and library links accept spaces in `[text](library:Name)`.
 - Item quantities in the item list of initiative and party cards are editable.
+- **Import a .zip.** The start screen can turn a campaign archive (for example one from *Export as .zip*) into a new campaign in the browser.
+- Themes: six ready-made colour themes next to Default and Futuristic (right-click one to download it), and fonts can be imported from font files into a theme
+- Linked features and items on a stat sheet can be edited in place (including a feature's source); the change is written to their library entry or source. Long feature sources are cut off with … and shown in full on hover
+- Dropping a library entry onto a feature, item, spell or card of exactly the same name now links that one instead of adding a duplicate
+- Features, items and spells can be dropped between the rows of a stat sheet list, with a blue line showing where
+- Undo and redo no longer switch a sheet or initiative to edit mode

@@ -3,7 +3,7 @@ import { Popup } from '../../app/dialogs/Popup';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { MarkdownField } from '../text/MarkdownField';
 import { closeLibraryEntry, useLibraryCard } from './libraryCardStore';
-import { KIND_NOUN, libraryEntryOf } from './libraryRef';
+import { libraryEntryOf } from './libraryRef';
 import { useFeatureLibrary } from './featureLibrary';
 import { itemStatRows } from '../items/itemFields';
 import { useItemLibrary, type LibraryItem } from './itemLibrary';
@@ -35,15 +35,13 @@ export function LibraryEntryCard() {
       open={!!target}
       titleIcon="book"
       title={title}
+      titleNote={target ? (target.scope === 'global' ? 'global library' : 'campaign library') : undefined}
       onClose={closeLibraryEntry}
       maximised={target?.kind !== 'tables'}
       fit={target?.kind === 'tables'}
     >
       {target && (
         <div className="library-card" data-kind={target.kind}>
-          <p className="library-card__where text-muted">
-            {KIND_NOUN[target.kind]} · {target.scope === 'global' ? 'global library' : 'campaign library'}
-          </p>
           {entry ? (
             <EntryBody kind={target.kind} entry={entry} />
           ) : (

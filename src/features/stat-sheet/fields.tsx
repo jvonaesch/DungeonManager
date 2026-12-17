@@ -575,8 +575,16 @@ export function DeathSavesTrack({
       {status && (
         <strong className={`death-saves__status death-saves__status--${status.toLowerCase()}`}>{status}</strong>
       )}
-      {editable && (saves.successes > 0 || saves.failures > 0) && (
-        <button type="button" className="text-button" onClick={() => onChange({ successes: 0, failures: 0 })}>
+      {editable && (
+        // Always laid out (hidden while nothing is marked), so marking the first save does not change the size.
+        <button
+          type="button"
+          className="text-button death-saves__reset"
+          style={saves.successes > 0 || saves.failures > 0 ? undefined : { visibility: 'hidden' }}
+          tabIndex={saves.successes > 0 || saves.failures > 0 ? undefined : -1}
+          aria-hidden={saves.successes > 0 || saves.failures > 0 ? undefined : true}
+          onClick={() => onChange({ successes: 0, failures: 0 })}
+        >
           Reset
         </button>
       )}

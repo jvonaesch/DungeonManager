@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { EXAMPLE_THEME, nextThemeId, parseThemeFile, themeCss } from './themes';
+import {
+  EXAMPLE_THEME,
+  PRESET_THEMES,
+  type ThemeFile,
+  fontFamilyOf,
+  nextThemeId,
+  parseThemeFile,
+  themeCss,
+  withFont,
+  withFontUse,
+  withoutFont,
+} from './themes';
 
 describe('parseThemeFile', () => {
   it('keeps the known tokens of a valid theme', () => {
@@ -45,5 +56,42 @@ describe('nextThemeId', () => {
         { id: 'custom-4', name: 'b' },
       ]),
     ).toBe('custom-5');
+  });
+});
+
+describe('theme fonts', () => {
+  const data = 'data:font/woff2;base64,AAAA';
+  it('keeps valid fonts and writes @font-face', () => {
+    const theme = parseThemeFile(JSON.stringify({ name: 'F', fonts: [{ family: 'My Font', data }] }));
+    expect(theme?.fonts).toEqual([{ family: 'My Font', data }]);
+    expect(themeCss({ ...theme!, id: 'c1' })).toContain(
+      "@font-face { font-family: 'My Font'; src: url('" + data + "')",
+    );
+  });
+  it('drops fonts with unsafe names or data', () => {
+    const bad = [
+      { family: "x'; } body { ", data },
+      { family: 'Ok', data: 'https://evil.example/f.woff2' },
+      { family: 'Ok', data: "data:font/woff2;base64,AA');}" },
+    ];
+    expect(parseThemeFile(JSON.stringify({ name: 'F', dark: { bg: '#000' }, fonts: bad }))?.fonts).toBeUndefined();
+  });
+  it('adds, uses and removes a font', () => {
+    let t: ThemeFile = withFont({ name: 'T' } as ThemeFile, { family: 'Foo', data });
+    t = withFontUse(t, 'font-body', 'Foo');
+    expect(t.shared?.['font-body']).toContain("'Foo'");
+    t = withoutFont(t, 'Foo');
+    expect(t.fonts).toEqual([]);
+    expect(t.shared?.['font-body']).toBeUndefined();
+  });
+  it('derives a family from a file name', () => {
+    expect(fontFamilyOf('Fira-Code_Bold.woff2')).toBe('Fira Code Bold');
+  });
+});
+
+describe('preset themes', () => {
+  it('survive parsing and have unique ids', () => {
+    for (const theme of PRESET_THEMES) expect(parseThemeFile(JSON.stringify(theme))).not.toBeNull();
+    expect(new Set(PRESET_THEMES.map((t) => t.id)).size).toBe(PRESET_THEMES.length);
   });
 });

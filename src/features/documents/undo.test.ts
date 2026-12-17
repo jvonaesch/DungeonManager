@@ -62,15 +62,11 @@ describe('undo in a tab', () => {
     expect(canUndo(panel, 'redo')).toBe(false);
   });
 
-  it('switches to edit mode only for changes that need it', async () => {
-    await edit({ hitPoints: { ...sheet.hitPoints, current: 3 } });
-    undoInPanel(panel, 'undo');
-    expect(useSheetUi.getState().modes['tab-1']).toBe('view');
-
+  it('keeps the mode of the tab, also for a change only edit mode can make', async () => {
     await edit({ hitPoints: { ...sheet.hitPoints, max: 30 } });
     undoInPanel(panel, 'undo');
     expect(current().hitPoints.max).toBe(sheet.hitPoints.max);
-    expect(useSheetUi.getState().modes['tab-1']).toBe('edit');
+    expect(useSheetUi.getState().modes['tab-1'] ?? 'view').toBe('view');
   });
 });
 

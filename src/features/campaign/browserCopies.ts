@@ -2,7 +2,7 @@ import { fileSave } from 'browser-fs-access';
 import type { CampaignFs, TreeNode } from './fs/types';
 import { isImagePath, isMarkdownPath } from './fs/paths';
 import { HandleFs } from './fs/handleFs';
-import { createZip, type ZipEntry } from './zip';
+import { createZip, readZip, type ZipEntry } from './zip';
 import { blobToBase64 } from './fs/base64';
 import { CampaignFolder } from './fs/nativeFolder';
 import { isNativeApp } from '../../app/pwa/native';
@@ -165,4 +165,34 @@ export async function exportCampaign(fs: CampaignFs): Promise<void> {
     description: 'Campaign archive',
     id: 'campaign-export',
   });
+}
+
+/**
+ * The files of a campaign archive as campaign-relative paths, and the campaign's name: the folder every file is in
+ * (what "Export as .zip" writes) is taken off and names the campaign, else the archive's file name does. Unsafe paths
+ * (`..`, absolute) and the junk of other tools (`__MACOSX/`, `.DS_Store`) are dropped.
+ */
+export function zipCampaignFiles(entries: ZipEntry[], archiveName: string): { name: string; files: ZipEntry[] } {
+  const safe = entries
+    .map((e) => ({ ...e, path: e.path.replace(/\\/g, '/').replace(/^\/+/, '') }))
+    .filter((e) => e.path && !e.path.split('/').some((part) => part === '..' || part === ''))
+    .filter((e) => !e.path.startsWith('__MACOSX/') && !e.path.endsWith('.DS_Store'));
+  const tops = new Set(safe.map((e) => e.path.split('/')[0]));
+  const single = tops.size === 1 && safe.every((e) => e.path.includes('/'));
+  const fallback = archiveName.replace(/\.zip$/i, '').trim() || 'Imported campaign';
+  const name = single ? [...tops][0] : fallback;
+  return {
+    name,
+    files: single ? safe.map((e) => ({ ...e, path: e.path.slice(name.length + 1) })) : safe,
+  };
+}
+
+/** Creates a browser campaign from a .zip archive (the counterpart of {@link exportCampaign}) and returns its folder. */
+export async function importCampaignZip(file: File): Promise<FileSystemDirectoryHandle> {
+  const { name, files } = zipCampaignFiles(await readZip(new Uint8Array(await file.arrayBuffer())), file.name);
+  if (!files.length) throw new Error('The .zip file has no files in it.');
+  const folder = await createBrowserCopy(name);
+  const target = new HandleFs(folder);
+  for (const f of files) await target.writeBlob(f.path, new Blob([f.data as BlobPart]));
+  return folder;
 }

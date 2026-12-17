@@ -6,7 +6,20 @@ import { useSettings, type Settings } from './settingsStore';
 import { InstallButton } from '../../app/pwa/InstallButton';
 import { usePwa } from '../../app/pwa/pwaStore';
 import { useExperimentalEnabled } from './experimental';
-import { BUILT_IN_THEMES, EXAMPLE_THEME, nextThemeId, parseThemeFile } from './themes';
+import {
+  BUILT_IN_THEMES,
+  EXAMPLE_THEME,
+  PRESET_THEMES,
+  type ThemeFile,
+  MAX_FONT_BYTES,
+  fontFamilyOf,
+  nextThemeId,
+  parseThemeFile,
+  withFont,
+  withFontUse,
+  withoutFont,
+} from './themes';
+import { blobToBase64 } from '../campaign/fs/base64';
 
 import { flushAll } from '../documents/documentStore';
 import { opfsAvailable } from '../campaign/example';
@@ -16,6 +29,7 @@ interface Choice<T extends string> {
   value: T;
   label: string;
   icon?: IconName;
+  onContextMenu?: () => void;
 }
 
 type TabId = 'appearance' | 'play' | 'files' | 'app';
@@ -185,15 +199,21 @@ export function SettingsDialog() {
                   />
                   <Segmented<string>
                     label="Colour theme"
-                    hint="The look of the app: colours, fonts and corners. Light and dark above still apply within a theme."
+                    hint="The look of the app: colours, fonts and corners. Light and dark above still apply within a theme. Right-click a ready-made theme to download it as a theme file."
                     value={settings.colorTheme}
                     onChange={(colorTheme) => settings.update({ colorTheme })}
                     choices={[
                       ...BUILT_IN_THEMES.map((t) => ({ value: t.id as string, label: t.label })),
+                      ...PRESET_THEMES.map((t) => ({
+                        value: t.id,
+                        label: t.name,
+                        onContextMenu: () => downloadTheme(t),
+                      })),
                       ...settings.customThemes.map((t) => ({ value: t.id, label: t.name })),
                     ]}
                   />
                   <ThemeImport />
+                  <ThemeFonts />
                 </Group>
                 <Group title="Accessibility">
                   <Segmented<Settings['contrast']>
@@ -577,7 +597,17 @@ function Segmented<T extends string>({
       <legend className="setting__label">{label}</legend>
       <div className="segmented">
         {choices.map((choice) => (
-          <label key={choice.value} className="segmented__option">
+          <label
+            key={choice.value}
+            className="segmented__option"
+            onContextMenu={
+              choice.onContextMenu &&
+              ((e) => {
+                e.preventDefault();
+                choice.onContextMenu?.();
+              })
+            }
+          >
             <input
               type="radio"
               name={label}
@@ -618,14 +648,7 @@ function ThemeImport() {
     }
   };
 
-  const downloadExample = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(EXAMPLE_THEME, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'example-theme.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const downloadExample = () => downloadTheme(EXAMPLE_THEME);
 
   return (
     <Searchable text="Colour theme import theme json file font colours example remove">
@@ -677,6 +700,108 @@ function ThemeImport() {
         <p className="setting__hint">
           A theme is a JSON file with a name and colours (dark and light), fonts and corner radius. Download the example
           to see the format.
+        </p>
+      </div>
+    </Searchable>
+  );
+}
+
+/** Saves a theme as a JSON file (the format `parseThemeFile()` reads). */
+function downloadTheme(theme: ThemeFile) {
+  const { name, dark, light, shared, fonts } = theme;
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify({ name, dark, light, shared, fonts }, null, 2)], { type: 'application/json' }),
+  );
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-theme.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const FONT_MIME: Record<string, string> = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
+
+/** Font files for the chosen imported theme: add one, use it for text or headings, remove it. */
+function ThemeFonts() {
+  const customThemes = useSettings((s) => s.customThemes);
+  const colorTheme = useSettings((s) => s.colorTheme);
+  const update = useSettings((s) => s.update);
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  const current = customThemes.find((t) => t.id === colorTheme);
+  if (!current) return null;
+  const change = (next: typeof current) =>
+    update({ customThemes: customThemes.map((t) => (t.id === current.id ? next : t)) });
+
+  const addFont = async (file: File | undefined) => {
+    if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!FONT_MIME[ext]) return setError('Fonts are .woff2, .woff, .ttf or .otf files.');
+    if (file.size > MAX_FONT_BYTES) return setError(`The font is too big (at most ${MAX_FONT_BYTES / 1024} KB).`);
+    const family = fontFamilyOf(file.name);
+    const data = `data:${FONT_MIME[ext]};base64,${await blobToBase64(file)}`;
+    change(withFont(current, { family, data }));
+    setError('');
+  };
+
+  return (
+    <Searchable text="Font file import theme font woff2 ttf otf headings text">
+      <div className="setting">
+        <span className="setting__label">Fonts of “{current.name}”</span>
+        <ul className="theme-fonts">
+          {(current.fonts ?? []).map((font) => (
+            <li key={font.family}>
+              <span style={{ fontFamily: `'${font.family}'` }}>{font.family}</span>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => change(withFontUse(current, 'font-body', font.family))}
+              >
+                Use for text
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => change(withFontUse(current, 'font-heading', font.family))}
+              >
+                Use for headings
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                title={`Remove ${font.family}`}
+                onClick={() => change(withoutFont(current, font.family))}
+              >
+                <Icon name="trash" size={14} label={`Remove ${font.family}`} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="segmented">
+          <button type="button" className="segmented__button" onClick={() => input.current?.click()}>
+            <Icon name="download" size={16} />
+            Import font…
+          </button>
+        </div>
+        <input
+          ref={input}
+          type="file"
+          accept=".woff2,.woff,.ttf,.otf,font/*"
+          hidden
+          aria-label="Font file"
+          onChange={(e) => {
+            void addFont(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        {error && (
+          <p className="setting__hint" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="setting__hint">
+          A font file (.woff2, .woff, .ttf or .otf, up to {MAX_FONT_BYTES / 1024} KB) is saved inside the theme, so it
+          also works offline; the theme can name it as <code>font-body</code> or <code>font-heading</code>.
         </p>
       </div>
     </Searchable>

@@ -7,6 +7,7 @@ import {
   readPickedFolder,
   saveFolderName,
   uniqueName,
+  zipCampaignFiles,
 } from './browserCopies';
 
 function picked(path: string, content: string): File {
@@ -61,5 +62,33 @@ describe('browser copies', () => {
     expect(saveFolderName('Camp', [])).toBeNull();
     expect(saveFolderName('Camp', ['notes.txt'])).toBe('Camp');
     expect(saveFolderName('Camp', ['camp'])).toBe('Camp (2)');
+  });
+});
+
+describe('zipCampaignFiles', () => {
+  const entry = (path: string) => ({ path, data: new Uint8Array() });
+  it('takes the folder an export puts everything in off and names the campaign after it', () => {
+    const { name, files } = zipCampaignFiles(
+      [entry('Saltmarsh/characters/aria.json'), entry('Saltmarsh/notes.md')],
+      'x.zip',
+    );
+    expect(name).toBe('Saltmarsh');
+    expect(files.map((f) => f.path)).toEqual(['characters/aria.json', 'notes.md']);
+  });
+
+  it("names a flat archive after its file, and drops unsafe paths and other tools' junk", () => {
+    const { name, files } = zipCampaignFiles(
+      [
+        entry('a.json'),
+        entry('../evil.json'),
+        entry('/abs.json'),
+        entry('__MACOSX/._a.json'),
+        entry('b/.DS_Store'),
+        entry('b/c.md'),
+      ],
+      'My Game.zip',
+    );
+    expect(name).toBe('My Game');
+    expect(files.map((f) => f.path)).toEqual(['a.json', 'abs.json', 'b/c.md']);
   });
 });

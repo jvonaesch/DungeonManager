@@ -59,7 +59,18 @@ export function newCard(file: CardIndex, kind: Exclude<CardKind, 'stat' | 'file'
   }
 }
 
+/**
+ * Adds a card at `index`. A linked feature, item, spell or table card takes the place of an own (unlinked) card of the
+ * same kind and exactly the same name instead (it keeps that card's id and position): dropping a library entry on what
+ * it is named after links it. See docs/ui/Drag and Drop.md#Same name
+ */
 export function addCard(file: CardIndex, card: Card, index?: number): CardIndex {
+  const key = (c: Card) => ('name' in c && typeof c.name === 'string' ? c.name.trim().toLocaleLowerCase() : '');
+  const own =
+    (card as { link?: unknown }).link && key(card)
+      ? file.cards.find((c) => c.kind === card.kind && !(c as { link?: unknown }).link && key(c) === key(card))
+      : undefined;
+  if (own) return replaceCard(file, { ...card, id: own.id } as Card);
   const at = Math.max(0, Math.min(file.cards.length, index ?? file.cards.length));
   return { ...file, cards: [...file.cards.slice(0, at), card, ...file.cards.slice(at)] };
 }

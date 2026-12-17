@@ -80,6 +80,7 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
   } = useCampaign.getState();
   const limit = folderLimitReason();
   const [creating, setCreating] = useState(false);
+  const zipInput = useRef<HTMLInputElement>(null);
 
   async function remove(name: string) {
     const ok = await confirm({
@@ -118,6 +119,26 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
             <Icon name="folder-plus" size={18} />
             Create a campaign
           </button>
+        )}
+        {browserStorageWritable() && (
+          <>
+            <button type="button" className="secondary-button" onClick={() => zipInput.current?.click()}>
+              <Icon name="file-plus" size={18} />
+              Import a .zip
+            </button>
+            <input
+              ref={zipInput}
+              type="file"
+              accept=".zip,application/zip"
+              hidden
+              aria-label="Campaign .zip file"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void useCampaign.getState().importZip(file);
+              }}
+            />
+          </>
         )}
         {browserStorageWritable() && (
           <button type="button" className="secondary-button" onClick={() => void openExample()}>

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { ContrastPreference, MotionPreference, ThemePreference } from './settingsStore';
 import { useSettings } from './settingsStore';
-import { themeCss } from './themes';
+import { PRESET_THEMES, themeCss } from './themes';
 
 /**
  * Resolves the user's settings against the operating system preferences and
@@ -75,7 +75,7 @@ export function useApplyPreferences(): void {
   const colorTheme = useSettings((s) => s.colorTheme);
   const customThemes = useSettings((s) => s.customThemes);
   // An imported theme that was removed (or never existed here) falls back to the default.
-  const custom = customThemes.find((t) => t.id === colorTheme);
+  const custom = [...PRESET_THEMES, ...customThemes].find((t) => t.id === colorTheme);
   const activeTheme = colorTheme === 'futuristic' || custom ? colorTheme : 'default';
   const css = themeCss(custom);
   useEffect(() => {

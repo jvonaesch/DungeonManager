@@ -125,10 +125,33 @@
   gap: 8px;
 }
 
+/* Laid out like the card in view mode (.library-card), so opening the editor does not move the text. */
 .feature-library__editor {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
+  padding: 8px 4px 16px;
+}
+
+/* The same grid as the rows of the card in view mode (.library-card__details), so the text does not move. */
+.feature-library__source {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+}
+
+/* No padding or border of its own (they would make the row taller than in view mode); hover and focus show as a ring. */
+.feature-library__source .text-input {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+
+.feature-library__source .text-input:hover,
+.feature-library__source .text-input:focus-visible {
+  box-shadow: 0 0 0 var(--stroke) var(--color-mana-1);
 }
 
 .feature-library__editor-row {
@@ -255,11 +278,6 @@
   flex-direction: column;
   gap: 12px;
   padding: 8px 4px 16px;
-}
-
-.library-card__where {
-  margin: 0;
-  text-transform: capitalize;
 }
 
 .library-card__details {

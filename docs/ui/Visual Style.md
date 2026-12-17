@@ -49,6 +49,8 @@ Shared tokens: `--font-body`, `--font-heading`, `--radius`, `--stroke` (border w
 
 `data-color-theme` on `<html>` (`default`, `futuristic` or `custom-N` for an imported theme, set from the *Colour theme* setting, [[Settings#Colour themes]]) overrides the tokens above: `theme.css` holds the *futuristic* theme for dark and light (and its high-contrast tweaks), imported themes become one rule per appearance in `<style id="dm-custom-theme">` (`themes.ts`). A theme can change the colour tokens, `--font-body`, `--font-heading` and `--radius`; everything else is shared.
 
+The settings also offer ready-made themes (downloadable with a right-click) and font file import for imported themes, see [[Settings#Colour themes]].
+
 ## Accessibility
 
 - **High contrast** (`data-contrast="more"`): full-strength text, stronger and 2px borders, 3px focus rings, medium body weight, brighter (dark) or deeper (light) accents.

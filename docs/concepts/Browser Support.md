@@ -58,6 +58,10 @@ In browsers without the folder picker the menu has no *Save as…*, and the side
 
 `zip.ts` is a small ZIP writer without compression ("stored" entries, UTF-8 names, CRC-32), so no new dependency is needed; campaign files are small JSON files and already-compressed images.
 
+## Import a .zip
+
+*Import a .zip* on the start screen (next to *Create a campaign*, wherever the browser can store campaigns) turns an archive into a **new browser campaign**, the counterpart of [[#Export as .zip]]: the campaign is named after the folder every file is in (what the export writes) or else after the archive, gets a free name like any copy (`importCampaignZip()`, `zipCampaignFiles()` in `browserCopies.ts`), and opens. Unsafe paths (`..`, absolute) and the junk of other tools (`__MACOSX/`, `.DS_Store`) are skipped. `readZip()` in `zip.ts` reads stored and deflated entries (the deflate comes from the browser's `DecompressionStream`); encrypted and ZIP64 archives are refused with a message.
+
 ## Related
 - [[Campaign Vault]]
 - [[Documents]]

@@ -20,6 +20,7 @@ export function Popup({
   titleField,
   headerActions,
   titleIcon,
+  titleNote,
 }: {
   open: boolean;
   title: string;
@@ -38,6 +39,8 @@ export function Popup({
   headerActions?: ReactNode;
   /** A small icon left of the title: `cards` for a card, `book` for a library entry. */
   titleIcon?: IconName;
+  /** Muted text in brackets behind the title, e.g. which library an entry is from. */
+  titleNote?: string;
   titleField?: { value: string; onChange: (value: string) => void; label: string; placeholder?: string };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -82,6 +85,7 @@ export function Popup({
               <h2 className="popup__title">
                 {titleIcon && <Icon name={titleIcon} size={22} className="popup__title-icon" />}
                 {title}
+                {titleNote && <span className="popup__title-note">({titleNote})</span>}
               </h2>
             )}
             {headerActions}

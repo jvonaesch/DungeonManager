@@ -268,7 +268,7 @@ export function FeatureCardView({
               <InlineMarkdown path={path} text={card.name || 'Unnamed feature'} />
             )}
             {card.source && (
-              <span className="text-muted card-index__source">
+              <span className="text-muted card-index__source" title={card.source}>
                 {' · '}
                 <InlineMarkdown path={path} text={card.source} />
               </span>

@@ -39,7 +39,7 @@ Linked items show a small `link` icon. On a stat sheet a synced item is read-onl
 
 ## Editing a linked item
 
-On an item card of a card index a synced item **can be edited**: the change is written to the **source** (the end of its chain of synced links: the global or campaign library entry, or an item card of another file), not to the card. The card shows no hint about it. The name of an item that follows a library entry cannot be changed there (links find library items by name); rename it in the library. To edit only the card's own version, switch updating off in the `...` menu. Code: `itemSource.ts`.
+On an item card of a card index a synced item **can be edited**: the change is written to the **source** (the end of its chain of synced links: the global or campaign library entry, or an item card of another file), not to the card. The card shows no hint about it. The name of an item that follows a library entry cannot be changed there (links find library items by name); rename it in the library. The same holds for a synced item on a [[Stat Sheet View|stat sheet]] in edit mode: its notes (and the name, when the source is a card) are written to the source; quantity and other own state stay on the sheet. To edit only the card's own version, switch updating off in the `...` menu. Code: `itemSource.ts`.
 
 On an item card the notes are full markdown too (live editor in edit mode, folded when long), the name is a link to the source, a missing source decouples it and *Save to library* links it.
 

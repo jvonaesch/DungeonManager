@@ -36,3 +36,11 @@ Search results of the SRD are dragged as `SRD_DRAG_TYPE` (and, for features, spe
 ## Related
 
 [[Library]], [[SRD Import]], [[Stat Sheet View]], [[Card Index View]], [[Window Layout]], [[Settings]]
+
+## Same name
+
+A **linked** feature, item, spell or table dropped into a stat sheet or card index (on a section, the sheet body or a file in the sidebar) where an **own, unlinked** entry of exactly the same name (case ignored) already exists does not add a duplicate: it **links that entry** (it takes its place, keeping the quantity of an item, the prepared state of a spell and the id and position of a card). This holds for library entries as well as for SRD entries, which follow the setting *Dragging SRD entries into files* (so the library entry or file is created first when that is the setting; with *Store* the entry has no link and is added as before). Entries that are already linked are never replaced. Code: `mergeLinked()` in `sheetDrop.ts`, `addCard()` in `cardEdits.ts`. Spell list files do not do this yet. See [[Library Links#Same name]].
+
+## Between the rows
+
+In the lists of a stat sheet (features, equipment, spells) things dragged from elsewhere (a card, another sheet, the library) can be dropped **between the rows**: a blue line shows where they land (the upper half of a row means before it, the lower half after it). Dropped on a section but not on a row they are still added at the end. The same-name rule applies ([[#Same name]]: a linked newcomer takes the place of an own entry of that name). SRD entries are placed this way too (after the choice of the setting *Dragging SRD entries into files*; rows carry `data-row` for it, see `useSheetBodyDrop`). Code: the `external` option of `useRowReorder()`.
