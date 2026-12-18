@@ -27,7 +27,15 @@ import { resetExampleCampaign } from '../campaign/exampleReset';
 import { useCampaign } from '../campaign/campaignStore';
 import { systemOf, useCampaignSystem } from '../../systems/campaignSystem';
 import { extensionActive } from '../../systems/campaignConfig';
-import { listExtensions, listSystems } from '../../systems/registry';
+import { listExtensions, listSystems, useRegistryVersion } from '../../systems/registry';
+import { confirm } from '../../app/dialogs/confirmStore';
+import {
+  inspectPackageFile,
+  installPackage,
+  removeExtension,
+  setExtensionEnabled,
+  useExternalExtensions,
+} from '../../extensions/external/loader';
 
 interface Choice<T extends string> {
   value: T;
@@ -487,6 +495,7 @@ export function SettingsDialog() {
                     onChange={(enableExperimental) => settings.update({ enableExperimental })}
                   />
                 </Group>
+                <ExtensionsGroup />
                 {!desktop && (
                   <Group title="Install">
                     <Searchable text="Install app desktop Android apps download releases offline">
@@ -564,6 +573,7 @@ function Panel({
  * See docs/ui/Settings.md#Game system
  */
 function GameSystemGroup({ experimental }: { experimental: boolean }) {
+  useRegistryVersion((s) => s.version);
   const settings = useSettings();
   const config = useCampaignSystem((s) => s.config);
   const error = useCampaignSystem((s) => s.error);
@@ -617,6 +627,124 @@ function GameSystemGroup({ experimental }: { experimental: boolean }) {
             {e.attribution}
           </p>
         ))}
+    </Group>
+  );
+}
+
+/**
+ * Imported extensions: import a `.dmext` file, switch extensions on and off, update and remove them.
+ * See docs/ui/Settings.md#Extensions and docs/concepts/External Extensions.md
+ */
+function ExtensionsGroup() {
+  const items = useExternalExtensions((s) => s.items);
+  const input = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    setMessage('');
+    setError('');
+    const result = await inspectPackageFile(file);
+    if (!result.ok) return setError(result.error);
+    const { package: pkg, update } = result;
+    if (update === 'same') return setMessage(`${pkg.name} ${pkg.version} is already imported.`);
+    const ok = await confirm({
+      title: update === 'new' ? `Import ${pkg.name}?` : `Replace ${pkg.name} with version ${pkg.version}?`,
+      message: `${pkg.name} ${pkg.version} is a program that runs inside Dungeon Manager with the same access as the app itself, including your campaign files. Only import extensions from sources you trust.${
+        update === 'older' ? ' This is an older version than the one imported now.' : ''
+      }`,
+      confirmLabel: update === 'new' ? 'Import' : 'Replace',
+    });
+    if (!ok) return;
+    const failure = await installPackage(pkg);
+    if (failure) setError(`${pkg.name} was imported but could not be loaded: ${failure}`);
+    else
+      setMessage(`${pkg.name} ${pkg.version} is ready. Its game system can be chosen in the campaign settings above.`);
+  };
+
+  return (
+    <Group title="Extensions">
+      <Searchable text="Extensions import external game system extension dmext plugin remove update">
+        <div className="setting">
+          {items.length === 0 && (
+            <p className="setting__hint">No extensions imported. D&amp;D 5e is built into the app.</p>
+          )}
+          {items.map((e) => (
+            <div key={e.id} className="setting">
+              <label className="setting--toggle">
+                <span className="setting__label">
+                  {e.name} <span className="text-muted">{e.version}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  className="switch"
+                  aria-label={`${e.name} extension`}
+                  checked={e.enabled}
+                  onChange={(ev) => void setExtensionEnabled(e.id, ev.target.checked)}
+                />
+              </label>
+              {e.description && <p className="setting__hint">{e.description}</p>}
+              {e.error && (
+                <p className="setting__hint settings__error" role="alert">
+                  Could not be loaded: {e.error}
+                </p>
+              )}
+              <div className="segmented">
+                <button
+                  type="button"
+                  className="segmented__button"
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `Remove ${e.name}?`,
+                      message:
+                        'Campaigns that use its game system open with the Generic system until it is imported again. Their files are not changed.',
+                      confirmLabel: 'Remove',
+                      danger: true,
+                    });
+                    if (ok) await removeExtension(e.id);
+                  }}
+                >
+                  <Icon name="trash" size={16} />
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="segmented">
+            <button type="button" className="segmented__button" onClick={() => input.current?.click()}>
+              <Icon name="download" size={16} />
+              Import extension…
+            </button>
+          </div>
+          <input
+            ref={input}
+            type="file"
+            accept=".dmext,application/json"
+            hidden
+            aria-label="Extension file"
+            onChange={(e) => {
+              void importFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          {message && (
+            <p className="setting__hint" role="status">
+              {message}
+            </p>
+          )}
+          {error && (
+            <p className="setting__hint settings__error" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="setting__hint">
+            Extensions add game systems and sheet sections. An extension is a <code>.dmext</code> file, e.g. from the
+            Releases page of its repository: the Draw Steel extension is at
+            github.com/jvonaesch/dungeon-manager-draw-steel. Imported extensions stay on this device.
+          </p>
+        </div>
+      </Searchable>
     </Group>
   );
 }

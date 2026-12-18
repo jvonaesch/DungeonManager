@@ -4,7 +4,7 @@ status: in progress
 ---
 # Extension Packs
 
-Back to [[index]] · Status: in progress: built-in extensions and one system per campaign are built ([[Game Systems]], [[Draw Steel]]); pack archives, data-only packs and the mapping dialog are not · Related: [[Data Files]], [[Campaign Vault]], [[SRD Import]], [[Stat Sheet Format]], [[Library]]
+Back to [[index]] · Status: in progress: built-in extensions, one system per campaign and **imported code extensions** (`.dmext`, [[External Extensions]], first of them [[Draw Steel]]) are built; `.dmpack` archives, data-only packs, sandboxing and the mapping dialog are not · Related: [[Data Files]], [[Campaign Vault]], [[SRD Import]], [[Stat Sheet Format]], [[Library]]
 
 Research on making Dungeon Manager **game-system agnostic** and **extensible**, in the spirit of Obsidian's community plugins. The core app knows nothing about D&D; everything D&D lives in a bundled **D&D 5e** pack that is installed by default. Campaigns pick a system (D&D 5e, a blank generic one or a custom one) and a set of extensions, and changing either never destroys data.
 

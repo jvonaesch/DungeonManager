@@ -21,12 +21,13 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Later: Game Systems
 
 - [x] Custom ability scores per campaign for other game systems (system attributes, e.g. Draw Steel's Might)
-- [x] Game system per campaign (`campaign.json`), built-in extensions (core, D&D 5e, Draw Steel) and sheet layouts that pick and order sections ([Game Systems](docs/concepts/Game%20Systems.md))
+- [x] Game system per campaign (`campaign.json`), built-in extensions (core, D&D 5e) and sheet layouts that pick and order sections ([Game Systems](docs/concepts/Game%20Systems.md))
 - [x] D&D 5e can be turned off per campaign; default system for new campaigns in the settings
 - [x] Experimental Draw Steel extension and a Draw Steel example campaign ([Draw Steel](docs/concepts/Draw%20Steel.md))
+- [x] Import and manage external extensions (`.dmext`, Settings → App → Extensions) ([External Extensions](docs/concepts/External%20Extensions.md))
+- [x] Draw Steel and its example campaign moved to their own repository, with CI and release workflows
 - [ ] Per-sheet game systems (sheets already record `system`; `sheetSystem()` is the hook)
 - [ ] Move the SRD import and D&D library kinds into `src/extensions/dnd5e/`; build the core with the D&D extension excluded (CI check)
-- [ ] Split the Draw Steel extension out of the core code
 - [ ] Extension packs (`.dmpack` archives), data-only packs and the mapping dialog when switching systems; phases in [Extension Packs](docs/concepts/Extension%20Packs.md)
 
 - Text: backlinks panel (which notes link to this one) and a search over note text

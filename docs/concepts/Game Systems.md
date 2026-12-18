@@ -5,13 +5,13 @@ tags: [concept]
 
 Back to [[index]] · Code: `src/systems/` (types, registry, campaign configuration), `src/extensions/` (the built-in extensions), `src/features/stat-sheet/coreSections.tsx` · Design: [[Extension Packs]]
 
-A campaign is played with one **game system**: the rules vocabulary of its stat sheets, rolls and fights. The core knows no game; systems and their sheet sections come from **extensions** that register at start-up. Three are built in:
+A campaign is played with one **game system**: the rules vocabulary of its stat sheets, rolls and fights. The core knows no game; systems and their sheet sections come from **extensions** that register at start-up. Two are built in, more come from [[External Extensions|imported extensions]]:
 
 | System | Extension | What it brings |
 | --- | --- | --- |
 | D&D 5e (default) | `dnd5e` | Ability scores, saves, skills, spellcasting, concentration, death saves, hit dice, coins, the SRD search ([[SRD Import]]) |
 | Generic | `core` | No game's rules: hit points, attacks, resources, equipment, features. Also used when a campaign names a system that is not installed. |
-| Draw Steel (experimental) | `drawsteel` | See [[Draw Steel]] |
+| Draw Steel (experimental, imported) | `drawsteel` | Not built in: imported from its own repository, see [[Draw Steel]] and [[External Extensions]] |
 
 ## Campaign configuration
 
@@ -30,7 +30,7 @@ A campaign is played with one **game system**: the rules vocabulary of its stat 
 
 ## Registry
 
-`registerExtension` (`registry.ts`) takes an `Extension`: id, name, description, `attribution`, `systems` and `sections`. `src/extensions/index.ts` registers the core, D&D 5e and Draw Steel once (from `main.tsx` and the test setup). Before that, the D&D system is the fallback.
+`registerExtension` (`registry.ts`) takes an `Extension`: id, name, description, `attribution`, `systems` and `sections`. `src/extensions/index.ts` registers the core and D&D 5e once (from `main.tsx` and the test setup); the loader of [[External Extensions]] registers imported ones before the first render and can `unregisterExtension` them again. `useRegistryVersion` lets components list systems and examples again after such a change. Before registration, the D&D system is the fallback.
 
 ## Sheet layout
 

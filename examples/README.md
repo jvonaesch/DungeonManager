@@ -16,14 +16,6 @@ Try it in the app with *Try the example campaign*, or open the folder itself.
 
 See `docs/concepts/Campaign Vault.md` and `docs/concepts/Data Files.md`.
 
-## Draw Steel example (experimental)
+## Draw Steel example
 
-*The Goblin Warren* for three level 1 heroes, played with the **Draw Steel** game system: the test campaign of the experimental first-party Draw Steel extension (`src/extensions/drawsteel/`), in `examples/draw-steel-campaign/`. Its `.dungeon-manager/campaign.json` sets the system to `drawsteel`.
-
-- `characters/`: Aria (Wode Elf Shadow), Snik (Polder Elementalist), Dunnock (Dwarf Tactician), with characteristics, skills, recoveries, heroic resources and abilities with three-tier power rolls in `ext.drawsteel`
-- `creatures/`: goblin warrior (minion), giant rat, worg, Gribblesnout (leader with a villain action)
-- `encounters/`, `parties/`, `cards/`, `lore/`
-
-The stat blocks and texts are written for this example. Opened in the app with *Try the Draw Steel example* (shown while experimental features are on). See `docs/concepts/Draw Steel.md`.
-
-Dungeon Manager is an independent product published under the DRAW STEEL Creator License and is not affiliated with MCDM Productions, LLC. DRAW STEEL © 2024 MCDM Productions, LLC.
+The Draw Steel version of this adventure is part of the Draw Steel extension, in its own repository ([dungeon-manager-draw-steel](https://github.com/jvonaesch/dungeon-manager-draw-steel), folder `example/`), and comes inside the extension's `.dmext` package. Import the extension (Settings → App → Extensions) and *Try the Draw Steel example* appears in the campaign picker. See `docs/concepts/External Extensions.md`.

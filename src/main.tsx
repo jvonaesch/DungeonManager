@@ -5,6 +5,7 @@ import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import '@fontsource-variable/alegreya';
 import './extensions';
+import { loadInstalledExtensions } from './extensions/external/loader';
 import App from './App';
 import { registerPwa } from './app/pwa/registerPwa';
 import './styles/theme.css';
@@ -13,8 +14,11 @@ import './styles/phone.css';
 
 registerPwa();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Imported extensions register before the first render, so a campaign of their system opens with its own sheets.
+void loadInstalledExtensions().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

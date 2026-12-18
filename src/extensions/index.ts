@@ -2,10 +2,9 @@ import { CORE_SECTIONS } from '../features/stat-sheet/coreSections';
 import { genericSystem } from '../systems/generic';
 import { registerExtension } from '../systems/registry';
 import { dnd5eExtension } from './dnd5e';
-import { drawSteelExtension } from './drawsteel';
 
 /**
- * Registers the built-in extensions at start-up (imported once by main.tsx and the test setup). The core comes first:
+ * Registers the built-in extensions at start-up (imported ones follow, see external/loader.ts) (imported once by main.tsx and the test setup). The core comes first:
  * its sections and the Generic system. See docs/concepts/Game Systems.md#Registry
  */
 registerExtension({
@@ -17,4 +16,3 @@ registerExtension({
   sections: CORE_SECTIONS,
 });
 registerExtension(dnd5eExtension);
-registerExtension(drawSteelExtension);
