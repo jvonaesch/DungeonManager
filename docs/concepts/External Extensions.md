@@ -41,7 +41,11 @@ An extension author builds with Vite in library mode (IIFE, those three ids exte
 
 ## Examples
 
-An extension's example campaigns appear as *Try the <label>* buttons in the campaign picker (`listExtensionExamples()`; experimental extensions only while experimental features are on). They are copied into their own browser folder (`folder`, e.g. *Draw Steel Example*) like the built-in one ([[Campaign Vault#Example campaign]]); *Reset example campaign* and reopening on start know them by `id`. If the extension is removed, its example cannot be opened and the folder stays in the browser's storage.
+An extension's example campaigns appear as *Try the <label>* buttons in the campaign picker (`listExtensionExamples()`). They are copied into their own browser folder (`folder`, e.g. *Draw Steel Example*) like the built-in one ([[Campaign Vault#Example campaign]]); *Reset example campaign* and reopening on start know them by `id`. If the extension is removed, its example cannot be opened and the folder stays in the browser's storage.
+
+## Experimental flag
+
+Importing an extension is the opt-in, so the loader ignores `experimental` on an imported extension and its systems: they are offered (system choice, *Create a campaign*, example button) whether or not *Enable experimental features* is on. Without this, importing [[Draw Steel]], which marks itself experimental, changed nothing visible.
 
 ## Trust
 

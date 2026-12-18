@@ -92,3 +92,15 @@ describe('canStoreExtensions', () => {
     expect(await canStoreExtensions()).toBe(false);
   });
 });
+
+describe('experimental flag', () => {
+  it('is not applied to imported extensions or their systems', () => {
+    const script = `var DungeonManagerExtension = { default: { id: 'demo', name: 'D', description: '', experimental: true, systems: [{ id: 'demosys', experimental: true }] } };`;
+    const pkg = parsePackage(JSON.stringify({ ...base, script }));
+    if (!pkg.ok) throw new Error(pkg.error);
+    loadPackage(pkg.package);
+    expect(getExtension('demo')?.experimental).toBe(false);
+    expect(getSystem('demosys')?.experimental).toBe(false);
+    unloadPackage('demo');
+  });
+});

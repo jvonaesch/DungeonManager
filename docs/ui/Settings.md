@@ -66,7 +66,7 @@ The first group of the **Play** tab (`GameSystemGroup` in `SettingsDialog.tsx`, 
 - **Extensions**: a switch per extension that does not provide the campaign's system (e.g. the D&D 5e SRD search in a Generic campaign), and a note when the campaign names a system that is not installed.
 - The licence notes of the active extensions (SRD 5.2 CC BY 4.0, DRAW STEEL Creator License).
 
-Experimental systems (such as [[Draw Steel]], an imported extension) are offered only while experimental features are on; a campaign that already uses one keeps it.
+Experimental built-in systems are offered only while experimental features are on; a campaign that already uses one keeps it. Imported extensions such as [[Draw Steel]] are not gated: importing is the opt-in.
 
 ## Extensions
 

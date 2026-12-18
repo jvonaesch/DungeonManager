@@ -100,7 +100,6 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
     deleteBrowserCopy,
   } = useCampaign.getState();
   const limit = folderLimitReason();
-  const experimental = useExperimentalEnabled();
   useRegistryVersion((s) => s.version);
   const extensionExamples = listExtensionExamples();
   const [creating, setCreating] = useState(false);
@@ -169,20 +168,18 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
             Try the example campaign
           </button>
         )}
-        {/* Examples of imported extensions; an experimental extension's shows only while experimental features are on. */}
+        {/* Examples of imported extensions (importing is the opt-in, so the experimental switch does not apply). */}
         {browserStorageWritable() &&
-          extensionExamples
-            .filter(({ extension }) => experimental || !extension.experimental)
-            .map(({ example }) => (
-              <button
-                key={example.id}
-                type="button"
-                className="secondary-button"
-                onClick={() => void openExample(false, example.id)}
-              >
-                Try the {example.label}
-              </button>
-            ))}
+          extensionExamples.map(({ example }) => (
+            <button
+              key={example.id}
+              type="button"
+              className="secondary-button"
+              onClick={() => void openExample(false, example.id)}
+            >
+              Try the {example.label}
+            </button>
+          ))}
       </div>
       {creating && <CreateCampaignForm onDone={() => setCreating(false)} />}
       {limit && (

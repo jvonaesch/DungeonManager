@@ -6,7 +6,7 @@ status: experimental
 
 Back to [[index]] · Code and example campaign: the repository [dungeon-manager-draw-steel](https://github.com/jvonaesch/dungeon-manager-draw-steel) (`src/rules.ts`, `system.ts`, `sections.tsx`, `styles.css`, `example/`) · Status: experimental
 
-An experimental **external extension** for the Draw Steel RPG (MCDM). It lives in its own repository and is not part of the app: download `draw-steel-<version>.dmext` from its Releases page and import it under *Settings → App → Extensions* ([[External Extensions]]). It is the test of the [[Game Systems]] split: everything it does goes through the same registry as D&D 5e. Its package carries the example campaign (see below). The game system is offered only while experimental features are on ([[Settings#Experimental features]]); a campaign that already uses it keeps it. Without the extension a Draw Steel campaign opens with the Generic system and no file is changed.
+An experimental **external extension** for the Draw Steel RPG (MCDM). It lives in its own repository and is not part of the app: download `draw-steel-<version>.dmext` from its Releases page and import it under *Settings → App → Extensions* ([[External Extensions]]). It is the test of the [[Game Systems]] split: everything it does goes through the same registry as D&D 5e. Its package carries the example campaign (see below). Importing it is the opt-in: its game system and example are offered whether or not experimental features are on ([[External Extensions#Experimental flag]]). Without the extension a Draw Steel campaign opens with the Generic system and no file is changed.
 
 ## Rules it knows
 
@@ -31,7 +31,7 @@ Draw Steel values without a core field are kept in `ext.drawsteel` (`DrawSteelDa
 
 ## Example campaign
 
-*The Goblin Warren* for three level 1 heroes (`example/` in the extension repository, bundled into the `.dmext` package and opened with *Try the Draw Steel example* in the campaign picker while the extension is imported and experimental features are on). Its stat blocks and texts are written for the example. `cards/warren-cards.json` holds the key foes and the *Goblin Gamble sparks* table, rewritten with Draw Steel conditions; Snik's *Goblin Gamble* ability and the DM summary embed it (`![[warren-cards#Goblin Gamble sparks]]`).
+*The Goblin Warren* for three level 1 heroes (`example/` in the extension repository, bundled into the `.dmext` package and opened with *Try the Draw Steel example* in the campaign picker while the extension is imported). Its stat blocks and texts are written for the example. `cards/warren-cards.json` holds the key foes and the *Goblin Gamble sparks* table, rewritten with Draw Steel conditions; Snik's *Goblin Gamble* ability and the DM summary embed it (`![[warren-cards#Goblin Gamble sparks]]`).
 
 ## Licence
 
