@@ -1,4 +1,5 @@
-import { createStore, del, get, set } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
+import { createSafeStore } from '../../features/campaign/idbStore';
 import type { ExtensionPackage } from './package';
 
 /**
@@ -11,7 +12,8 @@ export interface InstalledExtension {
   installedAt: number;
 }
 
-const store = createStore('dungeon-manager', 'extensions');
+// Its own database, so it never has to upgrade the one of the recent campaigns (see idbStore.ts).
+const store = createSafeStore('dungeon-manager-extensions', 'extensions');
 const KEY = 'installed';
 
 export async function listInstalled(): Promise<InstalledExtension[]> {
