@@ -9,5 +9,8 @@ describe('compareVersions', () => {
     expect(compareVersions('1.0.0-beta.2', '1.0.0-beta.10')).toBeLessThan(0);
     expect(compareVersions('v1.2.3', '1.2.3')).toBe(0);
     expect(compareVersions('nightly', '0.0.1')).toBeLessThan(0);
+    // Builds that are not releases are called `unstable` and are older than every release.
+    expect(compareVersions('unstable', '0.0.1-alpha')).toBeLessThan(0);
+    expect(compareVersions('v0.5.1-beta', 'unstable')).toBeGreaterThan(0);
   });
 });
