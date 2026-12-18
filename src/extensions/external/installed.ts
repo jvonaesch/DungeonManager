@@ -42,3 +42,18 @@ export async function setInstalledEnabled(id: string, enabled: boolean): Promise
 export async function removeInstalled(id: string): Promise<void> {
   await save((await listInstalled()).filter((i) => i.package.id !== id));
 }
+
+/**
+ * Whether imported extensions can be kept on this device: IndexedDB must work (it does not in some private windows
+ * and locked-down browsers). The settings only offer the import where this is true.
+ */
+export async function canStoreExtensions(): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') return false;
+  try {
+    await set('probe', 1, store);
+    await del('probe', store);
+    return true;
+  } catch {
+    return false;
+  }
+}
