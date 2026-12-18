@@ -70,7 +70,7 @@ Experimental systems (such as [[Draw Steel]], an imported extension) are offered
 
 ## Extensions
 
-*App → Extensions* lists the imported extensions ([[External Extensions]]) with their version and a switch each, a *Remove* button, and *Import extension…*, which picks a `.dmext` file. Importing shows a confirmation first, because an extension is code that runs with the app's access; importing a newer version replaces the old one and keeps its switch. Errors (not a package, other API version, script fails) are shown under the list. Switching an extension off or removing it takes it out of the registry at once; campaigns of its system fall back to Generic until it is back. Code: `ExtensionsGroup` in `SettingsDialog.tsx`.
+*App → Extensions* lists the imported extensions ([[External Extensions]]) with their version and a switch each, a *Remove* button, and *Import extension…*, which picks a `.dmext` file. Importing shows a confirmation first, because an extension is code that runs with the app's access; importing a newer version replaces the old one and keeps its switch. Errors (not a package, other API version, script fails) are shown under the list. Switching an extension off or removing it takes it out of the registry at once; campaigns of its system fall back to Generic until it is back. The group only shows where extensions can be kept (IndexedDB works; see [[External Extensions]]). Code: `ExtensionsGroup` in `SettingsDialog.tsx`.
 
 ## Experimental features
 

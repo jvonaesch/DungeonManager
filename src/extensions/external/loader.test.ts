@@ -85,3 +85,10 @@ describe('loadPackage', () => {
     expect(getExtension('core')).toBeDefined();
   });
 });
+
+describe('canStoreExtensions', () => {
+  it('is false without IndexedDB (jsdom has none)', async () => {
+    const { canStoreExtensions } = await import('./installed');
+    expect(await canStoreExtensions()).toBe(false);
+  });
+});

@@ -29,6 +29,7 @@ import { systemOf, useCampaignSystem } from '../../systems/campaignSystem';
 import { extensionActive } from '../../systems/campaignConfig';
 import { listExtensions, listSystems, useRegistryVersion } from '../../systems/registry';
 import { confirm } from '../../app/dialogs/confirmStore';
+import { canStoreExtensions } from '../../extensions/external/installed';
 import {
   inspectPackageFile,
   installPackage,
@@ -640,6 +641,11 @@ function ExtensionsGroup() {
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  // Importing needs IndexedDB to keep the extension; where it is missing the whole group stays out.
+  const [canStore, setCanStore] = useState(false);
+  useEffect(() => {
+    void canStoreExtensions().then(setCanStore);
+  }, []);
 
   const importFile = async (file: File | undefined) => {
     if (!file) return;
@@ -663,6 +669,7 @@ function ExtensionsGroup() {
       setMessage(`${pkg.name} ${pkg.version} is ready. Its game system can be chosen in the campaign settings above.`);
   };
 
+  if (!canStore && items.length === 0) return null;
   return (
     <Group title="Extensions">
       <Searchable text="Extensions import external game system extension dmext plugin remove update">
@@ -711,7 +718,7 @@ function ExtensionsGroup() {
               </div>
             </div>
           ))}
-          <div className="segmented">
+          <div className="segmented" hidden={!canStore}>
             <button type="button" className="segmented__button" onClick={() => input.current?.click()}>
               <Icon name="download" size={16} />
               Import extension…
