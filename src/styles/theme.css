@@ -203,6 +203,11 @@
   }
 }
 
+/* Cyber: titles are italic. */
+:root[data-color-theme='preset-cyber'] :is(h1, h2, h3, h4, h5, h6, .cm-md-h, [class*='title']) {
+  font-style: italic;
+}
+
 /* Cyber (a ready-made theme, see PRESET_THEMES in themes.ts): flat blocks, so the default picture has no gradient. */
 :root[data-color-theme='preset-cyber'] .portrait,
 :root[data-color-theme='preset-cyber'] .app[data-layout='phone'] .sheet__top .portrait > .portrait__initial {

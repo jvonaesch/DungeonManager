@@ -5,10 +5,10 @@
  * colours and fonts but cannot restyle or load anything else.
  */
 
-/** Built-in colour themes: `default` (the slate look) and `futuristic`. */
+/** Built-in colour themes: `default` (the slate look) and `futuristic` (shown as LoFi). */
 export const BUILT_IN_THEMES = [
   { id: 'default', label: 'Default' },
-  { id: 'futuristic', label: 'Futuristic' },
+  { id: 'futuristic', label: 'LoFi' },
 ] as const;
 
 /** The tokens a theme may set (the colours of `theme.css`, without the dark/light split). */
@@ -192,7 +192,7 @@ export function withoutFont<T extends ThemeFile>(theme: T, family: string): T {
 }
 
 /**
- * Ready-made themes that come with the app, listed next to Default and Futuristic (ids `preset-…`). They are plain theme
+ * Ready-made themes that come with the app, listed next to Default and LoFi (ids `preset-…`). They are plain theme
  * files, so each can be downloaded (right-click in the settings) as a start for an own theme. Colours only, the fonts
  * stay the app's own.
  */
@@ -220,6 +220,62 @@ const PRESET_FILES: ThemeFile[] = [
     shared: { radius: '0px' },
   },
   {
+    name: 'SciFi',
+    dark: {
+      bg: '#0b0d0f',
+      surface: '#111418',
+      'surface-raised': '#181d22',
+      hover: 'rgb(230 237 243 / 0.08)',
+      border: '#262d34',
+      'border-strong': '#5d6a77',
+      text: '#c3ccd5',
+      'text-strong': '#f4f7fa',
+      'text-muted': '#7b8793',
+      'mana-1': '#e6edf3',
+      'mana-2': '#9aa7b3',
+      'mana-soft': 'rgb(230 237 243 / 0.1)',
+      'on-mana': '#0b0d0f',
+      danger: '#e5707a',
+      crit: '#ffffff',
+      focus: '#e6edf3',
+    },
+    light: {
+      bg: '#eceff2',
+      surface: '#f6f8fa',
+      'surface-raised': '#ffffff',
+      hover: 'rgb(20 26 32 / 0.07)',
+      border: '#d0d6dc',
+      'border-strong': '#7a8793',
+      text: '#1b2026',
+      'text-strong': '#07090b',
+      'text-muted': '#617080',
+      'mana-1': '#1b2026',
+      'mana-2': '#617080',
+      'mana-soft': 'rgb(20 26 32 / 0.08)',
+      'on-mana': '#f6f8fa',
+      danger: '#b83a45',
+      crit: '#000000',
+      focus: '#1b2026',
+    },
+    // Clean and monochrome: light sans fonts, barely rounded corners.
+    shared: {
+      radius: '2px',
+      'font-body': "'Segoe UI', 'Inter', 'Helvetica Neue', system-ui, sans-serif",
+      'font-heading': "'Bahnschrift Light', 'Bahnschrift', 'Segoe UI', sans-serif",
+    },
+  },
+  EXAMPLE_THEME,
+  {
+    name: 'Deep sea',
+    dark: { bg: '#0b1620', surface: '#102130', 'surface-raised': '#162b3f', 'mana-1': '#4fc3d9', 'mana-2': '#6f8cff' },
+    light: { bg: '#e3eef4', surface: '#edf5f9', 'mana-1': '#0b6f86', 'mana-2': '#3a54c9' },
+  },
+  {
+    name: 'Amethyst',
+    dark: { bg: '#15111d', surface: '#1d1828', 'surface-raised': '#262033', 'mana-1': '#b58cf0', 'mana-2': '#f07cb8' },
+    light: { bg: '#ece6f4', surface: '#f4eff9', 'mana-1': '#6b3fb5', 'mana-2': '#b5336f' },
+  },
+  {
     name: 'Cyber',
     dark: {
       bg: '#0a0a05',
@@ -239,24 +295,24 @@ const PRESET_FILES: ThemeFile[] = [
       crit: '#ff2a9d',
       focus: '#00f0e0',
     },
-    // The light side is the flashy one: a yellow base, white and light purple surfaces, black blocks, neon frames.
+    // The light side is the flashy one: a bright cyan base with yellow surfaces, solid pinkish red blocks, black text, neon frames.
     light: {
-      bg: '#fcee0a',
-      surface: '#ffffff',
-      'surface-raised': '#e2d2ff',
-      hover: 'rgb(120 40 220 / 0.14)',
+      bg: '#37eaf7',
+      surface: '#fcee0a',
+      'surface-raised': '#ff1a6b',
+      hover: 'rgb(255 26 107 / 0.14)',
       border: '#00d9c6',
-      'border-strong': '#ff10b0',
+      'border-strong': '#ff1a6b',
       text: '#000000',
       'text-strong': '#000000',
       'text-muted': '#3a3450',
       'mana-1': '#000000',
       'mana-2': '#008f82',
-      'mana-soft': 'rgb(120 40 220 / 0.16)',
+      'mana-soft': 'rgb(255 26 107 / 0.16)',
       'on-mana': '#fcee0a',
       danger: '#d0002f',
       crit: '#d6007a',
-      focus: '#ff10b0',
+      focus: '#ff1a6b',
     },
     // Blocky: square corners, thick frames, a condensed system font for text and headings.
     shared: {
@@ -265,17 +321,6 @@ const PRESET_FILES: ThemeFile[] = [
       'font-body': "'Bahnschrift', 'Roboto Condensed', 'Segoe UI', sans-serif",
       'font-heading': "'Bahnschrift SemiBold', 'Bahnschrift', 'Arial Narrow', sans-serif",
     },
-  },
-  EXAMPLE_THEME,
-  {
-    name: 'Deep sea',
-    dark: { bg: '#0b1620', surface: '#102130', 'surface-raised': '#162b3f', 'mana-1': '#4fc3d9', 'mana-2': '#6f8cff' },
-    light: { bg: '#e3eef4', surface: '#edf5f9', 'mana-1': '#0b6f86', 'mana-2': '#3a54c9' },
-  },
-  {
-    name: 'Amethyst',
-    dark: { bg: '#15111d', surface: '#1d1828', 'surface-raised': '#262033', 'mana-1': '#b58cf0', 'mana-2': '#f07cb8' },
-    light: { bg: '#ece6f4', surface: '#f4eff9', 'mana-1': '#6b3fb5', 'mana-2': '#b5336f' },
   },
 ];
 

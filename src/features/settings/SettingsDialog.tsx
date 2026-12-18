@@ -203,15 +203,15 @@ export function SettingsDialog() {
                     value={settings.colorTheme}
                     onChange={(colorTheme) => settings.update({ colorTheme })}
                     choices={[
-                      // Default, Ink (the first ready-made theme), Futuristic, then the other ready-made themes.
+                      // Default, Ink, SciFi, LoFi, then the other ready-made themes (Cyber last).
                       ...BUILT_IN_THEMES.slice(0, 1).map((t) => ({ value: t.id as string, label: t.label })),
-                      ...PRESET_THEMES.slice(0, 1).map((t) => ({
+                      ...PRESET_THEMES.slice(0, 2).map((t) => ({
                         value: t.id,
                         label: t.name,
                         onContextMenu: () => downloadTheme(t),
                       })),
                       ...BUILT_IN_THEMES.slice(1).map((t) => ({ value: t.id as string, label: t.label })),
-                      ...PRESET_THEMES.slice(1).map((t) => ({
+                      ...PRESET_THEMES.slice(2).map((t) => ({
                         value: t.id,
                         label: t.name,
                         onContextMenu: () => downloadTheme(t),
