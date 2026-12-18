@@ -86,3 +86,7 @@ Touch input (long-press for context menus, *Move to…* instead of drag & drop, 
 - [[Mobile Rollout]]
 - [[Canvas and Tiles]]
 - [[Settings]]
+
+## Back button
+
+The **Back button of Android** (and the back gesture) works step by step instead of leaving the app: it closes an open context menu, then the topmost popup or dialog, then the files popup, then goes back in the tab history (the arrows of [[Canvas and Tiles#Tab history]], which the phone layout hides). Only when there is nothing left it leaves the app as usual. The browser history gets one extra entry for this (pushed again after each press), see `useBackButton.ts` (`handleBack()`).

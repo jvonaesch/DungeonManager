@@ -24,3 +24,4 @@
 - Notes: with *Show front matter in notes* off, the front matter is now hidden in the editor too
 - Notes tagged Location, City, Town, Village or NPC show a fitting default picture icon instead of a document, and the same icon in the file tree
 - The Futuristic theme is now called LoFi and cyberpunk: neon pink and cyan on violet-black, new fonts, and a text size that matches the other themes
+- Phones: the Back button closes menus and popups and goes back in the tab history instead of leaving the app

@@ -15,6 +15,7 @@ import { useCampaign } from './features/campaign/campaignStore';
 import { useSaveShortcut } from './features/documents/useSaveShortcut';
 import { useUndoShortcut } from './features/documents/undo';
 import { useViewShortcuts } from './features/documents/viewShortcuts';
+import { useBackButton } from './app/layout/useBackButton';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { LibraryDialog, LibraryEntryEditor } from './features/library/LibraryDialog';
 import { LibraryEntryCard } from './features/library/LibraryEntryCard';
@@ -38,6 +39,7 @@ export default function App() {
   useSaveShortcut();
   useUndoShortcut();
   useViewShortcuts();
+  useBackButton();
   // Reopen the campaign that was open last time (docs/concepts/Campaign Vault.md#Reopening on start).
   useEffect(() => void useCampaign.getState().restoreLast(), []);
   const phone = usePhoneLayout();
