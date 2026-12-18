@@ -160,7 +160,7 @@ describe('reset example campaign', () => {
     await waitFor(() => expect(useConfirmStore.getState().request?.title).toBe('Reset the example campaign?'));
     expect(openExample).not.toHaveBeenCalled();
     useConfirmStore.getState().request?.resolve(true);
-    await waitFor(() => expect(openExample).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(openExample).toHaveBeenCalledWith(true, 'dnd5e'));
     expect(useUi.getState().settingsOpen).toBe(false);
   });
 

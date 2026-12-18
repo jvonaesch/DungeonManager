@@ -4,6 +4,7 @@ import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import '@fontsource-variable/alegreya';
+import './extensions';
 import App from './App';
 import { registerPwa } from './app/pwa/registerPwa';
 import './styles/theme.css';

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../../icons/Icon';
 import { useCampaign } from '../campaign/campaignStore';
 import {
-  DEFAULT_COMMON_ROLLS,
+  defaultCommonRolls,
   MAX_COMMON_ROLLS,
   MAX_LABEL_LENGTH,
   useCommonRolls,
@@ -190,7 +190,7 @@ function CommonRollsEditor({
         <button
           type="button"
           className="text-button"
-          onClick={() => setDraft(DEFAULT_COMMON_ROLLS.map((r) => ({ ...r })))}
+          onClick={() => setDraft(defaultCommonRolls().map((r) => ({ ...r })))}
         >
           Reset to defaults
         </button>

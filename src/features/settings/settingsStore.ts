@@ -81,6 +81,11 @@ export interface Settings {
    * stable site and in the apps, on in the "latest" preview build. See docs/ui/Settings.md#Experimental features
    */
   enableExperimental: boolean | null;
+  /**
+   * Game system of new campaigns (the *Create a campaign* form starts with it). D&D 5e unless changed; campaigns that
+   * exist keep their own. See docs/concepts/Game Systems.md#Campaign configuration
+   */
+  defaultSystem: string;
 }
 
 export const defaultSettings: Settings = {
@@ -115,6 +120,7 @@ export const defaultSettings: Settings = {
   linkLibraryDrops: true,
   srdDrop: 'ask',
   enableExperimental: null,
+  defaultSystem: 'dnd5e',
 };
 
 interface SettingsState extends Settings {

@@ -15,6 +15,7 @@ import { newItemFile } from '../../types/item';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { searchFiles, type FileHit } from './fileSearch';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
+import { useSrdAvailable } from '../../systems/campaignSystem';
 import { pickedItem } from '../srd/equipmentPicker';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
@@ -355,7 +356,9 @@ export function LibraryContent({
   const kind = fixedKind ?? chosenKind;
   const [chosenView, setView] = useState<'saved' | 'srd'>('saved');
   const adapter = adapters[kind];
-  const view = adapter.srd ? chosenView : 'saved';
+  /** The SRD search belongs to the D&D 5e extension. */
+  const srdOn = useSrdAvailable();
+  const view = adapter.srd && srdOn ? chosenView : 'saved';
   const hasCampaign = useCampaign((s) => !!s.fs);
   const campaign = adapter.useStore((s) => s.campaign);
   const global = adapter.useStore((s) => s.global);
@@ -461,7 +464,7 @@ export function LibraryContent({
             onChange={setKind}
           />
         )}
-        {adapter.srd && (
+        {adapter.srd && srdOn && (
           <Segmented
             label="Show"
             value={view}

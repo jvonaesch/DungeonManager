@@ -24,6 +24,10 @@ import { blobToBase64 } from '../campaign/fs/base64';
 import { flushAll } from '../documents/documentStore';
 import { opfsAvailable } from '../campaign/example';
 import { resetExampleCampaign } from '../campaign/exampleReset';
+import { useCampaign } from '../campaign/campaignStore';
+import { systemOf, useCampaignSystem } from '../../systems/campaignSystem';
+import { extensionActive } from '../../systems/campaignConfig';
+import { listExtensions, listSystems } from '../../systems/registry';
 
 interface Choice<T extends string> {
   value: T;
@@ -249,6 +253,7 @@ export function SettingsDialog() {
               </Panel>
 
               <Panel id="play" current={current} searching={searching}>
+                <GameSystemGroup experimental={experimentalEnabled} />
                 <Group title="Sheets">
                   <Segmented<Settings['defaultSheetMode']>
                     label="Sheets and initiative open in"
@@ -553,6 +558,69 @@ function Panel({
 }
 
 /** A sub-topic of a tab: a small title and the settings below it, set off from the one before by a separator. */
+/**
+ * The game system of new campaigns and of the open one, and the extensions the open campaign switches on (with their
+ * licence notes). Switching never changes a file: values of the other system stay in the sheets.
+ * See docs/ui/Settings.md#Game system
+ */
+function GameSystemGroup({ experimental }: { experimental: boolean }) {
+  const settings = useSettings();
+  const config = useCampaignSystem((s) => s.config);
+  const error = useCampaignSystem((s) => s.error);
+  const hasCampaign = useCampaign((s) => !!s.fs);
+  const current = systemOf(config);
+  const offered = (keep: string) =>
+    listSystems()
+      .filter((s) => !s.experimental || experimental || s.id === keep)
+      .map((s) => ({ value: s.id, label: s.experimental ? `${s.name} (experimental)` : s.name }));
+  const extensions = listExtensions().filter(
+    (e) => !e.core && e.id !== current.extension && !e.systems?.some((s) => s.experimental && !experimental),
+  );
+  const active = listExtensions().filter((e) => e.attribution && extensionActive(config, e.id, current.extension));
+  return (
+    <Group title="Game system">
+      <Segmented<string>
+        label="Game system for new campaigns"
+        hint="Used when a campaign is created. Campaigns that already exist keep theirs; a campaign without a choice of its own is D&D 5e."
+        value={settings.defaultSystem}
+        onChange={(defaultSystem) => settings.update({ defaultSystem })}
+        choices={offered(settings.defaultSystem)}
+      />
+      {hasCampaign && (
+        <Segmented<string>
+          label="Game system of this campaign"
+          hint={`${current.description} Switching changes no file: the values of the other system stay in the sheets and show again when you switch back.`}
+          value={current.id}
+          onChange={(system) => void useCampaignSystem.getState().setSystem(system)}
+          choices={offered(current.id)}
+        />
+      )}
+      {hasCampaign &&
+        extensions.map((e) => (
+          <Toggle
+            key={e.id}
+            label={`${e.name} extension in this campaign`}
+            hint={`${e.description} Always on in campaigns of its own system.`}
+            checked={extensionActive(config, e.id, current.extension)}
+            onChange={(on) => void useCampaignSystem.getState().setExtension(e.id, on)}
+          />
+        ))}
+      {error && <p className="setting__hint settings__error">{error}</p>}
+      {hasCampaign && config.system !== current.id && (
+        <p className="setting__hint">
+          This campaign uses “{config.system}”, which is not installed: it is shown with the {current.name} system.
+        </p>
+      )}
+      {hasCampaign &&
+        active.map((e) => (
+          <p key={e.id} className="setting__hint">
+            {e.attribution}
+          </p>
+        ))}
+    </Group>
+  );
+}
+
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="settings__group" role="group" aria-label={title}>

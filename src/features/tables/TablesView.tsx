@@ -10,6 +10,7 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { dirname, displayName, isMarkdownPath } from '../campaign/fs/paths';
 import { useCampaign } from '../campaign/campaignStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
+import { extensionActiveNow } from '../../systems/campaignSystem';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { loadCardIndexFile, loadOpenCardIndex, loadTablesFile } from './remoteTable';
@@ -819,11 +820,14 @@ function TableCard({
               {
                 label: 'New file for entry',
                 icon: 'file-plus' as const,
-                submenu: linkItems.map((item) => ({
-                  label: item.label,
-                  icon: item.icon,
-                  onSelect: () => onCreateLinked(table.rows[i].id, item.kind),
-                })),
+                // The SRD entry needs the D&D 5e extension.
+                submenu: linkItems
+                  .filter((item) => item.kind !== 'srd' || extensionActiveNow('dnd5e'))
+                  .map((item) => ({
+                    label: item.label,
+                    icon: item.icon,
+                    onSelect: () => onCreateLinked(table.rows[i].id, item.kind),
+                  })),
               },
               'separator' as const,
             ]),

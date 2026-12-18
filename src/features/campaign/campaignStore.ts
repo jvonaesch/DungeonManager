@@ -21,7 +21,13 @@ import {
   type OpenCampaign,
   type RecentCampaign,
 } from './recent';
-import { exampleFolder } from './example';
+import { exampleFolder, type ExampleId } from './example';
+import {
+  CAMPAIGN_CONFIG_FILE,
+  LEGACY_SYSTEM,
+  newCampaignConfig,
+  serializeCampaignConfig,
+} from '../../systems/campaignConfig';
 import { fallbackHint, folderLimitReason, folderSupport } from './browserSupport';
 import {
   browserCopy,
@@ -88,8 +94,11 @@ interface CampaignState {
   forgetNative: (id: string) => Promise<void>;
   openBrowserCopy: (name: string) => Promise<void>;
   deleteBrowserCopy: (name: string) => Promise<void>;
-  /** Creates a new, empty campaign in this browser's storage and opens it. Returns false if the name is invalid. */
-  createCampaign: (name: string) => Promise<boolean>;
+  /**
+   * Creates a new, empty campaign in this browser's storage and opens it. Returns false if the name is invalid.
+   * A game system other than D&D 5e is written to `.dungeon-manager/campaign.json` (see Game Systems).
+   */
+  createCampaign: (name: string, system?: string) => Promise<boolean>;
   /** Creates a browser campaign from a .zip archive (what *Export as .zip* writes) and opens it. */
   importZip: (file: File) => Promise<boolean>;
   /** The open browser copy or example can be saved to a real folder (the browser has a folder picker). */
@@ -101,7 +110,8 @@ interface CampaignState {
   saveAs: () => Promise<{ name: string; kind: CampaignKind } | null>;
   /** Downloads the open campaign as a .zip. */
   exportZip: () => Promise<void>;
-  openExample: (reset?: boolean) => Promise<void>;
+  /** Opens a bundled example (the D&D 5e one unless `id` says otherwise); `reset` writes its files again first. */
+  openExample: (reset?: boolean, id?: ExampleId) => Promise<void>;
   /** Shows a campaign; `reopen` says how to open it again on the next start (nothing: it isn't reopened). */
   openFs: (fs: CampaignFs, kind: CampaignKind, reopen?: OpenCampaign) => Promise<void>;
   /** On start: opens the campaign that was open last time, if it can be opened without asking. */
@@ -309,11 +319,13 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       set({ browserCopies: await listBrowserCopies() });
     },
 
-    createCampaign: async (name) => {
+    createCampaign: async (name, system = LEGACY_SYSTEM) => {
       const problem = validateName(name);
       if (problem) return (set({ error: problem }), false);
       try {
         const fs = new HandleFs(await createBrowserCampaign(name.trim()));
+        if (system !== LEGACY_SYSTEM)
+          await fs.writeText(CAMPAIGN_CONFIG_FILE, serializeCampaignConfig(newCampaignConfig(system)));
         set({ browserCopies: await listBrowserCopies() });
         await get().openFs(fs, 'browser', { kind: 'browser', name: fs.name });
         return true;
@@ -382,9 +394,12 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       }
     },
 
-    openExample: async (reset = false) => {
+    openExample: async (reset = false, id = 'dnd5e') => {
       try {
-        await get().openFs(new HandleFs(await exampleFolder(reset)), 'example', { kind: 'example' });
+        await get().openFs(new HandleFs(await exampleFolder(reset, id)), 'example', {
+          kind: 'example',
+          ...(id === 'dnd5e' ? {} : { example: id }),
+        });
       } catch (e) {
         set({ error: `Could not open the example campaign: ${(e as Error).message}` });
       }
@@ -410,7 +425,7 @@ export const useCampaign = create<CampaignState>()((set, get) => {
           }
           fs = new NativeFs(CampaignFolder, last.folder);
         } else if (last.kind === 'browser') fs = new HandleFs(await browserCopy(last.name));
-        else fs = new HandleFs(await exampleFolder());
+        else fs = new HandleFs(await exampleFolder(false, last.example));
         const tree = await fs.readTree();
         // Something else was opened meanwhile (e.g. a click while this was loading): leave it.
         if (get().fs) return;

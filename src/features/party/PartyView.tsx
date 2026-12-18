@@ -38,6 +38,7 @@ import { sheetSummary, useSheetLibrary } from '../library/sheetLibrary';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { openSrdCreatures } from '../srd/creaturePicker';
+import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { ShortRestDialog } from '../stat-sheet/ShortRestDialog';
@@ -112,6 +113,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
       return sheet && canSpendHitDice(sheet) ? [{ id: m.id, name: sheet.name.trim() || m.name, sheet }] : [];
     });
   };
+  const { mechanics } = useGameSystem();
   const rest = (kind: 'short' | 'long', spent: Record<string, HitDiceSpent> = {}) => {
     const result = restMembers(party, loadedSheets(), kind, spent);
     for (const c of result.sheets) writeSheet(c.path, c.sheet);
@@ -215,7 +217,9 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
         </div>
         {live && party.members.length > 0 && (
           <RestButtons
-            onRest={(kind) => (kind === 'short' && spenders().length > 0 ? setChoosingHitDice(true) : rest(kind))}
+            onRest={(kind) =>
+              kind === 'short' && mechanics.hitDice && spenders().length > 0 ? setChoosingHitDice(true) : rest(kind)
+            }
             label="Group rests"
           />
         )}
@@ -333,6 +337,7 @@ function MemberCard({
   // The pencil puts just this card into edit mode while the tab is in view mode.
   const [editing, setEditing] = useState(false);
   const edit = tabEdit || (live && editing);
+  const { mechanics } = useGameSystem();
   const [target, setTarget] = useDropHighlight<DropZone | 'damage' | 'heal'>();
   const p = memberAsParticipant(member);
   const linked = member.statSheet ? sheets[member.statSheet] : undefined;
@@ -485,21 +490,23 @@ function MemberCard({
             </span>
           )}
         </div>
-        <div className="combatant__frame combatant__ac" title="Armor Class">
-          <Icon name="shield" size={14} label="Armor Class" />
-          {edit && !sheet ? (
-            <NumberField
-              label={`${name} armor class`}
-              value={member.armorClass ?? 10}
-              min={0}
-              max={99}
-              editable
-              onChange={(next) => onUpdate({ armorClass: next })}
-            />
-          ) : (
-            <span className="num-value">{armorClass ?? '—'}</span>
-          )}
-        </div>
+        {mechanics.armorClass && (
+          <div className="combatant__frame combatant__ac" title="Armor Class">
+            <Icon name="shield" size={14} label="Armor Class" />
+            {edit && !sheet ? (
+              <NumberField
+                label={`${name} armor class`}
+                value={member.armorClass ?? 10}
+                min={0}
+                max={99}
+                editable
+                onChange={(next) => onUpdate({ armorClass: next })}
+              />
+            ) : (
+              <span className="num-value">{armorClass ?? '—'}</span>
+            )}
+          </div>
+        )}
         {edit && (
           <span className="party__member-tools">
             {
@@ -655,6 +662,8 @@ function AddMember({
   const files = useStatSheetFiles(enabled);
   const [selected, setSelected] = useState('');
   const [adHoc, setAdHoc] = useState('');
+  /** The SRD search belongs to the D&D 5e extension. */
+  const srd = useSrdAvailable();
   const synced = new Set(party.members.flatMap((m) => (m.sync && m.statSheet ? [m.statSheet] : [])));
   const choices = files?.filter((f) => !synced.has(f.path));
   const addAdHoc = () => {
@@ -728,15 +737,17 @@ function AddMember({
           <Icon name="plus" size={14} />
           Add ad hoc
         </button>
-        <button
-          type="button"
-          className="secondary-button"
-          title="Import a creature from the D&D 5e SRD"
-          onClick={addFromSrd}
-        >
-          <Icon name="book" size={14} />
-          From SRD…
-        </button>
+        {srd && (
+          <button
+            type="button"
+            className="secondary-button"
+            title="Import a creature from the D&D 5e SRD"
+            onClick={addFromSrd}
+          >
+            <Icon name="book" size={14} />
+            From SRD…
+          </button>
+        )}
       </span>
     </section>
   );

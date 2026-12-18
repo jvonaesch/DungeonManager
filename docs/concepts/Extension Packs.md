@@ -1,10 +1,10 @@
 ---
 tags: [concept, design]
-status: planned
+status: in progress
 ---
 # Extension Packs
 
-Back to [[index]] · Status: planned (research, nothing is built) · Related: [[Data Files]], [[Campaign Vault]], [[SRD Import]], [[Stat Sheet Format]], [[Library]]
+Back to [[index]] · Status: in progress: built-in extensions and one system per campaign are built ([[Game Systems]], [[Draw Steel]]); pack archives, data-only packs and the mapping dialog are not · Related: [[Data Files]], [[Campaign Vault]], [[SRD Import]], [[Stat Sheet Format]], [[Library]]
 
 Research on making Dungeon Manager **game-system agnostic** and **extensible**, in the spirit of Obsidian's community plugins. The core app knows nothing about D&D; everything D&D lives in a bundled **D&D 5e** pack that is installed by default. Campaigns pick a system (D&D 5e, a blank generic one or a custom one) and a set of extensions, and changing either never destroys data.
 
@@ -146,6 +146,13 @@ A new `.dungeon-manager/campaign.json` (hidden from the tree like the other app 
 6. **Third-party code (optional, later).** Sandbox, permissions, CSP.
 
 Phases 1 to 3 are large internal refactors with no user-visible change, so they carry the risk; a good first step is phase 1 plus the tests that prove the example campaign renders the same.
+
+## Decisions so far
+
+- **Sheet layout**: systems pick and order known sections; extensions may register their own, prefixed with their id (question 4). See [[Game Systems#Sheet layout]].
+- **D&D can be disabled per campaign** by choosing another system; it is on by default, and *Settings → Play → Game system* sets the default for new campaigns (question 3). Campaigns without `campaign.json` stay D&D 5e.
+- **Per-sheet systems** come later (question 5); the sheet already records its `system`.
+- Phases 1 to 4 are partly built without pack archives: the D&D code moved into `src/extensions/dnd5e/` where it belonged to the sheet; the SRD import and D&D library kinds are still in `features/` and gated by `useSrdAvailable()`.
 
 ## Open questions for the owner
 

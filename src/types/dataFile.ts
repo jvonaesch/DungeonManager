@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { statSheetSchema, newStatSheet } from './statSheet';
+import { compactStatSheet, statSheetSchema, newStatSheet, type StatSheet } from './statSheet';
 import { initiativeSchema, newInitiative } from './initiative';
 import { newParty, partySchema } from './party';
 import { newTables, tablesSchema } from './tables';
@@ -77,11 +77,18 @@ export function parseDataFile(text: string): ParsedFile {
   };
 }
 
+/** Makes new stat sheets; the open campaign's game system replaces it (see systems/campaignSystem.ts). */
+let statSheetFactory: (name: string) => StatSheet = newStatSheet;
+
+export function setStatSheetFactory(factory: (name: string) => StatSheet): void {
+  statSheetFactory = factory;
+}
+
 /** Content of a newly created file of the given type. */
 export function newDataFile(type: DataFileType, name: string): DataFile {
   switch (type) {
     case 'statSheet':
-      return newStatSheet(name);
+      return statSheetFactory(name);
     case 'party':
       return newParty(name);
     case 'tables':
@@ -98,5 +105,7 @@ export function newDataFile(type: DataFileType, name: string): DataFile {
 }
 
 export function serializeDataFile(data: unknown): string {
-  return JSON.stringify(data, null, 2) + '\n';
+  const compact =
+    (data as { type?: unknown } | null)?.type === 'statSheet' ? compactStatSheet(data as StatSheet) : data;
+  return JSON.stringify(compact, null, 2) + '\n';
 }

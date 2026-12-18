@@ -1,4 +1,6 @@
-# Example campaign
+# Example campaigns
+
+## D&D 5e example
 
 *The Goblin Warren*: a very basic, playable level 3 dungeon crawl used for manual testing and as a reference for the data formats.
 Start with `Start Here.md` (entry point) and `DM Summary.md` (one-page summary for the DM), then `lore/The Goblin Warren.md` (hook, map, five rooms, loot), then open the party and the `warren-*` encounters.
@@ -13,3 +15,15 @@ Start with `Start Here.md` (entry point) and `DM Summary.md` (one-page summary f
 Try it in the app with *Try the example campaign*, or open the folder itself.
 
 See `docs/concepts/Campaign Vault.md` and `docs/concepts/Data Files.md`.
+
+## Draw Steel example (experimental)
+
+*The Goblin Warren* for three level 1 heroes, played with the **Draw Steel** game system: the test campaign of the experimental first-party Draw Steel extension (`src/extensions/drawsteel/`), in `examples/draw-steel-campaign/`. Its `.dungeon-manager/campaign.json` sets the system to `drawsteel`.
+
+- `characters/`: Aria (Wode Elf Shadow), Snik (Polder Elementalist), Dunnock (Dwarf Tactician), with characteristics, skills, recoveries, heroic resources and abilities with three-tier power rolls in `ext.drawsteel`
+- `creatures/`: goblin warrior (minion), giant rat, worg, Gribblesnout (leader with a villain action)
+- `encounters/`, `parties/`, `cards/`, `lore/`
+
+The stat blocks and texts are written for this example. Opened in the app with *Try the Draw Steel example* (shown while experimental features are on). See `docs/concepts/Draw Steel.md`.
+
+Dungeon Manager is an independent product published under the DRAW STEEL Creator License and is not affiliated with MCDM Productions, LLC. DRAW STEEL © 2024 MCDM Productions, LLC.

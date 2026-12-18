@@ -1,4 +1,5 @@
 import type { SpellSlot, StatSheet } from '../../types/statSheet';
+import type { GameSystem, RestKind } from '../../systems/types';
 import { regainHitDice } from './hitDice';
 
 /**
@@ -14,7 +15,10 @@ import { regainHitDice } from './hitDice';
  *
  * Resources without a recharge are left alone.
  */
-export type RestKind = 'short' | 'long';
+export type { RestKind };
+
+/** The rests of a game system: its kinds, names and what it restores on top of the core (see `GameSystem.rests`). */
+export type SystemRests = Pick<GameSystem, 'rests'>;
 
 export const REST_LABELS: Record<RestKind, string> = { short: 'Short rest', long: 'Long rest' };
 
@@ -26,7 +30,19 @@ export interface RestResult {
 
 const RECHARGES: Record<RestKind, readonly string[]> = { short: ['turn', 'short'], long: ['turn', 'short', 'long'] };
 
-export function restSheet(sheet: StatSheet, kind: RestKind): RestResult {
+/** The name of a rest in a system, e.g. *Respite* for Draw Steel's long rest. */
+export function restLabel(kind: RestKind, system?: SystemRests): string {
+  return system?.rests.labels[kind] ?? REST_LABELS[kind];
+}
+
+/** Takes a rest; a system's own step (`rests.after`) runs after the core one. */
+export function restSheet(sheet: StatSheet, kind: RestKind, system?: SystemRests): RestResult {
+  const core = coreRest(sheet, kind);
+  const extra = system?.rests.after?.(core.sheet, kind);
+  return extra ? { sheet: extra.sheet, restored: [...core.restored, ...extra.restored] } : core;
+}
+
+function coreRest(sheet: StatSheet, kind: RestKind): RestResult {
   const restored: string[] = [];
   let next: StatSheet = sheet;
 
@@ -71,12 +87,12 @@ export function restSheet(sheet: StatSheet, kind: RestKind): RestResult {
 }
 
 /** "Short rest: Ki points and Spell slots back." / "Long rest: nothing to restore." */
-export function restMessage(kind: RestKind, restored: string[], who?: string): string {
+export function restMessage(kind: RestKind, restored: string[], who?: string, system?: SystemRests): string {
   const what =
     restored.length === 0
       ? 'nothing to restore'
       : restored.length === 1
         ? `${restored[0]} back`
         : `${restored.slice(0, -1).join(', ')} and ${restored[restored.length - 1]} back`;
-  return `${REST_LABELS[kind]}${who ? ` (${who})` : ''}: ${what}.`;
+  return `${restLabel(kind, system)}${who ? ` (${who})` : ''}: ${what}.`;
 }

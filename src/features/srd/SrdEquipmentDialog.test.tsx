@@ -94,10 +94,12 @@ describe('SRD equipment on the stat sheet', () => {
       target: { value: 'explorer' },
     });
     fireEvent.click(
-      await screen.findByRole('button', {
-        name: /^Explorer's Pack.*Equipment · Equipment Packs · 10 gp/,
-        hidden: true,
-      }),
+      // The SRD data loads on the first search, which can take over a second while the whole suite runs.
+      await screen.findByRole(
+        'button',
+        { name: /^Explorer's Pack.*Equipment · Equipment Packs · 10 gp/, hidden: true },
+        { timeout: 5000 },
+      ),
     );
     expect(screen.getAllByText(/Contains: Backpack, Torch ×10/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Use this item', hidden: true }));

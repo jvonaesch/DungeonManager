@@ -57,6 +57,17 @@ The search box above the tabs filters the settings of **all** tabs at once: whil
 | App | Enable experimental features | on / off | off, except in the latest preview build | Turns on features that are still being tried out. There are none at the moment (the [[Card Index View|card index]] and the [[Spell List View|spell list]] are core now), so it changes nothing today. See [[#Experimental features]] |
 | App | Install app, app downloads | button, link | | *Install app* only while the browser offers installing; otherwise a hint, see [[PWA and Release#Install]]. Below it a link *Desktop and Android apps on GitHub* to the [releases page](https://github.com/jvonaesch/DungeonManager/releases) (opens in the browser). The [[Desktop App]] hides these two |
 
+## Game system
+
+The first group of the **Play** tab (`GameSystemGroup` in `SettingsDialog.tsx`, see [[Game Systems]]):
+
+- **Default for new campaigns** (`defaultSystem`, default `dnd5e`): what the *Create a campaign* form starts with. Existing campaigns are not changed; a campaign without `campaign.json` stays D&D 5e.
+- **This campaign** (only with a campaign open): its system. Changing it writes `.dungeon-manager/campaign.json` (when the campaign can be written) and changes no other file.
+- **Extensions**: a switch per extension that does not provide the campaign's system (e.g. the D&D 5e SRD search in a Generic campaign), and a note when the campaign names a system that is not installed.
+- The licence notes of the active extensions (SRD 5.2 CC BY 4.0, DRAW STEEL Creator License).
+
+Experimental systems ([[Draw Steel]]) are offered only while experimental features are on; a campaign that already uses one keeps it.
+
 ## Experimental features
 
 *Enable experimental features* (`enableExperimental`, in the App tab, also in the [[Desktop App]]) switches all experimental features on together. The saved value is `true`, `false` or `null`:

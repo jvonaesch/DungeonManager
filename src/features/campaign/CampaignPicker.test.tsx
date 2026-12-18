@@ -26,7 +26,7 @@ describe('CampaignPicker: Create a campaign', () => {
     const input = renderPicker();
     fireEvent.change(input, { target: { value: 'Curse of the Crypt' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-    expect(createCampaign).toHaveBeenCalledWith('Curse of the Crypt');
+    expect(createCampaign).toHaveBeenCalledWith('Curse of the Crypt', 'dnd5e');
     expect(await screen.findByRole('button', { name: 'Create a campaign' })).toHaveAttribute('aria-expanded', 'false');
   });
 

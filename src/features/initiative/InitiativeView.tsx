@@ -15,6 +15,7 @@ import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
 import { NotesPanel } from '../stat-sheet/MarkdownNotes';
 import { openSrdCreatures } from '../srd/creaturePicker';
+import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
 import { openInOtherTile } from '../workspace/workspaceStore';
 import { asksTab } from '../text/linkActions';
 import { checkAfterDamage, savePassed, type ConcentrationCheck, type SaveCheck } from './concentration';
@@ -171,8 +172,11 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
   const update = (id: string, patch: Partial<Participant>) => onChange(updateParticipant(latest.current, id, patch));
   const setRolled = (id: string, total: number) => onChange(setInitiative(latest.current, id, total));
 
+  // The campaign's game system: D&D has concentration, death saves, AC and rolled initiative; others may not.
+  const { mechanics } = useGameSystem();
   // Concentration saves caused by damage, by participant id (not saved in the file).
-  const prompt = useSettings((s) => s.concentrationPrompt);
+  const concentrationSetting = useSettings((s) => s.concentrationPrompt);
+  const prompt = mechanics.concentration ? concentrationSetting : 'off';
   const [checks, setChecks] = useState<Record<string, ConcentrationCheck>>({});
   const setCheck = (id: string, check: ConcentrationCheck | null) =>
     setChecks((all) => {
@@ -208,7 +212,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     }).then((ok) => ok && endConcentration(p.id));
 
   // Death saves: the roll on a dying character's turn and failures from damage at 0 HP (Settings).
-  const deathPrompt = useSettings((s) => s.deathSavePrompt);
+  const deathSetting = useSettings((s) => s.deathSavePrompt);
+  const deathPrompt = mechanics.deathSaves ? deathSetting : 'off';
   const columns = useSettings((s) => s.initiativeColumns);
   // Setting "Hint": failures from damage wait on the row until marked (not saved in the file).
   const [damageFails, setDamageFails] = useState<Record<string, DamageFail>>({});
@@ -501,7 +506,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
       {/* Below the sticky bar on purpose: Roll and Sort scroll away with the cards. */}
       {live && participants.length > 0 && (
         <div className="initiative__tools">
-          {unrolled.length > 0 && (
+          {unrolled.length > 0 && mechanics.initiativeRoll && (
             <button type="button" className="text-button" onClick={rollAll} title="Roll d20 + initiative bonus">
               <Icon name="d20" size={16} />
               Roll initiative
@@ -688,6 +693,7 @@ function ParticipantRow({
   // The pencil puts just this card into edit mode while the tab is in view mode.
   const [editing, setEditing] = useState(false);
   const edit = tabEdit || (live && editing);
+  const { mechanics } = useGameSystem();
   const sheet = linkedSheetOf(p, sheets);
   // Linked spells show the content of their spell list or library spell.
   const spells = useResolvedSpells(sheet?.spellcasting?.spells ?? NO_SPELLS);
@@ -703,7 +709,7 @@ function ParticipantRow({
   const dead = isDead(values.deathSaves);
   // Death saves are for characters (creatures and ad-hoc participants just drop); kept once marked.
   // A rolled death save stays visible for the turn, also after a natural 20 brought the character back up.
-  const showDeathSaves = (down && hasDeathSaves(p, sheets)) || deathRoll?.result != null;
+  const showDeathSaves = mechanics.deathSaves && ((down && hasDeathSaves(p, sheets)) || deathRoll?.result != null);
   const bonus = rollBonus(p, sheets);
   const armorClass = sheet ? sheet.armorClass : p.armorClass;
   const [target, setTarget] = useDropHighlight<'before' | 'after' | 'swap' | 'damage' | 'heal'>();
@@ -882,7 +888,7 @@ function ParticipantRow({
               onClear={() => onUpdate({ initiative: null })}
               arrows={false}
             />
-            {live ? (
+            {!mechanics.initiativeRoll ? null : live ? (
               <Rollable
                 dice={d20(bonus)}
                 label={`${p.name} · Initiative`}
@@ -900,21 +906,23 @@ function ParticipantRow({
             )}
           </div>
 
-          <div className="combatant__frame combatant__ac" title="Armor Class">
-            <Icon name="shield" size={14} label="Armor Class" />
-            {edit && !sheet ? (
-              <NumberField
-                label={`${p.name} armor class`}
-                value={p.armorClass ?? 10}
-                min={0}
-                max={99}
-                editable
-                onChange={(armorClass) => onUpdate({ armorClass })}
-              />
-            ) : (
-              <span className="num-value">{armorClass ?? '—'}</span>
-            )}
-          </div>
+          {mechanics.armorClass && (
+            <div className="combatant__frame combatant__ac" title="Armor Class">
+              <Icon name="shield" size={14} label="Armor Class" />
+              {edit && !sheet ? (
+                <NumberField
+                  label={`${p.name} armor class`}
+                  value={p.armorClass ?? 10}
+                  min={0}
+                  max={99}
+                  editable
+                  onChange={(armorClass) => onUpdate({ armorClass })}
+                />
+              ) : (
+                <span className="num-value">{armorClass ?? '—'}</span>
+              )}
+            </div>
+          )}
 
           {live && <StrikeTools name={p.name} onHit={onStrike} />}
 
@@ -987,7 +995,7 @@ function ParticipantRow({
           onPanel={setBarPanel}
           concentration={values.concentration}
           concentrationControl={
-            values.concentration ? (
+            !mechanics.concentration ? undefined : values.concentration ? (
               <ConcentrationLine
                 name={p.name}
                 concentration={values.concentration}
@@ -1085,6 +1093,8 @@ function AddParticipantsCard({
   const parties = campaignFiles?.parties;
   const [selected, setSelected] = useState('');
   const [count, setCount] = useState(1);
+  /** The SRD search belongs to the D&D 5e extension. */
+  const srd = useSrdAvailable();
   const [name, setName] = useState('');
   const [libraryCount, setLibraryCount] = useState(1);
   const chosen = files?.find((f) => f.path === selected);
@@ -1209,15 +1219,17 @@ function AddParticipantsCard({
           <Icon name="plus" size={14} />
           Add
         </button>
-        <button
-          type="button"
-          className="secondary-button"
-          title="Import a creature from the D&D 5e SRD"
-          onClick={addFromSrd}
-        >
-          <Icon name="book" size={14} />
-          From SRD…
-        </button>
+        {srd && (
+          <button
+            type="button"
+            className="secondary-button"
+            title="Import a creature from the D&D 5e SRD"
+            onClick={addFromSrd}
+          >
+            <Icon name="book" size={14} />
+            From SRD…
+          </button>
+        )}
       </div>
       <div className="initiative__add-row">
         <span className="text-muted">From library</span>

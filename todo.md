@@ -20,8 +20,14 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Later: Game Systems
 
-- [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
-- [ ] Game-system agnostic core with extension packs (`.dmpack` archives) and a bundled D&D 5e extension; phases and open questions in [Extension Packs](docs/concepts/Extension%20Packs.md) (research done, nothing built)
+- [x] Custom ability scores per campaign for other game systems (system attributes, e.g. Draw Steel's Might)
+- [x] Game system per campaign (`campaign.json`), built-in extensions (core, D&D 5e, Draw Steel) and sheet layouts that pick and order sections ([Game Systems](docs/concepts/Game%20Systems.md))
+- [x] D&D 5e can be turned off per campaign; default system for new campaigns in the settings
+- [x] Experimental Draw Steel extension and a Draw Steel example campaign ([Draw Steel](docs/concepts/Draw%20Steel.md))
+- [ ] Per-sheet game systems (sheets already record `system`; `sheetSystem()` is the hook)
+- [ ] Move the SRD import and D&D library kinds into `src/extensions/dnd5e/`; build the core with the D&D extension excluded (CI check)
+- [ ] Split the Draw Steel extension out of the core code
+- [ ] Extension packs (`.dmpack` archives), data-only packs and the mapping dialog when switching systems; phases in [Extension Packs](docs/concepts/Extension%20Packs.md)
 
 - Text: backlinks panel (which notes link to this one) and a search over note text
 
@@ -63,3 +69,6 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Initiative/Party: inline markdown (InlineField) for participant and member names, and for the names of library entries
 - Drag and drop: same-name linking for spell list files (stat sheets and card indexes do it)
 - Drag and drop: do the same between the cards of card indexes and spell list files
+- Draw Steel: Malice tracker for the Director and side-based turn order in the initiative view
+- Draw Steel: double edge / double bane as a tier shift in the dice roller
+- Draw Steel: heroic resource gain at the start of each turn and from victories at the start of a fight

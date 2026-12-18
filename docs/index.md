@@ -61,7 +61,9 @@ flowchart LR
 - [[Campaign Vault]]: campaign folders on disk
 - [[Data Files]]: common rules for all JSON data files
 - [[Documents]]: open files, autosave and Ctrl+S, undo and redo (Ctrl+Z / Ctrl+Y), outside changes
-- [[Extension Packs]]: research (planned) on game-system agnostic campaigns and extension packs delivered as archives, with D&D 5e as the bundled default
+- [[Game Systems]]: one game system per campaign (D&D 5e by default, Generic, experimental Draw Steel), extensions, sheet sections and `campaign.json`
+- [[Draw Steel]]: the experimental Draw Steel extension and its example campaign
+- [[Extension Packs]]: the design behind game systems and extensions; pack archives are still planned
 - [[Browser Support]]: which browsers can edit folders, browser copies, export as .zip
 
 ### Data formats

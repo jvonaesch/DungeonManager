@@ -5,7 +5,7 @@ import { useRoller } from '../../features/dice/rollerStore';
 import { manageLibrary } from '../../features/library/libraryPicker';
 import { useWorkspace } from '../../features/workspace/workspaceStore';
 import { runViewShortcut, type ViewShortcut } from '../../features/documents/viewShortcuts';
-import { REST_LABELS } from '../../features/stat-sheet/rest';
+import { gameSystemNow } from '../../systems/campaignSystem';
 import { useViewShortcutState } from './useViewShortcutState';
 
 /** Presses the view's own button for `shortcut` in the open tab, so the result is exactly the same. */
@@ -54,8 +54,8 @@ export function PhoneBar() {
       onClick={(e) =>
         openMenu(
           e.currentTarget,
-          (['short', 'long'] as const).map((kind) => ({
-            label: REST_LABELS[kind],
+          gameSystemNow().rests.kinds.map((kind) => ({
+            label: gameSystemNow().rests.labels[kind],
             icon: kind === 'short' ? ('hourglass' as const) : ('moon' as const),
             disabled: tab[`${kind}-rest`] !== 'enabled',
             onSelect: () => run(`${kind}-rest`),

@@ -5,10 +5,17 @@ import { useCampaign } from './campaignStore';
 import { browserStorageWritable, fallbackHint, folderLimitReason } from './browserSupport';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { basename, validateName } from './fs/paths';
+import { useSettings } from '../settings/settingsStore';
+import { useExperimentalEnabled } from '../settings/experimental';
+import { listSystems } from '../../systems/registry';
 
 /** Name field for "Create a campaign": a new, empty campaign stored in this browser. */
 function CreateCampaignForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('New Campaign');
+  // The game system starts with the one chosen in Settings (D&D 5e unless changed).
+  const [system, setSystem] = useState(() => useSettings.getState().defaultSystem);
+  const experimental = useExperimentalEnabled();
+  const systems = listSystems().filter((s) => !s.experimental || experimental || s.id === system);
   const [problem, setProblem] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   useFocusWhenOpen(nameRef);
@@ -23,7 +30,7 @@ function CreateCampaignForm({ onDone }: { onDone: () => void }) {
         if (!invalid)
           void useCampaign
             .getState()
-            .createCampaign(name)
+            .createCampaign(name, system)
             .then((ok) => ok && onDone());
       }}
     >
@@ -48,6 +55,19 @@ function CreateCampaignForm({ onDone }: { onDone: () => void }) {
             ? 'Stored in this browser. Export it as a .zip from the campaign menu to keep a copy on your device.'
             : 'Stored in this browser. “Save as…” in the campaign menu writes it to a folder later.')}
       </p>
+      <label htmlFor="new-campaign-system">Game system</label>
+      <select
+        id="new-campaign-system"
+        className="text-input"
+        value={system}
+        onChange={(e) => setSystem(e.target.value)}
+      >
+        {systems.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.experimental ? `${s.name} (experimental)` : s.name}
+          </option>
+        ))}
+      </select>
       <div className="campaign-picker__create-actions">
         <button type="button" className="text-button" onClick={onDone}>
           Cancel
@@ -79,6 +99,7 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
     deleteBrowserCopy,
   } = useCampaign.getState();
   const limit = folderLimitReason();
+  const experimental = useExperimentalEnabled();
   const [creating, setCreating] = useState(false);
   const zipInput = useRef<HTMLInputElement>(null);
 
@@ -143,6 +164,12 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
         {browserStorageWritable() && (
           <button type="button" className="secondary-button" onClick={() => void openExample()}>
             Try the example campaign
+          </button>
+        )}
+        {/* Draw Steel is experimental: its example shows only while experimental features are on. */}
+        {browserStorageWritable() && experimental && (
+          <button type="button" className="secondary-button" onClick={() => void openExample(false, 'drawsteel')}>
+            Try the Draw Steel example
           </button>
         )}
       </div>
