@@ -61,6 +61,7 @@ flowchart LR
 - [[Campaign Vault]]: campaign folders on disk
 - [[Data Files]]: common rules for all JSON data files
 - [[Documents]]: open files, autosave and Ctrl+S, undo and redo (Ctrl+Z / Ctrl+Y), outside changes
+- [[Extension Packs]]: research (planned) on game-system agnostic campaigns and extension packs delivered as archives, with D&D 5e as the bundled default
 - [[Browser Support]]: which browsers can edit folders, browser copies, export as .zip
 
 ### Data formats

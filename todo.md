@@ -21,6 +21,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 ## Later: Game Systems
 
 - [ ] Custom ability scores per campaign or per creature (e.g. Sanity, Might) for other game systems
+- [ ] Game-system agnostic core with extension packs (`.dmpack` archives) and a bundled D&D 5e extension; phases and open questions in [Extension Packs](docs/concepts/Extension%20Packs.md) (research done, nothing built)
 
 - Text: backlinks panel (which notes link to this one) and a search over note text
 
