@@ -5,11 +5,11 @@ tags: [ui]
 
 Back to [[index]] · Code: `src/features/settings/` · Opened from the [[Window Layout#Toolbar|toolbar]]
 
-A modal dialog (`SettingsDialog.tsx`, native `<dialog>`) opened with the gear button in the toolbar, or in the [[Phone Layout]] with the gear button in the header of the files popup. Closes with the × button, `Esc` or a click on the backdrop.
+Opened with the gear button in the toolbar, or in the [[Phone Layout]] with the gear button in the header of the files popup (`openSettings()` in `openSettings.ts`). By default (*Open settings in a tab*) it opens as a **Settings tab** in the active tile, like a file ([[Canvas and Tiles]]; a tab that is open already is brought to the front, and it stays in the saved layout). It has no card look there: it fills the tile with the background of the other tabs, the body is at most 640px plus the topic column wide and centred, and the topic column only shows when the tile is at least 760px wide (a container query on `.settings--panel`). Phones, and the setting turned off, get the modal dialog (`SettingsDialog`, native `<dialog>`), which closes with the × button, `Esc` or a click on the backdrop. Both render the same `SettingsContent`; their tab and panel ids get their own prefix, since both are mounted.
 
 ## Tabs
 
-The sections are tabs below the header: **Appearance**, **Play**, **Files** and **App**. Each tab groups its settings by sub-topic (`Group` in `SettingsDialog.tsx`: a small title, groups set off by separators; while searching, groups without a match disappear). Only the chosen tab's settings show; click a tab, or move between them with the arrow keys, `Home` and `End` once a tab has focus (WAI-ARIA tabs pattern: `role="tablist"`, `tab`, `tabpanel`). The dialog remembers the last tab until the page reloads and opens on Appearance after that.
+The sections are tabs below the header: **Appearance**, **Play**, **Files**, **App** and **Extensions**. Each tab groups its settings by sub-topic (`Group` in `SettingsDialog.tsx`: a small title, groups set off by separators; while searching, groups without a match disappear). Only the chosen tab's settings show; click a tab, or move between them with the arrow keys, `Home` and `End` once a tab has focus (WAI-ARIA tabs pattern: `role="tablist"`, `tab`, `tabpanel`). The dialog remembers the last tab until the page reloads and opens on Appearance after that.
 
 All panels stay mounted (their state is kept), only the shown one takes room. The dialog has a **fixed size** (44rem high, at most the window, and 480px for the body plus the index column in wide windows) whatever the tab, so it never jumps; a short tab leaves empty space inside the panel area, a long one scrolls. The header, tabs and *Reset to defaults* stay in place; only the panels scroll when the window is too short (`.settings--tabbed` in `global.css`).
 
@@ -49,6 +49,7 @@ The search box above the tabs filters the settings of **all** tabs at once: whil
 | Files | Rename files with their documents | on / off | on | Changing the name at the top of a stat sheet, initiative, party or tables file renames its file too, links included; see [[Documents#Document titles]] |
 | Files | Undo history | Off / 5 / 20 / 50 files | 20 files | How many files remember their edits for Ctrl+Z / Ctrl+Y; the file edited longest ago is forgotten first. See [[Documents#Undo and redo]] |
 | Files | Always open files in a new tab | on / off | off | Files from the sidebar open in a new tab even without Ctrl+Shift; off: they replace the active tab. Ctrl+Shift + click always opens a new tab, see [[Canvas and Tiles#Opening files]] |
+| Files | Open settings in a tab | on / off | on | `settingsAsTab`: the gear button opens the settings as a *Settings* tab in the active tile instead of the dialog; phones keep the dialog |
 | Files | Open the library in a tab | on / off | on | The toolbar's *Library* button (and links that open the library) open it as a *Library* tab in the active tile instead of the popup; an open tab is focused. Phones keep the popup; turn it off to always get the popup (a saved *off* from before the default changed was switched on once), see [[Library#Library as a tab]] |
 | Files | Link entries dragged from the library | on / off | on | Features, spells and items dragged out of the [[Library#Dragging entries|library tab]] stay linked to their library entry (synced, falling back to the library); off: plain copies. Tables are always copies. The SRD drop has its own setting below |
 | Files | Dragging SRD entries into files | Ask / Store / File / Library | Ask | What dropping an SRD search result on a card index, a stat sheet or a spell list does: ask in a popup, store it in the file, create a file (items, creatures) or save it to the campaign library and link it. The popup's *Always do this* switch sets it. See [[Drag and Drop#Public content (SRD, Open5e)]], [[SRD Import#Dragging]] |
@@ -70,7 +71,12 @@ Experimental built-in systems are offered only while experimental features are o
 
 ## Extensions
 
-*App → Extensions* lists the imported extensions ([[External Extensions]]) with their version and a switch each, a *Remove* button, and *Import extension…*, which picks a `.dmext` file. Importing shows a confirmation first, because an extension is code that runs with the app's access; importing a newer version replaces the old one and keeps its switch. Errors (not a package, other API version, script fails) are shown under the list. Switching an extension off or removing it takes it out of the registry at once; campaigns of its system fall back to Generic until it is back. The group only shows where extensions can be kept (IndexedDB works; see [[External Extensions]]). Code: `ExtensionsGroup` in `SettingsDialog.tsx`.
+The **Extensions** tab (`ExtensionsSettings` in `SettingsDialog.tsx`) shows one card per extension (`.extension-card`, styled like the cards of a stat sheet on the bright surface colour), in two groups:
+
+1. **First-party extensions**: D&D 5e (*Built in*, no buttons; campaigns switch it off by their game system, [[#Game system]]), then every known first-party extension, imported or not: its version and switch when imported (*Not installed* otherwise), its description, load errors, the update state, and the buttons *Download* / *Update to …* (from its GitHub releases), *Remove* and *Releases*. See [[External Extensions#First-party extensions]].
+2. **Other extensions**: *Import extension…* (picks a `.dmext` file, asks first because an extension is code that runs with the app's access; a newer version replaces the old one and keeps its switch), messages and errors, then a card for every other imported extension with its switch and *Remove*.
+
+Switching an extension off or removing it takes it out of the registry at once; campaigns of its system fall back to Generic until it is back. Where extensions cannot be kept (no IndexedDB, see [[External Extensions]]) the tab says so and offers no import or download.
 
 ## Experimental features
 

@@ -6,4 +6,6 @@ contextBridge.exposeInMainWorld('dungeonManagerDesktop', {
   /** The text of a global library file, or null when there is none yet. */
   readLibrary: (name) => ipcRenderer.sendSync('library:read', String(name)),
   writeLibrary: (name, text) => ipcRenderer.send('library:write', String(name), String(text)),
+  /** The text of a first-party extension's `.dmext` release file (see setUpExtensionDownloads in main.cjs). */
+  downloadExtension: (url) => ipcRenderer.invoke('extensions:download', String(url)),
 });

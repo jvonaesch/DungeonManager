@@ -479,34 +479,124 @@ select {
     padding: 12px 8px;
     border-right: var(--stroke) solid var(--color-border);
   }
+}
 
-  .settings__index {
-    position: sticky;
-    top: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
+/* The topic index (shown where its column is). */
+.settings__index {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
-  .settings__index-item {
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-text-muted);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition:
-      color var(--duration) var(--ease),
-      background-color var(--duration) var(--ease);
-  }
+.settings__index-item {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
+}
 
-  .settings__index-item:hover,
-  .settings__index-item:focus-visible {
-    background: var(--color-hover);
-    color: var(--color-text-strong);
+.settings__index-item:hover,
+.settings__index-item:focus-visible {
+  background: var(--color-hover);
+  color: var(--color-text-strong);
+}
+
+/* Settings as a tab: no card (border, corners, shadow, fixed size); it fills the tile. The topic column follows the
+   tile's width, not the window's, and is left out when the tile is too narrow for it. */
+.settings.settings--tabbed.settings--panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  /* The same background as every other tab (dockview's group view). */
+  background: transparent;
+  animation: none;
+  container: settings-tab / inline-size;
+}
+
+.settings--panel .settings__body {
+  width: 100%;
+  max-width: calc(640px + 9.5rem);
+  margin: 0 auto;
+}
+
+.settings--panel .settings__index-column {
+  display: none;
+}
+
+@container settings-tab (min-width: 760px) {
+  .settings--panel .settings__index-column {
+    display: block;
+    flex: none;
+    width: 9.5rem;
+    padding: 12px 8px;
+    border-right: var(--stroke) solid var(--color-border);
   }
+}
+
+/* Extensions tab: one card per extension, like the cards of a stat sheet (`.card`). The extra class beats `.setting`,
+   which resets padding and border. */
+.extension-card.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+
+.extension-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.extension-card__head .setting__label {
+  margin-bottom: 0;
+}
+
+.extension-card__badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-hover);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.extension-card .setting__hint {
+  margin: 0;
+}
+
+.extension-card__actions {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.extension-card__actions a.segmented__button {
+  text-decoration: none;
+}
+
+.extension-card__import {
+  padding: 0;
+  color: var(--color-text-strong);
+  text-decoration: underline;
 }
 
 .settings__footer {

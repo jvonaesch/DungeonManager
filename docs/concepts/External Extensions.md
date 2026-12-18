@@ -10,9 +10,21 @@ An **external extension** is an extension ([[Game Systems#Registry]]) that is no
 
 ## Using one
 
-*Settings → App → Extensions* ([[Settings#Extensions]]): *Import extension…* picks a `.dmext` file, a confirmation explains that the extension runs as code, then it is stored, switched on and registered at once. Each extension has a switch, a *Remove* button and shows load errors. Importing a package with the same id and another version updates it (the switch stays); the same version again does nothing. Switching off or removing unregisters it: campaigns of its system fall back to Generic until it is back, and no file changes ([[Game Systems#Campaign configuration]]).
+*Settings → Extensions* ([[Settings#Extensions]]): the [[#First-party extensions]] come first, then *Import extension…* picks a `.dmext` file, a confirmation explains that the extension runs as code, then it is stored, switched on and registered at once. Each extension has a switch, a *Remove* button and shows load errors. Importing a package with the same id and another version updates it (the switch stays); the same version again does nothing. Switching off or removing unregisters it: campaigns of its system fall back to Generic until it is back, and no file changes ([[Game Systems#Campaign configuration]]).
 
-Extensions stay on the device: they are stored in IndexedDB (their own `dungeon-manager-extensions` database, `extensions` store, `installed.ts`), which the web app, the desktop app and the Android app all have, and are loaded again before the first render (`main.tsx` waits for `loadInstalledExtensions()`), so a campaign of an extension's system opens with its own sheets. Importing works in the browser build (website and PWA), the desktop app and the Android app alike: it only needs a file picker and IndexedDB. Where IndexedDB is unavailable (some private windows), `canStoreExtensions()` is false and the *Extensions* group is not shown at all (already imported extensions stay listed). There is no download from a URL yet: GitHub release assets cannot be fetched by a web page (CORS), so the file is downloaded by hand and imported.
+Extensions stay on the device: they are stored in IndexedDB (their own `dungeon-manager-extensions` database, `extensions` store, `installed.ts`), which the web app, the desktop app and the Android app all have, and are loaded again before the first render (`main.tsx` waits for `loadInstalledExtensions()`), so a campaign of an extension's system opens with its own sheets. Importing works in the browser build (website and PWA), the desktop app and the Android app alike: it only needs a file picker and IndexedDB. Where IndexedDB is unavailable (some private windows), `canStoreExtensions()` is false: the tab says so and offers no import or download (already imported extensions stay listed).
+
+## First-party extensions
+
+Extensions made with Dungeon Manager are known to the app (`FIRST_PARTY` in `firstParty.ts`: id, name, description, GitHub repository), so the Extensions tab lists them as cards before they are imported, after the built-in D&D 5e card. When the tab is first shown, the app asks the GitHub API for each one's releases (`api.github.com/repos/<repo>/releases`, which allows cross-origin requests; once per app session) and picks the newest release with a `.dmext` file (`latestRelease()`, drafts skipped). The card then offers *Download &lt;version&gt;* when it is not imported, *Update to &lt;version&gt;* when the release is newer than the imported one (`offer()`), or says *Up to date*; *Releases* links to the repository.
+
+GitHub's download host (`release-assets.githubusercontent.com`) sends no CORS header, so a web page cannot read the file (`fetchReleaseText()`):
+
+- **Desktop app**: the main process downloads it (`extensions:download` in `desktop/main.cjs`, only `.dmext` release files of `github.com/jvonaesch/dungeon-manager-*`, at most 8 MB, only for the app's own pages) and the page installs it.
+- **Android app**: downloaded natively with `CapacitorHttp`.
+- **Browser build**: the button opens the file's download link, the browser saves it, and the card offers *Import the downloaded file…*, the normal import.
+
+A download must be the package of the extension it was downloaded for (`checkDownloaded()`). Downloads from the known repository need no confirmation; a hand-picked file still asks first ([[#Trust]]).
 
 ## Package format
 
@@ -57,4 +69,4 @@ The extension repository builds the package in CI and attaches it to a GitHub re
 
 ## Not built yet
 
-Import from a URL, update checks, a sandbox, per-extension permissions, extensions that bring data files or settings pages.
+Import from any URL, automatic update checks outside the settings, a sandbox, per-extension permissions, extensions that bring data files or settings pages.

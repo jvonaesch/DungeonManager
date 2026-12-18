@@ -1,5 +1,6 @@
 import { Icon } from '../../icons/Icon';
 import { useUi } from '../uiStore';
+import { openSettings } from '../../features/settings/openSettings';
 import { useRoller } from '../../features/dice/rollerStore';
 import { InstallButton } from '../pwa/InstallButton';
 import { manageLibrary } from '../../features/library/libraryPicker';
@@ -21,7 +22,6 @@ const NEW_FILES: { kind: QuickKind; icon: IconName; label: string }[] = [
 export function Toolbar() {
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   const toggleSidebar = useUi((s) => s.toggleSidebar);
-  const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   const openRoller = useRoller((s) => s.openRoller);
   const writable = useCampaign((s) => !!s.fs?.writable);
 
@@ -60,7 +60,7 @@ export function Toolbar() {
       ))}
       <div className="toolbar__spacer" />
       <InstallButton variant="toolbar" />
-      <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} title="Settings">
+      <button type="button" className="icon-button" onClick={() => openSettings()} title="Settings">
         <Icon name="settings" label="Settings" />
       </button>
     </nav>

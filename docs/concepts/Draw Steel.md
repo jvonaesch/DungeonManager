@@ -6,7 +6,7 @@ status: experimental
 
 Back to [[index]] · Code and example campaign: the repository [dungeon-manager-draw-steel](https://github.com/jvonaesch/dungeon-manager-draw-steel) (`src/rules.ts`, `system.ts`, `sections.tsx`, `styles.css`, `example/`) · Status: experimental
 
-An experimental **external extension** for the Draw Steel RPG (MCDM). It lives in its own repository and is not part of the app: download `draw-steel-<version>.dmext` from its Releases page and import it under *Settings → App → Extensions* ([[External Extensions]]). It is the test of the [[Game Systems]] split: everything it does goes through the same registry as D&D 5e. Its package carries the example campaign (see below). Importing it is the opt-in: its game system and example are offered whether or not experimental features are on ([[External Extensions#Experimental flag]]). Without the extension a Draw Steel campaign opens with the Generic system and no file is changed.
+An experimental **external extension** for the Draw Steel RPG (MCDM). It lives in its own repository and is not part of the app: download it with *Download* on its card under *Settings → Extensions*, or download `draw-steel-<version>.dmext` from its Releases page and import it there ([[External Extensions#First-party extensions]]). It is the test of the [[Game Systems]] split: everything it does goes through the same registry as D&D 5e. Its package carries the example campaign (see below). Importing it is the opt-in: its game system and example are offered whether or not experimental features are on ([[External Extensions#Experimental flag]]). Without the extension a Draw Steel campaign opens with the Generic system and no file is changed.
 
 ## Rules it knows
 

@@ -25,6 +25,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] D&D 5e can be turned off per campaign; default system for new campaigns in the settings
 - [x] Experimental Draw Steel extension and a Draw Steel example campaign ([Draw Steel](docs/concepts/Draw%20Steel.md))
 - [x] Import and manage external extensions (`.dmext`, Settings → App → Extensions) ([External Extensions](docs/concepts/External%20Extensions.md))
+- [x] Extensions settings tab with cards; first-party extensions download and update from their GitHub releases
+- [x] Option to open the settings as a tab (default on)
 - [x] Draw Steel and its example campaign moved to their own repository, with CI and release workflows
 - [ ] Per-sheet game systems (sheets already record `system`; `sheetSystem()` is the hook)
 - [ ] Move the SRD import and D&D library kinds into `src/extensions/dnd5e/`; build the core with the D&D extension excluded (CI check)

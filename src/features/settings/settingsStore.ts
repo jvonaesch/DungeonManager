@@ -70,6 +70,8 @@ export interface Settings {
   alwaysNewTab: boolean;
   /** The toolbar's Library button opens the library as a tab in the active tile instead of a dialog. */
   libraryAsTab: boolean;
+  /** The settings open as a tab in the active tile instead of a dialog (not on phones). */
+  settingsAsTab: boolean;
   /** Entries dragged out of the library tab stay linked to their library entry; off: they are plain copies. */
   linkLibraryDrops: boolean;
   /** What dragging an SRD entry into a card index does; `ask` shows the choice popup. See docs/ui/SRD Import.md#Dragging */
@@ -117,6 +119,7 @@ export const defaultSettings: Settings = {
   showJsonOptions: false,
   alwaysNewTab: false,
   libraryAsTab: true,
+  settingsAsTab: true,
   linkLibraryDrops: true,
   srdDrop: 'ask',
   enableExperimental: null,
