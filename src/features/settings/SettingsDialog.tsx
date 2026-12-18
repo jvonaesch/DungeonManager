@@ -666,7 +666,9 @@ function ExtensionsGroup() {
     const failure = await installPackage(pkg);
     if (failure) setError(`${pkg.name} was imported but could not be loaded: ${failure}`);
     else
-      setMessage(`${pkg.name} ${pkg.version} is ready. Its game system can be chosen in the campaign settings above.`);
+      setMessage(
+        `${pkg.name} ${pkg.version} is ready. Choose its game system under Settings → Play, or when you create a campaign.`,
+      );
   };
 
   if (!canStore && items.length === 0) return null;

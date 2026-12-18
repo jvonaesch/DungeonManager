@@ -65,6 +65,9 @@ export function loadPackage(pkg: ExtensionPackage): Extension {
     ...extension,
     name: extension.name || pkg.name,
     description: extension.description || pkg.description,
+    // Importing is the opt-in: an imported extension is never hidden behind the experimental switch.
+    experimental: false,
+    systems: extension.systems?.map((system) => ({ ...system, experimental: false })),
     external: true,
     version: pkg.version,
     examples: pkg.examples,
