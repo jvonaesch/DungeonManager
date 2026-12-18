@@ -2,6 +2,8 @@
  * The bundled example campaign (examples/example-campaign), copied into the browser's private storage (OPFS)
  * so it can be explored and edited without picking a folder. See docs/concepts/Campaign Vault.md#Example campaign
  */
+import { listExtensionExamples } from '../../systems/registry';
+
 // `exhaustive` is required for the hidden `.dungeon-manager/` folder (the example's libraries): without it the glob
 // skips dot folders, even when a pattern names them, and the production build then bundles no library files at all.
 const files = import.meta.glob('/examples/example-campaign/**/*.{json,md}', {
@@ -15,31 +17,28 @@ export const exampleFiles: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, text]) => [path.replace('/examples/example-campaign/', ''), text]),
 );
 
-/** The Draw Steel version of the example campaign (experimental, see docs/concepts/Draw Steel.md#Example campaign). */
-const drawSteelFiles = import.meta.glob('/examples/draw-steel-campaign/**/*.{json,md}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-  exhaustive: true,
-}) as Record<string, string>;
-
-export const drawSteelExampleFiles: Record<string, string> = Object.fromEntries(
-  Object.entries(drawSteelFiles).map(([path, text]) => [path.replace('/examples/draw-steel-campaign/', ''), text]),
-);
-
 export const EXAMPLE_FOLDER = 'Example Campaign';
 
-/** The bundled examples: the D&D 5e one and the Draw Steel one, each in its own browser folder. */
-export type ExampleId = 'dnd5e' | 'drawsteel';
+/** The id of the built-in D&D 5e example; the examples of imported extensions use the id their package names. */
+export type ExampleId = string;
 
-export const EXAMPLES: Record<ExampleId, { folder: string; label: string; files: Record<string, string> }> = {
-  dnd5e: { folder: EXAMPLE_FOLDER, label: 'Example campaign', files: exampleFiles },
-  drawsteel: { folder: 'Draw Steel Example', label: 'Draw Steel example campaign', files: drawSteelExampleFiles },
-};
+export const DND5E_EXAMPLE: ExampleId = 'dnd5e';
+
+interface ExampleInfo {
+  folder: string;
+  label: string;
+  files: Record<string, string>;
+}
+
+/** The example with this id: the bundled D&D 5e one, or one of an imported extension that is registered. */
+export function exampleInfo(id: ExampleId): ExampleInfo | undefined {
+  if (id === DND5E_EXAMPLE) return { folder: EXAMPLE_FOLDER, label: 'Example campaign', files: exampleFiles };
+  return listExtensionExamples().find((e) => e.example.id === id)?.example;
+}
 
 /** Which example a browser folder holds, by its name (the D&D 5e one when it is none of them). */
 export function exampleIdOf(folderName: string | undefined): ExampleId {
-  return folderName === EXAMPLES.drawsteel.folder ? 'drawsteel' : 'dnd5e';
+  return listExtensionExamples().find((e) => e.example.folder === folderName)?.example.id ?? DND5E_EXAMPLE;
 }
 
 export function opfsAvailable(): boolean {
@@ -126,8 +125,10 @@ async function removeExampleFolder(root: FileSystemDirectoryHandle, name: string
  * by an older version lacks library files added since: the cards and sheets linked to them would show no content, so
  * missing `.dungeon-manager/` files are added (existing files, and files the user deleted elsewhere, are left alone).
  */
-export async function exampleFolder(reset = false, id: ExampleId = 'dnd5e'): Promise<FileSystemDirectoryHandle> {
-  const { folder: name, files } = EXAMPLES[id];
+export async function exampleFolder(reset = false, id: ExampleId = DND5E_EXAMPLE): Promise<FileSystemDirectoryHandle> {
+  const info = exampleInfo(id);
+  if (!info) throw new Error(`The extension of the example “${id}” is not installed.`);
+  const { folder: name, files } = info;
   const root = await navigator.storage.getDirectory();
   if (reset) await removeExampleFolder(root, name);
   let fresh = true;

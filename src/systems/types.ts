@@ -3,8 +3,8 @@ import type { DiceResult, DiceRoll } from '../features/dice/dice';
 import type { StatSheet } from '../types/statSheet';
 
 /**
- * Game systems and extensions: what a campaign's rules are made of. The core knows no game; D&D 5e, Draw Steel and
- * the Generic system are contributed through the same types. See docs/concepts/Game Systems.md
+ * Game systems and extensions: what a campaign's rules are made of. The core knows no game; D&D 5e, the Generic system and
+ * imported extensions such as Draw Steel are contributed through the same types. See docs/concepts/Game Systems.md
  */
 
 /** Rests a system can offer; each system picks its own and names them (Draw Steel's respite is a `long` rest). */
@@ -157,8 +157,9 @@ export interface GameSystem {
 }
 
 /**
- * A bundle of systems and sheet sections. The built-in ones (D&D 5e, Draw Steel) are compiled into the app and
- * registered at start-up through `registerExtension`, the same way a pack would be. See docs/concepts/Game Systems.md
+ * A bundle of systems and sheet sections. The built-in ones (core, D&D 5e) are compiled into the app and registered at
+ * start-up through `registerExtension`; external ones (Draw Steel) are imported as `.dmext` files and registered the
+ * same way. See docs/concepts/Game Systems.md and docs/concepts/External Extensions.md
  */
 export interface Extension {
   id: string;
@@ -171,4 +172,21 @@ export interface Extension {
   core?: boolean;
   systems?: GameSystem[];
   sections?: Record<string, SheetSection>;
+  /** Set by the loader on imported extensions (never by the extension itself). */
+  external?: boolean;
+  /** Version of an imported extension, from its package. */
+  version?: string;
+  /** Example campaigns the extension brings, offered next to the D&D one (set by the loader from the package). */
+  examples?: ExtensionExample[];
+}
+
+/** An example campaign of an extension: its files by path, copied into its own browser folder when opened. */
+export interface ExtensionExample {
+  /** Unique id, remembered for reopening (`drawsteel`). */
+  id: string;
+  /** Button text, e.g. `Draw Steel example campaign`. */
+  label: string;
+  /** Name of its folder in the browser's private storage. */
+  folder: string;
+  files: Record<string, string>;
 }

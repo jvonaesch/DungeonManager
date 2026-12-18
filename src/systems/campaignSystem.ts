@@ -11,7 +11,7 @@ import {
   withSystem,
   type CampaignConfig,
 } from './campaignConfig';
-import { getSystem } from './registry';
+import { getSystem, useRegistryVersion } from './registry';
 import { dnd5eSystem } from '../extensions/dnd5e/system';
 import type { GameSystem } from './types';
 
@@ -93,6 +93,7 @@ function applyFactory(config: CampaignConfig) {
 
 /** The open campaign's game system. */
 export function useGameSystem(): GameSystem {
+  useRegistryVersion((s) => s.version);
   return systemOf(useCampaignSystem((s) => s.config));
 }
 
@@ -103,6 +104,7 @@ export function gameSystemNow(): GameSystem {
 
 /** Whether an extension is on in the open campaign (see `extensionActive`). */
 export function useExtensionActive(extension: string): boolean {
+  useRegistryVersion((s) => s.version);
   return useCampaignSystem((s) => extensionActive(s.config, extension, systemOf(s.config).extension));
 }
 
@@ -115,6 +117,9 @@ export function extensionActiveNow(extension: string): boolean {
 export function useSrdAvailable(): boolean {
   return useExtensionActive('dnd5e');
 }
+
+// An imported extension that comes or goes changes what new sheets are made of.
+useRegistryVersion.subscribe(() => applyFactory(useCampaignSystem.getState().config));
 
 // Each campaign has its own rules: read them whenever another campaign is opened or closed.
 useCampaign.subscribe((state, previous) => {

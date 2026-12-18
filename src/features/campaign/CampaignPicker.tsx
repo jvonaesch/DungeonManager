@@ -7,7 +7,7 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { basename, validateName } from './fs/paths';
 import { useSettings } from '../settings/settingsStore';
 import { useExperimentalEnabled } from '../settings/experimental';
-import { listSystems } from '../../systems/registry';
+import { listExtensionExamples, listSystems, useRegistryVersion } from '../../systems/registry';
 
 /** Name field for "Create a campaign": a new, empty campaign stored in this browser. */
 function CreateCampaignForm({ onDone }: { onDone: () => void }) {
@@ -15,6 +15,7 @@ function CreateCampaignForm({ onDone }: { onDone: () => void }) {
   // The game system starts with the one chosen in Settings (D&D 5e unless changed).
   const [system, setSystem] = useState(() => useSettings.getState().defaultSystem);
   const experimental = useExperimentalEnabled();
+  useRegistryVersion((s) => s.version);
   const systems = listSystems().filter((s) => !s.experimental || experimental || s.id === system);
   const [problem, setProblem] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -100,6 +101,8 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
   } = useCampaign.getState();
   const limit = folderLimitReason();
   const experimental = useExperimentalEnabled();
+  useRegistryVersion((s) => s.version);
+  const extensionExamples = listExtensionExamples();
   const [creating, setCreating] = useState(false);
   const zipInput = useRef<HTMLInputElement>(null);
 
@@ -166,12 +169,20 @@ export function CampaignPicker({ compact = false }: { compact?: boolean }) {
             Try the example campaign
           </button>
         )}
-        {/* Draw Steel is experimental: its example shows only while experimental features are on. */}
-        {browserStorageWritable() && experimental && (
-          <button type="button" className="secondary-button" onClick={() => void openExample(false, 'drawsteel')}>
-            Try the Draw Steel example
-          </button>
-        )}
+        {/* Examples of imported extensions; an experimental extension's shows only while experimental features are on. */}
+        {browserStorageWritable() &&
+          extensionExamples
+            .filter(({ extension }) => experimental || !extension.experimental)
+            .map(({ example }) => (
+              <button
+                key={example.id}
+                type="button"
+                className="secondary-button"
+                onClick={() => void openExample(false, example.id)}
+              >
+                Try the {example.label}
+              </button>
+            ))}
       </div>
       {creating && <CreateCampaignForm onDone={() => setCreating(false)} />}
       {limit && (

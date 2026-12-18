@@ -21,7 +21,7 @@ import {
   type OpenCampaign,
   type RecentCampaign,
 } from './recent';
-import { exampleFolder, type ExampleId } from './example';
+import { DND5E_EXAMPLE, exampleFolder, type ExampleId } from './example';
 import {
   CAMPAIGN_CONFIG_FILE,
   LEGACY_SYSTEM,
@@ -394,11 +394,11 @@ export const useCampaign = create<CampaignState>()((set, get) => {
       }
     },
 
-    openExample: async (reset = false, id = 'dnd5e') => {
+    openExample: async (reset = false, id = DND5E_EXAMPLE) => {
       try {
         await get().openFs(new HandleFs(await exampleFolder(reset, id)), 'example', {
           kind: 'example',
-          ...(id === 'dnd5e' ? {} : { example: id }),
+          ...(id === DND5E_EXAMPLE ? {} : { example: id }),
         });
       } catch (e) {
         set({ error: `Could not open the example campaign: ${(e as Error).message}` });

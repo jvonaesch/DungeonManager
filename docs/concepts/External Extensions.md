@@ -1,0 +1,56 @@
+---
+tags: [concept]
+status: experimental
+---
+# External Extensions
+
+Back to [[index]] · Code: `src/extensions/external/` (`package.ts`, `installed.ts`, `loader.ts`, `hostApi.ts`), `ExtensionsGroup` in `SettingsDialog.tsx` · Design background: [[Extension Packs]] · First extension: [[Draw Steel]]
+
+An **external extension** is an extension ([[Game Systems#Registry]]) that is not compiled into the app: a game system, its sheet sections, styles and example campaigns delivered as one `.dmext` file, imported in the settings and registered at start-up like the built-in ones. D&D 5e and the core stay built in.
+
+## Using one
+
+*Settings → App → Extensions* ([[Settings#Extensions]]): *Import extension…* picks a `.dmext` file, a confirmation explains that the extension runs as code, then it is stored, switched on and registered at once. Each extension has a switch, a *Remove* button and shows load errors. Importing a package with the same id and another version updates it (the switch stays); the same version again does nothing. Switching off or removing unregisters it: campaigns of its system fall back to Generic until it is back, and no file changes ([[Game Systems#Campaign configuration]]).
+
+Extensions stay on the device: they are stored in IndexedDB (`dungeon-manager` database, `extensions` store, `installed.ts`), which the web app, the desktop app and the Android app all have, and are loaded again before the first render (`main.tsx` waits for `loadInstalledExtensions()`), so a campaign of an extension's system opens with its own sheets. There is no download from a URL yet: GitHub release assets cannot be fetched by a web page (CORS), so the file is downloaded by hand and imported.
+
+## Package format
+
+A `.dmext` is JSON (`package.ts`, validated with zod; unknown fields are allowed):
+
+| Field | Meaning |
+| --- | --- |
+| `format` | Always `dungeon-manager-extension` |
+| `apiVersion` | Host API version the script was built for (`HOST_API_VERSION`, 1); another one is refused with a message that says which side to update |
+| `id`, `name`, `version`, `description`, `homepage` | Identity; `id` must equal the `id` of the exported extension; `core` and `dnd5e` are refused |
+| `script` | The bundle (see below) |
+| `styles` | Optional CSS, added as `<style data-extension="id">` while the extension is on |
+| `examples` | Example campaigns: `{ id, label, folder, files }` with the files by path inside the campaign |
+
+Packages over 8 MB are refused.
+
+## Host API
+
+The script is an **IIFE** that assigns `var DungeonManagerExtension = { default: <Extension> }`. It leaves out `react`, `react/jsx-runtime` and `@dungeon-manager/host` and reads them from `globalThis.DungeonManagerHost` (set by the loader), so it shares the app's React and building blocks. `hostApi.ts` is that module and the only API: dice (`dice`, `roll`, `formatModifier`), sheet building blocks (`Card`, `Stat`, `ProficiencyMark`, `NumberField`, `TextField`, `Rollable`, `AddButton`, `RemoveButton`, `KindSelect`, `MarkdownField`, `InlineMarkdown`, `Icon`), `restSheet`, `parseDataFile`/`serializeDataFile` and the types (`Extension`, `GameSystem`, `SheetContext`, `SheetSection`, `StatSheet`, …). Removing or changing an export is a breaking change: raise `HOST_API_VERSION`. Adding one is not.
+
+An extension author builds with Vite in library mode (IIFE, those three ids external, globals `DungeonManagerHost.react`, `DungeonManagerHost.jsxRuntime`, `DungeonManagerHost`) and type-checks and tests against a checkout of this repository; the Draw Steel repository is the template (`vite.config.ts`, `scripts/package.mjs`).
+
+## Loading
+
+`loadPackage()` (`loader.ts`) runs the script (`new Function`), checks that it exports an extension with the package's id, sets `external`, `version` and `examples` on it, adds the styles and calls `registerExtension`. `unloadPackage()` undoes it (`unregisterExtension`, style removed). The registry bumps `useRegistryVersion`, so the settings, the campaign picker and `useGameSystem()` update without a reload. Errors are kept per extension and shown in the settings; a broken extension never stops the app from starting.
+
+## Examples
+
+An extension's example campaigns appear as *Try the <label>* buttons in the campaign picker (`listExtensionExamples()`; experimental extensions only while experimental features are on). They are copied into their own browser folder (`folder`, e.g. *Draw Steel Example*) like the built-in one ([[Campaign Vault#Example campaign]]); *Reset example campaign* and reopening on start know them by `id`. If the extension is removed, its example cannot be opened and the folder stays in the browser's storage.
+
+## Trust
+
+Imported code runs in the app's page with the same access as the app, including the open campaign's files. There is no sandbox yet (the plan in [[Extension Packs]] is an iframe or Worker behind a message API); the import confirmation says so. Only import extensions from sources you trust.
+
+## Releasing an extension
+
+The extension repository builds the package in CI and attaches it to a GitHub release (tag `v*`); see its README. It builds against a checkout of this repository (`experimental/game-systems` until the game-system support is in `main`), so a change here that breaks an extension fails its CI.
+
+## Not built yet
+
+Import from a URL, update checks, a sandbox, per-extension permissions, extensions that bring data files or settings pages.

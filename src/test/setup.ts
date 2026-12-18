@@ -12,7 +12,7 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
-// The built-in game systems and extensions (D&D 5e, Draw Steel), as main.tsx registers them, for the component tests
+// The built-in game systems and extensions (core, D&D 5e), as main.tsx registers them, for the component tests
 // (`*.test.tsx`). Loaded in a hook, after the test file was collected: a static import here would load the stores
 // before the test file's `vi.mock` applies. Logic tests skip it (their stores fall back to D&D 5e); one that needs the
 // registry imports `src/extensions` itself.

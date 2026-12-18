@@ -66,7 +66,11 @@ The first group of the **Play** tab (`GameSystemGroup` in `SettingsDialog.tsx`, 
 - **Extensions**: a switch per extension that does not provide the campaign's system (e.g. the D&D 5e SRD search in a Generic campaign), and a note when the campaign names a system that is not installed.
 - The licence notes of the active extensions (SRD 5.2 CC BY 4.0, DRAW STEEL Creator License).
 
-Experimental systems ([[Draw Steel]]) are offered only while experimental features are on; a campaign that already uses one keeps it.
+Experimental systems (such as [[Draw Steel]], an imported extension) are offered only while experimental features are on; a campaign that already uses one keeps it.
+
+## Extensions
+
+*App → Extensions* lists the imported extensions ([[External Extensions]]) with their version and a switch each, a *Remove* button, and *Import extension…*, which picks a `.dmext` file. Importing shows a confirmation first, because an extension is code that runs with the app's access; importing a newer version replaces the old one and keeps its switch. Errors (not a package, other API version, script fails) are shown under the list. Switching an extension off or removing it takes it out of the registry at once; campaigns of its system fall back to Generic until it is back. Code: `ExtensionsGroup` in `SettingsDialog.tsx`.
 
 ## Experimental features
 

@@ -127,7 +127,7 @@ function layoutKey(): string | null {
   const { fs, kind } = useCampaign.getState();
   if (!fs || kind === 'snapshot') return null;
   if (kind !== 'example') return `dm-layout:${fs.name}`;
-  // The D&D example keeps the key it always had; the Draw Steel one gets its own.
+  // The D&D example keeps the key it always had; the examples of extensions get their own.
   return exampleIdOf(fs.name) === 'dnd5e' ? 'dm-layout:example' : `dm-layout:example:${exampleIdOf(fs.name)}`;
 }
 
