@@ -46,7 +46,7 @@ The campaign name in the sidebar header opens a menu with *Reload from disk*, *R
 
 ### Recent campaigns
 
-`recent.ts` keeps up to 8 folder handles in IndexedDB (`idb-keyval`; handles cannot be stored in `localStorage`). Re-opening one asks the browser for permission again if needed (`ensurePermission()`, needs a click). Entries can be removed with the × next to them.
+`recent.ts` keeps up to 8 folder handles in IndexedDB (`idb-keyval`; handles cannot be stored in `localStorage`), store `recent-campaigns` of the `dungeon-manager` database. It is opened with `createSafeStore()` (`idbStore.ts`), which adds the store when the database exists without it: plain `idb-keyval` only creates a store together with its database, so a second store in one database broke whichever was opened second. Re-opening one asks the browser for permission again if needed (`ensurePermission()`, needs a click). Entries can be removed with the × next to them.
 
 ### Reopening on start
 
