@@ -7,6 +7,10 @@ Back to [[index]] · Code: `src/features/srd/` · Styles: `src/styles/library.cs
 
 The library dialog can search the **D&D 5e System Reference Document** and save what it finds as library entries: feats, class features, eldritch invocations and backgrounds as features, spells as spells, and creatures as stat sheet templates. The Equipment card of a stat sheet searches its equipment and magic items ([[#Equipment]]), and creatures can be imported as stat sheets or initiative participants ([[#Creatures]]). The data comes from the free, open source [D&D 5e API](https://www.dnd5eapi.co) (`https://www.dnd5eapi.co`, source: [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api), data: [5e-bits/5e-database](https://github.com/5e-bits/5e-database)). Third-party content, such as *Level Up Advanced 5th Edition* (A5e) and Kobold Press books, comes from [Open5e](https://open5e.com) for every library: feats, backgrounds, spells, creatures, equipment and magic items ([[#Open5e]]).
 
+## Other creature sources
+
+The creature dialog is shared: extensions can bring their own source (the Steel Compendium for Draw Steel), see [[Creature Sources]]. `CreatureActions.tsx` holds the create/initiative/party actions both dialogs use.
+
 ## Using it
 
 Open the [[Library]] (toolbar, or *Add from library* / *Add spell from library* on a stat sheet in edit mode) and switch to **Search the SRD**:

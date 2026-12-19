@@ -21,6 +21,7 @@ import { LibraryDialog, LibraryEntryEditor } from './features/library/LibraryDia
 import { LibraryEntryCard } from './features/library/LibraryEntryCard';
 import { SrdEquipmentDialog } from './features/srd/SrdEquipmentDialog';
 import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
+import { CreatureSourceDialog } from './features/sources/CreatureSourceDialog';
 import { SrdDropDialog } from './features/srd/SrdDropDialog';
 import { SheetDropDialog } from './features/library/SheetDropDialog';
 import { HoverPreview } from './features/text/HoverPreview';
@@ -63,6 +64,7 @@ export default function App() {
       <LibraryEntryEditor />
       <SrdEquipmentDialog />
       <SrdCreatureDialog />
+      <CreatureSourceDialog />
       <SrdDropDialog />
       <SheetDropDialog />
       <HoverPreview />

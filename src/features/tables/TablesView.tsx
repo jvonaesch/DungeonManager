@@ -9,8 +9,7 @@ import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { dirname, displayName, isMarkdownPath } from '../campaign/fs/paths';
 import { useCampaign } from '../campaign/campaignStore';
-import { openSrdCreatures } from '../srd/creaturePicker';
-import { extensionActiveNow } from '../../systems/campaignSystem';
+import { creatureSearchNow, openCreatureSearch } from '../sources/openCreatureSearch';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
 import { draggedPaths, DRAG_TYPE } from '../campaign/actions';
 import { loadCardIndexFile, loadOpenCardIndex, loadTablesFile } from './remoteTable';
@@ -204,7 +203,7 @@ export function TablesView({
   const createLinked = async (table: RollTable, rowId: string, kind: LinkKind) => {
     const folder = dirname(path);
     if (kind === 'srd') {
-      openSrdCreatures({ target: 'file', parent: folder, onCreated: (created) => link(table.id, rowId, created) });
+      openCreatureSearch({ target: 'file', parent: folder, onCreated: (created) => link(table.id, rowId, created) });
       return;
     }
     const text = plainLabel(table.rows.find((r) => r.id === rowId)?.text ?? '');
@@ -820,11 +819,11 @@ function TableCard({
               {
                 label: 'New file for entry',
                 icon: 'file-plus' as const,
-                // The SRD entry needs the D&D 5e extension.
+                // The SRD entry needs the D&D 5e extension or a creature source.
                 submenu: linkItems
-                  .filter((item) => item.kind !== 'srd' || extensionActiveNow('dnd5e'))
+                  .filter((item) => item.kind !== 'srd' || creatureSearchNow().available)
                   .map((item) => ({
-                    label: item.label,
+                    label: item.kind === 'srd' ? creatureSearchNow().menuLabel : item.label,
                     icon: item.icon,
                     onSelect: () => onCreateLinked(table.rows[i].id, item.kind),
                   })),

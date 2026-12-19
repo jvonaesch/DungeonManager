@@ -31,6 +31,8 @@ export type { StatSheet } from '../../types/statSheet';
 // The types an extension is written against.
 export type {
   AttributeDef,
+  CreatureHit,
+  CreatureSource,
   Extension,
   ExtensionExample,
   GameSystem,
@@ -39,5 +41,7 @@ export type {
   SheetLayout,
   SheetSection,
   SkillDef,
+  SourceOptionDef,
+  SourceOptions,
   SystemCommonRoll,
 } from '../../systems/types';
