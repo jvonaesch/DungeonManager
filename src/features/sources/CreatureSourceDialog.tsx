@@ -5,16 +5,16 @@ import type { StatSheet } from '../../types/statSheet';
 import { CreatureActions } from '../srd/CreatureActions';
 import { closeCreatures, useCreaturePicker, type CreatureRequest } from '../srd/creaturePicker';
 import {
-  clearImports,
   filterByName,
-  importFiles,
   listImports,
   sourceOptionsNow,
   useCreatureSources,
+  useSourceInfo,
   useSourceOptions,
   useSourcePrefs,
   type ImportedCreature,
 } from './creatureSources';
+import { SourceDataControls, SourceSetupChoice } from './SourceData';
 import '../../styles/library.css';
 
 /**
@@ -29,8 +29,7 @@ export function CreatureSourceDialog() {
   const ref = useRef<HTMLDialogElement>(null);
   const sources = useCreatureSources();
   const last = useSourcePrefs((s) => s.last);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const source = sources.find((s) => s.id === (chosen ?? last)) ?? sources[0];
+  const source = sources.find((s) => s.id === last) ?? sources[0];
 
   useEffect(() => {
     const dialog = ref.current;
@@ -59,28 +58,45 @@ export function CreatureSourceDialog() {
       {/* Mounted only while open, so the search starts empty every time. */}
       {open && source && request && (
         <div className="feature-library__body">
-          {sources.length > 1 && (
-            <div className="segmented" role="group" aria-label="Creature source">
-              {sources.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="segmented__button"
-                  aria-pressed={s.id === source.id}
-                  onClick={() => {
-                    setChosen(s.id);
-                    useSourcePrefs.getState().setLast(s.id);
-                  }}
-                >
-                  {s.name}
-                </button>
-              ))}
-            </div>
-          )}
-          <SourcePanel key={source.id} source={source} request={request} />
+          <CreatureSourceSearch request={request} />
         </div>
       )}
     </dialog>
+  );
+}
+
+/**
+ * The search of the creature sources: a chooser when there are several, then the chosen source's search. Used by the
+ * dialog and inline in the library's stat sheets (*Search …*, like *Search the SRD*).
+ */
+export function CreatureSourceSearch({ request }: { request: CreatureRequest }) {
+  const sources = useCreatureSources();
+  const last = useSourcePrefs((s) => s.last);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const source = sources.find((s) => s.id === (chosen ?? last)) ?? sources[0];
+  if (!source) return null;
+  return (
+    <>
+      {sources.length > 1 && (
+        <div className="segmented" role="group" aria-label="Creature source">
+          {sources.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="segmented__button"
+              aria-pressed={s.id === source.id}
+              onClick={() => {
+                setChosen(s.id);
+                useSourcePrefs.getState().setLast(s.id);
+              }}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <SourcePanel key={source.id} source={source} request={request} />
+    </>
   );
 }
 
@@ -97,6 +113,9 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
   const [imports, setImports] = useState<ImportedCreature[] | null>(null);
+  const { version, progress } = useSourceInfo(source.id);
+  /** A source with standard data searches only what is stored (downloaded or imported), never online. */
+  const offline = !!source.download;
   const [loaded, setLoaded] = useState<{ key: string; online: SearchState } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -109,19 +128,21 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
     return () => {
       current = false;
     };
-  }, [source.id]);
+  }, [source.id, version]);
 
   const local = imports
     ? filterByName(imports, query).map((c): Result => ({
         key: `file:${c.key}`,
         name: c.name,
-        summary: 'Imported file',
+        // Stored standard data needs no note; next to online results, imported ones are marked.
+        summary: offline ? undefined : 'Imported file',
         imported: c,
       }))
     : [];
   // The online result belongs to one query, set of options and attempt; anything else is still loading.
   const searchKey = `${query}\n${retry}\n${JSON.stringify(options)}`;
-  const online: SearchState = !source.search
+  const online: SearchState =
+    !source.search || offline
     ? { status: 'ready', results: [] }
     : loaded?.key === searchKey
       ? loaded.online
@@ -129,7 +150,7 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
 
   // Online search starts when typing pauses. A change of the options (the repository, say) searches again.
   useEffect(() => {
-    if (!source.search) return;
+    if (!source.search || offline) return;
     const controller = new AbortController();
     const timer = setTimeout(
       () => {
@@ -149,7 +170,7 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
       clearTimeout(timer);
       controller.abort();
     };
-  }, [source, query, searchKey]);
+  }, [source, query, searchKey, offline]);
 
   // Imported creatures stay usable while the online part is loading or down.
   const state: SearchState =
@@ -163,8 +184,18 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
             ? { status: 'ready', results: local }
             : online;
 
+  // First use: nothing stored yet. Ask whether to download the standard data or to import files by hand.
+  if (offline && imports !== null && imports.length === 0)
+    return (
+      <div className="srd-search">
+        <SourceSetupChoice source={source} />
+        <SourceSettings source={source} />
+      </div>
+    );
+
   return (
     <div className="srd-search">
+      {progress && <p className="text-muted" role="status">Updating the stored creatures…</p>}
       <input
         ref={searchRef}
         type="search"
@@ -200,11 +231,7 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
           ))}
         </ul>
       )}
-      <SourceSettings
-        source={source}
-        imports={imports?.length ?? 0}
-        onImported={() => void listImports(source.id).then(setImports)}
-      />
+      <SourceSettings source={source} />
     </div>
   );
 }
@@ -258,36 +285,15 @@ function ResultRow({ source, hit, request }: { source: CreatureSource; hit: Resu
 }
 
 /** The source's options, importing downloaded files, and the licence note. */
-function SourceSettings({
-  source,
-  imports,
-  onImported,
-}: {
-  source: CreatureSource;
-  imports: number;
-  onImported: () => void;
-}) {
+function SourceSettings({ source }: { source: CreatureSource }) {
   const values = useSourceOptions(source);
-  const input = useRef<HTMLInputElement>(null);
-  const [report, setReport] = useState('');
   const hasOptions = (source.options?.length ?? 0) > 0;
-
-  const readFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const texts = await Promise.all([...files].map(async (f) => ({ name: f.name, text: await f.text() })));
-    const result = await importFiles(source, texts, sourceOptionsNow(source));
-    onImported();
-    const failed = result.failed.map((f) => `${f.name}: ${f.error}`).join(' ');
-    setReport(
-      `${result.added} creature${result.added === 1 ? '' : 's'} imported.${failed ? ` Not read: ${failed}` : ''}`,
-    );
-  };
 
   return (
     <>
-      {(hasOptions || source.parseFile) && (
+      {(hasOptions || source.parseFile || source.download) && (
         <details className="srd-search__settings">
-          <summary>Source settings and files</summary>
+          <summary>Source settings and data</summary>
           {hasOptions && (
             <div className="srd-search__options">
               {source.options!.map((option) => {
@@ -344,47 +350,9 @@ function SourceSettings({
               </button>
             </div>
           )}
-          {source.parseFile && (
+          {(source.parseFile || source.download) && (
             <div className="srd-search__files">
-              <p className="text-muted">
-                Downloaded the files yourself? Import them here; the options above say how they are read. They stay on
-                this device.
-              </p>
-              <div className="srd-search__actions">
-                <button type="button" className="secondary-button" onClick={() => input.current?.click()}>
-                  <Icon name="download" size={14} />
-                  Import files…
-                </button>
-                {imports > 0 && (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() =>
-                      void clearImports(source.id).then(() => (setReport('Imported creatures removed.'), onImported()))
-                    }
-                  >
-                    <Icon name="trash" size={14} />
-                    Remove {imports} imported
-                  </button>
-                )}
-              </div>
-              <input
-                ref={input}
-                type="file"
-                multiple
-                accept={source.fileAccept}
-                hidden
-                aria-label={`${source.name} files`}
-                onChange={(e) => {
-                  void readFiles(e.target.files);
-                  e.target.value = '';
-                }}
-              />
-              {report && (
-                <p className="text-muted" role="status">
-                  {report}
-                </p>
-              )}
+              <SourceDataControls source={source} />
             </div>
           )}
         </details>

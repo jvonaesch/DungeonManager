@@ -27,7 +27,8 @@ import { resetExampleCampaign } from '../campaign/exampleReset';
 import { useCampaign } from '../campaign/campaignStore';
 import { systemOf, useCampaignSystem } from '../../systems/campaignSystem';
 import { extensionActive } from '../../systems/campaignConfig';
-import { listExtensions, listSystems, useRegistryVersion } from '../../systems/registry';
+import { getExtension, listExtensions, listSystems, useRegistryVersion } from '../../systems/registry';
+import { SourceDataControls } from '../sources/SourceData';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { canStoreExtensions } from '../../extensions/external/installed';
 import {
@@ -854,8 +855,23 @@ function ExtensionCard({
       )}
       {status}
       {children && <div className="extension-card__actions segmented">{children}</div>}
+      {item?.loaded && <ExtensionSources id={item.id} />}
     </article>
   );
+}
+
+/** The creature sources a loaded extension brings, with their stored data (download, import, remove). */
+function ExtensionSources({ id }: { id: string }) {
+  useRegistryVersion((s) => s.version);
+  const sources = getExtension(id)?.creatureSources ?? [];
+  return sources
+    .filter((source) => source.download || source.parseFile)
+    .map((source) => (
+      <section key={source.id} className="extension-card__source" aria-label={source.name}>
+        <h5 className="extension-card__source-title">{source.name}</h5>
+        <SourceDataControls source={source} />
+      </section>
+    ));
 }
 
 /** A first-party extension: download it or update it from its GitHub releases, or remove it. */

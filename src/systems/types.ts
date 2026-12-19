@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { DiceResult, DiceRoll } from '../features/dice/dice';
-import type { StatSheet } from '../types/statSheet';
+import type { EquipmentItem, Feature, StatSheet } from '../types/statSheet';
 
 /**
  * Game systems and extensions: what a campaign's rules are made of. The core knows no game; D&D 5e, the Generic system and
@@ -180,6 +180,39 @@ export interface Extension {
   examples?: ExtensionExample[];
   /** Where the extension's game gets creatures from, as the SRD does for D&D. See docs/concepts/Creature Sources.md */
   creatureSources?: CreatureSource[];
+  /** Where the extension's game gets features and items from (a section of the library). See docs/concepts/Library Sources.md */
+  librarySources?: LibrarySource[];
+}
+
+/** What a library source offers: feature cards (traits, abilities, perks) or items (equipment, treasures). */
+export type LibrarySourceKind = 'features' | 'items';
+
+/** An entry a library source lists: loaded when it is shown. */
+export interface LibraryHit {
+  /** Unique inside the source and kind; handed back to `load`. */
+  key: string;
+  name: string;
+  /** A short line next to the name, e.g. the class or echelon. */
+  summary?: string;
+}
+
+/**
+ * An online collection of features and items an extension adds to the library, as a section next to the global and
+ * campaign libraries (Draw Steel's Steel Compendium). Its entries are searched with the library's search field, can
+ * be picked like library entries and dragged like SRD results.
+ */
+export interface LibrarySource {
+  id: string;
+  /** Title of the section, e.g. `Steel Compendium`. */
+  name: string;
+  /** Licence or credit text shown under the results. */
+  attribution?: string;
+  homepage?: string;
+  kinds: LibrarySourceKind[];
+  /** Lists the entries of a kind whose name matches the query (every word). */
+  search: (kind: LibrarySourceKind, query: string, signal?: AbortSignal) => Promise<LibraryHit[]>;
+  /** Builds the entry of a hit of `search`. */
+  load: (kind: LibrarySourceKind, hit: LibraryHit, signal?: AbortSignal) => Promise<Feature | EquipmentItem>;
 }
 
 /** One setting of a creature source (the parsing options of the source dialog). */
@@ -227,6 +260,27 @@ export interface CreatureSource {
   parseFile?: (name: string, text: string, options: SourceOptions) => StatSheet[];
   /** What `parseFile` takes, for the file picker (e.g. `.json`). */
   fileAccept?: string;
+  /**
+   * The standard data, downloaded in one go and kept on the device (e.g. the whole bestiary). With it the app asks on
+   * first use whether to download it or to import files by hand, and searches only what is stored.
+   */
+  download?: SourceDownload;
+}
+
+/** How a source downloads its standard data (see `CreatureSource.download`). */
+export interface SourceDownload {
+  /** Where the data comes from, shown before downloading, e.g. `github.com/SteelCompendium/data-bestiary-json`. */
+  from: string;
+  /** A link to it. */
+  url?: string;
+  /** What to expect, e.g. `About 400 stat blocks, a few MB.` */
+  note?: string;
+  /** Downloads and reads everything; reports progress as files done of total. Throws a readable error. */
+  run: (
+    options: SourceOptions,
+    onProgress: (done: number, total: number) => void,
+    signal?: AbortSignal,
+  ) => Promise<StatSheet[]>;
 }
 
 /** An example campaign of an extension: its files by path, copied into its own browser folder when opened. */

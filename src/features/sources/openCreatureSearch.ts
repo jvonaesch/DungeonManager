@@ -18,6 +18,8 @@ export interface CreatureSearchInfo {
   title: string;
   /** Menu text of a table entry's *New file for entry* list. */
   menuLabel: string;
+  /** The library's switch to search the sources inline, e.g. `Search Steel Compendium` (empty for the SRD). */
+  searchLabel: string;
 }
 
 function describe(srd: boolean, names: string[]): CreatureSearchInfo {
@@ -27,14 +29,16 @@ function describe(srd: boolean, names: string[]): CreatureSearchInfo {
       label: 'From SRD…',
       title: 'Import a creature from the D&D 5e SRD',
       menuLabel: 'New Stat Sheet from SRD…',
+      searchLabel: '',
     };
-  if (names.length === 0) return { available: false, label: '', title: '', menuLabel: '' };
+  if (names.length === 0) return { available: false, label: '', title: '', menuLabel: '', searchLabel: '' };
   const name = names.length === 1 ? names[0] : 'a creature source';
   return {
     available: true,
     label: names.length === 1 ? `From ${name}…` : 'From a source…',
     title: `Import a creature from ${name}`,
     menuLabel: `New Stat Sheet from ${names.length === 1 ? name : 'a source'}…`,
+    searchLabel: names.length === 1 ? `Search ${name}` : 'Search the sources',
   };
 }
 

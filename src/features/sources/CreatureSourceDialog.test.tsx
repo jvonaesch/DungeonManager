@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CreatureSourceDialog } from './CreatureSourceDialog';
+import { LibraryContent } from '../library/LibraryDialog';
 import { closeCreatures, openCreatures } from '../srd/creaturePicker';
 import { registerExtension, unregisterExtension } from '../../systems/registry';
 import { useCampaignSystem } from '../../systems/campaignSystem';
@@ -91,5 +92,19 @@ describe('CreatureSourceDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('offline');
     fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
     await screen.findByText('Zombie');
+  });
+});
+
+describe('the stat sheets of the library', () => {
+  it('switch between the saved sheets and the source search, like the SRD search', async () => {
+    const onPick = vi.fn();
+    render(<LibraryContent fixedKind="sheets" onPick={onPick} />);
+    expect(screen.queryByRole('button', { name: /From Demo Compendium/ })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Search Demo Compendium' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Goblin Warrior/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Use this creature/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: 'Goblin Warrior' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Saved' }));
+    expect(screen.queryByText('Goblin Warrior')).toBeNull();
   });
 });

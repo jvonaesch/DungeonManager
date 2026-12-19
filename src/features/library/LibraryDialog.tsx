@@ -16,7 +16,8 @@ import type { Feature, StatSheet } from '../../types/statSheet';
 import { searchFiles, type FileHit } from './fileSearch';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { useSrdAvailable } from '../../systems/campaignSystem';
-import { openCreatureSearch, useCreatureSearch } from '../sources/openCreatureSearch';
+import { useCreatureSearch } from '../sources/openCreatureSearch';
+import { CreatureSourceSearch } from '../sources/CreatureSourceDialog';
 import { pickedItem } from '../srd/equipmentPicker';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
@@ -359,10 +360,14 @@ export function LibraryContent({
   const adapter = adapters[kind];
   /** The SRD search belongs to the D&D 5e extension. */
   const srdOn = useSrdAvailable();
-  const view = adapter.srd && srdOn ? chosenView : 'saved';
-  /** Extensions without the SRD (Draw Steel) bring creature sources instead: a button on the stat sheets tab. */
+  /**
+   * Extensions without the SRD (Draw Steel) bring creature sources instead: the stat sheets get the same switch, and
+   * `srd` then shows the source search (Draw Steel's Steel Compendium).
+   */
   const creatures = useCreatureSearch();
-  const campaignOpen = useCampaign((s) => !!s.fs);
+  const sourceSearch = kind === 'sheets' && !srdOn && creatures.available;
+  const searchable = (adapter.srd && srdOn) || sourceSearch;
+  const view = searchable ? chosenView : 'saved';
   const hasCampaign = useCampaign((s) => !!s.fs);
   const campaign = adapter.useStore((s) => s.campaign);
   const global = adapter.useStore((s) => s.global);
@@ -468,27 +473,13 @@ export function LibraryContent({
             onChange={setKind}
           />
         )}
-        {kind === 'sheets' && !srdOn && creatures.available && (
-          <button
-            type="button"
-            className="secondary-button"
-            title={campaignOpen ? creatures.title : 'Open a campaign to create stat sheets'}
-            disabled={!campaignOpen}
-            onClick={() => {
-              const state = useCampaign.getState();
-              openCreatureSearch({ target: 'file', parent: state.currentFolder() });
-            }}
-          >
-            {creatures.label}
-          </button>
-        )}
-        {adapter.srd && srdOn && (
+        {searchable && (
           <Segmented
             label="Show"
             value={view}
             choices={[
               { value: 'saved', label: 'Saved' },
-              { value: 'srd', label: 'Search the SRD' },
+              { value: 'srd', label: sourceSearch ? creatures.searchLabel : 'Search the SRD' },
             ]}
             onChange={setView}
           />
@@ -499,7 +490,25 @@ export function LibraryContent({
           {error}
         </p>
       )}
-      {view === 'srd' ? (
+      {view === 'srd' && sourceSearch ? (
+        onPick || hasCampaign ? (
+          <CreatureSourceSearch
+            request={
+              onPick
+                ? {
+                    target: 'pick',
+                    onPick: (sheet) => {
+                      onPick(sheet);
+                      close();
+                    },
+                  }
+                : { target: 'file', parent: useCampaign.getState().currentFolder() }
+            }
+          />
+        ) : (
+          <p className="feature-library__empty">Open a campaign to create stat sheets from the search.</p>
+        )
+      ) : view === 'srd' ? (
         <SrdSearch
           key={kind}
           kind={kind === 'sheets' ? 'monsters' : kind === 'items' ? 'equipment' : (kind as 'features' | 'spells')}

@@ -30,6 +30,20 @@ export function CreatureActions({ sheet, request }: { sheet: StatSheet; request:
         Create stat sheet
       </button>
     );
+  if (request.target === 'pick')
+    return (
+      <button
+        type="button"
+        className="mana-button"
+        onClick={() => {
+          closeCreatures();
+          request.onPick(sheet);
+        }}
+      >
+        <Icon name="plus" size={14} />
+        Use this creature
+      </button>
+    );
   const into = request.target === 'party' ? 'party' : 'initiative';
   const add = (withSheet: boolean) => {
     request.onAdd(sheet, count, withSheet);

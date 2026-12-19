@@ -571,6 +571,28 @@ select {
   margin-bottom: 0;
 }
 
+.extension-card__source {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: var(--stroke) solid var(--color-border);
+}
+
+.extension-card__source-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.extension-card__source p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
 .extension-card__badge {
   flex: none;
   padding: 1px 8px;

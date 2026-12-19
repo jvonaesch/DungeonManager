@@ -14,6 +14,11 @@ export type CreatureRequest =
       onCreated?: (path: string) => void;
     }
   | {
+      /** The library picks a stat sheet (e.g. for a table entry or a card): the creature is used as it is. */
+      target: 'pick';
+      onPick: (sheet: StatSheet) => void;
+    }
+  | {
       target: 'initiative' | 'party';
       /** False when the initiative or party cannot get a sheet file next to it (no path known). */
       canSaveSheet: boolean;
