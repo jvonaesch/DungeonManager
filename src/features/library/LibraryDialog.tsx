@@ -16,6 +16,7 @@ import type { Feature, StatSheet } from '../../types/statSheet';
 import { searchFiles, type FileHit } from './fileSearch';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { useSrdAvailable } from '../../systems/campaignSystem';
+import { openCreatureSearch, useCreatureSearch } from '../sources/openCreatureSearch';
 import { pickedItem } from '../srd/equipmentPicker';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
@@ -359,6 +360,9 @@ export function LibraryContent({
   /** The SRD search belongs to the D&D 5e extension. */
   const srdOn = useSrdAvailable();
   const view = adapter.srd && srdOn ? chosenView : 'saved';
+  /** Extensions without the SRD (Draw Steel) bring creature sources instead: a button on the stat sheets tab. */
+  const creatures = useCreatureSearch();
+  const campaignOpen = useCampaign((s) => !!s.fs);
   const hasCampaign = useCampaign((s) => !!s.fs);
   const campaign = adapter.useStore((s) => s.campaign);
   const global = adapter.useStore((s) => s.global);
@@ -463,6 +467,20 @@ export function LibraryContent({
             ]}
             onChange={setKind}
           />
+        )}
+        {kind === 'sheets' && !srdOn && creatures.available && (
+          <button
+            type="button"
+            className="secondary-button"
+            title={campaignOpen ? creatures.title : 'Open a campaign to create stat sheets'}
+            disabled={!campaignOpen}
+            onClick={() => {
+              const state = useCampaign.getState();
+              openCreatureSearch({ target: 'file', parent: state.currentFolder() });
+            }}
+          >
+            {creatures.label}
+          </button>
         )}
         {adapter.srd && srdOn && (
           <Segmented
