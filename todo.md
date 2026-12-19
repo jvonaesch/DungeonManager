@@ -73,3 +73,5 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Draw Steel: Malice tracker for the Director and side-based turn order in the initiative view
 - Draw Steel: double edge / double bane as a tier shift in the dice roller
 - Draw Steel: heroic resource gain at the start of each turn and from victories at the start of a fight
+- Creature sources: parse the Markdown format of the Steel Compendium (`data-bestiary-md`) and offer the other books (heroes, rules, dynamic terrain) as library kinds
+- Creature sources: optional GitHub token setting for a higher API rate limit, and import from a URL

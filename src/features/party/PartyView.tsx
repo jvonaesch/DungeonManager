@@ -37,8 +37,8 @@ import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary, useSheetLibrary } from '../library/sheetLibrary';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
-import { openSrdCreatures } from '../srd/creaturePicker';
-import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
+import { openCreatureSearch, useCreatureSearch } from '../sources/openCreatureSearch';
+import { useGameSystem } from '../../systems/campaignSystem';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
 import { ShortRestDialog } from '../stat-sheet/ShortRestDialog';
@@ -662,8 +662,8 @@ function AddMember({
   const files = useStatSheetFiles(enabled);
   const [selected, setSelected] = useState('');
   const [adHoc, setAdHoc] = useState('');
-  /** The SRD search belongs to the D&D 5e extension. */
-  const srd = useSrdAvailable();
+  /** The D&D 5e SRD, or the creature sources of the campaign's game system. */
+  const search = useCreatureSearch();
   const synced = new Set(party.members.flatMap((m) => (m.sync && m.statSheet ? [m.statSheet] : [])));
   const choices = files?.filter((f) => !synced.has(f.path));
   const addAdHoc = () => {
@@ -672,7 +672,7 @@ function AddMember({
     setAdHoc('');
   };
   const addFromSrd = () =>
-    openSrdCreatures({
+    openCreatureSearch({
       target: 'party',
       canSaveSheet: true,
       onAdd: async (sheet, n, withSheet) => {
@@ -737,15 +737,10 @@ function AddMember({
           <Icon name="plus" size={14} />
           Add ad hoc
         </button>
-        {srd && (
-          <button
-            type="button"
-            className="secondary-button"
-            title="Import a creature from the D&D 5e SRD"
-            onClick={addFromSrd}
-          >
+        {search.available && (
+          <button type="button" className="secondary-button" title={search.title} onClick={addFromSrd}>
             <Icon name="book" size={14} />
-            From SRD…
+            {search.label}
           </button>
         )}
       </span>

@@ -410,3 +410,25 @@
 .feature-library__editor .tables__list > .tables__card {
   margin-block-end: 0;
 }
+
+/* A result of a creature source opens its actions right under it, and the source's settings fold away below the list. */
+.srd-search__item > .srd-search__actions {
+  padding: 0.5rem 0.25rem 0.75rem;
+}
+
+.srd-search__settings {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.srd-search__settings summary {
+  cursor: pointer;
+}
+
+.srd-search__options,
+.srd-search__files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}

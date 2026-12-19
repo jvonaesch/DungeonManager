@@ -178,6 +178,55 @@ export interface Extension {
   version?: string;
   /** Example campaigns the extension brings, offered next to the D&D one (set by the loader from the package). */
   examples?: ExtensionExample[];
+  /** Where the extension's game gets creatures from, as the SRD does for D&D. See docs/concepts/Creature Sources.md */
+  creatureSources?: CreatureSource[];
+}
+
+/** One setting of a creature source (the parsing options of the source dialog). */
+export interface SourceOptionDef {
+  id: string;
+  label: string;
+  hint?: string;
+  type: 'text' | 'boolean' | 'select';
+  /** The choices of a `select`. */
+  choices?: { value: string; label: string }[];
+  default: string | boolean;
+}
+
+/** The values of a source's options by option id (defaults filled in by the app). */
+export type SourceOptions = Record<string, string | boolean>;
+
+/** A creature a source offers: listed by name, loaded into a stat sheet when chosen. */
+export interface CreatureHit {
+  /** Unique inside the source; handed back to `load`. */
+  key: string;
+  name: string;
+  /** A short line under the name, e.g. the family or level. */
+  summary?: string;
+}
+
+/**
+ * A place an extension's creatures come from: an online collection it searches and loads from, and/or files the
+ * user downloaded and imports (`parseFile`). The app stores the imports and the option values, shows the search
+ * dialog and creates the stat sheets or initiative entries. See docs/concepts/Creature Sources.md
+ */
+export interface CreatureSource {
+  id: string;
+  name: string;
+  description: string;
+  /** Licence or credit text shown in the dialog. */
+  attribution?: string;
+  /** Link to where the content lives, shown in the dialog. */
+  homepage?: string;
+  options?: SourceOptionDef[];
+  /** Searches the online collection by name; absent: the source only has imported files. */
+  search?: (query: string, options: SourceOptions, signal?: AbortSignal) => Promise<CreatureHit[]>;
+  /** Builds the stat sheet of a hit of `search`. */
+  load?: (hit: CreatureHit, options: SourceOptions, signal?: AbortSignal) => Promise<StatSheet>;
+  /** Reads a downloaded file into stat sheets (throws a readable error for a file it cannot read). */
+  parseFile?: (name: string, text: string, options: SourceOptions) => StatSheet[];
+  /** What `parseFile` takes, for the file picker (e.g. `.json`). */
+  fileAccept?: string;
 }
 
 /** An example campaign of an extension: its files by path, copied into its own browser folder when opened. */

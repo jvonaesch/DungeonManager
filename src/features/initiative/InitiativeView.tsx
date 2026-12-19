@@ -14,8 +14,8 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
 import { NotesPanel } from '../stat-sheet/MarkdownNotes';
-import { openSrdCreatures } from '../srd/creaturePicker';
-import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
+import { openCreatureSearch, useCreatureSearch } from '../sources/openCreatureSearch';
+import { useGameSystem } from '../../systems/campaignSystem';
 import { openInOtherTile } from '../workspace/workspaceStore';
 import { asksTab } from '../text/linkActions';
 import { checkAfterDamage, savePassed, type ConcentrationCheck, type SaveCheck } from './concentration';
@@ -1093,8 +1093,8 @@ function AddParticipantsCard({
   const parties = campaignFiles?.parties;
   const [selected, setSelected] = useState('');
   const [count, setCount] = useState(1);
-  /** The SRD search belongs to the D&D 5e extension. */
-  const srd = useSrdAvailable();
+  /** The D&D 5e SRD, or the creature sources of the campaign's game system. */
+  const search = useCreatureSearch();
   const [name, setName] = useState('');
   const [libraryCount, setLibraryCount] = useState(1);
   const chosen = files?.find((f) => f.path === selected);
@@ -1133,7 +1133,7 @@ function AddParticipantsCard({
     setName('');
   };
   const addFromSrd = () =>
-    openSrdCreatures({
+    openCreatureSearch({
       target: 'initiative',
       canSaveSheet: path !== undefined,
       onAdd: async (sheet, n, withSheet) => {
@@ -1219,15 +1219,10 @@ function AddParticipantsCard({
           <Icon name="plus" size={14} />
           Add
         </button>
-        {srd && (
-          <button
-            type="button"
-            className="secondary-button"
-            title="Import a creature from the D&D 5e SRD"
-            onClick={addFromSrd}
-          >
+        {search.available && (
+          <button type="button" className="secondary-button" title={search.title} onClick={addFromSrd}>
             <Icon name="book" size={14} />
-            From SRD…
+            {search.label}
           </button>
         )}
       </div>

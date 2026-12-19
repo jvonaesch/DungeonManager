@@ -63,6 +63,7 @@ flowchart LR
 - [[Documents]]: open files, autosave and Ctrl+S, undo and redo (Ctrl+Z / Ctrl+Y), outside changes
 - [[Game Systems]]: one game system per campaign (D&D 5e by default, Generic, experimental Draw Steel), extensions, sheet sections and `campaign.json`
 - [[External Extensions]]: importing extensions (`.dmext`) that add game systems, the host API, trust, building one
+- [[Creature Sources]]: where an extension's creatures come from (the Steel Compendium for Draw Steel), search dialog, parsing options, imported files
 - [[Draw Steel]]: the experimental Draw Steel extension (its own repository) and its example campaign
 - [[Extension Packs]]: the design behind game systems and extensions; pack archives are still planned
 - [[Browser Support]]: which browsers can edit folders, browser copies, export as .zip

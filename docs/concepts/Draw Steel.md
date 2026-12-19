@@ -33,6 +33,10 @@ Draw Steel values without a core field are kept in `ext.drawsteel` (`DrawSteelDa
 
 *The Goblin Warren* for three level 1 heroes (`example/` in the extension repository, bundled into the `.dmext` package and opened with *Try the Draw Steel example* in the campaign picker while the extension is imported). Its stat blocks and texts are written for the example. `cards/warren-cards.json` holds the key foes and the *Goblin Gamble sparks* table, rewritten with Draw Steel conditions; Snik's *Goblin Gamble* ability and the DM summary embed it (`![[warren-cards#Goblin Gamble sparks]]`).
 
+## Steel Compendium
+
+The extension has the **Steel Compendium** as a [[Creature Sources|creature source]]: *From Steel Compendium…* in the initiative and party add cards and the random tables menu search the monsters of the Draw Steel bestiary and make creature sheets of them, as the SRD does for D&D. Details, options and the fallback of importing downloaded JSON files: [[Creature Sources#The Steel Compendium (Draw Steel)]].
+
 ## Licence
 
 Dungeon Manager is an independent product published under the DRAW STEEL Creator License and is not affiliated with MCDM Productions, LLC. DRAW STEEL © 2024 MCDM Productions, LLC. The notice is the extension's `attribution`, shown in Settings while it is on.
