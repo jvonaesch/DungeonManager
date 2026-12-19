@@ -47,7 +47,7 @@ Without the `UPDATE_SIGNING_KEY` secret the step is skipped with a warning and t
 `desktop/updater.cjs`, started from `main.cjs`:
 
 1. About 8 seconds after start, it asks the GitHub API for the latest releases. It takes the newest that has a manifest; drafts are skipped and pre-releases count, since all releases so far are pre-releases.
-2. If that version is newer than the app's (`app.getVersion()`), it downloads the manifest and signature and checks the signature with `desktop/update-public-key.pem`. Anything that fails stays silent, and the next start tries again.
+2. If that version is newer than the app's (`app.getVersion()`), it downloads the manifest and signature and checks the signature with `desktop/update-public-key.pem`. Anything that fails stays silent, and the next start tries again. A version that is no version number, such as `unstable` (builds that are not a release, [[Desktop App#Releasing]]), counts as older than every release, so it is always offered the latest one (`compareVersions` in `updateCore.cjs`; the Android updater uses the same rule in `src/app/pwa/version.ts`).
 3. A dialog says *Dungeon Manager X is available*, with **Update now**, **What's new** (opens the release page), **Later** (asks again next start) and **Skip this version** (stored in `update-state.json` in the user profile).
 4. *Update now* downloads the package into the temp folder, with progress on the taskbar icon, and checks size and SHA-256 against the manifest.
 5. *Restart now* or *When I quit*: the app saves open files, quits, and a detached installer takes over:
