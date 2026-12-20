@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { MenuEntry } from '../../app/menu/menuStore';
 import { useFocusWhenOpen } from '../../app/dialogs/useFocusWhenOpen';
@@ -6,7 +6,8 @@ import { useLibrarySources } from '../sources/librarySources';
 import { srdDragProps } from '../srd/srdDrag';
 import type { SrdEntry } from '../srd/SrdSearch';
 import type { SrdItem } from '../srd/srdApi';
-import type { LibraryHit, LibrarySource, LibrarySourceKind } from '../../systems/types';
+import type { LibraryAbility, LibraryHit, LibrarySource, LibrarySourceKind } from '../../systems/types';
+import { ABILITY_DRAG_TYPE } from './abilityDrag';
 import type { EquipmentItem, Feature } from '../../types/statSheet';
 import { SearchResultRow } from './SearchResultRow';
 
@@ -14,7 +15,7 @@ import { SearchResultRow } from './SearchResultRow';
 const PAGE = 20;
 const DELAY = 250;
 
-type Entry = Feature | EquipmentItem;
+type Entry = Feature | EquipmentItem | LibraryAbility;
 /** Loaded entries by source, kind and key: a result is fetched once. */
 const loaded = new Map<string, Promise<Entry>>();
 
@@ -31,14 +32,25 @@ function loadEntry(source: LibrarySource, kind: LibrarySourceKind, hit: LibraryH
 
 /** The text of an entry: a feature's description, an item's notes. */
 const textOf = (kind: LibrarySourceKind, entry: Entry) =>
-  kind === 'features' ? (entry as Feature).description : ((entry as EquipmentItem).notes ?? '');
+  kind === 'items' ? ((entry as EquipmentItem).notes ?? '') : ((entry as Feature | LibraryAbility).description ?? '');
+
+/** Props that make an ability result draggable onto the abilities section of a sheet. */
+function abilityDragProps(ability: Entry) {
+  return {
+    draggable: true,
+    onDragStart: (e: DragEvent) => {
+      e.dataTransfer.setData(ABILITY_DRAG_TYPE, JSON.stringify({ ability }));
+      e.dataTransfer.effectAllowed = 'copy';
+    },
+  };
+}
 
 /**
  * A loaded entry as the SRD search holds it, so that a result is saved, picked, created and dragged exactly like an SRD
  * result (the library's SRD actions take it as it is).
  */
 export function asSrdEntry(kind: LibrarySourceKind, entry: Entry): SrdEntry {
-  return kind === 'features'
+  return kind !== 'items'
     ? { kind: 'features', entry: entry as Feature }
     : {
         kind: 'equipment',
@@ -69,7 +81,8 @@ export function LibrarySourceSearch({
   draggable = false,
 }: {
   kind: LibrarySourceKind;
-  actions: (item: SrdEntry) => ReactNode;
+  /** The buttons of a result; abilities have none (they are only dragged). */
+  actions?: (item: SrdEntry) => ReactNode;
   menu?: (item: SrdEntry) => MenuEntry[] | Promise<MenuEntry[]>;
   draggable?: boolean;
 }) {
@@ -102,7 +115,7 @@ export function LibrarySourceSearch({
         className="text-input feature-library__search"
         type="search"
         aria-label={`Search ${source.name}`}
-        placeholder={`Search ${source.name} ${kind === 'features' ? 'features' : 'treasures'}…`}
+        placeholder={`Search ${source.name} ${kind === 'features' ? 'features' : kind === 'abilities' ? 'abilities' : 'treasures'}…`}
         value={query}
         ref={searchRef}
         enterKeyHint="search"
@@ -150,7 +163,7 @@ function SourceResults({
   source: LibrarySource;
   kind: LibrarySourceKind;
   query: string;
-  actions: (item: SrdEntry) => ReactNode;
+  actions?: (item: SrdEntry) => ReactNode;
   menu?: (item: SrdEntry) => MenuEntry[] | Promise<MenuEntry[]>;
   draggable: boolean;
 }) {
@@ -226,20 +239,22 @@ function SourceResults({
         <ul className="srd-search__results" aria-label={`${source.name} results`}>
           {visible.map((hit) => {
             const entry = entries[hit.key];
-            const item = entry && entry !== 'error' ? asSrdEntry(kind, entry) : null;
+            const ready = entry && entry !== 'error' ? entry : null;
+            const item = ready && kind !== 'abilities' ? asSrdEntry(kind, ready) : null;
+            const text = ready ? textOf(kind, ready) : undefined;
             return (
               <SearchResultRow
                 key={hit.key}
                 name={hit.name}
                 line={[hit.summary ?? '']}
-                preview={item ? (item.entry.description ?? '') : undefined}
-                description={item ? (item.entry.description ?? '') : undefined}
-                status={entry === 'error' ? { error: 'it did not load' } : item ? undefined : 'loading'}
-                expanded={open === hit.key && !!item}
+                preview={text}
+                description={text}
+                status={entry === 'error' ? { error: 'it did not load' } : ready ? undefined : 'loading'}
+                expanded={open === hit.key && !!ready}
                 onToggle={() => setOpen(open === hit.key ? null : hit.key)}
-                actions={item ? actions(item) : null}
+                actions={item && actions ? actions(item) : null}
                 menu={item && menu ? () => menu(item) : undefined}
-                dragProps={draggable && item ? srdDragProps(item) : undefined}
+                dragProps={draggable && ready ? (item ? srdDragProps(item) : abilityDragProps(ready)) : undefined}
               />
             );
           })}

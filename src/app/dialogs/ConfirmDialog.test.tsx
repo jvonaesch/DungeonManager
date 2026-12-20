@@ -24,6 +24,23 @@ describe('ConfirmDialog', () => {
     await expect(answer).resolves.toBe(true);
   });
 
+  it('takes the focus back when the window regains it, e.g. after a file picker', () => {
+    render(
+      <>
+        <button type="button">Import extension…</button>
+        <ConfirmDialog />
+      </>,
+    );
+    act(() => {
+      void confirm({ title: 'Import Draw Steel?', message: 'Only trusted sources.', confirmLabel: 'Import' });
+    });
+    // The browser restores the focus to the button that opened the file picker.
+    screen.getByRole('button', { name: 'Import extension…' }).focus();
+    fireEvent.focus(window);
+    expect(screen.getByRole('button', { name: 'Import', hidden: true })).toHaveFocus();
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Cancel', hidden: true })));
+  });
+
   it('answers no on Cancel', async () => {
     render(<ConfirmDialog />);
     let answer: Promise<boolean> = Promise.resolve(true);

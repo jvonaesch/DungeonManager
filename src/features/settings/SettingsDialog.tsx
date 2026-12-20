@@ -869,7 +869,7 @@ function ExtensionSources({ id }: { id: string }) {
     .map((source) => (
       <section key={source.id} className="extension-card__source" aria-label={source.name}>
         <h5 className="extension-card__source-title">{source.name}</h5>
-        <SourceDataControls source={source} />
+        <SourceDataControls source={source} settings />
       </section>
     ));
 }

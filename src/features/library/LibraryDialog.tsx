@@ -15,6 +15,7 @@ import { newItemFile } from '../../types/item';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { searchFiles, type FileHit } from './fileSearch';
 import { LibrarySourceSearch, librarySourceLabel, useLibrarySourcesOf } from './LibrarySourceSearch';
+import { useLibrarySources } from '../sources/librarySources';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
 import { useCreatureSearch } from '../sources/openCreatureSearch';
@@ -358,9 +359,17 @@ export function LibraryContent({
   draggable?: boolean;
   onPick?: (entry: Entry, scope?: LibraryScope) => void;
 }) {
-  const [chosenKind, setKind] = useState<LibraryKind>('features');
+  const [chosenKind, setKind] = useState<LibraryKind | 'abilities'>('features');
   const spellsOn = useGameSystem().mechanics.spells !== false;
-  const kind = fixedKind ?? (chosenKind === 'spells' && !spellsOn ? 'features' : chosenKind);
+  /**
+   * The game system's abilities (Draw Steel's, from a library source) have a tab but no saved library: they are only
+   * searched and dragged onto the abilities section, so not when picking.
+   */
+  const abilitySources = useLibrarySources('abilities');
+  const abilityTab = !fixedKind && !onPick && abilitySources.length > 0;
+  const showAbilities = abilityTab && chosenKind === 'abilities';
+  const kind: LibraryKind =
+    fixedKind ?? (chosenKind === 'abilities' || (chosenKind === 'spells' && !spellsOn) ? 'features' : chosenKind);
   const [chosenView, setView] = useState<'saved' | 'srd'>('saved');
   const adapter = adapters[kind];
   /** The SRD search belongs to the D&D 5e extension. */
@@ -470,9 +479,10 @@ export function LibraryContent({
         {!fixedKind && (
           <Segmented
             label="Library type"
-            value={kind}
+            value={showAbilities ? 'abilities' : kind}
             choices={[
               { value: 'features', label: 'Features' },
+              ...(abilityTab ? [{ value: 'abilities' as const, label: 'Abilities' }] : []),
               ...(spellsOn ? [{ value: 'spells' as const, label: 'Spells' }] : []),
               { value: 'sheets', label: 'Stat sheets' },
               { value: 'tables', label: 'Random tables' },
@@ -481,7 +491,7 @@ export function LibraryContent({
             onChange={setKind}
           />
         )}
-        {searchable && (
+        {searchable && !showAbilities && (
           <Segmented
             label="Show"
             value={view}
@@ -505,7 +515,9 @@ export function LibraryContent({
           {error}
         </p>
       )}
-      {view === 'srd' && sourceSearch ? (
+      {showAbilities ? (
+        <LibrarySourceSearch key="abilities" kind="abilities" draggable={draggable} />
+      ) : view === 'srd' && sourceSearch ? (
         onPick || hasCampaign ? (
           <CreatureSourceSearch
             draggable={draggable}

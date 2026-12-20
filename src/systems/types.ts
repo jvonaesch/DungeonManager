@@ -186,8 +186,19 @@ export interface Extension {
   librarySources?: LibrarySource[];
 }
 
-/** What a library source offers: feature cards (traits, abilities, perks) or items (equipment, treasures). */
-export type LibrarySourceKind = 'features' | 'items';
+/** What a library source offers: feature cards, items (equipment, treasures) or the abilities of a game system (a library tab of their own, dragged onto the abilities section). */
+export type LibrarySourceKind = 'features' | 'items' | 'abilities';
+
+/**
+ * An ability of a game system (Draw Steel): the object its abilities section stores, with a `name`, and a
+ * `description` that is only shown as the preview. It has no library of its own: the entries of a source are dragged
+ * onto the section (`ABILITY_DRAG_TYPE`).
+ */
+export interface LibraryAbility {
+  name: string;
+  description?: string;
+  [field: string]: unknown;
+}
 
 /** An entry a library source lists: loaded when it is shown. */
 export interface LibraryHit {
@@ -214,7 +225,11 @@ export interface LibrarySource {
   /** Lists the entries of a kind whose name matches the query (every word). */
   search: (kind: LibrarySourceKind, query: string, signal?: AbortSignal) => Promise<LibraryHit[]>;
   /** Builds the entry of a hit of `search`. */
-  load: (kind: LibrarySourceKind, hit: LibraryHit, signal?: AbortSignal) => Promise<Feature | EquipmentItem>;
+  load: (
+    kind: LibrarySourceKind,
+    hit: LibraryHit,
+    signal?: AbortSignal,
+  ) => Promise<Feature | EquipmentItem | LibraryAbility>;
 }
 
 /** One setting of a creature source (the parsing options of the source dialog). */

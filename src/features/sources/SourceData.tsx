@@ -125,10 +125,13 @@ export function SourceSetupChoice({ source }: { source: CreatureSource }) {
 export function SourceDataControls({
   source,
   progress = true,
+  settings = false,
 }: {
   source: CreatureSource;
   /** Show the download progress here (off where the surrounding view shows it). */
   progress?: boolean;
+  /** In the Settings: the buttons are the segmented buttons of the other settings, in one group. */
+  settings?: boolean;
 }) {
   const info = useSourceInfo(source.id);
   const files = useImport(source);
@@ -146,11 +149,11 @@ export function SourceDataControls({
   return (
     <div className="source-data">
       {status && <p className="text-muted">{status}</p>}
-      <div className="srd-search__actions">
+      <div className={settings ? 'segmented source-data__buttons' : 'srd-search__actions'}>
         {source.download && (
           <button
             type="button"
-            className="secondary-button"
+            className={settings ? 'segmented__button' : 'secondary-button'}
             disabled={!!info.progress}
             onClick={() => void downloadSource(source)}
           >
@@ -159,7 +162,7 @@ export function SourceDataControls({
           </button>
         )}
         {source.parseFile && (
-          <button type="button" className="secondary-button" onClick={files.open}>
+          <button type="button" className={settings ? 'segmented__button' : 'secondary-button'} onClick={files.open}>
             <Icon name="file-plus" size={14} />
             Import files…
           </button>
@@ -167,7 +170,7 @@ export function SourceDataControls({
         {count > 0 && (
           <button
             type="button"
-            className="text-button"
+            className={`${settings ? 'segmented__button' : 'text-button'} source-data__remove`}
             onClick={() => void clearImports(source.id).then(() => files.setReport('Stored creatures removed.'))}
           >
             <Icon name="trash" size={14} />

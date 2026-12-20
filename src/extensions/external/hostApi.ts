@@ -24,6 +24,8 @@ export { MarkdownField } from '../../features/text/MarkdownField';
 export { InlineMarkdown } from '../../features/text/TextView';
 export { Icon } from '../../icons/Icon';
 
+export { ABILITY_DRAG_TYPE, readAbilityDrag } from '../../features/library/abilityDrag';
+
 // Data files, for the extension's tests and its own tools.
 export { parseDataFile, serializeDataFile } from '../../types/dataFile';
 export type { StatSheet } from '../../types/statSheet';
@@ -36,6 +38,7 @@ export type {
   Extension,
   ExtensionExample,
   GameSystem,
+  LibraryAbility,
   LibraryHit,
   LibrarySource,
   LibrarySourceKind,

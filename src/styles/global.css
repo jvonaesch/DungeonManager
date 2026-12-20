@@ -1824,3 +1824,19 @@ select {
   font-size: 0.55em;
   font-weight: 400;
 }
+
+/* The stored-data buttons of a creature source in the Settings: one group that does not stretch, icons on the text line. */
+.source-data__buttons {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+.source-data__buttons .segmented__button svg {
+  flex: none;
+}
+
+/* The button that removes the stored data of a source: red text and icon (the icon follows the text color). */
+.source-data__remove,
+.source-data__remove .icon {
+  color: var(--color-danger);
+}
