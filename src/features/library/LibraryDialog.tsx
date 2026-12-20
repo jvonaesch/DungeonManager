@@ -14,7 +14,7 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { newItemFile } from '../../types/item';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { searchFiles, type FileHit } from './fileSearch';
-import { LibrarySourceResults } from './LibrarySourceResults';
+import { LibrarySourceSearch, librarySourceLabel, useLibrarySourcesOf } from './LibrarySourceSearch';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
 import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
 import { useCreatureSearch } from '../sources/openCreatureSearch';
@@ -371,7 +371,10 @@ export function LibraryContent({
    */
   const creatures = useCreatureSearch();
   const sourceSearch = kind === 'sheets' && !srdOn && creatures.available;
-  const searchable = (adapter.srd && srdOn) || sourceSearch;
+  /** Features and items of the extensions' library sources: the same switch, *Search Steel Compendium*. */
+  const librarySources = useLibrarySourcesOf(kind);
+  const librarySearch = !srdOn && librarySources.length > 0;
+  const searchable = (adapter.srd && srdOn) || sourceSearch || librarySearch;
   const view = searchable ? chosenView : 'saved';
   const hasCampaign = useCampaign((s) => !!s.fs);
   const campaign = adapter.useStore((s) => s.campaign);
@@ -384,7 +387,7 @@ export function LibraryContent({
     if (adapter.has(list, entry.name)) {
       const ok = await confirm({
         title: `Replace “${entry.name}” in the ${libraryName(scope)}?`,
-        message: `The ${libraryName(scope)} already has a ${adapter.noun} with this name. It is replaced by the SRD text.`,
+        message: `The ${libraryName(scope)} already has a ${adapter.noun} with this name. It is replaced by the text of the search result.`,
         confirmLabel: 'Replace',
       });
       if (!ok) return;
@@ -484,7 +487,14 @@ export function LibraryContent({
             value={view}
             choices={[
               { value: 'saved', label: 'Saved' },
-              { value: 'srd', label: sourceSearch ? creatures.searchLabel : 'Search the SRD' },
+              {
+                value: 'srd',
+                label: sourceSearch
+                  ? creatures.searchLabel
+                  : librarySearch
+                    ? librarySourceLabel(librarySources)
+                    : 'Search the SRD',
+              },
             ]}
             onChange={setView}
           />
@@ -514,6 +524,23 @@ export function LibraryContent({
         ) : (
           <p className="feature-library__empty">Open a campaign to create stat sheets from the search.</p>
         )
+      ) : view === 'srd' && librarySearch ? (
+        <LibrarySourceSearch
+          key={kind}
+          kind={kind as 'features' | 'items'}
+          actions={srdActions}
+          menu={
+            hasCampaign && !onPick
+              ? (item) =>
+                  libraryEntryMenu(
+                    kind,
+                    item.kind === 'equipment' ? pickedItem(item.entry) : (item.entry as Entry),
+                    'srd',
+                  )
+              : undefined
+          }
+          draggable={draggable}
+        />
       ) : view === 'srd' ? (
         <SrdSearch
           key={kind}
@@ -676,20 +703,6 @@ function SavedEntries<T extends Entry>({
   }
 
   /** Saves a result of a library source to a library (the same as saving an SRD result). */
-  async function saveFromSource(scope: LibraryScope, entry: T) {
-    const list = scope === 'global' ? global : campaign;
-    if (scope === 'campaign' && !hasCampaign) return;
-    if (adapter.has(list, entry.name)) {
-      const ok = await confirm({
-        title: `Replace “${entry.name}” in the ${libraryName(scope)}?`,
-        message: `The ${libraryName(scope)} already has a ${noun} with this name.`,
-        confirmLabel: 'Replace',
-      });
-      if (!ok) return;
-    }
-    await adapter.useStore.getState().save(scope, entry);
-  }
-
   const searchRef = useRef<HTMLInputElement>(null);
   useFocusWhenOpen(searchRef);
 
@@ -821,25 +834,6 @@ function SavedEntries<T extends Entry>({
             </section>
           );
         })
-      )}
-      {(kind === 'features' || kind === 'items') && (
-        <LibrarySourceResults
-          kind={kind}
-          query={query}
-          draggable={draggable}
-          onPick={
-            onPick
-              ? (entry) => {
-                  // Like an SRD item or a file hit: an unlinked copy.
-                  onPick((kind === 'items' ? toLibraryItem(entry as LibraryItem) : entry) as T);
-                  close();
-                }
-              : undefined
-          }
-          onSave={(scope, entry) =>
-            void saveFromSource(scope, (kind === 'items' ? toLibraryItem(entry as LibraryItem) : entry) as T)
-          }
-        />
       )}
       {onPick && hasCampaign && kind !== 'tables' && (
         <FileResults
