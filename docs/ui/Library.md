@@ -64,7 +64,7 @@ Roll tables of a [[Random Tables View|tables file]] (weather, rumours, loot, …
 
 ## Editing the libraries
 
-The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* / *Stat sheets* / *Random tables* / *Items* at the top switch the kind, *Saved* / *Search the SRD* the view.
+The **Library** button (`book` icon) in the [[Window Layout#Toolbar|toolbar]] opens the same dialog in edit mode, without a stat sheet. *Features* / *Spells* / *Stat sheets* / *Random tables* / *Items* at the top switch the kind, *Saved* / *Search the SRD* the view (without the SRD, *Search Steel Compendium* and the like for the [[Library Sources|library sources]] and [[Creature Sources|creature sources]] of the campaign's extensions, with the same result rows and actions).
 
 ### Library as a tab
 

@@ -4,6 +4,7 @@ import type { CreatureHit, CreatureSource } from '../../systems/types';
 import type { StatSheet } from '../../types/statSheet';
 import { CreatureActions } from '../srd/CreatureActions';
 import { creatureDragProps } from '../srd/srdDrag';
+import { SearchResultRow } from '../library/SearchResultRow';
 import { closeCreatures, useCreaturePicker, type CreatureRequest } from '../srd/creaturePicker';
 import {
   filterByName,
@@ -294,30 +295,28 @@ function ResultRow({
   const error = !source.load && !hit.imported ? 'This source cannot load creatures' : result?.error;
 
   return (
-    <li className="srd-search__item" {...(draggable && sheet ? creatureDragProps(sheet) : {})}>
-      <button type="button" className="feature-library__pick" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="feature-library__name">
-          <strong>{hit.name}</strong>
-          {hit.summary && <span className="text-muted"> · {hit.summary}</span>}
-        </span>
-      </button>
-      {open && (
-        <div className="srd-search__actions">
-          {!sheet && !error && (
-            <span className="text-muted" role="status">
-              Loading…
-            </span>
-          )}
-          {error && (
-            <span className="text-muted" role="alert">
-              Could not load it ({error}).
-            </span>
-          )}
-          {sheet && <CreatureActions sheet={sheet} request={request} />}
-        </div>
-      )}
-    </li>
+    <SearchResultRow
+      name={hit.name}
+      line={[hit.summary ?? '']}
+      preview={sheet ? creaturePreview(sheet) : undefined}
+      description={sheet ? creatureText(sheet) : undefined}
+      status={error ? { error } : sheet || !(open || preload) ? undefined : 'loading'}
+      expanded={open}
+      onToggle={() => setOpen((o) => !o)}
+      actions={sheet ? <CreatureActions sheet={sheet} request={request} /> : null}
+      dragProps={draggable && sheet ? creatureDragProps(sheet) : undefined}
+    />
   );
+}
+
+/** The popup text of a creature: its features (traits and abilities), like the SRD creature text. */
+function creatureText(sheet: StatSheet): string {
+  return sheet.features.map((f) => `**${f.name}.** ${f.description ?? ''}`.trim()).join('\n\n');
+}
+
+/** The line under the name: the names of its features. */
+function creaturePreview(sheet: StatSheet): string {
+  return sheet.features.map((f) => f.name).join(', ');
 }
 
 /** The source's options, importing downloaded files, and the licence note. */

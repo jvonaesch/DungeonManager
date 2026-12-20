@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Popup } from '../../app/dialogs/Popup';
-import { InlinePreview } from '../text/TextView';
 import { useFocusWhenOpen } from '../../app/dialogs/useFocusWhenOpen';
-import { MarkdownField } from '../text/MarkdownField';
 import { Icon } from '../../icons/Icon';
 import type { Feature } from '../../types/statSheet';
 import type { LibrarySpell } from '../library/spellLibrary';
@@ -42,7 +39,8 @@ import {
 import { describeOpen5eItem, open5eCreature, open5eCreatureKind, open5eItem } from './open5eContent';
 import { toCreature, withSpellDocs, type SrdCreature } from './srdCreatures';
 import { srdDragProps } from './srdDrag';
-import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
+import type { MenuEntry } from '../../app/menu/menuStore';
+import { SearchResultRow } from '../library/SearchResultRow';
 
 /** How many results are shown (and their details loaded) at a time. */
 const PAGE = 20;
@@ -406,7 +404,7 @@ export function SrdSearch({
   );
 }
 
-/** One result: its name and origin line and a preview; pressing it opens a popup with its text and the actions. */
+/** One SRD or Open5e result, in the row every library search shares. */
 function ResultRow({
   name,
   line,
@@ -428,37 +426,19 @@ function ResultRow({
   menu?: (item: SrdEntry) => MenuEntry[] | Promise<MenuEntry[]>;
   draggable: boolean;
 }) {
-  const text = line.filter(Boolean).join(' · ');
   return (
-    <li
-      className="srd-search__item"
-      {...(draggable && item ? srdDragProps(item) : {})}
-      onContextMenu={(e) => {
-        if (!item || !menu) return;
-        e.preventDefault();
-        const at = { x: e.clientX, y: e.clientY };
-        void Promise.resolve(menu(item)).then((entries) => entries.length && openMenu(at, entries, `${name} options`));
-      }}
-    >
-      <button type="button" className="feature-library__pick" aria-haspopup="dialog" onClick={onToggle}>
-        <span className="feature-library__name">
-          <strong>{name}</strong>
-          {text && <span className="text-muted"> · {text}</span>}
-        </span>
-        {item && (
-          <span className="feature-library__description text-muted">
-            <InlinePreview text={previewText(item)} />
-          </span>
-        )}
-        {failed && <span className="text-muted">Could not load the details.</span>}
-      </button>
-      {expanded && item && (
-        <Popup open title={name} onClose={onToggle} footer={<div className="srd-search__actions">{actions(item)}</div>}>
-          {text && <p className="text-muted">{text}</p>}
-          <MarkdownField label={`${name} description`} value={item.entry.description ?? ''} editable={false} />
-        </Popup>
-      )}
-    </li>
+    <SearchResultRow
+      name={name}
+      line={line}
+      preview={item ? previewText(item) : undefined}
+      description={item ? (item.entry.description ?? '') : undefined}
+      status={failed ? { error: 'the details did not load' } : item ? undefined : 'loading'}
+      expanded={expanded && !!item}
+      onToggle={onToggle}
+      actions={item ? actions(item) : null}
+      menu={item && menu ? () => menu(item) : undefined}
+      dragProps={draggable && item ? srdDragProps(item) : undefined}
+    />
   );
 }
 
