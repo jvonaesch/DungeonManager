@@ -3,7 +3,8 @@ import { FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE } from '../cards/cardEdits';
 import { SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
 import type { SrdEntry } from './SrdSearch';
 import { pickedItem } from './equipmentPicker';
-import { LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson } from '../library/libraryFiles';
+import { LIBRARY_ENTRY_DRAG_TYPE, LIBRARY_SHEET_DRAG_TYPE, libraryEntryDragJson } from '../library/libraryFiles';
+import type { StatSheet } from '../../types/statSheet';
 
 /**
  * Dragging results of the SRD search. A result is dragged as an {@link SRD_DRAG_TYPE} (JSON `{ kind, entry }`), which a
@@ -52,6 +53,23 @@ export function srdDragProps(item: SrdEntry) {
       if (item.kind === 'spells') data.setData(LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson('spells', item.entry));
       if (item.kind === 'monsters')
         data.setData(LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson('sheets', item.entry.sheet));
+      data.effectAllowed = 'copy';
+    },
+  };
+}
+
+/**
+ * Props that make a creature of a creature source draggable: like an SRD creature (card indexes, the file tree) and, as
+ * a stat sheet template, into initiatives and parties (see library/libraryFiles.ts).
+ */
+export function creatureDragProps(sheet: StatSheet) {
+  return {
+    draggable: true,
+    onDragStart: (e: DragEvent) => {
+      const data = e.dataTransfer;
+      data.setData(SRD_DRAG_TYPE, JSON.stringify({ kind: 'monsters', entry: { sheet } }));
+      data.setData(LIBRARY_ENTRY_DRAG_TYPE, libraryEntryDragJson('sheets', sheet));
+      data.setData(LIBRARY_SHEET_DRAG_TYPE, JSON.stringify(sheet));
       data.effectAllowed = 'copy';
     },
   };

@@ -25,6 +25,8 @@ In [[Stat Sheet View#Modes|edit mode]], the *Features & Traits* and *Spellcastin
 
 The pick dialog (title *Add from library*) has two views:
 
+(The type selector and the *Saved* / *Search …* switch sit on rows of their own, `.feature-library__views`: the switch only shows for some types, so next to the selector it would move the selector's line breaks when another type is chosen. Each selector's radio group has its own name, `useId`, since the library tab and the popup can both be mounted.)
+
 - **Saved** lists *This campaign* and *All campaigns* (without an open campaign only the global one), each sorted by name, with a search field that matches name, source and description (for spells also the level, e.g. "cantrip" or "level 3"); all words must match. Clicking an entry opens it in a [[Popup]] (like the *Enlarge* button of a card) with the entry's text and, in its footer, *Cancel* and *Use this feature* (or spell, item, table, stat sheet); *Use this …* adds a **copy** to the sheet and closes the dialog; later changes to the library do not change sheets, and changes on a sheet do not change the library until it is saved again.
 - **Search the SRD** searches the D&D 5e SRD and A5e and other third-party books on Open5e ([[SRD Import#Sources]]). Clicking a result opens a read-only [[Popup]] with its text; *Add to sheet* in the popup's footer adds it and saves it to the campaign library (unless the campaign has an entry with that name).
 

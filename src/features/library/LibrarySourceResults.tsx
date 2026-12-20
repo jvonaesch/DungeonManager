@@ -66,20 +66,31 @@ export function LibrarySourceResults({
 }) {
   const sources = useLibrarySources(kind);
   const text = query.trim();
-  if (text.length < MIN_QUERY) return null;
   return (
     <>
-      {sources.map((source) => (
-        <SourceSection
-          key={source.id}
-          source={source}
-          kind={kind}
-          query={text}
-          draggable={draggable}
-          onPick={onPick}
-          onSave={onSave}
-        />
-      ))}
+      {sources.map((source) =>
+        text.length < MIN_QUERY ? (
+          <section key={source.id} className="feature-library__section" aria-label={source.name}>
+            <div className="feature-library__section-head">
+              <h3>{source.name}</h3>
+            </div>
+            <p className="text-muted feature-library__hint">
+              Type at least {MIN_QUERY} letters in the search field to find{' '}
+              {kind === 'features' ? 'features, abilities and perks' : 'treasures'} here.
+            </p>
+          </section>
+        ) : (
+          <SourceSection
+            key={source.id}
+            source={source}
+            kind={kind}
+            query={text}
+            draggable={draggable}
+            onPick={onPick}
+            onSave={onSave}
+          />
+        ),
+      )}
     </>
   );
 }
@@ -130,10 +141,10 @@ function SourceSection({
     };
   }, [source, kind, query, key]);
 
-  const loadAnd = (hit: LibraryHit, use: (entry: Entry) => void) => {
+  const loadAnd = (hit: LibraryHit, apply: (entry: Entry) => void) => {
     const own = entries[hit.key];
-    if (own && own !== 'error') return use(own);
-    void loadEntry(source, kind, hit).then(use, () => undefined);
+    if (own && own !== 'error') return apply(own);
+    void loadEntry(source, kind, hit).then(apply, () => undefined);
   };
 
   const noun = kind === 'features' ? 'features' : 'items';

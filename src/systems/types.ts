@@ -112,6 +112,8 @@ export interface SystemMechanics {
   hitDice: boolean;
   /** Coins in the equipment card. */
   currency: boolean;
+  /** The spells library (and its tab in the library dialog); absent means true. */
+  spells?: boolean;
 }
 
 export interface GameSystem {

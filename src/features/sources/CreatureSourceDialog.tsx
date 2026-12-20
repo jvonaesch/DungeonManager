@@ -3,6 +3,7 @@ import { Icon } from '../../icons/Icon';
 import type { CreatureHit, CreatureSource } from '../../systems/types';
 import type { StatSheet } from '../../types/statSheet';
 import { CreatureActions } from '../srd/CreatureActions';
+import { creatureDragProps } from '../srd/srdDrag';
 import { closeCreatures, useCreaturePicker, type CreatureRequest } from '../srd/creaturePicker';
 import {
   filterByName,
@@ -69,7 +70,14 @@ export function CreatureSourceDialog() {
  * The search of the creature sources: a chooser when there are several, then the chosen source's search. Used by the
  * dialog and inline in the library's stat sheets (*Search …*, like *Search the SRD*).
  */
-export function CreatureSourceSearch({ request }: { request: CreatureRequest }) {
+export function CreatureSourceSearch({
+  request,
+  draggable = false,
+}: {
+  request: CreatureRequest;
+  /** Results can be dragged out (the library tab). */
+  draggable?: boolean;
+}) {
   const sources = useCreatureSources();
   const last = useSourcePrefs((s) => s.last);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -95,7 +103,7 @@ export function CreatureSourceSearch({ request }: { request: CreatureRequest }) 
           ))}
         </div>
       )}
-      <SourcePanel key={source.id} source={source} request={request} />
+      <SourcePanel key={source.id} source={source} request={request} draggable={draggable} />
     </>
   );
 }
@@ -108,7 +116,15 @@ interface Result extends CreatureHit {
 type SearchState =
   { status: 'loading' } | { status: 'ready'; results: Result[] } | { status: 'error'; message: string };
 
-function SourcePanel({ source, request }: { source: CreatureSource; request: CreatureRequest }) {
+function SourcePanel({
+  source,
+  request,
+  draggable,
+}: {
+  source: CreatureSource;
+  request: CreatureRequest;
+  draggable: boolean;
+}) {
   const options = useSourceOptions(source);
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
@@ -226,8 +242,16 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
       )}
       {state.status === 'ready' && state.results.length > 0 && (
         <ul className="srd-search__results" aria-label={`${source.name} results`}>
-          {state.results.map((hit) => (
-            <ResultRow key={hit.key} source={source} hit={hit} request={request} />
+          {state.results.map((hit, i) => (
+            // The first results are loaded right away when they can be dragged: a drag needs the sheet at hand.
+            <ResultRow
+              key={hit.key}
+              source={source}
+              hit={hit}
+              request={request}
+              draggable={draggable}
+              preload={draggable && i < 20}
+            />
           ))}
         </ul>
       )}
@@ -236,12 +260,24 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
   );
 }
 
-function ResultRow({ source, hit, request }: { source: CreatureSource; hit: Result; request: CreatureRequest }) {
+function ResultRow({
+  source,
+  hit,
+  request,
+  draggable,
+  preload,
+}: {
+  source: CreatureSource;
+  hit: Result;
+  request: CreatureRequest;
+  draggable: boolean;
+  preload: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [fetched, setFetched] = useState<{ key: string; sheet?: StatSheet; error?: string } | null>(null);
 
   useEffect(() => {
-    if (!open || hit.imported) return;
+    if (!(open || preload) || hit.imported) return;
     if (!source.load) return;
     const controller = new AbortController();
     Promise.resolve()
@@ -251,14 +287,14 @@ function ResultRow({ source, hit, request }: { source: CreatureSource; hit: Resu
         (e: Error) => !controller.signal.aborted && setFetched({ key: hit.key, error: e.message }),
       );
     return () => controller.abort();
-  }, [open, hit, source]);
+  }, [open, preload, hit, source]);
 
   const result = hit.imported ? { key: hit.key, sheet: hit.imported.sheet } : fetched?.key === hit.key ? fetched : null;
   const sheet = result?.sheet;
   const error = !source.load && !hit.imported ? 'This source cannot load creatures' : result?.error;
 
   return (
-    <li className="srd-search__item">
+    <li className="srd-search__item" {...(draggable && sheet ? creatureDragProps(sheet) : {})}>
       <button type="button" className="feature-library__pick" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className="feature-library__name">
           <strong>{hit.name}</strong>

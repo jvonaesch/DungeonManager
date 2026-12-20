@@ -16,7 +16,7 @@ import type { Feature, StatSheet } from '../../types/statSheet';
 import { searchFiles, type FileHit } from './fileSearch';
 import { LibrarySourceResults } from './LibrarySourceResults';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
-import { useSrdAvailable } from '../../systems/campaignSystem';
+import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
 import { useCreatureSearch } from '../sources/openCreatureSearch';
 import { CreatureSourceSearch } from '../sources/CreatureSourceDialog';
 import { pickedItem } from '../srd/equipmentPicker';
@@ -321,13 +321,16 @@ function Segmented<T extends string>({
   choices: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
+  // The library tab and the library popup can both be mounted: a radio group spans the whole page, so each needs its
+  // own name.
+  const name = useId();
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
       {choices.map((choice) => (
         <label key={choice.value} className="segmented__option">
           <input
             type="radio"
-            name={label}
+            name={name}
             value={choice.value}
             checked={value === choice.value}
             onChange={() => onChange(choice.value)}
@@ -356,7 +359,8 @@ export function LibraryContent({
   onPick?: (entry: Entry, scope?: LibraryScope) => void;
 }) {
   const [chosenKind, setKind] = useState<LibraryKind>('features');
-  const kind = fixedKind ?? chosenKind;
+  const spellsOn = useGameSystem().mechanics.spells !== false;
+  const kind = fixedKind ?? (chosenKind === 'spells' && !spellsOn ? 'features' : chosenKind);
   const [chosenView, setView] = useState<'saved' | 'srd'>('saved');
   const adapter = adapters[kind];
   /** The SRD search belongs to the D&D 5e extension. */
@@ -466,7 +470,7 @@ export function LibraryContent({
             value={kind}
             choices={[
               { value: 'features', label: 'Features' },
-              { value: 'spells', label: 'Spells' },
+              ...(spellsOn ? [{ value: 'spells' as const, label: 'Spells' }] : []),
               { value: 'sheets', label: 'Stat sheets' },
               { value: 'tables', label: 'Random tables' },
               { value: 'items', label: 'Items' },
@@ -494,6 +498,7 @@ export function LibraryContent({
       {view === 'srd' && sourceSearch ? (
         onPick || hasCampaign ? (
           <CreatureSourceSearch
+            draggable={draggable}
             request={
               onPick
                 ? {

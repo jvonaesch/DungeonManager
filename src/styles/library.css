@@ -177,9 +177,12 @@
 }
 
 /* Kind (features / spells) and view (saved / SRD) switches at the top of the dialog. */
+/* The type selector and the Saved / Search switch each on a row of their own: the switch only shows for some types,
+   so beside the selector it would move the selector's line breaks whenever another type is chosen. */
 .feature-library__views {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 
