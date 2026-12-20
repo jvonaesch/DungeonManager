@@ -415,7 +415,10 @@ describe('SRD search in the library dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add spell from library' }));
     expect(screen.queryByRole('radiogroup', { name: 'Library type', hidden: true })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Search the SRD', hidden: true }));
-    fireEvent.click(await screen.findByRole('button', { name: /^Fireball.*Level 3 Evocation/, hidden: true }));
+    // The SRD data loads on the first search, which can take over a second while the whole suite runs.
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Fireball.*Level 3 Evocation/, hidden: true }, { timeout: 5000 }),
+    );
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add to sheet', hidden: true })));
     const fireball = {
       name: 'Fireball',

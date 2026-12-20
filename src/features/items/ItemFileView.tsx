@@ -16,6 +16,7 @@ import { AddButton, NumberField, RemoveButton, TextField } from '../stat-sheet/f
 import { PortraitField } from '../stat-sheet/PortraitField';
 import { usePortraitBanner } from '../stat-sheet/portraitBanner';
 import { openSrdEquipment } from '../srd/equipmentPicker';
+import { useSrdAvailable } from '../../systems/campaignSystem';
 import { useDecoupleMissing } from '../library/useDecoupleMissing';
 import { MarkdownField } from '../text/MarkdownField';
 import {
@@ -56,6 +57,8 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
   const source = synced ? itemSourceOf(own, lookup) : undefined;
   const fields = edit && (!synced || !!source);
   const latest = useRef(own);
+  /** The SRD search belongs to the D&D 5e extension. */
+  const srd = useSrdAvailable();
   useEffect(() => {
     latest.current = own;
   }, [own]);
@@ -236,18 +239,20 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
             <>
               <div className="item-file__pack-add">
                 <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
-                <button
-                  type="button"
-                  className="text-button sheet__add"
-                  onClick={() =>
-                    openSrdEquipment((picked) =>
-                      setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
-                    )
-                  }
-                >
-                  <Icon name="book" size={14} />
-                  Add from SRD
-                </button>
+                {srd && (
+                  <button
+                    type="button"
+                    className="text-button sheet__add"
+                    onClick={() =>
+                      openSrdEquipment((picked) =>
+                        setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
+                      )
+                    }
+                  >
+                    <Icon name="book" size={14} />
+                    Add from SRD
+                  </button>
+                )}
               </div>
               <p className="text-muted item-file__pack-hint">
                 A pack can be unpacked on a stat sheet: it is replaced by these items.

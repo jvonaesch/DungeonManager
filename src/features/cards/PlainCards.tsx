@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from './cardTools';
 import type { CardToolsKind } from './cardToolsConfig';
-import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
+import { restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
+import { useGameSystem } from '../../systems/campaignSystem';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { Icon } from '../../icons/Icon';
 import { PortraitButton } from '../stat-sheet/PortraitButton';
@@ -516,11 +517,12 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
     file && useWorkspace.getState().openFile(file, { newTab: asksTab(e) });
   const onLive = (values: Partial<LiveValues>) => file && sheet && writeLiveValues(file, sheet, values);
   const [restNote, setRestNote] = useTimedNote();
+  const system = useGameSystem();
   const rest = (kind: RestKind) => {
     if (!file || !sheet) return;
-    const result = restSheet(sheet, kind);
+    const result = restSheet(sheet, kind, system);
     if (result.sheet !== sheet) useDocuments.getState().setText(file, serializeDataFile(result.sheet));
-    setRestNote(restMessage(kind, result.restored));
+    setRestNote(restMessage(kind, result.restored, undefined, system));
   };
   return (
     <PlainCard
@@ -538,8 +540,13 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
           ? { label: 'Open stat sheet', icon: 'user', onSelect: () => open({ ctrlKey: false, shiftKey: false }) }
           : null,
         file && sheet ? 'separator' : null,
-        file && sheet ? { label: REST_LABELS.short, icon: 'hourglass', onSelect: () => rest('short') } : null,
-        file && sheet ? { label: REST_LABELS.long, icon: 'moon', onSelect: () => rest('long') } : null,
+        ...(file && sheet
+          ? system.rests.kinds.map((kind) => ({
+              label: system.rests.labels[kind],
+              icon: kind === 'short' ? ('hourglass' as const) : ('moon' as const),
+              onSelect: () => rest(kind),
+            }))
+          : []),
         ...endEntries(actions, 'stat card'),
       ]}
       title={

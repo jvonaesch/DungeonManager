@@ -14,7 +14,12 @@ import { useWorkspace } from '../workspace/workspaceStore';
 import { newItemFile } from '../../types/item';
 import type { Feature, StatSheet } from '../../types/statSheet';
 import { searchFiles, type FileHit } from './fileSearch';
+import { LibrarySourceSearch, librarySourceLabel, useLibrarySourcesOf } from './LibrarySourceSearch';
+import { useLibrarySources } from '../sources/librarySources';
 import { SrdSearch, type SrdEntry } from '../srd/SrdSearch';
+import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
+import { useCreatureSearch } from '../sources/openCreatureSearch';
+import { CreatureSourceSearch } from '../sources/CreatureSourceDialog';
 import { pickedItem } from '../srd/equipmentPicker';
 import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
@@ -317,13 +322,16 @@ function Segmented<T extends string>({
   choices: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
+  // The library tab and the library popup can both be mounted: a radio group spans the whole page, so each needs its
+  // own name.
+  const name = useId();
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
       {choices.map((choice) => (
         <label key={choice.value} className="segmented__option">
           <input
             type="radio"
-            name={label}
+            name={name}
             value={choice.value}
             checked={value === choice.value}
             onChange={() => onChange(choice.value)}
@@ -351,11 +359,32 @@ export function LibraryContent({
   draggable?: boolean;
   onPick?: (entry: Entry, scope?: LibraryScope) => void;
 }) {
-  const [chosenKind, setKind] = useState<LibraryKind>('features');
-  const kind = fixedKind ?? chosenKind;
+  const [chosenKind, setKind] = useState<LibraryKind | 'abilities'>('features');
+  const spellsOn = useGameSystem().mechanics.spells !== false;
+  /**
+   * The game system's abilities (Draw Steel's, from a library source) have a tab but no saved library: they are only
+   * searched and dragged onto the abilities section, so not when picking.
+   */
+  const abilitySources = useLibrarySources('abilities');
+  const abilityTab = !fixedKind && !onPick && abilitySources.length > 0;
+  const showAbilities = abilityTab && chosenKind === 'abilities';
+  const kind: LibraryKind =
+    fixedKind ?? (chosenKind === 'abilities' || (chosenKind === 'spells' && !spellsOn) ? 'features' : chosenKind);
   const [chosenView, setView] = useState<'saved' | 'srd'>('saved');
   const adapter = adapters[kind];
-  const view = adapter.srd ? chosenView : 'saved';
+  /** The SRD search belongs to the D&D 5e extension. */
+  const srdOn = useSrdAvailable();
+  /**
+   * Extensions without the SRD (Draw Steel) bring creature sources instead: the stat sheets get the same switch, and
+   * `srd` then shows the source search (Draw Steel's Steel Compendium).
+   */
+  const creatures = useCreatureSearch();
+  const sourceSearch = kind === 'sheets' && !srdOn && creatures.available;
+  /** Features and items of the extensions' library sources: the same switch, *Search Steel Compendium*. */
+  const librarySources = useLibrarySourcesOf(kind);
+  const librarySearch = !srdOn && librarySources.length > 0;
+  const searchable = (adapter.srd && srdOn) || sourceSearch || librarySearch;
+  const view = searchable ? chosenView : 'saved';
   const hasCampaign = useCampaign((s) => !!s.fs);
   const campaign = adapter.useStore((s) => s.campaign);
   const global = adapter.useStore((s) => s.global);
@@ -367,7 +396,7 @@ export function LibraryContent({
     if (adapter.has(list, entry.name)) {
       const ok = await confirm({
         title: `Replace “${entry.name}” in the ${libraryName(scope)}?`,
-        message: `The ${libraryName(scope)} already has a ${adapter.noun} with this name. It is replaced by the SRD text.`,
+        message: `The ${libraryName(scope)} already has a ${adapter.noun} with this name. It is replaced by the text of the search result.`,
         confirmLabel: 'Replace',
       });
       if (!ok) return;
@@ -450,10 +479,11 @@ export function LibraryContent({
         {!fixedKind && (
           <Segmented
             label="Library type"
-            value={kind}
+            value={showAbilities ? 'abilities' : kind}
             choices={[
               { value: 'features', label: 'Features' },
-              { value: 'spells', label: 'Spells' },
+              ...(abilityTab ? [{ value: 'abilities' as const, label: 'Abilities' }] : []),
+              ...(spellsOn ? [{ value: 'spells' as const, label: 'Spells' }] : []),
               { value: 'sheets', label: 'Stat sheets' },
               { value: 'tables', label: 'Random tables' },
               { value: 'items', label: 'Items' },
@@ -461,13 +491,20 @@ export function LibraryContent({
             onChange={setKind}
           />
         )}
-        {adapter.srd && (
+        {searchable && !showAbilities && (
           <Segmented
             label="Show"
             value={view}
             choices={[
               { value: 'saved', label: 'Saved' },
-              { value: 'srd', label: 'Search the SRD' },
+              {
+                value: 'srd',
+                label: sourceSearch
+                  ? creatures.searchLabel
+                  : librarySearch
+                    ? librarySourceLabel(librarySources)
+                    : 'Search the SRD',
+              },
             ]}
             onChange={setView}
           />
@@ -478,7 +515,45 @@ export function LibraryContent({
           {error}
         </p>
       )}
-      {view === 'srd' ? (
+      {showAbilities ? (
+        <LibrarySourceSearch key="abilities" kind="abilities" draggable={draggable} />
+      ) : view === 'srd' && sourceSearch ? (
+        onPick || hasCampaign ? (
+          <CreatureSourceSearch
+            draggable={draggable}
+            request={
+              onPick
+                ? {
+                    target: 'pick',
+                    onPick: (sheet) => {
+                      onPick(sheet);
+                      close();
+                    },
+                  }
+                : { target: 'file', parent: useCampaign.getState().currentFolder() }
+            }
+          />
+        ) : (
+          <p className="feature-library__empty">Open a campaign to create stat sheets from the search.</p>
+        )
+      ) : view === 'srd' && librarySearch ? (
+        <LibrarySourceSearch
+          key={kind}
+          kind={kind as 'features' | 'items'}
+          actions={srdActions}
+          menu={
+            hasCampaign && !onPick
+              ? (item) =>
+                  libraryEntryMenu(
+                    kind,
+                    item.kind === 'equipment' ? pickedItem(item.entry) : (item.entry as Entry),
+                    'srd',
+                  )
+              : undefined
+          }
+          draggable={draggable}
+        />
+      ) : view === 'srd' ? (
         <SrdSearch
           key={kind}
           kind={kind === 'sheets' ? 'monsters' : kind === 'items' ? 'equipment' : (kind as 'features' | 'spells')}
@@ -639,6 +714,7 @@ function SavedEntries<T extends Entry>({
     await adapter.useStore.getState().save(target, entry);
   }
 
+  /** Saves a result of a library source to a library (the same as saving an SRD result). */
   const searchRef = useRef<HTMLInputElement>(null);
   useFocusWhenOpen(searchRef);
 

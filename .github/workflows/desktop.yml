@@ -71,6 +71,12 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+      # Builds that are not a release (runs by hand, pull requests) are called `unstable`: the updaters treat a
+      # version that is not a version number as older than every release, so such a build is offered the next one.
+      - name: Mark the version as unstable
+        if: ${{ !inputs.version }}
+        shell: bash
+        run: npm pkg set version=unstable
       # The Release workflow built and checked the web app once (test.yml, web-dist); otherwise build it here.
       - name: Use the shared build
         if: ${{ inputs.dist-artifact }}

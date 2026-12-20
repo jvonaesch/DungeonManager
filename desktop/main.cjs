@@ -81,6 +81,27 @@ function setUpLibraryFiles() {
   });
 }
 
+/**
+ * Downloads the `.dmext` file of a first-party extension release for the settings (src/extensions/external/firstParty.ts):
+ * GitHub's download host sends no CORS header, so the page cannot read it itself. Only release files of the
+ * repositories below, only for our own pages, at most 8 MB.
+ */
+const EXTENSION_DOWNLOAD =
+  /^https:\/\/github\.com\/jvonaesch\/dungeon-manager-[a-z0-9-]+\/releases\/download\/[^?#]+\.dmext$/;
+const MAX_EXTENSION_BYTES = 8 * 1024 * 1024;
+
+function setUpExtensionDownloads() {
+  ipcMain.handle('extensions:download', async (event, url) => {
+    if (!isOwnUrl(event.senderFrame?.url)) throw new Error('Not allowed');
+    if (!EXTENSION_DOWNLOAD.test(String(url))) throw new Error('Not a first-party extension download');
+    const response = await net.fetch(String(url));
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    const text = await response.text();
+    if (text.length > MAX_EXTENSION_BYTES) throw new Error('The file is too large for an extension package.');
+    return text;
+  });
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1400,
@@ -172,6 +193,7 @@ if (!app.requestSingleInstanceLock()) {
     serveApp();
     setUpPermissions();
     setUpLibraryFiles();
+    setUpExtensionDownloads();
     createWindow();
     setUpUpdater(() => BrowserWindow.getAllWindows()[0]);
     app.on('activate', () => {

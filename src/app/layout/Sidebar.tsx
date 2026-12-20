@@ -7,6 +7,7 @@ import { Icon } from '../../icons/Icon';
 import { openMenu } from '../menu/menuStore';
 import { fallbackHint, folderLimitReason } from '../../features/campaign/browserSupport';
 import { useUi } from '../uiStore';
+import { openSettings } from '../../features/settings/openSettings';
 import { InstallButton } from '../pwa/InstallButton';
 import { flushAll } from '../../features/documents/documentStore';
 import { confirm } from '../dialogs/confirmStore';
@@ -64,12 +65,7 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
   const popupActions = popup && (
     <>
       <InstallButton variant="toolbar" />
-      <button
-        type="button"
-        className="icon-button icon-button--small"
-        title="Settings"
-        onClick={() => useUi.getState().setSettingsOpen(true)}
-      >
+      <button type="button" className="icon-button icon-button--small" title="Settings" onClick={() => openSettings()}>
         <Icon name="settings" size={16} label="Settings" />
       </button>
     </>

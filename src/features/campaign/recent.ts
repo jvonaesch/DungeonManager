@@ -1,4 +1,6 @@
-import { createStore, del, get, set } from 'idb-keyval';
+import type { ExampleId } from './example';
+import { del, get, set } from 'idb-keyval';
+import { createSafeStore } from './idbStore';
 import type { NativeFolder } from './fs/nativeFs';
 
 /**
@@ -12,7 +14,7 @@ export interface RecentCampaign {
   openedAt: number;
 }
 
-const store = createStore('dungeon-manager', 'recent-campaigns');
+const store = createSafeStore('dungeon-manager', 'recent-campaigns');
 const KEY = 'list';
 const MAX = 8;
 
@@ -53,7 +55,8 @@ export type OpenCampaign =
   /** A folder picked in the Android app (see nativeRecent.ts). */
   | { kind: 'native'; folder: NativeFolder }
   | { kind: 'browser'; name: string }
-  | { kind: 'example' };
+  /** `example` absent: the D&D 5e example (all versions before Draw Steel). */
+  | { kind: 'example'; example?: ExampleId };
 
 const OPEN_KEY = 'open';
 

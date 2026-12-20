@@ -10,6 +10,7 @@ export const abilitiesSchema = z.object({
   cha: z.number(),
 });
 export type AbilityScores = z.infer<typeof abilitiesSchema>;
+export const DEFAULT_ABILITIES: AbilityScores = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
 
 export const hitPointsSchema = z.object({ current: z.number(), max: z.number(), temp: z.number() });
 export type HitPoints = z.infer<typeof hitPointsSchema>;
@@ -193,20 +194,33 @@ export const currencySchema = z.object({
 });
 export type Currency = z.infer<typeof currencySchema>;
 
+/**
+ * Fields that only D&D 5e uses have defaults, so sheets of other game systems can leave them out (they are filled in
+ * when read and left out again when saved, see `compactStatSheet`). See docs/data/Stat Sheet Format.md#Game systems
+ */
 export const statSheetSchema = z.looseObject({
   type: z.literal('statSheet'),
   version: z.literal(1),
   kind: z.enum(['character', 'creature']),
   name: z.string(),
+  /**
+   * Id of the game system the sheet was made for; absent: D&D 5e. The campaign's system decides how it is shown
+   * today; the field is there for per-sheet systems later.
+   */
+  system: z.string().optional(),
+  /** Attribute values of systems other than D&D 5e (e.g. Draw Steel's characteristics), by attribute id. */
+  attributes: z.record(z.string(), z.number()).optional(),
+  /** Data of extensions by extension id (e.g. `drawsteel`); kept as it is while the extension is off. */
+  ext: z.record(z.string(), z.unknown()).optional(),
   /** Path to an image inside the campaign folder, relative to the campaign root. */
   portrait: z.string().optional(),
   race: z.string().optional(),
   classes: z.array(z.object({ name: z.string(), level: z.number().int().min(1) })).optional(),
   /** Challenge rating, creatures only. */
   challengeRating: z.string().optional(),
-  xp: z.number(),
-  armorClass: z.number(),
-  speed: z.number(),
+  xp: z.number().default(0),
+  armorClass: z.number().default(10),
+  speed: z.number().default(30),
   hitPoints: hitPointsSchema,
   hitDice: z.string().optional(),
   /** Hit dice spent since the last long rest, by die size (`"8"` for d8). Missing: none spent. */
@@ -215,24 +229,24 @@ export const statSheetSchema = z.looseObject({
   proficiencyBonus: z.number().optional(),
   /** Extra initiative bonus on top of the Dexterity modifier (e.g. from Alert). */
   initiativeBonus: z.number().optional(),
-  abilities: abilitiesSchema,
-  savingThrowProficiencies: z.array(abilityKeySchema),
+  abilities: abilitiesSchema.default(() => ({ ...DEFAULT_ABILITIES })),
+  savingThrowProficiencies: z.array(abilityKeySchema).default(() => []),
   /** Ability -> manual value a saving throw adds to the ability modifier instead of the proficiency bonus. */
   savingThrowOverrides: z.partialRecord(abilityKeySchema, z.number()).optional(),
   /** Skill name -> proficiency level (1 = proficient, 2 = expertise). */
-  skills: z.record(z.string(), z.union([z.literal(1), z.literal(2)])),
+  skills: z.record(z.string(), z.union([z.literal(1), z.literal(2)])).default(() => ({})),
   /** Skill name -> manual proficiency value, added to the ability modifier instead of the proficiency bonus. */
   skillOverrides: z.record(z.string(), z.number()).optional(),
-  proficiencies: z.array(z.string()),
-  features: z.array(featureSchema),
-  attacks: z.array(attackSchema),
+  proficiencies: z.array(z.string()).default(() => []),
+  features: z.array(featureSchema).default(() => []),
+  attacks: z.array(attackSchema).default(() => []),
   spellcasting: spellcastingSchema.optional(),
   /** Custom resources (ki points, rages, channel divinity…). */
   resources: z.array(resourceSchema).optional(),
-  statusEffects: z.array(z.string()),
+  statusEffects: z.array(z.string()).default(() => []),
   /** Status effects with a duration: rounds left by effect name (0 or less: expired). See docs/ui/Status Effect Durations.md */
   effectRounds: z.record(z.string(), z.number().int()).optional(),
-  concentration: z.string().nullable(),
+  concentration: z.string().nullable().default(null),
   deathSaves: deathSavesSchema.optional(),
   inspiration: z.boolean().optional(),
   equipment: z.array(equipmentItemSchema).optional(),
@@ -264,4 +278,30 @@ export function newStatSheet(name: string): StatSheet {
     statusEffects: [],
     concentration: null,
   };
+}
+
+/** D&D fields a sheet of another system leaves out when they hold their default (see `compactStatSheet`). */
+const DND_DEFAULTS: Partial<Record<keyof StatSheet, unknown>> = {
+  abilities: DEFAULT_ABILITIES,
+  savingThrowProficiencies: [],
+  armorClass: 10,
+  concentration: null,
+  attacks: [],
+  skills: {},
+  proficiencies: [],
+  features: [],
+  statusEffects: [],
+  xp: 0,
+};
+
+/**
+ * The sheet as it is saved: a sheet of another system than D&D 5e (`system` set) leaves out the D&D fields that still
+ * hold their defaults, so its file has no D&D values it never used. D&D sheets are saved as they are.
+ */
+export function compactStatSheet(sheet: StatSheet): StatSheet {
+  if (!sheet.system || sheet.system === 'dnd5e') return sheet;
+  const out: Record<string, unknown> = { ...sheet };
+  for (const [key, value] of Object.entries(DND_DEFAULTS))
+    if (JSON.stringify(out[key]) === JSON.stringify(value)) delete out[key];
+  return out as StatSheet;
 }

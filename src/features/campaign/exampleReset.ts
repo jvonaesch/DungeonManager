@@ -1,6 +1,7 @@
 import { confirm } from '../../app/dialogs/confirmStore';
 import { flushAll } from '../documents/documentStore';
 import { useCampaign } from './campaignStore';
+import { exampleIdOf } from './example';
 
 /** Asks, then restores the bundled example campaign and opens it (the same as *Reset example campaign* in the campaign menu). */
 export async function resetExampleCampaign(done?: () => void): Promise<boolean> {
@@ -15,7 +16,8 @@ export async function resetExampleCampaign(done?: () => void): Promise<boolean> 
   });
   if (!ok) return false;
   await flushAll();
-  await useCampaign.getState().openExample(true);
+  // The example that is open is reset; from Settings without one open, the D&D 5e example.
+  await useCampaign.getState().openExample(true, open ? exampleIdOf(useCampaign.getState().fs?.name) : 'dnd5e');
   done?.();
   return true;
 }

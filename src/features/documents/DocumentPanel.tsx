@@ -25,7 +25,7 @@ import { useSheetMode, useShowSource } from '../stat-sheet/sheetUi';
 import { usePortraitUrl } from '../stat-sheet/portrait';
 import { useSettings } from '../settings/settingsStore';
 import { isExperimentalType, useExperimentalEnabled } from '../settings/experimental';
-import { useUi } from '../../app/uiStore';
+import { openSettings } from '../settings/openSettings';
 
 /**
  * Tab content for a campaign file: the Stat Sheet view for valid stat sheets, an image preview for
@@ -221,12 +221,11 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
 
 /** Shown in place of an experimental document type's view while experimental features are off. */
 function ExperimentalOffNotice({ label }: { label: string }) {
-  const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   return (
     <div className="doc__scroll">
       <p className="text-muted tables__empty" role="note">
         {label} files are experimental, and experimental features are not enabled.{' '}
-        <button type="button" className="text-button" onClick={() => setSettingsOpen(true)}>
+        <button type="button" className="text-button" onClick={() => openSettings()}>
           Open settings
         </button>{' '}
         (App tab) to enable them.

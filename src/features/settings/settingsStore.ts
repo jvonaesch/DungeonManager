@@ -70,6 +70,8 @@ export interface Settings {
   alwaysNewTab: boolean;
   /** The toolbar's Library button opens the library as a tab in the active tile instead of a dialog. */
   libraryAsTab: boolean;
+  /** The settings open as a tab in the active tile instead of a dialog (not on phones). */
+  settingsAsTab: boolean;
   /** Entries dragged out of the library tab stay linked to their library entry; off: they are plain copies. */
   linkLibraryDrops: boolean;
   /** What dragging an SRD entry into a card index does; `ask` shows the choice popup. See docs/ui/SRD Import.md#Dragging */
@@ -81,6 +83,11 @@ export interface Settings {
    * stable site and in the apps, on in the "latest" preview build. See docs/ui/Settings.md#Experimental features
    */
   enableExperimental: boolean | null;
+  /**
+   * Game system of new campaigns (the *Create a campaign* form starts with it). D&D 5e unless changed; campaigns that
+   * exist keep their own. See docs/concepts/Game Systems.md#Campaign configuration
+   */
+  defaultSystem: string;
 }
 
 export const defaultSettings: Settings = {
@@ -112,9 +119,11 @@ export const defaultSettings: Settings = {
   showJsonOptions: false,
   alwaysNewTab: false,
   libraryAsTab: true,
+  settingsAsTab: true,
   linkLibraryDrops: true,
   srdDrop: 'ask',
   enableExperimental: null,
+  defaultSystem: 'dnd5e',
 };
 
 interface SettingsState extends Settings {

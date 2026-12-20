@@ -27,6 +27,8 @@ The default tab view for valid stat sheet files. The [[Documents#Document panel|
 
 ## Layout
 
+What the sheet shows comes from the campaign's [[Game Systems|game system]]: its layout picks and orders sections for the identity line, header, vitals, conditions and columns ([[Game Systems#Sheet layout]]). The description below is the D&D 5e layout; [[Draw Steel]] shows characteristics, stamina, recoveries, skills by group and power-roll abilities instead.
+
 - **Top bar**: portrait (or the name's initial letter), name and a subtitle (race · classes, or CR for creatures), then the six ability scores: modifier large, score small.
 - **Vitals**: Armor Class, Initiative, Speed, Proficiency bonus, Hit Points (current / max, temp), Hit Dice, XP, Passive Perception. The Proficiency tile is shown for characters; creatures only show it in edit mode (see [[#Proficiency bonus]]). Hit Dice and XP are shown for characters only, in both modes: a creature's challenge rating stands for both. Values already in a creature's file are kept, just not shown.
 - **Conditions**: concentration (text with an *End* button), status effects (chips, each with its rounds left, see [[Status Effect Durations]]), and for characters death saves and inspiration (see [[#Death saves and inspiration]]).

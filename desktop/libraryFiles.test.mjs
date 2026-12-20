@@ -21,6 +21,20 @@ describe('libraryFiles', () => {
     expect(readLibrary(dir, 'dm-spell-library')).toBe('{"state":{}}');
   });
 
+  it('overwrites an existing library and leaves no temporary file', () => {
+    const dir = path.join(temp(), 'library');
+    expect(writeLibrary(dir, 'dm-feature-library', 'a')).toBe(true);
+    expect(writeLibrary(dir, 'dm-feature-library', 'b')).toBe(true);
+    expect(readLibrary(dir, 'dm-feature-library')).toBe('b');
+    expect(fs.readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([]);
+  });
+
+  it('never throws when the library can not be written (it would crash the main process)', () => {
+    const base = temp();
+    fs.writeFileSync(path.join(base, 'file'), '');
+    expect(writeLibrary(path.join(base, 'file', 'library'), 'dm-feature-library', 'x')).toBe(false);
+  });
+
   it('only accepts safe file names', () => {
     const file = fileFor('/lib', '../../etc/passwd');
     expect(path.dirname(file)).toBe(path.resolve('/lib'));

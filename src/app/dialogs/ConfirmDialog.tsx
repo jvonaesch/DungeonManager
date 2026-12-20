@@ -17,8 +17,21 @@ export function ConfirmDialog() {
     if (!dialog) return;
     if (request && !dialog.open) dialog.showModal?.();
     if (!request && dialog.open) dialog.close?.();
+    if (!request) return;
     // showModal() focuses the first button (Cancel), because React does not render the autofocus attribute.
-    if (request) (request.defaultCancel ? cancelRef : confirmRef).current?.focus();
+    const focusDefault = () => {
+      if (dialog.contains(document.activeElement) && document.activeElement !== dialog) return;
+      (request.defaultCancel ? cancelRef : confirmRef).current?.focus();
+    };
+    (request.defaultCancel ? cancelRef : confirmRef).current?.focus();
+    // A confirmation right after a file picker (importing a file) opens before the window has its focus back; the
+    // browser then restores the focus outside the dialog. Move it to the default button once more.
+    const frame = requestAnimationFrame(focusDefault);
+    window.addEventListener('focus', focusDefault);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('focus', focusDefault);
+    };
   }, [request]);
 
   const answer = (ok: boolean | null) => {

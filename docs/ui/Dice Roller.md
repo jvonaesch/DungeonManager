@@ -97,9 +97,13 @@ Dropped dice are shown faded and announced as "dropped". The roll in words under
 
 The die type picker only holds the standard dice. Any other size is an advanced configuration: the **Custom die** switch (with a circle) in the advanced options switches the selected group to the last custom size used (d3 at first) and shows a **Sides** field (2 to 1000); `Enter` or leaving the field rolls with the new size. Switching it off goes back to a d20. Typed notation such as `2d7` or `1d30` works too. Dice without a shape of their own are drawn as a circle.
 
+## System outcome
+
+A game system can add a line under the total (`rollOutcome`, `dice-roller__outcome`): [[Draw Steel]] shows the tier of a 2d10 power roll (*Tier 2*, *Tier 3 · critical* on a natural 19 or 20). When the popup opens without a caller it starts with the system's `defaultDice` (d20 or 2d10).
+
 ## Common rolls
 
-The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). By default it only holds *Advantage* (`2d20kh1 + x`) and *Disadvantage* (`2d20kl1 + x`), which keep the bonus of the roll before ([[#Carrying the bonus over]]); more show up once they are added in the editor. The buttons only show the name; the notation appears as a tooltip and in the editor.
+The common rolls to the left of the roller are one-click rolls (`CommonRollsPanel.tsx`, store in `commonRolls.ts`). The defaults come from the campaign's [[Game Systems|game system]]: in D&D 5e it only holds *Advantage* (`2d20kh1 + x`) and *Disadvantage* (`2d20kl1 + x`); in [[Draw Steel]] *Edge* (`2d10 + x + 2`) and *Bane* (`2d10 + x - 2`). Changed common rolls are kept. Both pairs keep the bonus of the roll before ([[#Carrying the bonus over]]); more show up once they are added in the editor. The buttons only show the name; the notation appears as a tooltip and in the editor.
 
 Each entry is plain dice notation and is rolled exactly like typed notation: it replaces the current roll and no longer reports to a caller (e.g. the [[Initiative View]]). What the popup is called depends on the entry's **Keep previous name** option:
 

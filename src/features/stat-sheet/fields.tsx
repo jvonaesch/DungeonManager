@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useId, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { openMenu } from '../../app/menu/menuStore';
 import { TAG_DRAG_TYPE, dropTag, readTagDrag } from './tagDrag';
 import { Icon } from '../../icons/Icon';
@@ -288,8 +288,11 @@ export function TagList({
   contextRemove,
   inlineAdd,
   dragFile,
+  suggestions,
 }: {
   label: string;
+  /** Offered while typing a new entry (the game system's conditions for status effects). */
+  suggestions?: readonly string[];
   /**
    * The file the list belongs to: chips can then be dragged to reorder them, onto another sheet's list of the same
    * name to copy them there (see `tagDrag.ts`).
@@ -321,6 +324,7 @@ export function TagList({
   onInputDone?: () => void;
 }) {
   const [text, setText] = useState('');
+  const listId = useId();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [dropAt, setDropAt] = useState<{ index: number; after: boolean } | null>(null);
@@ -476,6 +480,7 @@ export function TagList({
           className="text-input tags__input"
           aria-label={`Add to ${label.toLowerCase()}`}
           placeholder={placeholder}
+          list={suggestions?.length ? listId : undefined}
           value={text}
           autoFocus={!!collapsed || controlled}
           onChange={(e) => setText(e.target.value)}
@@ -495,6 +500,15 @@ export function TagList({
           }}
         />
       )}
+      {showInput && suggestions?.length ? (
+        <datalist id={listId}>
+          {suggestions
+            .filter((s) => !items.includes(s))
+            .map((s) => (
+              <option key={s} value={s} />
+            ))}
+        </datalist>
+      ) : null}
     </div>
   );
 }

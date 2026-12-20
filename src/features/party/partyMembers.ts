@@ -3,7 +3,8 @@ import { partyMemberSchema, type Party, type PartyMember } from '../../types/par
 import type { StatSheet } from '../../types/statSheet';
 import { abilityModifier } from '../stat-sheet/abilities';
 import type { HitDiceSpent } from '../stat-sheet/hitDice';
-import { REST_LABELS, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
+import { restLabel, restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
+import { gameSystemNow } from '../../systems/campaignSystem';
 import { sheetResources, sheetWithResourceUsed } from '../initiative/resources';
 import { uniqueId, uniqueName } from '../initiative/turnOrder';
 
@@ -158,7 +159,7 @@ export function restMembers(
     const sheet = m.statSheet ? sheets[m.statSheet] : undefined;
     if (m.sync && sheet && m.statSheet) {
       const rolled = spent[m.id];
-      const result = restSheet(rolled?.sheet ?? sheet, kind);
+      const result = restSheet(rolled?.sheet ?? sheet, kind, gameSystemNow());
       if (result.sheet !== sheet) changedSheets.push({ path: m.statSheet, sheet: result.sheet });
       const what = [
         ...(rolled?.rolls.length ? [`${rolled.rolls.length} hit dice spent, +${rolled.healed} HP`] : []),
@@ -172,7 +173,7 @@ export function restMembers(
     let own: StatSheet = { ...base, hitPoints: m.hp };
     if (sheet)
       for (const r of sheetResources(sheet)) own = sheetWithResourceUsed(own, r.key, m.resourcesUsed?.[r.key] ?? 0);
-    const result = restSheet(own, kind);
+    const result = restSheet(own, kind, gameSystemNow());
     if (result.sheet === own) return m;
     if (result.restored.length) parts.push(`${m.name} (${result.restored.join(', ')})`);
     const used = Object.fromEntries(
@@ -187,6 +188,8 @@ export function restMembers(
   return {
     sheets: changedSheets,
     party: changed ? { ...party, members } : party,
-    message: parts.length ? `${REST_LABELS[kind]}: ${parts.join('; ')}.` : restMessage(kind, []),
+    message: parts.length
+      ? `${restLabel(kind, gameSystemNow())}: ${parts.join('; ')}.`
+      : restMessage(kind, [], undefined, gameSystemNow()),
   };
 }

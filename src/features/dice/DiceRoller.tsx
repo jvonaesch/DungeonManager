@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useGameSystem } from '../../systems/campaignSystem';
 import { Icon } from '../../icons/Icon';
 import { useSettings } from '../settings/settingsStore';
 import { CommonRollsPanel } from './CommonRollsPanel';
@@ -54,6 +55,8 @@ export function DiceRoller() {
   const natural20 = !shuffling && !!result && hasNatural20(result);
   // A natural 1 only shows when the roll has no natural 20 as well (e.g. several d20s).
   const natural1 = !shuffling && !!result && !natural20 && hasNatural1(result);
+  const system = useGameSystem();
+  const outcome = !shuffling && result ? (system.rollOutcome?.(result) ?? null) : null;
 
   // Remember the last custom size (state adjusted during render, see react.dev "You might not need an effect").
   if (customDie && customSides !== group.sides) setCustomSides(group.sides);
@@ -184,6 +187,12 @@ export function DiceRoller() {
           {natural1 && (
             <p key={rollId} className="dice-roller__natural1" aria-hidden="true">
               Natural 1
+            </p>
+          )}
+          {/* What the roll means in the campaign's game system, e.g. Draw Steel's power roll tiers. */}
+          {outcome && (
+            <p className="dice-roller__outcome" role="status">
+              {outcome}
             </p>
           )}
         </section>

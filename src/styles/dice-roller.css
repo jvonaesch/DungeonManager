@@ -793,3 +793,14 @@ kbd {
   border-radius: var(--radius);
   background: var(--color-surface);
 }
+
+/* What the roll means in the campaign's game system (Draw Steel: "Tier 2", "Tier 3 · critical"). */
+.dice-roller__outcome {
+  margin: 0;
+  padding: 2px 10px;
+  border: var(--stroke) solid var(--color-border-strong);
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  letter-spacing: 0.02em;
+  animation: dice-roller-natural20-in calc(var(--duration) * 3) var(--ease);
+}

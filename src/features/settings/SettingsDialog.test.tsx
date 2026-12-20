@@ -1,12 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { useCampaign } from '../campaign/campaignStore';
 import App from '../../App';
 import { useUi } from '../../app/uiStore';
 import { defaultSettings, useSettings } from './settingsStore';
 import { usePwa } from '../../app/pwa/pwaStore';
-import { SettingsDialog } from './SettingsDialog';
+import { SettingsDialog, SettingsPanel } from './SettingsDialog';
+import { useFirstPartyReleases } from '../../extensions/external/firstParty';
+
+// No requests to GitHub and no IndexedDB in tests: releases are set by hand, extensions can be stored.
+vi.mock('../../extensions/external/firstParty', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../extensions/external/firstParty')>()),
+  checkFirstPartyReleases: vi.fn(async () => {}),
+}));
+vi.mock('../../extensions/external/installed', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../extensions/external/installed')>()),
+  canStoreExtensions: vi.fn(async () => true),
+}));
 
 beforeEach(() => {
   localStorage.clear();
@@ -16,6 +27,7 @@ beforeEach(() => {
 
 describe('settings', () => {
   it('opens from the toolbar and applies the chosen theme to <html>', () => {
+    useSettings.setState({ settingsAsTab: false });
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(useUi.getState().settingsOpen).toBe(true);
@@ -63,9 +75,11 @@ describe('tabs', () => {
     fireEvent.keyDown(tab('Files'), { key: 'ArrowRight' });
     expect(tab('App')).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(tab('App'), { key: 'ArrowRight' });
+    expect(tab('Extensions')).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(tab('Extensions'), { key: 'ArrowRight' });
     expect(tab('Appearance')).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(tab('Appearance'), { key: 'End' });
-    expect(tab('App')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Extensions')).toHaveAttribute('aria-selected', 'true');
   });
 
   it('lists the topics of the shown tab in an index, and jumps to one', () => {
@@ -145,6 +159,7 @@ describe('reset example campaign', () => {
   beforeEach(() => {
     // The button needs the browser's private storage, which jsdom lacks.
     vi.stubGlobal('navigator', { ...navigator, storage: { getDirectory: vi.fn() } });
+    useSettings.setState({ settingsAsTab: false });
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -160,7 +175,7 @@ describe('reset example campaign', () => {
     await waitFor(() => expect(useConfirmStore.getState().request?.title).toBe('Reset the example campaign?'));
     expect(openExample).not.toHaveBeenCalled();
     useConfirmStore.getState().request?.resolve(true);
-    await waitFor(() => expect(openExample).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(openExample).toHaveBeenCalledWith(true, 'dnd5e'));
     expect(useUi.getState().settingsOpen).toBe(false);
   });
 
@@ -222,5 +237,81 @@ describe('colour themes', () => {
       target: { files: [file] },
     });
     expect(await screen.findByText('This is not a JSON file.', {}, { timeout: 2000 })).toBeInTheDocument();
+  });
+});
+
+describe('settings as a tab', () => {
+  it('shows the chosen options in the tab and the dialog at once', () => {
+    useSettings.setState({ theme: 'dark', contrast: 'more' });
+    render(
+      <>
+        <SettingsDialog />
+        <SettingsPanel />
+      </>,
+    );
+    for (const radio of screen.getAllByRole('radio', { name: 'Dark', hidden: true })) expect(radio).toBeChecked();
+    for (const radio of screen.getAllByRole('radio', { name: 'High', hidden: true })) expect(radio).toBeChecked();
+    expect(screen.getAllByRole('radio', { name: 'Dark', hidden: true })).toHaveLength(2);
+  });
+
+  it('opens in a tab of the canvas by default, and brings an open one to the front', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(useUi.getState().settingsOpen).toBe(false);
+    // Dockview labels the tile by its active tab too, so look for the settings content itself.
+    const panels = () => document.querySelectorAll<HTMLElement>('.settings--panel');
+    await waitFor(() => expect(panels()).toHaveLength(1));
+    const region = panels()[0];
+    fireEvent.click(within(region).getByRole('tab', { name: 'Play' }));
+    fireEvent.click(within(region).getByLabelText('Roll history'));
+    expect(useSettings.getState().rollHistory).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(panels()).toHaveLength(1);
+  });
+});
+
+describe('extensions tab', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useFirstPartyReleases.setState({ latest: {}, errors: {}, checking: false });
+  });
+
+  it('lists D&D 5e and the first-party extensions as cards, then the import button', () => {
+    useFirstPartyReleases.setState({
+      latest: { drawsteel: { version: '0.2.0', downloadUrl: 'https://github.com/x.dmext', notesUrl: '' } },
+      errors: {},
+      checking: false,
+    });
+    render(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Extensions', hidden: true }));
+    const dnd = screen.getByRole('article', { name: 'D&D 5e', hidden: true });
+    expect(dnd).toHaveTextContent('Built in');
+    const drawSteel = screen.getByRole('article', { name: 'Draw Steel', hidden: true });
+    expect(drawSteel).toHaveTextContent('Not installed');
+    expect(within(drawSteel).getByRole('link', { name: 'Releases', hidden: true })).toHaveAttribute(
+      'href',
+      'https://github.com/jvonaesch/dungeon-manager-draw-steel',
+    );
+    const others = screen.getByRole('group', { name: 'Other extensions', hidden: true });
+    expect(dnd.compareDocumentPosition(others) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('lets the browser download a first-party extension it cannot read itself', async () => {
+    useFirstPartyReleases.setState({
+      latest: { drawsteel: { version: '0.2.0', downloadUrl: 'https://github.com/x.dmext', notesUrl: '' } },
+      errors: {},
+      checking: false,
+    });
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    render(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Extensions', hidden: true }));
+    const drawSteel = screen.getByRole('article', { name: 'Draw Steel', hidden: true });
+    const button = await within(drawSteel).findByRole('button', { name: 'Download 0.2.0', hidden: true });
+    fireEvent.click(button);
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://github.com/x.dmext', '_blank', 'noreferrer'));
+    expect(
+      within(drawSteel).getByRole('button', { name: 'Import the downloaded file…', hidden: true }),
+    ).toBeInTheDocument();
   });
 });

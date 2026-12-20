@@ -38,11 +38,41 @@ function readLibrary(dir, name) {
   }
 }
 
+/** Waits without a timer (the IPC handler is synchronous). */
+function pause(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * Writes through a temporary file so a crash never leaves half a file. On Windows the rename over the old file fails
+ * (EPERM, EBUSY, EACCES) while another process (a second window of the app, a virus scanner, a sync tool) has the file
+ * open: it is retried, then the file is written in place. Never throws: a library that cannot be saved must not crash
+ * the main process (an uncaught exception shows an error dialog); the page keeps its copy.
+ */
 function writeLibrary(dir, name, text) {
-  fs.mkdirSync(dir, { recursive: true });
-  const file = fileFor(dir, name);
-  fs.writeFileSync(`${file}.tmp`, text);
-  fs.renameSync(`${file}.tmp`, file);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const file = fileFor(dir, name);
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, text);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.renameSync(tmp, file);
+        return true;
+      } catch (e) {
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+        if (attempt < 4) {
+          pause(25 * (attempt + 1));
+          continue;
+        }
+        fs.writeFileSync(file, text);
+        fs.rmSync(tmp, { force: true });
+        return true;
+      }
+    }
+  } catch {
+    return false;
+  }
 }
 
 module.exports = { fileFor, libraryCandidates, pickLibraryDir, readLibrary, writeLibrary };

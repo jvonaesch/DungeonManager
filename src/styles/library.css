@@ -177,9 +177,12 @@
 }
 
 /* Kind (features / spells) and view (saved / SRD) switches at the top of the dialog. */
+/* The type selector and the Saved / Search switch each on a row of their own: the switch only shows for some types,
+   so beside the selector it would move the selector's line breaks whenever another type is chosen. */
 .feature-library__views {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -409,4 +412,61 @@
 .library-card[data-kind='tables'] .tables__list > .tables__card,
 .feature-library__editor .tables__list > .tables__card {
   margin-block-end: 0;
+}
+
+/* A result of a creature source opens its actions right under it, and the source's settings fold away below the list. */
+.srd-search__item > .srd-search__actions {
+  padding: 0.5rem 0.25rem 0.75rem;
+}
+
+.srd-search__settings {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.srd-search__settings summary {
+  cursor: pointer;
+}
+
+.srd-search__options,
+.srd-search__files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+/* Creature sources: the first-use choice (standard download or own files) and the stored-data controls. */
+.source-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+
+.source-setup__question {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.source-setup__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.source-setup__option p,
+.source-data p {
+  margin: 0;
+}
+
+.source-data {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }

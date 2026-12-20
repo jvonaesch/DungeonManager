@@ -2,6 +2,8 @@
  * The bundled example campaign (examples/example-campaign), copied into the browser's private storage (OPFS)
  * so it can be explored and edited without picking a folder. See docs/concepts/Campaign Vault.md#Example campaign
  */
+import { listExtensionExamples } from '../../systems/registry';
+
 // `exhaustive` is required for the hidden `.dungeon-manager/` folder (the example's libraries): without it the glob
 // skips dot folders, even when a pattern names them, and the production build then bundles no library files at all.
 const files = import.meta.glob('/examples/example-campaign/**/*.{json,md}', {
@@ -16,6 +18,28 @@ export const exampleFiles: Record<string, string> = Object.fromEntries(
 );
 
 export const EXAMPLE_FOLDER = 'Example Campaign';
+
+/** The id of the built-in D&D 5e example; the examples of imported extensions use the id their package names. */
+export type ExampleId = string;
+
+export const DND5E_EXAMPLE: ExampleId = 'dnd5e';
+
+interface ExampleInfo {
+  folder: string;
+  label: string;
+  files: Record<string, string>;
+}
+
+/** The example with this id: the bundled D&D 5e one, or one of an imported extension that is registered. */
+export function exampleInfo(id: ExampleId): ExampleInfo | undefined {
+  if (id === DND5E_EXAMPLE) return { folder: EXAMPLE_FOLDER, label: 'Example campaign', files: exampleFiles };
+  return listExtensionExamples().find((e) => e.example.id === id)?.example;
+}
+
+/** Which example a browser folder holds, by its name (the D&D 5e one when it is none of them). */
+export function exampleIdOf(folderName: string | undefined): ExampleId {
+  return listExtensionExamples().find((e) => e.example.folder === folderName)?.example.id ?? DND5E_EXAMPLE;
+}
 
 export function opfsAvailable(): boolean {
   return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function';
@@ -81,15 +105,15 @@ export function addMissingEntries(stored: string, bundled: string): string | nul
  * Removes the example folder. When the browser refuses (a file is still open somewhere), its entries are removed one
  * by one instead, so no old file survives except the ones that really are locked (those are overwritten afterwards).
  */
-async function removeExampleFolder(root: FileSystemDirectoryHandle): Promise<void> {
+async function removeExampleFolder(root: FileSystemDirectoryHandle, name: string): Promise<void> {
   try {
-    await root.removeEntry(EXAMPLE_FOLDER, { recursive: true });
+    await root.removeEntry(name, { recursive: true });
     return;
   } catch (e) {
     if ((e as Error).name === 'NotFoundError') return;
   }
   try {
-    const folder = await root.getDirectoryHandle(EXAMPLE_FOLDER);
+    const folder = await root.getDirectoryHandle(name);
     for await (const key of folder.keys()) await folder.removeEntry(key, { recursive: true }).catch(() => undefined);
   } catch {
     // Nothing to clear.
@@ -101,14 +125,17 @@ async function removeExampleFolder(root: FileSystemDirectoryHandle): Promise<voi
  * by an older version lacks library files added since: the cards and sheets linked to them would show no content, so
  * missing `.dungeon-manager/` files are added (existing files, and files the user deleted elsewhere, are left alone).
  */
-export async function exampleFolder(reset = false): Promise<FileSystemDirectoryHandle> {
+export async function exampleFolder(reset = false, id: ExampleId = DND5E_EXAMPLE): Promise<FileSystemDirectoryHandle> {
+  const info = exampleInfo(id);
+  if (!info) throw new Error(`The extension of the example “${id}” is not installed.`);
+  const { folder: name, files } = info;
   const root = await navigator.storage.getDirectory();
-  if (reset) await removeExampleFolder(root);
+  if (reset) await removeExampleFolder(root, name);
   let fresh = true;
-  for await (const key of root.keys()) if (key === EXAMPLE_FOLDER) fresh = false;
-  const folder = await root.getDirectoryHandle(EXAMPLE_FOLDER, { create: true });
+  for await (const key of root.keys()) if (key === name) fresh = false;
+  const folder = await root.getDirectoryHandle(name, { create: true });
   // A reset writes every bundled file again, even when the old folder could not be removed completely.
-  for (const [path, text] of Object.entries(exampleFiles)) {
+  for (const [path, text] of Object.entries(files)) {
     if (fresh || reset) await writeFile(folder, path, text);
     else if (path.startsWith('.dungeon-manager/')) {
       const stored = await readFile(folder, path);

@@ -13,7 +13,8 @@
 #
 # Versions: the version code is the number of minutes since 2020-01-01, so every build counts as newer than every
 # earlier one, whichever workflow built it (run numbers restart per workflow, and a called workflow gets the caller's).
-# The version name is package.json's; the Release workflow passes its tag as `version`, which sets it (v0.2.3 → 0.2.3).
+# The version name is the release tag the Release workflow passes as `version` (v0.2.3 → 0.2.3); every other build
+# (runs by hand, pull requests) is named `unstable`, which the app's updater counts as older than every release.
 name: Android
 
 on:
@@ -83,6 +84,12 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+      # Builds that are not a release (runs by hand, pull requests) are called `unstable`: the updaters treat a
+      # version that is not a version number as older than every release, so such a build is offered the next one.
+      - name: Mark the version as unstable
+        if: ${{ !inputs.version }}
+        shell: bash
+        run: npm pkg set version=unstable
       # The Release workflow built and checked the web app once (test.yml, web-dist): copy that into the Android
       # project. Otherwise build dist/ here and copy it (android:sync).
       - name: Use the shared build

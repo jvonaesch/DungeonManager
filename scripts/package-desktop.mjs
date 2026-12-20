@@ -16,8 +16,9 @@ const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.spli
 const platform = arg('platform') ?? process.platform;
 const arch = arg('arch') ?? process.arch;
 const out = path.join(root, 'release');
-// Windows version resources only hold numbers: 0.2.0-beta.1 → 0.2.0 there (names and texts keep the full version).
-const numericVersion = pkg.version.replace(/[-+].*$/, '');
+// Windows version resources (and macOS's build number) only hold numbers: 0.2.0-beta.1 → 0.2.0 there (names and texts
+// keep the full version). Builds that are not releases are called `unstable` (desktop.yml): 0.0.0 there.
+const numericVersion = /^\d+\.\d+\.\d+/.exec(pkg.version)?.[0] ?? '0.0.0';
 
 if (!existsSync(path.join(root, 'dist', 'index.html'))) {
   console.error('dist/ is missing: run `npm run build` first (or use `npm run desktop:dist`).');
@@ -39,7 +40,8 @@ const [appDir] = await packager({
   arch,
   name: 'Dungeon Manager',
   executableName: platform === 'linux' ? 'dungeon-manager' : 'Dungeon Manager',
-  appVersion: pkg.version,
+  // The executable's product version must be a version number; the app itself reports package.json's (`unstable`).
+  appVersion: /^\d/.test(pkg.version) ? pkg.version : numericVersion,
   buildVersion: numericVersion,
   appBundleId: 'app.dungeonmanager.desktop',
   appCategoryType: 'public.app-category.entertainment',

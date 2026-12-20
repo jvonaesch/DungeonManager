@@ -83,6 +83,16 @@ These are calculated, never stored (`abilities.ts`):
 | Spell save DC | 8 + proficiency bonus + spellcasting modifier |
 | Spell attack | proficiency bonus + spellcasting modifier |
 
+## Game systems
+
+A sheet is read the same in every [[Game Systems|game system]]; the campaign's system decides what is shown.
+
+- `system` (optional): the system the sheet was made in (`drawsteel`, `generic`). Missing means D&D 5e. Today only new sheets and the compaction below use it; per-sheet systems are planned.
+- `attributes` (optional): attribute values of systems other than D&D, by attribute id (`{ "might": 2, "agility": 1 }`). D&D keeps using `abilities`.
+- `ext` (optional): data of extensions, by extension id (`ext.drawsteel` holds level, heroic resource, victories, surges, recoveries, size, stability, free strike, creature role, keywords and abilities; see [[Draw Steel]]). It stays in the file while the extension is off.
+- The D&D fields have defaults (`xp` 0, `armorClass` 10, `speed` 30, abilities 10, empty lists, no concentration), so a sheet of another system may leave them out.
+- **Compaction**: on saving, a sheet whose `system` is not D&D 5e leaves out the D&D fields that hold their default (`compactStatSheet()` in `types/statSheet.ts`). D&D sheets are saved unchanged.
+
 ## Example
 
 See `examples/example-campaign/characters/aria-windrunner.json` (with spellcasting) and `examples/example-campaign/creatures/goblin.json`. `characters/snik-bramblefoot.json` is a goblin wizard whose spell *Goblin Gamble* embeds a random table in its description (`![[random-tables#Goblin Gamble sparks]]`, see [[Markdown Fields]] and [[Text View#Embeds]]).
@@ -95,3 +105,4 @@ See `examples/example-campaign/characters/aria-windrunner.json` (with spellcasti
 - [[Stat Sheet View]]
 - [[Initiative Format]]: participants can link to a stat sheet.
 - [[Dice Roller]]
+- [[Game Systems]]

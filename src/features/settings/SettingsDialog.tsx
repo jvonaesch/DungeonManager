@@ -24,6 +24,32 @@ import { blobToBase64 } from '../campaign/fs/base64';
 import { flushAll } from '../documents/documentStore';
 import { opfsAvailable } from '../campaign/example';
 import { resetExampleCampaign } from '../campaign/exampleReset';
+import { useCampaign } from '../campaign/campaignStore';
+import { systemOf, useCampaignSystem } from '../../systems/campaignSystem';
+import { extensionActive } from '../../systems/campaignConfig';
+import { getExtension, listExtensions, listSystems, useRegistryVersion } from '../../systems/registry';
+import { SourceDataControls } from '../sources/SourceData';
+import { confirm } from '../../app/dialogs/confirmStore';
+import { canStoreExtensions } from '../../extensions/external/installed';
+import {
+  inspectPackageFile,
+  installPackage,
+  removeExtension,
+  setExtensionEnabled,
+  useExternalExtensions,
+  type ExternalExtensionInfo,
+} from '../../extensions/external/loader';
+import {
+  checkDownloaded,
+  checkFirstPartyReleases,
+  fetchReleaseText,
+  FIRST_PARTY,
+  isFirstParty,
+  offer,
+  repoUrl,
+  useFirstPartyReleases,
+  type FirstPartyExtension,
+} from '../../extensions/external/firstParty';
 
 interface Choice<T extends string> {
   value: T;
@@ -32,13 +58,14 @@ interface Choice<T extends string> {
   onContextMenu?: () => void;
 }
 
-type TabId = 'appearance' | 'play' | 'files' | 'app';
+type TabId = 'appearance' | 'play' | 'files' | 'app' | 'extensions';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'play', label: 'Play' },
   { id: 'files', label: 'Files' },
   { id: 'app', label: 'App' },
+  { id: 'extensions', label: 'Extensions' },
 ];
 
 /** The search text: while it is not empty, every tab is shown and only the settings that match stay. */
@@ -61,15 +88,63 @@ function Searchable({ text, children }: { text: string; children: ReactNode }) {
 const RELEASES_URL = 'https://github.com/jvonaesch/DungeonManager/releases';
 
 /** Modal settings view. See docs/ui/Settings.md */
+/** Settings as a dialog (the setting *Open settings in a tab* off, and on phones). */
 export function SettingsDialog() {
   const open = useUi((s) => s.settingsOpen);
+  const setOpen = useUi((s) => s.setSettingsOpen);
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal?.();
+    if (!open && dialog.open) dialog.close?.();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="settings settings--tabbed"
+      aria-labelledby="settings-title"
+      onClose={() => setOpen(false)}
+      onClick={(e) => e.target === e.currentTarget && setOpen(false)}
+    >
+      <header className="settings__header">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" className="icon-button" onClick={() => setOpen(false)} title="Close">
+          <Icon name="close" label="Close settings" />
+        </button>
+      </header>
+      <IdPrefix.Provider value="settings">
+        <SettingsContent shown={open} />
+      </IdPrefix.Provider>
+    </dialog>
+  );
+}
+
+/** Settings as a tab in the canvas (setting *Open settings in a tab*). */
+export function SettingsPanel() {
+  return (
+    <div className="settings settings--tabbed settings--panel" role="region" aria-label="Settings">
+      <IdPrefix.Provider value="settings-tab">
+        <SettingsContent shown />
+      </IdPrefix.Provider>
+    </div>
+  );
+}
+
+/** Ids of the tabs and panels: the dialog and the tab are both mounted, so each gets its own. */
+const IdPrefix = createContext('settings');
+
+/** The search, the tabs and their settings, and the footer; shared by the dialog and the tab. */
+function SettingsContent({ shown }: { shown: boolean }) {
+  const prefix = useContext(IdPrefix);
   const setOpen = useUi((s) => s.setSettingsOpen);
   const settings = useSettings();
   const installed = usePwa((s) => s.installed);
   const desktop = usePwa((s) => s.desktop);
   const android = usePwa((s) => s.android);
   const installable = usePwa((s) => !!s.installEvent);
-  const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<TabId>('appearance');
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
@@ -93,16 +168,16 @@ export function SettingsDialog() {
     if (next < 0) return;
     e.preventDefault();
     setTab(tabs[next].id);
-    document.getElementById(`settings-tab-${tabs[next].id}`)?.focus();
+    document.getElementById(`${prefix}-tab-${tabs[next].id}`)?.focus();
   };
 
   // The groups of the shown tab, for the index beside the dialog (only drawn when the window is wide enough).
   const panels = useRef<HTMLDivElement>(null);
   const [groups, setGroups] = useState<string[]>([]);
   useEffect(() => {
-    const found = panels.current?.querySelectorAll<HTMLElement>(`#settings-panel-${current} .settings__group`);
+    const found = panels.current?.querySelectorAll<HTMLElement>(`#${prefix}-panel-${current} .settings__group`);
     setGroups(Array.from(found ?? [], (el) => el.getAttribute('aria-label') ?? ''));
-  }, [current, open]);
+  }, [current, shown, prefix]);
   // Scrolls the panels only (scrollIntoView would also scroll the dialog itself and push the header out of sight).
   const goToGroup = (title: string) => {
     const container = panels.current;
@@ -114,27 +189,8 @@ export function SettingsDialog() {
     container.scrollTo?.({ top: Math.max(0, top - 12), behavior: 'smooth' });
   };
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal?.();
-    if (!open && dialog.open) dialog.close?.();
-  }, [open]);
-
   return (
-    <dialog
-      ref={ref}
-      className="settings settings--tabbed"
-      aria-labelledby="settings-title"
-      onClose={() => setOpen(false)}
-      onClick={(e) => e.target === e.currentTarget && setOpen(false)}
-    >
-      <header className="settings__header">
-        <h2 id="settings-title">Settings</h2>
-        <button type="button" className="icon-button" onClick={() => setOpen(false)} title="Close">
-          <Icon name="close" label="Close settings" />
-        </button>
-      </header>
+    <>
       <div className="settings__body">
         <aside className="settings__index-column">
           <nav className="settings__index" aria-label="Topics of this tab">
@@ -169,10 +225,10 @@ export function SettingsDialog() {
                 key={t.id}
                 type="button"
                 role="tab"
-                id={`settings-tab-${t.id}`}
+                id={`${prefix}-tab-${t.id}`}
                 className="settings__tab"
                 aria-selected={current === t.id}
-                aria-controls={`settings-panel-${t.id}`}
+                aria-controls={`${prefix}-panel-${t.id}`}
                 tabIndex={current === t.id ? 0 : -1}
                 onClick={() => setTab(t.id)}
                 onKeyDown={onTabKey}
@@ -249,6 +305,7 @@ export function SettingsDialog() {
               </Panel>
 
               <Panel id="play" current={current} searching={searching}>
+                <GameSystemGroup experimental={experimentalEnabled} />
                 <Group title="Sheets">
                   <Segmented<Settings['defaultSheetMode']>
                     label="Sheets and initiative open in"
@@ -388,6 +445,12 @@ export function SettingsDialog() {
                 </Group>
                 <Group title="Library">
                   <Toggle
+                    label="Open settings in a tab"
+                    hint="The settings open as a tab in the active tile, like a file, instead of a popup. Not used on phones."
+                    checked={settings.settingsAsTab}
+                    onChange={(settingsAsTab) => settings.update({ settingsAsTab })}
+                  />
+                  <Toggle
                     label="Open the library in a tab"
                     hint="The Library button opens the library as a tab in the active tile instead of a popup. Not used on phones."
                     checked={settings.libraryAsTab}
@@ -510,6 +573,9 @@ export function SettingsDialog() {
                   </Group>
                 )}
               </Panel>
+              <Panel id="extensions" current={current} searching={searching}>
+                <ExtensionsSettings />
+              </Panel>
               <p className="settings__none">No settings match “{query.trim()}”.</p>
             </div>
           </SearchContext.Provider>
@@ -521,7 +587,7 @@ export function SettingsDialog() {
           </footer>
         </div>
       </div>
-    </dialog>
+    </>
   );
 }
 
@@ -537,12 +603,13 @@ function Panel({
   searching: boolean;
   children: ReactNode;
 }) {
+  const prefix = useContext(IdPrefix);
   return (
     <section
       className="settings__section"
       role="tabpanel"
-      id={`settings-panel-${id}`}
-      aria-labelledby={`settings-tab-${id}`}
+      id={`${prefix}-panel-${id}`}
+      aria-labelledby={`${prefix}-tab-${id}`}
       hidden={!searching && current !== id}
     >
       {/* While searching, the results of every tab show under the tab's name (hidden when it has none). */}
@@ -553,6 +620,368 @@ function Panel({
 }
 
 /** A sub-topic of a tab: a small title and the settings below it, set off from the one before by a separator. */
+/**
+ * The game system of new campaigns and of the open one, and the extensions the open campaign switches on (with their
+ * licence notes). Switching never changes a file: values of the other system stay in the sheets.
+ * See docs/ui/Settings.md#Game system
+ */
+function GameSystemGroup({ experimental }: { experimental: boolean }) {
+  useRegistryVersion((s) => s.version);
+  const settings = useSettings();
+  const config = useCampaignSystem((s) => s.config);
+  const error = useCampaignSystem((s) => s.error);
+  const hasCampaign = useCampaign((s) => !!s.fs);
+  const current = systemOf(config);
+  const offered = (keep: string) =>
+    listSystems()
+      .filter((s) => !s.experimental || experimental || s.id === keep)
+      .map((s) => ({ value: s.id, label: s.experimental ? `${s.name} (experimental)` : s.name }));
+  const extensions = listExtensions().filter(
+    (e) => !e.core && e.id !== current.extension && !e.systems?.some((s) => s.experimental && !experimental),
+  );
+  const active = listExtensions().filter((e) => e.attribution && extensionActive(config, e.id, current.extension));
+  return (
+    <Group title="Game system">
+      <Segmented<string>
+        label="Game system for new campaigns"
+        hint="Used when a campaign is created. Campaigns that already exist keep theirs; a campaign without a choice of its own is D&D 5e."
+        value={settings.defaultSystem}
+        onChange={(defaultSystem) => settings.update({ defaultSystem })}
+        choices={offered(settings.defaultSystem)}
+      />
+      {hasCampaign && (
+        <Segmented<string>
+          label="Game system of this campaign"
+          hint={`${current.description} Switching changes no file: the values of the other system stay in the sheets and show again when you switch back.`}
+          value={current.id}
+          onChange={(system) => void useCampaignSystem.getState().setSystem(system)}
+          choices={offered(current.id)}
+        />
+      )}
+      {hasCampaign &&
+        extensions.map((e) => (
+          <Toggle
+            key={e.id}
+            label={`${e.name} extension in this campaign`}
+            hint={`${e.description} Always on in campaigns of its own system.`}
+            checked={extensionActive(config, e.id, current.extension)}
+            onChange={(on) => void useCampaignSystem.getState().setExtension(e.id, on)}
+          />
+        ))}
+      {error && <p className="setting__hint settings__error">{error}</p>}
+      {hasCampaign && config.system !== current.id && (
+        <p className="setting__hint">
+          This campaign uses “{config.system}”, which is not installed: it is shown with the {current.name} system.
+        </p>
+      )}
+      {hasCampaign &&
+        active.map((e) => (
+          <p key={e.id} className="setting__hint">
+            {e.attribution}
+          </p>
+        ))}
+    </Group>
+  );
+}
+
+/** Asks before removing an imported extension, then removes it. */
+async function askRemove(e: ExternalExtensionInfo): Promise<void> {
+  const ok = await confirm({
+    title: `Remove ${e.name}?`,
+    message:
+      'Campaigns that use its game system open with the Generic system until it is imported again. Their files are not changed.',
+    confirmLabel: 'Remove',
+    danger: true,
+  });
+  if (ok) await removeExtension(e.id);
+}
+
+const readyMessage = (name: string, version: string) =>
+  `${name} ${version} is ready. Choose its game system under Settings → Play, or when you create a campaign.`;
+
+/**
+ * The Extensions tab: the first-party extensions (built in, or downloaded and updated from their GitHub releases),
+ * then *Import extension…* and the other imported extensions, one card each.
+ * See docs/ui/Settings.md#Extensions and docs/concepts/External Extensions.md
+ */
+function ExtensionsSettings() {
+  const items = useExternalExtensions((s) => s.items);
+  const input = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  // Extensions are kept in IndexedDB; where it is missing (some private windows) nothing can be imported.
+  const [canStore, setCanStore] = useState(false);
+  useEffect(() => {
+    void canStoreExtensions().then(setCanStore);
+    void checkFirstPartyReleases();
+  }, []);
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    setMessage('');
+    setError('');
+    const result = await inspectPackageFile(file);
+    if (!result.ok) return setError(result.error);
+    const { package: pkg, update } = result;
+    if (update === 'same') return setMessage(`${pkg.name} ${pkg.version} is already imported.`);
+    const ok = await confirm({
+      title: update === 'new' ? `Import ${pkg.name}?` : `Replace ${pkg.name} with version ${pkg.version}?`,
+      message: `${pkg.name} ${pkg.version} is a program that runs inside Dungeon Manager with the same access as the app itself, including your campaign files. Only import extensions from sources you trust.${
+        update === 'older' ? ' This is an older version than the one imported now.' : ''
+      }`,
+      confirmLabel: update === 'new' ? 'Import' : 'Replace',
+    });
+    if (!ok) return;
+    const failure = await installPackage(pkg);
+    if (failure) setError(`${pkg.name} was imported but could not be loaded: ${failure}`);
+    else setMessage(readyMessage(pkg.name, pkg.version));
+  };
+
+  const others = items.filter((e) => !isFirstParty(e.id));
+  return (
+    <>
+      <Group title="First-party extensions">
+        <Searchable text="D&D 5e built in extension SRD game system">
+          <article className="extension-card setting" aria-label="D&D 5e">
+            <div className="extension-card__head">
+              <span className="setting__label">D&amp;D 5e</span>
+              <span className="extension-card__badge">Built in</span>
+            </div>
+            <p className="setting__hint">
+              Ability scores, saves, skills, spellcasting and the SRD search. Always installed; a campaign switches it
+              off by choosing another game system under Play → Game system.
+            </p>
+          </article>
+        </Searchable>
+        {FIRST_PARTY.map((ext) => (
+          <FirstPartyCard
+            key={ext.id}
+            ext={ext}
+            item={items.find((i) => i.id === ext.id)}
+            canStore={canStore}
+            onImport={() => input.current?.click()}
+          />
+        ))}
+      </Group>
+      <Group title="Other extensions">
+        <Searchable text="Extensions import external game system extension dmext plugin remove update">
+          <div className="setting">
+            <div className="segmented" hidden={!canStore}>
+              <button type="button" className="segmented__button" onClick={() => input.current?.click()}>
+                <Icon name="download" size={16} />
+                Import extension…
+              </button>
+            </div>
+            <input
+              ref={input}
+              type="file"
+              accept=".dmext,application/json"
+              hidden
+              aria-label="Extension file"
+              onChange={(e) => {
+                void importFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+            {message && (
+              <p className="setting__hint" role="status">
+                {message}
+              </p>
+            )}
+            {error && (
+              <p className="setting__hint settings__error" role="alert">
+                {error}
+              </p>
+            )}
+            <p className="setting__hint">
+              {canStore
+                ? 'Extensions add game systems and sheet sections. An extension is a .dmext file, e.g. from the Releases page of its repository. Imported extensions run with the same access as the app and stay on this device.'
+                : 'This browser cannot keep extensions (e.g. in a private window), so none can be imported here.'}
+            </p>
+          </div>
+        </Searchable>
+        {others.map((e) => (
+          <Searchable key={e.id} text={`${e.name} ${e.description} extension`}>
+            <ExtensionCard item={e} name={e.name} description={e.description}>
+              <button type="button" className="segmented__button" onClick={() => void askRemove(e)}>
+                <Icon name="trash" size={16} />
+                Remove
+              </button>
+            </ExtensionCard>
+          </Searchable>
+        ))}
+      </Group>
+    </>
+  );
+}
+
+/** One extension as a card: name, version, switch (when imported), description, load error and its buttons. */
+function ExtensionCard({
+  item,
+  name,
+  description,
+  status,
+  children,
+}: {
+  item?: ExternalExtensionInfo;
+  name: string;
+  description: string;
+  status?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <article className="extension-card setting" aria-label={name}>
+      <div className="extension-card__head">
+        <span className="setting__label">
+          {name} {item && <span className="text-muted">{item.version}</span>}
+        </span>
+        {item ? (
+          <input
+            type="checkbox"
+            className="switch"
+            aria-label={`${name} extension`}
+            checked={item.enabled}
+            onChange={(ev) => void setExtensionEnabled(item.id, ev.target.checked)}
+          />
+        ) : (
+          <span className="extension-card__badge">Not installed</span>
+        )}
+      </div>
+      {description && <p className="setting__hint">{description}</p>}
+      {item?.error && (
+        <p className="setting__hint settings__error" role="alert">
+          Could not be loaded: {item.error}
+        </p>
+      )}
+      {status}
+      {children && <div className="extension-card__actions segmented">{children}</div>}
+      {item?.loaded && <ExtensionSources id={item.id} />}
+    </article>
+  );
+}
+
+/** The creature sources a loaded extension brings, with their stored data (download, import, remove). */
+function ExtensionSources({ id }: { id: string }) {
+  useRegistryVersion((s) => s.version);
+  const sources = getExtension(id)?.creatureSources ?? [];
+  return sources
+    .filter((source) => source.download || source.parseFile)
+    .map((source) => (
+      <section key={source.id} className="extension-card__source" aria-label={source.name}>
+        <h5 className="extension-card__source-title">{source.name}</h5>
+        <SourceDataControls source={source} settings />
+      </section>
+    ));
+}
+
+/** A first-party extension: download it or update it from its GitHub releases, or remove it. */
+function FirstPartyCard({
+  ext,
+  item,
+  canStore,
+  onImport,
+}: {
+  ext: FirstPartyExtension;
+  item?: ExternalExtensionInfo;
+  canStore: boolean;
+  onImport: () => void;
+}) {
+  const latest = useFirstPartyReleases((s) => s.latest[ext.id]);
+  const checkError = useFirstPartyReleases((s) => s.errors[ext.id]);
+  const checking = useFirstPartyReleases((s) => s.checking);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  // The version imported when the browser was sent to download the file: once another one is imported, the hint to
+  // import the download goes away.
+  const [downloadedOver, setDownloadedOver] = useState<string | null>(null);
+  const browserDownload = downloadedOver !== null && downloadedOver === (item?.version ?? '');
+  const action = offer(item?.version, latest ?? null);
+
+  const download = async () => {
+    if (!latest) return;
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      const text = await fetchReleaseText(latest);
+      if (text === null) {
+        // The browser build cannot read GitHub's download (no CORS): the browser downloads it, the user imports it.
+        window.open(latest.downloadUrl, '_blank', 'noreferrer');
+        setDownloadedOver(item?.version ?? '');
+        return;
+      }
+      const result = checkDownloaded(text, ext);
+      if (!result.ok) return setError(result.error);
+      const failure = await installPackage(result.package);
+      if (failure) setError(`${ext.name} was downloaded but could not be loaded: ${failure}`);
+      else setMessage(readyMessage(ext.name, result.package.version));
+    } catch (e) {
+      setError(`Could not download ${ext.name}: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const status = checking
+    ? 'Looking for the newest version…'
+    : checkError
+      ? `Could not look for a newer version: ${checkError}.`
+      : latest === null
+        ? 'No release found yet.'
+        : latest && !action && item
+          ? 'Up to date.'
+          : '';
+  return (
+    <Searchable text={`${ext.name} ${ext.description} extension download update first-party`}>
+      <ExtensionCard
+        item={item}
+        name={ext.name}
+        description={ext.description}
+        status={
+          <>
+            {status && <p className="setting__hint">{status}</p>}
+            {browserDownload && (
+              <p className="setting__hint" role="status">
+                Your browser downloads the file. Then import it here:{' '}
+                <button type="button" className="text-button extension-card__import" onClick={onImport}>
+                  Import the downloaded file…
+                </button>
+              </p>
+            )}
+            {message && (
+              <p className="setting__hint" role="status">
+                {message}
+              </p>
+            )}
+            {error && (
+              <p className="setting__hint settings__error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        }
+      >
+        {action && latest && canStore && (
+          <button type="button" className="segmented__button" disabled={busy} onClick={() => void download()}>
+            <Icon name="download" size={16} />
+            {busy ? 'Downloading…' : action === 'update' ? `Update to ${latest.version}` : `Download ${latest.version}`}
+          </button>
+        )}
+        {item && (
+          <button type="button" className="segmented__button" onClick={() => void askRemove(item)}>
+            <Icon name="trash" size={16} />
+            Remove
+          </button>
+        )}
+        <a className="segmented__button" href={repoUrl(ext)} target="_blank" rel="noreferrer">
+          Releases
+        </a>
+      </ExtensionCard>
+    </Searchable>
+  );
+}
+
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="settings__group" role="group" aria-label={title}>
@@ -598,6 +1027,8 @@ function Segmented<T extends string>({
   choices: Choice<T>[];
   onChange: (value: T) => void;
 }) {
+  // The dialog and the settings tab are both mounted: a radio group spans the whole page, so each copy needs its own name.
+  const prefix = useContext(IdPrefix);
   if (!matchesSearch(useContext(SearchContext), label, hint, ...choices.map((c) => c.label))) return null;
   return (
     <fieldset className="setting">
@@ -617,7 +1048,7 @@ function Segmented<T extends string>({
           >
             <input
               type="radio"
-              name={label}
+              name={`${prefix}-${label}`}
               value={choice.value}
               checked={value === choice.value}
               onChange={() => onChange(choice.value)}

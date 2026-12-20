@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { useCampaign } from '../campaign/campaignStore';
 import type { CampaignFs } from '../campaign/fs/types';
 import { parseNotation } from './notation';
+import { gameSystemNow, useCampaignSystem } from '../../systems/campaignSystem';
+import { useRoller } from './rollerStore';
 
 /**
  * The "Common rolls" side panel of the dice roller: one-click rolls such as Advantage,
@@ -24,10 +26,19 @@ const COMMON_ROLLS_VERSION = 1;
 export const MAX_COMMON_ROLLS = 12;
 export const MAX_LABEL_LENGTH = 40;
 
+/** The D&D 5e defaults. */
 export const DEFAULT_COMMON_ROLLS: readonly CommonRoll[] = [
   { label: 'Advantage', notation: '2d20kh1 + x', keepName: true },
   { label: 'Disadvantage', notation: '2d20kl1 + x', keepName: true },
 ];
+
+/**
+ * The defaults of the open campaign's game system: Advantage and Disadvantage in D&D 5e, Edge and Bane in Draw Steel.
+ * See docs/concepts/Game Systems.md#Rolls
+ */
+export function defaultCommonRolls(): readonly CommonRoll[] {
+  return gameSystemNow().commonRolls;
+}
 
 const fileSchema = z.object({
   version: z.literal(COMMON_ROLLS_VERSION),
@@ -102,7 +113,7 @@ export const useCommonRolls = create<CommonRollsState>()((set) => ({
     // Ignore the answer if another campaign was opened in the meantime.
     if (useCampaign.getState().fs !== fs) return;
     const rolls = text === null ? null : parseCommonRolls(text);
-    set({ rolls: rolls ?? DEFAULT_COMMON_ROLLS, custom: rolls !== null, error: null });
+    set({ rolls: rolls ?? defaultCommonRolls(), custom: rolls !== null, error: null });
   },
 
   save: async (rolls) => {
@@ -123,6 +134,13 @@ export const useCommonRolls = create<CommonRollsState>()((set) => ({
 // Each campaign has its own list: reload it whenever another campaign is opened or closed.
 useCampaign.subscribe((state, previous) => {
   if (state.fs !== previous.fs) void useCommonRolls.getState().load();
+});
+
+// The campaign's game system decides the defaults and the dice the popup starts with (2d10 in Draw Steel).
+useCampaignSystem.subscribe((state, previous) => {
+  if (state.config.system === previous.config.system) return;
+  void useCommonRolls.getState().load();
+  if (!useRoller.getState().open) useRoller.setState({ dice: gameSystemNow().defaultDice, active: 0 });
 });
 
 void useCommonRolls.getState().load();

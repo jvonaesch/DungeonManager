@@ -1,4 +1,5 @@
-import { createStore, del, get, set } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
+import { createSafeStore } from './idbStore';
 import type { NativeFolder } from './fs/nativeFs';
 
 /**
@@ -11,7 +12,7 @@ export interface NativeRecent extends NativeFolder {
   openedAt: number;
 }
 
-const store = createStore('dungeon-manager', 'recent-campaigns');
+const store = createSafeStore('dungeon-manager', 'recent-campaigns');
 const KEY = 'native-list';
 const MAX = 8;
 

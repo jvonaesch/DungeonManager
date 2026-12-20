@@ -1,3 +1,4 @@
+import { exampleIdOf } from '../campaign/example';
 import { create } from 'zustand';
 import type { DockviewApi, IDockviewPanel, SerializedDockview } from 'dockview-react';
 import { useCampaign, findNode } from '../campaign/campaignStore';
@@ -125,7 +126,9 @@ function isPhone(): boolean {
 function layoutKey(): string | null {
   const { fs, kind } = useCampaign.getState();
   if (!fs || kind === 'snapshot') return null;
-  return kind === 'example' ? 'dm-layout:example' : `dm-layout:${fs.name}`;
+  if (kind !== 'example') return `dm-layout:${fs.name}`;
+  // The D&D example keeps the key it always had; the examples of extensions get their own.
+  return exampleIdOf(fs.name) === 'dnd5e' ? 'dm-layout:example' : `dm-layout:example:${exampleIdOf(fs.name)}`;
 }
 
 export const useWorkspace = create<WorkspaceState>()((set, get) => ({
