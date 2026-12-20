@@ -80,7 +80,7 @@ describe('CreatureSourceDialog', () => {
     await screen.findByText('Zombie');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search Demo Compendium' }), { target: { value: 'zom' } });
     await waitFor(() => expect(search).toHaveBeenLastCalledWith('zom', { repo: 'a/b' }, expect.anything()));
-    fireEvent.click(screen.getByText('Source settings and files'));
+    fireEvent.click(screen.getByText('Source settings and data'));
     fireEvent.change(screen.getByLabelText('Repository'), { target: { value: 'c/d' } });
     await waitFor(() => expect(search).toHaveBeenLastCalledWith('zom', { repo: 'c/d' }, expect.anything()));
   });

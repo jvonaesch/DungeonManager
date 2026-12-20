@@ -14,7 +14,7 @@ import {
   useSourcePrefs,
   type ImportedCreature,
 } from './creatureSources';
-import { SourceDataControls, SourceSetupChoice } from './SourceData';
+import { SourceDataControls, SourceProgress, SourceSetupChoice } from './SourceData';
 import '../../styles/library.css';
 
 /**
@@ -113,7 +113,7 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
   const [query, setQuery] = useState('');
   const [retry, setRetry] = useState(0);
   const [imports, setImports] = useState<ImportedCreature[] | null>(null);
-  const { version, progress } = useSourceInfo(source.id);
+  const { version } = useSourceInfo(source.id);
   /** A source with standard data searches only what is stored (downloaded or imported), never online. */
   const offline = !!source.download;
   const [loaded, setLoaded] = useState<{ key: string; online: SearchState } | null>(null);
@@ -143,10 +143,10 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
   const searchKey = `${query}\n${retry}\n${JSON.stringify(options)}`;
   const online: SearchState =
     !source.search || offline
-    ? { status: 'ready', results: [] }
-    : loaded?.key === searchKey
-      ? loaded.online
-      : { status: 'loading' };
+      ? { status: 'ready', results: [] }
+      : loaded?.key === searchKey
+        ? loaded.online
+        : { status: 'loading' };
 
   // Online search starts when typing pauses. A change of the options (the repository, say) searches again.
   useEffect(() => {
@@ -195,7 +195,7 @@ function SourcePanel({ source, request }: { source: CreatureSource; request: Cre
 
   return (
     <div className="srd-search">
-      {progress && <p className="text-muted" role="status">Updating the stored creatures…</p>}
+      <SourceProgress source={source} />
       <input
         ref={searchRef}
         type="search"
@@ -352,7 +352,7 @@ function SourceSettings({ source }: { source: CreatureSource }) {
           )}
           {(source.parseFile || source.download) && (
             <div className="srd-search__files">
-              <SourceDataControls source={source} />
+              <SourceDataControls source={source} progress={false} />
             </div>
           )}
         </details>

@@ -47,7 +47,8 @@ function useImport(source: CreatureSource) {
   return { open: () => input.current?.click(), element, report, setReport };
 }
 
-function Progress({ source }: { source: CreatureSource }) {
+/** A download in progress (with *Cancel*) or the error of the last one. */
+export function SourceProgress({ source }: { source: CreatureSource }) {
   const { progress, error } = useSourceInfo(source.id);
   return (
     <>
@@ -77,12 +78,7 @@ export function SourceSetupChoice({ source }: { source: CreatureSource }) {
     <div className="source-setup" role="group" aria-label={`Get the ${source.name} creatures`}>
       <p className="source-setup__question">How do you want to get the {source.name} creatures?</p>
       <div className="source-setup__option">
-        <button
-          type="button"
-          className="mana-button"
-          disabled={!!progress}
-          onClick={() => void downloadSource(source)}
-        >
+        <button type="button" className="mana-button" disabled={!!progress} onClick={() => void downloadSource(source)}>
           <Icon name="download" size={14} />
           Use the standard {source.name}
         </button>
@@ -120,13 +116,20 @@ export function SourceSetupChoice({ source }: { source: CreatureSource }) {
           {files.report}
         </p>
       )}
-      <Progress source={source} />
+      <SourceProgress source={source} />
     </div>
   );
 }
 
 /** What is stored for a source, and buttons to download (or update) its standard data, import files and remove. */
-export function SourceDataControls({ source }: { source: CreatureSource }) {
+export function SourceDataControls({
+  source,
+  progress = true,
+}: {
+  source: CreatureSource;
+  /** Show the download progress here (off where the surrounding view shows it). */
+  progress?: boolean;
+}) {
   const info = useSourceInfo(source.id);
   const files = useImport(source);
   const count = info.count ?? 0;
@@ -183,7 +186,7 @@ export function SourceDataControls({ source }: { source: CreatureSource }) {
           {files.report}
         </p>
       )}
-      <Progress source={source} />
+      {progress && <SourceProgress source={source} />}
     </div>
   );
 }

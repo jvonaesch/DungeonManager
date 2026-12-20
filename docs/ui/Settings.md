@@ -76,6 +76,8 @@ The **Extensions** tab (`ExtensionsSettings` in `SettingsDialog.tsx`) shows one 
 1. **First-party extensions**: D&D 5e (*Built in*, no buttons; campaigns switch it off by their game system, [[#Game system]]), then every known first-party extension, imported or not: its version and switch when imported (*Not installed* otherwise), its description, load errors, the update state, and the buttons *Download* / *Update to …* (from its GitHub releases), *Remove* and *Releases*. See [[External Extensions#First-party extensions]].
 2. **Other extensions**: *Import extension…* (picks a `.dmext` file, asks first because an extension is code that runs with the app's access; a newer version replaces the old one and keeps its switch), messages and errors, then a card for every other imported extension with its switch and *Remove*.
 
+A loaded extension's card also lists its creature sources with their stored data (`ExtensionSources`, the shared `SourceDataControls`): how many creatures are on the device, *Download the standard …* / *Update standard data*, *Import files…*, *Remove N stored* ([[Creature Sources#Getting the data]]).
+
 Switching an extension off or removing it takes it out of the registry at once; campaigns of its system fall back to Generic until it is back. Where extensions cannot be kept (no IndexedDB, see [[External Extensions]]) the tab says so and offers no import or download.
 
 ## Experimental features
