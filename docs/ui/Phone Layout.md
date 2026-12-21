@@ -31,6 +31,8 @@ On small screens (window narrower than **700 px**, `PHONE_QUERY` in `phoneLayout
 
 ## Tab buttons
 
+When an extension shows a strip across the bottom (Bard's playback bar, see [[Extension UI]]), the floating buttons move up to sit above it.
+
 Some views get extra floating buttons beside the three main ones (slightly smaller, 46 px; the gaps shrink to 12 px so five buttons fit a 360 px screen):
 
 ```text

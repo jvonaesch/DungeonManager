@@ -101,7 +101,8 @@ html:has(.app[data-layout='phone']) body {
 .phone-bar {
   position: fixed;
   left: 50%;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  /* Above the strip of an extension (a playback bar) when there is one: it sets --extension-shell-height. */
+  bottom: calc(14px + var(--extension-shell-height, env(safe-area-inset-bottom)));
   z-index: 45;
   display: flex;
   align-items: center;

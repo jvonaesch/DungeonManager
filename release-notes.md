@@ -5,4 +5,5 @@
 
 ### App
 
+- **Phone: the bottom buttons stay above an extension's bar.** While a playback bar (Bard) is shown, the floating Library / Roll / Files buttons sit above it instead of overlapping it.
 - **Importing an extension on a phone** now offers `.dmext` files in the file picker (it used to look for `.json` files).

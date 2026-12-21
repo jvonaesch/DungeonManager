@@ -96,3 +96,22 @@ describe('extension icons', () => {
     expect(container.querySelector('svg')?.childElementCount).toBe(0);
   });
 });
+
+describe('shell height', () => {
+  it('publishes the strip height for the phone buttons and removes it again', () => {
+    class FakeObserver {
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeObserver);
+    try {
+      render(<ExtensionShell />);
+      act(() => registerExtension(ext));
+      expect(document.documentElement.style.getPropertyValue('--extension-shell-height')).toBe('0px');
+      act(() => void unregisterExtension('demo'));
+      expect(document.documentElement.style.getPropertyValue('--extension-shell-height')).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
