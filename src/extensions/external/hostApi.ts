@@ -56,3 +56,7 @@ export type {
   SourceOptions,
   SystemCommonRoll,
 } from '../../systems/types';
+
+// Extension UI: open one of an extension's views as a tab.
+export { openExtensionView } from '../../features/extensions/extensionUi';
+export type { ExtensionView, ShellSlot, ToolbarItem } from '../../systems/types';

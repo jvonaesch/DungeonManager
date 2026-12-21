@@ -33,6 +33,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [x] Draw Steel and its example campaign moved to their own repository, with CI and release workflows
 - [ ] Per-sheet game systems (sheets already record `system`; `sheetSystem()` is the hook)
 - [ ] Move the SRD import and D&D library kinds into `src/extensions/dnd5e/`; build the core with the D&D extension excluded (CI check)
+- [x] Extension UI slots (toolbar buttons, tabs, bottom strip, palette commands) and Bard as a first-party extension ([Extension UI](docs/concepts/Extension%20UI.md))
 - [ ] Extension packs (`.dmpack` archives), data-only packs and the mapping dialog when switching systems; phases in [Extension Packs](docs/concepts/Extension%20Packs.md)
 
 - [x] Backlinks in a right sidebar (command, document right-click menu; popup on phones) ([Backlinks](docs/ui/Backlinks.md))

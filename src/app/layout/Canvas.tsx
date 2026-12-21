@@ -13,6 +13,7 @@ import { PhoneTileMenu } from '../../features/workspace/PhoneTileMenu';
 import { useWorkspace } from '../../features/workspace/workspaceStore';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import { CampaignPicker } from '../../features/campaign/CampaignPicker';
+import { ExtensionViewPanel } from '../../features/extensions/ExtensionViewPanel';
 import { Icon } from '../../icons/Icon';
 import { useUi } from '../uiStore';
 
@@ -32,6 +33,7 @@ const components = {
   blank: BlankPanel,
   library: LibraryPanel,
   settings: SettingsPanel,
+  extensionView: ExtensionViewPanel,
 };
 
 export function Canvas() {

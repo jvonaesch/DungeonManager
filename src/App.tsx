@@ -31,6 +31,7 @@ import { PwaNotice } from './app/pwa/PwaNotice';
 import { ApkUpdateNotice } from './app/pwa/ApkUpdateNotice';
 import { PreviewBadge } from './app/preview/PreviewBadge';
 import { CommandPalette, useCommandShortcut } from './features/commands/CommandPalette';
+import { ExtensionShell } from './features/extensions/ExtensionSlots';
 import './features/documents/references';
 
 /**
@@ -54,31 +55,34 @@ export default function App() {
   const open = phone ? filesOpen : sidebarOpen;
 
   return (
-    <div className="app" data-layout={phone ? 'phone' : 'desktop'} data-sidebar={open ? 'open' : 'closed'}>
-      {!phone && <Toolbar />}
-      <Sidebar open={open} popup={phone} />
-      <Canvas />
-      {!phone && <RightSidebar />}
-      {phone && <PhoneBar />}
-      <SettingsDialog />
-      <CommandPalette />
-      <ConfirmDialog />
-      <CardIndexPicker />
-      <MenuHost />
-      <DiceRoller />
-      <LibraryDialog />
-      <LibraryEntryCard />
-      <LibraryEntryEditor />
-      <SrdEquipmentDialog />
-      <SrdCreatureDialog />
-      <CreatureSourceDialog />
-      <SrdDropDialog />
-      <BacklinksPopup />
-      <SheetDropDialog />
-      <HoverPreview />
-      <PwaNotice />
-      <ApkUpdateNotice />
-      <PreviewBadge />
+    <div className="app-root">
+      <div className="app" data-layout={phone ? 'phone' : 'desktop'} data-sidebar={open ? 'open' : 'closed'}>
+        {!phone && <Toolbar />}
+        <Sidebar open={open} popup={phone} />
+        <Canvas />
+        {!phone && <RightSidebar />}
+        {phone && <PhoneBar />}
+        <SettingsDialog />
+        <CommandPalette />
+        <ConfirmDialog />
+        <CardIndexPicker />
+        <MenuHost />
+        <DiceRoller />
+        <LibraryDialog />
+        <LibraryEntryCard />
+        <LibraryEntryEditor />
+        <SrdEquipmentDialog />
+        <SrdCreatureDialog />
+        <CreatureSourceDialog />
+        <SrdDropDialog />
+        <BacklinksPopup />
+        <SheetDropDialog />
+        <HoverPreview />
+        <PwaNotice />
+        <ApkUpdateNotice />
+        <PreviewBadge />
+      </div>
+      <ExtensionShell />
     </div>
   );
 }

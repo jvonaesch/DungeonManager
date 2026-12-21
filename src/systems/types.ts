@@ -1,4 +1,5 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import type { Command } from '../features/commands/registry';
 import type { DiceResult, DiceRoll } from '../features/dice/dice';
 import type { EquipmentItem, Feature, StatSheet } from '../types/statSheet';
 
@@ -184,6 +185,37 @@ export interface Extension {
   creatureSources?: CreatureSource[];
   /** Where the extension's game gets features and items from (a section of the library). See docs/concepts/Library Sources.md */
   librarySources?: LibrarySource[];
+  /** Buttons the extension adds to the toolbar. See docs/concepts/Extension UI.md */
+  toolbarItems?: ToolbarItem[];
+  /** Views the extension can open as a tab (without a file). */
+  views?: ExtensionView[];
+  /** Components shown once in the app shell, outside any tab (a playback bar). */
+  shell?: ShellSlot[];
+  /** Commands for the command palette (Ctrl+P). Their ids must start with `<extension id>.`. */
+  commands?: Command[];
+}
+
+/** A toolbar button of an extension: it opens one of the extension's views, or runs `onClick`. */
+export interface ToolbarItem {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  /** The id of one of the extension's `views`: the button opens it as a tab. */
+  view?: string;
+  onClick?: () => void;
+}
+
+export interface ExtensionView {
+  id: string;
+  title: string;
+  component: ComponentType;
+}
+
+export interface ShellSlot {
+  id: string;
+  /** Only the bottom of the window for now: a full-width strip below the toolbar, sidebar and tabs. */
+  placement: 'bottom';
+  component: ComponentType;
 }
 
 /** What a library source offers: feature cards, items (equipment, treasures) or the abilities of a game system (a library tab of their own, dragged onto the abilities section). */

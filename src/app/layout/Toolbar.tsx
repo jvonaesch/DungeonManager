@@ -6,6 +6,7 @@ import { InstallButton } from '../pwa/InstallButton';
 import { manageLibrary } from '../../features/library/libraryPicker';
 import { createNamed, type QuickKind } from '../../features/documents/namedFiles';
 import { useCampaign } from '../../features/campaign/campaignStore';
+import { ExtensionToolbarItems } from '../../features/extensions/ExtensionSlots';
 import type { IconName } from '../../icons/icons';
 
 /** Quick "new file" buttons (random tables and spell lists are still supported but no longer offered): create the file at once and focus its name in the view (namedFiles.ts). */
@@ -58,6 +59,7 @@ export function Toolbar() {
           <Icon name={icon} label={label} />
         </button>
       ))}
+      <ExtensionToolbarItems />
       <div className="toolbar__spacer" />
       <InstallButton variant="toolbar" />
       <button type="button" className="icon-button" onClick={() => openSettings()} title="Settings">

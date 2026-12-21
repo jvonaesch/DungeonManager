@@ -75,9 +75,21 @@ select {
 }
 
 /* ---- Layout: docs/ui/Window Layout.md ---- */
+/* Wraps the app and the bottom strip of extensions (a playback bar): docs/concepts/Extension UI.md */
+.app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .app {
   display: flex;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.extension-shell {
+  flex-shrink: 0;
 }
 
 .toolbar {

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { registerCommand, unregisterCommandsOf } from '../features/commands/registry';
 import type { Extension, ExtensionExample, GameSystem, SheetSection } from './types';
 
 /**
@@ -28,6 +29,11 @@ function rebuild(): void {
 /** Adds an extension; registering an id again replaces it (hot reload, tests, updating an imported extension). */
 export function registerExtension(extension: Extension): void {
   extensions.set(extension.id, extension);
+  // Commands are tied to the extension: an update replaces them, ids outside `<id>.` are ignored.
+  unregisterCommandsOf(extension.id);
+  for (const command of extension.commands ?? []) {
+    if (command.id.startsWith(`${extension.id}.`)) registerCommand(command);
+  }
   rebuild();
 }
 
@@ -36,6 +42,7 @@ export function unregisterExtension(id: string): boolean {
   const extension = extensions.get(id);
   if (!extension || extension.core) return false;
   extensions.delete(id);
+  unregisterCommandsOf(id);
   rebuild();
   return true;
 }
