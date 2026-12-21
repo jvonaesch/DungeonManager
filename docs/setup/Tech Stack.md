@@ -45,6 +45,8 @@ Not used: a router (the app is a single window; add `react-router` only if neede
 
 A second `overrides` entry makes `@capacitor/cli` use `tar` 8 instead of `tar` 7: every `tar` up to 8.0.1 has high-severity `npm audit` findings (symlink escapes and denial of service when extracting archives), and `@capacitor/cli` (8.x and 9.x) still asks for `tar@^7.5.3`. The CLI only calls `tar.extract({ file, cwd })` to unpack its own platform templates, which works unchanged with `tar` 8. Remove the entry once `@capacitor/cli` depends on `tar` 8 or later. See [[Android App]].
 
+A third `overrides` entry forces `plist` to `>=5.0.1` everywhere: `plist` 3.x has a high-severity `npm audit` finding (GHSA-rwwr-mcmf-whxp, uncontrolled recursion in the binary plist parser), reached through build-time tools only (`@capacitor/cli`, `native-run`, `xcode`, `simple-plist`, `@electron/packager`, `@electron/osx-sign`, `@electron/universal`). The parents still ask for `plist` 3.x; 6.x works for them, since they only read and write Apple plist files. Remove the entry once those packages depend on a fixed `plist` themselves. Don't use `npm audit fix --force` here: it proposes a bogus downgrade to `@electron/packager@0.0.0`.
+
 ## Desktop app
 
 `electron` and `@electron/packager` are dev dependencies: they never end up in `dist/`, so the website and PWA are unchanged. `package.json` has `"main": "desktop/main.cjs"` for Electron. The packaged app contains only `dist/` and `desktop/`. Details, the comparison with Tauri and the release workflow: [[Desktop App]].
