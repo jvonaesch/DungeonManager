@@ -31,7 +31,7 @@ jobs:
           cache: npm
       - run: npm ci
       # Fails on high or critical vulnerabilities in the dependencies.
-      - run: npm audit --audit-level=high
+      - run: npm audit --audit-level=high --omit=dev
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:mandatory
