@@ -4,7 +4,7 @@ status: experimental
 ---
 # Extension UI
 
-Back to [[index]] · Code: `src/features/extensions/` (`extensionUi.ts`, `ExtensionSlots.tsx`, `ExtensionViewPanel.tsx`), fields on `Extension` in `src/systems/types.ts` · First user: Bard (`jvonaesch/dungeon-manager-bard`)
+Back to [[index]] · Code: `src/features/extensions/` (`extensionUi.ts`, `ExtensionSlots.tsx`, `ExtensionViewPanel.tsx`), fields on `Extension` in `src/systems/types.ts`
 
 An [[External Extensions|extension]] can add UI to the app through optional fields of `Extension`, read from the registry (the UI updates when an extension is imported, switched off or removed):
 
@@ -12,7 +12,7 @@ An [[External Extensions|extension]] can add UI to the app through optional fiel
 | --- | --- |
 | `toolbarItems` | Buttons at the end of the [[Window Layout#Toolbar|toolbar]] (above Settings). An item has an `id`, `label`, `icon` (a React node) and either `view` (opens that view as a tab) or `onClick`. |
 | `views` | Components that open as a **tab without a file** (`extensionView` panel in the canvas). `openExtensionView(extensionId, viewId)` opens one in the active tile or brings its open tab to the front. A saved layout that holds the tab while the extension is off shows "This extension is not available." |
-| `shell` | Components rendered once below the whole window (`placement: 'bottom'`, a full-width strip under toolbar, sidebar and tiles), whichever tab is open. Used by Bard's playback bar. The slot renders nothing when it has nothing to show. |
+| `shell` | Components rendered once below the whole window (`placement: 'bottom'`, a full-width strip under toolbar, sidebar and tiles), whichever tab is open. The slot renders nothing when it has nothing to show. |
 | `commands` | [[Command Palette]] commands. Ids must start with `<extension id>.`; they are registered with the extension and removed with it. |
 
 `openExtensionView` and the types `ToolbarItem`, `ExtensionView`, `ShellSlot` are part of the host API ([[External Extensions#Host API]]); adding them does not change `HOST_API_VERSION`.

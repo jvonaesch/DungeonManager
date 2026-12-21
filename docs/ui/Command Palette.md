@@ -31,7 +31,7 @@ The core registers them in `builtin.ts` at start-up (`main.tsx`).
 
 ### For extensions
 
-`registerCommand`, `unregisterCommand` and the `Command` type are part of the host API ([[External Extensions#Host API]]). An extension must prefix its command ids with `<extension id>.`; removing or switching off the extension removes those commands (`unregisterCommandsOf`). An extension can also list `commands` on its `Extension` object; the registry registers them with it ([[Extension UI]]). Bard uses this.
+`registerCommand`, `unregisterCommand` and the `Command` type are part of the host API ([[External Extensions#Host API]]). An extension must prefix its command ids with `<extension id>.`; removing or switching off the extension removes those commands (`unregisterCommandsOf`). An extension can also list `commands` on its `Extension` object; the registry registers them with it ([[Extension UI]]).
 
 ## Printing
 

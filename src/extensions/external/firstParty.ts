@@ -24,13 +24,6 @@ export const FIRST_PARTY: FirstPartyExtension[] = [
       'The Draw Steel heroic fantasy RPG by MCDM: characteristics, power rolls with tiers, heroic resources, and a Draw Steel example campaign.',
     repo: 'jvonaesch/dungeon-manager-draw-steel',
   },
-  {
-    id: 'bard',
-    name: 'Bard',
-    description:
-      'Listen to music in the app: local audio files and Spotify login, a Music tab and a playback bar across the window.',
-    repo: 'jvonaesch/dungeon-manager-bard',
-  },
 ];
 
 export function isFirstParty(id: string): boolean {

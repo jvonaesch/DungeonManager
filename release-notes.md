@@ -9,7 +9,7 @@
 
 ### App
 
-- **Bard extension (experimental).** Settings → Extensions now lists Bard, a music player: a toolbar button opens a Music tab where you add local audio files, and a playback bar across the bottom of the window keeps playing while you work. *Bard: …* commands in Ctrl+P control it. Extensions can add toolbar buttons, tabs, a bottom bar and commands.
+- **Extensions** can add toolbar buttons, tabs, a bar across the bottom of the window and commands for Ctrl+P.
 - **Command palette.** Ctrl+P (Cmd+P) opens a searchable list of commands instead of the browser's print dialog. *Print or save as PDF* prints the open document, of any type (text files as they read in view mode); a card that doesn't fit on a page moves to the next one whole, stat sheets print in two columns with smaller cards moved up into free space, buttons, add rows and empty notes are left out, number fields show as plain numbers, and equipment quantities line up on the right. Choose *Save as PDF* in the print dialog to get a PDF.
 - **Backlinks.** A right sidebar lists the files that link to the open document; show it with the button in the top right tile, the command palette or a right-click in a document (a popup on phones).
 - **Document menu.** Right-clicking empty space in a document opens a menu with the command palette and the backlinks.
