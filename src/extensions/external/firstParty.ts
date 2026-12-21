@@ -28,7 +28,7 @@ export const FIRST_PARTY: FirstPartyExtension[] = [
     id: 'bard',
     name: 'Bard',
     description:
-      'Listen to music in the app: local audio files today (Spotify, Deezer and YouTube to come), a Music tab and a playback bar across the window.',
+      'Listen to music in the app: local audio files and Spotify login, a Music tab and a playback bar across the window.',
     repo: 'jvonaesch/dungeon-manager-bard',
   },
 ];
