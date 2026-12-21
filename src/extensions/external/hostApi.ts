@@ -66,3 +66,7 @@ export type { MenuEntry, MenuItem, MenuSubmenu } from '../../app/menu/menuStore'
 // Extension UI: open one of an extension's views as a tab.
 export { openExtensionView } from '../../features/extensions/extensionUi';
 export type { ExtensionView, ShellSlot, ToolbarItem } from '../../systems/types';
+
+// Login to an online service (Spotify) in the system browser, for the desktop and Android apps.
+export { beginOAuth, oauthRedirectUri } from '../../features/oauth/oauth';
+export type { OAuthSession } from '../../features/oauth/oauth';
