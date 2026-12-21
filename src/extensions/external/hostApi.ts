@@ -26,6 +26,10 @@ export { Icon } from '../../icons/Icon';
 
 export { ABILITY_DRAG_TYPE, readAbilityDrag } from '../../features/library/abilityDrag';
 
+// Commands of the command palette (Ctrl+P).
+export { registerCommand, unregisterCommand } from '../../features/commands/registry';
+export type { Command } from '../../features/commands/registry';
+
 // Data files, for the extension's tests and its own tools.
 export { parseDataFile, serializeDataFile } from '../../types/dataFile';
 export type { StatSheet } from '../../types/statSheet';

@@ -43,12 +43,13 @@ DungeonManager/
 │   │   ├── initiative/     Initiative view and helpers
 │   │   ├── party/          Party view: member resources, group rests
 │   │   ├── tables/         Random tables view: roll tables rolled with 1dn
+│   │   ├── commands/       Command registry, command palette (Ctrl+P) and printing a stat sheet
 │   │   ├── dice/           Dice rolling and popup
 │   │   └── settings/       Settings dialog, settings store, theme/motion/contrast preferences
 │   ├── icons/              Own SVG icon set and <Icon> component
 │   ├── types/              zod schemas and types of the JSON data files
 │   ├── test/               Test setup (jest-dom matchers)
-│   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css, stat-sheet.css, initiative.css, phone.css
+│   └── styles/             theme.css (tokens), global.css (layout, components), dice-roller.css, stat-sheet.css, print.css, command-palette.css, initiative.css, phone.css
 ├── examples/
 │   └── example-campaign/   Sample campaign (goblin dungeon crawl): JSON data files and markdown lore
 └── docs/                   This Obsidian vault
@@ -74,6 +75,7 @@ DungeonManager/
 | `src/features/stat-sheet` | [[Stat Sheet View]], [[Stat Sheet Format]] |
 | `src/features/initiative` | [[Initiative View]], [[Initiative Format]] |
 | `src/features/dice` | [[Dice Roller]] |
+| `src/features/commands` | [[Command Palette]] |
 | `src/features/text` | [[Text View]] |
 | `src/features/cards` | [[Card Index View]], [[Card Index Format]] |
 | `src/features/items` | [[Item Links]], [[Item View]], [[Item Format]] |

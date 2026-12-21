@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { getExtension, registerExtension, unregisterExtension } from '../../systems/registry';
 import type { Extension } from '../../systems/types';
 import * as host from './hostApi';
+import { unregisterCommandsOf } from '../../features/commands/registry';
 import { listInstalled, removeInstalled, setInstalledEnabled, storeInstalled } from './installed';
 import { compareVersions, parsePackage, type ExtensionPackage } from './package';
 
@@ -85,6 +86,7 @@ export function loadPackage(pkg: ExtensionPackage): Extension {
 
 export function unloadPackage(id: string): void {
   unregisterExtension(id);
+  unregisterCommandsOf(id);
   styleElement(id)?.remove();
 }
 

@@ -21,6 +21,8 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Later: Game Systems
 
+- [x] Command palette (Ctrl+P) with a command registry, `registerCommand` in the extension API and a basic stat sheet print ([Command Palette](docs/ui/Command%20Palette.md))
+- [ ] Command palette: more commands (open file, switch tab, rests, dice), recently used first, a print layout with page breaks, printing other file types, and using `registerCommand` in the extensions
 - [x] Custom ability scores per campaign for other game systems (system attributes, e.g. Draw Steel's Might)
 - [x] Game system per campaign (`campaign.json`), built-in extensions (core, D&D 5e) and sheet layouts that pick and order sections ([Game Systems](docs/concepts/Game%20Systems.md))
 - [x] D&D 5e can be turned off per campaign; default system for new campaigns in the settings

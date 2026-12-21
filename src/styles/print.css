@@ -1,0 +1,39 @@
+/* ---- Printing a stat sheet: docs/ui/Command Palette.md#Printing ---- */
+#print-root {
+  display: none;
+}
+
+@media print {
+  /* Only the copy of the sheet is printed: the app is hidden and the copy gets light, paper-friendly colours. */
+  body[data-printing] #root {
+    display: none;
+  }
+
+  body[data-printing] #print-root {
+    display: block;
+    --color-bg: #fff;
+    --color-surface: #fff;
+    --color-surface-raised: #fff;
+    --color-hover: transparent;
+    --color-border: #bbb;
+    --color-border-strong: #888;
+    --color-text: #000;
+    --color-text-strong: #000;
+    --color-text-muted: #444;
+    --color-mana-soft: #eee;
+    background: #fff;
+    color: #000;
+    print-color-adjust: exact;
+  }
+
+  body[data-printing] #print-root * {
+    overflow: visible !important;
+    max-height: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  body[data-printing] #print-root [data-no-print] {
+    display: none !important;
+  }
+}

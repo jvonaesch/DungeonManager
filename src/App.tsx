@@ -29,6 +29,7 @@ import { HoverPreview } from './features/text/HoverPreview';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import { ApkUpdateNotice } from './app/pwa/ApkUpdateNotice';
 import { PreviewBadge } from './app/preview/PreviewBadge';
+import { CommandPalette, useCommandShortcut } from './features/commands/CommandPalette';
 import './features/documents/references';
 
 /**
@@ -41,6 +42,7 @@ export default function App() {
   useSaveShortcut();
   useUndoShortcut();
   useViewShortcuts();
+  useCommandShortcut();
   useBackButton();
   useDragScroll();
   // Reopen the campaign that was open last time (docs/concepts/Campaign Vault.md#Reopening on start).
@@ -57,6 +59,7 @@ export default function App() {
       <Canvas />
       {phone && <PhoneBar />}
       <SettingsDialog />
+      <CommandPalette />
       <ConfirmDialog />
       <CardIndexPicker />
       <MenuHost />

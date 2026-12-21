@@ -1,0 +1,66 @@
+/* ---- Command palette: docs/ui/Command Palette.md ---- */
+.palette {
+  width: min(560px, calc(100vw - 32px));
+  margin-top: 12vh;
+  padding: 0;
+}
+
+.palette[open] {
+  animation: palette-in var(--duration) var(--ease);
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.palette__input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: var(--stroke) solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 1.15rem;
+  outline: none;
+}
+
+.palette__list {
+  max-height: min(50vh, 360px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.palette__item,
+.palette__empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.palette__item {
+  cursor: pointer;
+}
+
+.palette__item[aria-selected='true'] {
+  background: var(--color-mana-soft);
+  color: var(--color-text-strong);
+}
+
+.palette__empty {
+  color: var(--color-text-muted);
+}
+
+.palette__shortcut {
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+}
