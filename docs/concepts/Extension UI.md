@@ -10,10 +10,11 @@ An [[External Extensions|extension]] can add UI to the app through optional fiel
 
 | Field | What it does |
 | --- | --- |
-| `toolbarItems` | Buttons at the end of the [[Window Layout#Toolbar|toolbar]] (above Settings). An item has an `id`, `label`, `icon` (a React node) and either `view` (opens that view as a tab) or `onClick`. |
+| `icons` | The extension's own icons, by name: the children of a 24×24 `<svg>` drawn like the built-in set. Registered as `<extension id>.<name>` with the extension and removed with it; every place that takes an icon name takes them: `Icon`, menu entries (`openMenu`), palette commands, toolbar items. See [[Icons#Extension icons]]. |
+| `toolbarItems` | Buttons at the end of the [[Window Layout#Toolbar|toolbar]] (above Settings). An item has an `id`, `label`, `icon` (an icon name, built-in or `<extension id>.<name>`, or any React node) and either `view` (opens that view as a tab) or `onClick`. |
 | `views` | Components that open as a **tab without a file** (`extensionView` panel in the canvas). `openExtensionView(extensionId, viewId)` opens one in the active tile or brings its open tab to the front. A saved layout that holds the tab while the extension is off shows "This extension is not available." |
 | `shell` | Components rendered once below the whole window (`placement: 'bottom'`, a full-width strip under toolbar, sidebar and tiles), whichever tab is open. The slot renders nothing when it has nothing to show. |
-| `commands` | [[Command Palette]] commands. Ids must start with `<extension id>.`; they are registered with the extension and removed with it. |
+| `commands` | [[Command Palette]] commands. Ids must start with `<extension id>.`; they are registered with the extension and removed with it. An optional `icon` (an icon name) is shown before the title. |
 
 `openExtensionView` and the types `ToolbarItem`, `ExtensionView`, `ShellSlot` are part of the host API ([[External Extensions#Host API]]); adding them does not change `HOST_API_VERSION`.
 

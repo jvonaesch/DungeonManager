@@ -1,3 +1,4 @@
+import type { AnyIconName } from '../../icons/extensionIcons';
 import { create } from 'zustand';
 
 /**
@@ -12,6 +13,8 @@ export interface Command {
   title: string;
   /** Hint shown beside the title (`Ctrl+P`); it is only a label, the command does not bind the key itself. */
   shortcut?: string;
+  /** Shown before the title: a built-in icon, or one of the extension's own (`<extension id>.<name>`). */
+  icon?: AnyIconName;
   /** The command is listed only while this returns true (default: always). Checked every time the palette opens or its text changes. */
   when?: () => boolean;
   run: () => void | Promise<void>;

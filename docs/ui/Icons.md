@@ -91,6 +91,10 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 
 Every entry of a menu has an icon (`icon` on a menu item, see [[Window Layout#Menus]]); `MenuHost` keeps the label aligned when one is missing. Intentionally without icons: the two choices of the *Rolls without a row* menu in the [[Random Tables View]], where the check icon marks the active choice and the other stays blank.
 
+## Extension icons
+
+Extensions bring their own icons in `icons` on their `Extension` object ([[Extension UI]]): a map from a name (letters, digits, dashes) to the children of a 24×24 `<svg>`, drawn by the [[#Drawing rules]] (`currentColor`, the `Icon` component sets stroke, caps and size). While the extension is registered they are available as `<extension id>.<name>` (`extensionIcons.ts`; built-in names have no dot, so they never clash) and removed with it. Every icon name in the app takes them (type `AnyIconName`): `<Icon name="myext.note" />` (`Icon` is in the host API), menu entries of `openMenu`, palette commands (`Command.icon`) and toolbar items (`ToolbarItem.icon` as a name). An unknown name draws an empty icon.
+
 ## Adding an icon
 
 1. Draw it on the 24 × 24 grid following the rules above (paths only).

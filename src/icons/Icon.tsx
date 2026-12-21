@@ -1,15 +1,17 @@
 import type { SVGProps } from 'react';
-import { icons, type IconName } from './icons';
+import { icons } from './icons';
+import { extensionIcon, type AnyIconName } from './extensionIcons';
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
-  name: IconName;
+  /** A built-in icon, or an extension's as `<extension id>.<name>`. */
+  name: AnyIconName;
   /** Rendered width and height in px. Defaults to 18. */
   size?: number;
   /** Accessible label. Without it the icon is decorative and hidden from screen readers. */
   label?: string;
 }
 
-/** Renders an icon from the built-in set. See docs/ui/Icons.md */
+/** Renders an icon from the built-in set or an extension's (empty when it is unknown). See docs/ui/Icons.md */
 export function Icon({ name, size = 18, label, ...rest }: IconProps) {
   return (
     <svg
@@ -28,7 +30,7 @@ export function Icon({ name, size = 18, label, ...rest }: IconProps) {
       focusable="false"
       {...rest}
     >
-      {icons[name]}
+      {name in icons ? icons[name as keyof typeof icons] : extensionIcon(name)}
     </svg>
   );
 }

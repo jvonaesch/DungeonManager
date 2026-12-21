@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { registerCommand, unregisterCommandsOf } from '../features/commands/registry';
+import { registerExtensionIcons, unregisterExtensionIcons } from '../icons/extensionIcons';
 import type { Extension, ExtensionExample, GameSystem, SheetSection } from './types';
 
 /**
@@ -29,6 +30,7 @@ function rebuild(): void {
 /** Adds an extension; registering an id again replaces it (hot reload, tests, updating an imported extension). */
 export function registerExtension(extension: Extension): void {
   extensions.set(extension.id, extension);
+  registerExtensionIcons(extension.id, extension.icons);
   // Commands are tied to the extension: an update replaces them, ids outside `<id>.` are ignored.
   unregisterCommandsOf(extension.id);
   for (const command of extension.commands ?? []) {
@@ -43,6 +45,7 @@ export function unregisterExtension(id: string): boolean {
   if (!extension || extension.core) return false;
   extensions.delete(id);
   unregisterCommandsOf(id);
+  unregisterExtensionIcons(id);
   rebuild();
   return true;
 }

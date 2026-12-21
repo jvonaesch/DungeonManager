@@ -1,3 +1,4 @@
+import type { AnyIconName } from '../icons/extensionIcons';
 import type { ComponentType, ReactNode } from 'react';
 import type { Command } from '../features/commands/registry';
 import type { DiceResult, DiceRoll } from '../features/dice/dice';
@@ -185,6 +186,11 @@ export interface Extension {
   creatureSources?: CreatureSource[];
   /** Where the extension's game gets features and items from (a section of the library). See docs/concepts/Library Sources.md */
   librarySources?: LibrarySource[];
+  /**
+   * The extension's own icons, by name: the children of a 24×24 `<svg>` drawn in `currentColor` like the built-in set
+   * (docs/ui/Icons.md). Used anywhere an icon name is taken as `<extension id>.<name>`.
+   */
+  icons?: Record<string, ReactNode>;
   /** Buttons the extension adds to the toolbar. See docs/concepts/Extension UI.md */
   toolbarItems?: ToolbarItem[];
   /** Views the extension can open as a tab (without a file). */
@@ -199,7 +205,8 @@ export interface Extension {
 export interface ToolbarItem {
   id: string;
   label: string;
-  icon: ReactNode;
+  /** An icon name (built-in, or the extension's own as `<extension id>.<name>`), or any element to draw. */
+  icon: AnyIconName | ReactNode;
   /** The id of one of the extension's `views`: the button opens it as a tab. */
   view?: string;
   onClick?: () => void;
