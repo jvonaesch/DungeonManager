@@ -5,5 +5,6 @@
 
 ### App
 
+- **Spotify login in the desktop and Android apps.** Extensions (Bard) can log in to Spotify there: the login opens in your browser and returns to the app. The addresses to register in the Spotify dashboard are listed in the Bard documentation.
 - **Phone: the bottom buttons stay above an extension's bar.** While a playback bar (Bard) is shown, the floating Library / Roll / Files buttons sit above it instead of overlapping it.
 - **Importing an extension on a phone** now offers `.dmext` files in the file picker (it used to look for `.json` files).

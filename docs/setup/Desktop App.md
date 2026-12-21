@@ -156,6 +156,10 @@ Checked on Linux (Electron 45) with the packaged app, driving the real GTK folde
 
 Windows and macOS packages are built by the workflow; the first run on those systems is still to be checked by hand.
 
+## Online logins
+
+An extension's login (Spotify) opens the system browser and comes back through a short-lived listener on `127.0.0.1` (`desktop/oauthLoopback.cjs`). See [[OAuth Login]].
+
 ## Related
 - [[Auto Updates]]
 - [[PWA and Release]]

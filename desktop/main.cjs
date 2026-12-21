@@ -7,6 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, net, protocol, session, shell } = require('electron');
 const { libraryCandidates, pickLibraryDir, readLibrary, writeLibrary } = require('./libraryFiles.cjs');
 const { resolveAsset } = require('./assetPath.cjs');
+const { startLoopback } = require('./oauthLoopback.cjs');
 const { flushPage, setUpUpdater } = require('./updater.cjs');
 
 const SCHEME = 'app';
@@ -102,6 +103,34 @@ function setUpExtensionDownloads() {
   });
 }
 
+/**
+ * The OAuth login (Spotify) for the page, src/features/oauth/oauth.ts: the system browser opens the provider's login
+ * page and the provider sends it back to a loopback address this listens on (oauthLoopback.cjs). Only https pages are
+ * opened, only for our own pages, one login at a time.
+ */
+function setUpOAuth() {
+  let current;
+  ipcMain.handle('oauth:begin', async (event) => {
+    if (!isOwnUrl(event.senderFrame?.url)) throw new Error('Not allowed');
+    current?.close();
+    current = await startLoopback();
+    return current.redirectUri;
+  });
+  ipcMain.handle('oauth:open', (event, url) => {
+    if (!isOwnUrl(event.senderFrame?.url)) throw new Error('Not allowed');
+    if (!/^https:\/\//i.test(String(url))) throw new Error('Only https addresses can be opened');
+    void shell.openExternal(String(url));
+  });
+  ipcMain.handle('oauth:wait', async (event) => {
+    if (!isOwnUrl(event.senderFrame?.url)) throw new Error('Not allowed');
+    if (!current) throw new Error('No login in progress.');
+    return current.result;
+  });
+  ipcMain.handle('oauth:cancel', (event) => {
+    if (isOwnUrl(event.senderFrame?.url)) current?.close();
+  });
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1400,
@@ -194,6 +223,7 @@ if (!app.requestSingleInstanceLock()) {
     setUpPermissions();
     setUpLibraryFiles();
     setUpExtensionDownloads();
+    setUpOAuth();
     createWindow();
     setUpUpdater(() => BrowserWindow.getAllWindows()[0]);
     app.on('activate', () => {

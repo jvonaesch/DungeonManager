@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         // App-local plugins must be registered before the bridge starts.
         registerPlugin(CampaignFolderPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
+        registerPlugin(OAuthPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
