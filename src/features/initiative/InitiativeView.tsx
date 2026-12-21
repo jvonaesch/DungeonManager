@@ -1144,7 +1144,7 @@ function AddParticipantsCard({
       sheet = source.sheet;
       if (source.origin.from === 'file') sheetPath = source.origin.path;
       if (source.origin.from === 'srd' && path !== undefined) {
-        const choice = await chooseSrdSheetDrop(sheet.name);
+        const choice = await chooseSrdSheetDrop([sheet]);
         if (!choice) return;
         if (choice === 'file') {
           sheetPath = (await useCampaign.getState().createFileWith(dirname(path), sheet.name, sheet)) ?? undefined;

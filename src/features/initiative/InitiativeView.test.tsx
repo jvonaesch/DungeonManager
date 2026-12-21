@@ -15,6 +15,7 @@ import { defaultSettings, useSettings } from '../settings/settingsStore';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { DRAG_TYPE } from '../campaign/actions';
 import { scrollIntoCenter } from './scrollIntoCenter';
+import { useUi } from '../../app/uiStore';
 
 vi.mock('./scrollIntoCenter', () => ({ scrollIntoCenter: vi.fn() }));
 
@@ -385,6 +386,16 @@ describe('InitiativeView', () => {
     const labels = (useMenuStore.getState().open?.items ?? []).flatMap((i) => (i === 'separator' ? [] : [i.label]));
     expect(labels).not.toContain('Remove from initiative');
     expect(labels).not.toContain('Edit');
+  });
+
+  it('has no drop field for files in the phone layout', async () => {
+    useUi.setState({ phone: true });
+    await renderView('view');
+    fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
+    fireEvent.click(within(addCard()).getByRole('radio', { name: 'From file' }));
+    expect(within(addCard()).queryByLabelText('Drop a file here')).toBeNull();
+    expect(within(addCard()).getByRole('combobox', { name: 'File path' })).toBeInTheDocument();
+    useUi.setState({ phone: false });
   });
 
   it('adds ad-hoc participants and copies of creatures in edit mode', async () => {

@@ -11,6 +11,7 @@ import { adHocMember } from '../party/partyMembers';
 import { newSpellList } from '../../types/spellList';
 import { newTables } from '../../types/tables';
 import { useSheetDropRequest } from '../library/sheetDrop';
+import { useSheetLibrary } from '../library/sheetLibrary';
 import { dropIntoFile, readDropPayload, sidebarFileType } from './dropIntoFile';
 import { useSettings } from '../settings/settingsStore';
 import { DRAG_TYPE } from '../campaign/actions';
@@ -180,7 +181,7 @@ describe('dropIntoFile', () => {
     const orc = { ...newStatSheet('Orc'), kind: 'creature' as const };
     const answer = async (choice: 'file' | 'adhoc' | null) => {
       await vi.waitFor(() => expect(useSheetDropRequest.getState().request).not.toBeNull());
-      useSheetDropRequest.getState().request!.resolve(choice);
+      useSheetDropRequest.getState().request!.resolve(choice && { choice, remember: false });
       useSheetDropRequest.setState({ request: null });
     };
     const first = dropIntoFile(AMBUSH, { paths: [], member: null, templates: [orc] });
@@ -213,6 +214,25 @@ describe('dropIntoFile', () => {
     expect(await fs.exists('parties/Wolf.json')).toBe(false);
     expect((await read(PARTY)).members.at(-1)).toMatchObject({ name: 'Wolf' });
     expect(useSheetDropRequest.getState().request).toBeNull();
+  });
+
+  it('saves SRD creatures to the campaign library and adds copies, from the setting or the popup', async () => {
+    const owlbear = { ...newStatSheet('Owlbear'), kind: 'creature' as const };
+    useSettings.setState({ srdDrop: 'library' });
+    await dropIntoFile(AMBUSH, { paths: [], member: null, templates: [owlbear], templatesFromSrd: true });
+    expect(useSheetLibrary.getState().campaign.map((s) => s.name)).toContain('Owlbear');
+    expect(await fs.exists('encounters/Owlbear.json')).toBe(false);
+    expect((await read(AMBUSH)).participants.at(-1)).toMatchObject({ name: 'Owlbear' });
+
+    // Ask: the popup offers the library too, and *Always do this* sets the setting.
+    useSettings.setState({ srdDrop: 'ask' });
+    const drop = dropIntoFile(PARTY, { paths: [], member: null, templates: [owlbear], templatesFromSrd: true });
+    await vi.waitFor(() => expect(useSheetDropRequest.getState().request?.srd).toBe(true));
+    useSheetDropRequest.getState().request!.resolve({ choice: 'adhoc', remember: true });
+    useSheetDropRequest.setState({ request: null });
+    await drop;
+    expect(useSettings.getState().srdDrop).toBe('card');
+    expect((await read(PARTY)).members.at(-1)).toMatchObject({ name: 'Owlbear' });
   });
 
   it('marks dragged SRD creatures as such', () => {

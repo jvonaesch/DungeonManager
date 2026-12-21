@@ -686,7 +686,7 @@ function AddMember({
       sheet = source.sheet;
       if (source.origin.from === 'file') sheetPath = source.origin.path;
       if (source.origin.from === 'srd') {
-        const choice = await chooseSrdSheetDrop(sheet.name);
+        const choice = await chooseSrdSheetDrop([sheet]);
         if (!choice) return;
         // The sheet goes next to the party file; the members use it for portrait, AC and resources.
         if (choice === 'file') {

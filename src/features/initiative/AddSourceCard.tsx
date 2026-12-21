@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { AutocompleteInput } from '../../app/controls/AutocompleteInput';
 import { Icon } from '../../icons/Icon';
 import { Segmented } from '../../app/controls/Segmented';
+import { useUi } from '../../app/uiStore';
 import { NumberField } from '../stat-sheet/fields';
 import { openSheetLibrary, type SheetOrigin } from '../library/libraryPicker';
 import { useSheetLibrary } from '../library/sheetLibrary';
@@ -44,6 +45,8 @@ export function AddSourceCard({
   const [path, setPath] = useState('');
   const [name, setName] = useState('');
   const [dropping, setDropping] = useState(false);
+  // Phones have no sidebar to drag files from: the path field (with its suggestions) is enough there.
+  const phone = useUi((s) => s.phone);
   const campaignSheets = useSheetLibrary((s) => s.campaign);
   const globalSheets = useSheetLibrary((s) => s.global);
   // Saved stat sheets by name, the campaign library first (a name in both is listed once).
@@ -130,31 +133,33 @@ export function AddSourceCard({
           )}
           {mode === 'file' && (
             <>
-              <div
-                className={`add-source__drop${dropping ? ' add-source__drop--over' : ''}`}
-                aria-label="Drop a file here"
-                onDragOver={(e) => {
-                  if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-                  // The card takes the file itself: the view around it would add it right away.
-                  e.preventDefault();
-                  e.stopPropagation();
-                  // Copy, like the view: sidebar rows allow copy and move only, any other effect cancels the drop.
-                  e.dataTransfer.dropEffect = 'copy';
-                  setDropping(true);
-                }}
-                onDragLeave={() => setDropping(false)}
-                onDrop={(e) => {
-                  setDropping(false);
-                  if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  const [first] = draggedPaths(e.dataTransfer);
-                  if (first) setPath(first);
-                }}
-              >
-                <Icon name="file-plus" size={14} />
-                Drop a file here
-              </div>
+              {!phone && (
+                <div
+                  className={`add-source__drop${dropping ? ' add-source__drop--over' : ''}`}
+                  aria-label="Drop a file here"
+                  onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+                    // The card takes the file itself: the view around it would add it right away.
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // Copy, like the view: sidebar rows allow copy and move only, any other effect cancels the drop.
+                    e.dataTransfer.dropEffect = 'copy';
+                    setDropping(true);
+                  }}
+                  onDragLeave={() => setDropping(false)}
+                  onDrop={(e) => {
+                    setDropping(false);
+                    if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const [first] = draggedPaths(e.dataTransfer);
+                    if (first) setPath(first);
+                  }}
+                >
+                  <Icon name="file-plus" size={14} />
+                  Drop a file here
+                </div>
+              )}
               <AutocompleteInput
                 className="add-source__input"
                 label="File path"

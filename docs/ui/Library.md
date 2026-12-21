@@ -131,7 +131,7 @@ Stat sheet entries are complete stat sheets ([[Stat Sheet Format]]) as templates
 | `libraryPicker.ts` | Dialog state: `openFeatureLibrary(onPick)` / `openSpellLibrary(onPick)` (pick for a sheet), `openSheetLibrary(onPick, title)` (pick a stat sheet template), `openTableLibrary(onPick)` (pick a random table), `manageLibrary()` (toolbar, edit mode), `closeLibrary()` |
 | `libraryDrag.ts` | `libraryDragData(kind, entry)` / `libraryDragProps` : the drag data of a library entry (see [[#Dragging entries]]) |
 | `libraryFiles.ts` | `LIBRARY_ENTRY_DRAG_TYPE`, `fileFromLibraryEntry()`, `createFileFromLibraryDrag()` : the file a dragged item, stat sheet, spell or table becomes in the sidebar |
-| `sheetDrop.ts`, `SheetDropDialog.tsx` | The popup that asks what a library stat sheet dropped on (or an SRD creature added to) an initiative or party becomes; `chooseSrdSheetDrop()` answers from the SRD setting first |
+| `sheetDrop.ts`, `SheetDropDialog.tsx` | The popup that asks what a library stat sheet dropped on (or an SRD creature added to) an initiative or party becomes; `chooseSrdSheetDrop()` answers from the SRD setting first, offers *Save to the campaign library* and *Always do this* for SRD creatures, and does the library save itself |
 | `LibraryPanel.tsx` | The library as a dockview tab (component `library`), rendering `LibraryContent` |
 | `LibraryDialog.tsx` | The dialog (kind and view switches, pick and edit mode, entry popup (editor or preview)), mounted once in `App.tsx` |
 | `SaveToLibraryButton.tsx` | The bookmark button next to the sheet's name and in the head of a table card |

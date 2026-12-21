@@ -1,26 +1,26 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { matchOptions, type AutocompleteOption } from './autocompleteMatch';
 
-export interface AutocompleteOption {
-  value: string;
-  /** Shown next to the value and searched too (e.g. a stat sheet's name next to its path). */
-  label?: string;
-}
+export type { AutocompleteOption };
 
-/** At most this many suggestions are listed. */
-const MAX = 8;
+/** Space between the field and the dropdown, and kept free at the window's edge. */
+const GAP = 4;
 
-/** The options that contain the typed text in their value or label (case ignored), those starting with it first. */
-export function matchOptions(options: readonly AutocompleteOption[], text: string): AutocompleteOption[] {
-  const typed = text.trim().toLocaleLowerCase();
-  if (!typed) return options.slice(0, MAX);
-  const hits = options.filter(
-    (o) => o.value.toLocaleLowerCase().includes(typed) || o.label?.toLocaleLowerCase().includes(typed),
-  );
-  const starts = (o: AutocompleteOption) =>
-    o.value.toLocaleLowerCase().startsWith(typed) || !!o.label?.toLocaleLowerCase().startsWith(typed);
-  return [...hits.filter(starts), ...hits.filter((o) => !starts(o))]
-    .filter((o) => o.value.toLocaleLowerCase() !== typed)
-    .slice(0, MAX);
+/**
+ * Puts the dropdown below the field (above it when there is more room there), as wide as the field and no taller than
+ * the room it has. It is fixed to the window, so the card or fold around the field cannot clip it.
+ */
+function placeList(list: HTMLElement, field: HTMLElement): void {
+  const box = field.getBoundingClientRect();
+  const below = window.innerHeight - box.bottom - 2 * GAP;
+  const above = box.top - 2 * GAP;
+  const up = below < Math.min(list.scrollHeight, 240) && above > below;
+  list.style.left = `${box.left}px`;
+  list.style.minWidth = `${box.width}px`;
+  list.style.maxHeight = `${Math.max(80, up ? above : below)}px`;
+  list.style.top = up ? '' : `${box.bottom + GAP}px`;
+  list.style.bottom = up ? `${window.innerHeight - box.top + GAP}px` : '';
 }
 
 /**
@@ -50,6 +50,26 @@ export function AutocompleteInput({
   const id = useId();
   const matches = open ? matchOptions(options, value) : [];
   const shown = matches.length > 0;
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  /** Where the dropdown is drawn: the modal dialog around the field (drawn above the page), else the page. */
+  const [host, setHost] = useState<Element | null>(null);
+  const findHost = (field: HTMLElement) => setHost(field.closest('dialog') ?? document.body);
+
+  // While shown, the dropdown follows the field when anything scrolls or the window is resized.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const field = fieldRef.current;
+    if (!shown || !list || !field) return;
+    const place = () => placeList(list, field);
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [shown, matches.length]);
 
   const take = (option: AutocompleteOption) => {
     onChange(option.value);
@@ -61,6 +81,7 @@ export function AutocompleteInput({
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) {
+        findHost(e.currentTarget);
         setOpen(true);
         setActive(e.key === 'ArrowDown' ? 0 : -1);
         return;
@@ -89,6 +110,7 @@ export function AutocompleteInput({
   return (
     <span className={`autocomplete ${className}`}>
       <input
+        ref={fieldRef}
         className="text-input"
         role="combobox"
         aria-label={label}
@@ -100,38 +122,51 @@ export function AutocompleteInput({
         autoComplete="off"
         value={value}
         onChange={(e) => {
+          findHost(e.currentTarget);
           onChange(e.target.value);
           setOpen(true);
           setActive(-1);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={(e) => {
+          findHost(e.currentTarget);
+          setOpen(true);
+        }}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
       />
-      {shown && (
-        <ul className="autocomplete__list" role="listbox" id={`${id}-list`} aria-label={`${label} suggestions`}>
-          {matches.map((option, i) => (
-            <li
-              key={option.value}
-              id={`${id}-${i}`}
-              role="option"
-              aria-selected={i === active}
-              className={`autocomplete__option${i === active ? ' autocomplete__option--active' : ''}`}
-              // Keep the focus in the field (a blur would close the list before the click lands).
-              onMouseDown={(e) => {
-                e.preventDefault();
-                take(option);
-              }}
-              onMouseEnter={() => setActive(i)}
-            >
-              <span className="autocomplete__value">{option.value}</span>
-              {option.label && option.label !== option.value && (
-                <span className="autocomplete__label text-muted">{option.label}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {shown &&
+        host &&
+        createPortal(
+          <ul
+            ref={listRef}
+            className="autocomplete__list"
+            role="listbox"
+            id={`${id}-list`}
+            aria-label={`${label} suggestions`}
+          >
+            {matches.map((option, i) => (
+              <li
+                key={option.value}
+                id={`${id}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                className={`autocomplete__option${i === active ? ' autocomplete__option--active' : ''}`}
+                // Keep the focus in the field (a blur would close the list before the click lands).
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  take(option);
+                }}
+                onMouseEnter={() => setActive(i)}
+              >
+                <span className="autocomplete__value">{option.value}</span>
+                {option.label && option.label !== option.value && (
+                  <span className="autocomplete__label text-muted">{option.label}</span>
+                )}
+              </li>
+            ))}
+          </ul>,
+          host,
+        )}
     </span>
   );
 }

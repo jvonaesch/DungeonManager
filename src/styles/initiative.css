@@ -500,20 +500,24 @@
   padding: 14px 16px 16px;
 }
 
+/* Quantity, the fields of the choice and Add n are one wrapping row: on a narrow card each moves to its own line. */
 .add-source__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   align-self: stretch;
 }
 
 .add-source__fields {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+  display: contents;
+}
+
+/* Buttons and the drop field move to the next line as a whole instead of breaking their label. */
+.add-source__row button,
+.add-source__drop {
+  flex: none;
+  white-space: nowrap;
 }
 
 .add-source__input {

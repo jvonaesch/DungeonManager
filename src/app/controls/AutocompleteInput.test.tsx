@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { AutocompleteInput, matchOptions } from './AutocompleteInput';
+import { AutocompleteInput } from './AutocompleteInput';
+import { matchOptions } from './autocompleteMatch';
 
 const options = [
   { value: 'characters/aria.json', label: 'Aria Windrunner' },

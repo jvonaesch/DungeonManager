@@ -1853,11 +1853,10 @@ select {
 }
 
 .autocomplete__list {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 4px);
-  left: 0;
-  min-width: 100%;
+  /* Fixed to the window and placed by AutocompleteInput.tsx, so no card or fold clips it. */
+  position: fixed;
+  z-index: 1000;
+  overflow-y: auto;
   max-width: min(32rem, 90vw);
   margin: 0;
   padding: 4px;

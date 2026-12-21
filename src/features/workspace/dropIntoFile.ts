@@ -205,8 +205,9 @@ export async function dropIntoFile(target: string, dropped: DropPayload): Promis
     const type = useDocuments.getState().docs[target]?.parsed;
     if (!wasOpen) await useDocuments.getState().unload(target);
     const cardIndex = type?.status === 'valid' && type.type === 'cardIndex';
-    const ask = payload.templatesFromSrd ? chooseSrdSheetDrop : chooseSheetDrop;
-    const choice = cardIndex ? 'file' : type?.status === 'valid' ? await ask(templates[0].name) : null;
+    // SRD creatures follow the setting (and may be saved to the campaign library first, then added ad hoc).
+    const ask = () => (payload.templatesFromSrd ? chooseSrdSheetDrop(templates) : chooseSheetDrop(templates[0].name));
+    const choice = cardIndex ? 'file' : type?.status === 'valid' ? await ask() : null;
     if (type?.status === 'valid' && !choice) return;
     if (choice === 'file') {
       for (const sheet of templates) {
