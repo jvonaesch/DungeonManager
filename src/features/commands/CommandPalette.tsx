@@ -55,7 +55,13 @@ export function CommandPalette() {
 
 /** The available commands as rows. */
 function commandRows(): PaletteItem[] {
-  return listCommands().map((c) => ({ id: `cmd:${c.id}`, title: c.title, shortcut: c.shortcut, run: c.run }));
+  return listCommands().map((c) => ({
+    id: `cmd:${c.id}`,
+    title: c.title,
+    shortcut: c.shortcut,
+    icon: c.icon,
+    run: c.run,
+  }));
 }
 
 /** Rows ordered by how well the text matches their title (their folder counts a little), the order kept for ties. */

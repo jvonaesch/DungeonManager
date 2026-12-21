@@ -23,6 +23,8 @@ export { restSheet } from '../../features/stat-sheet/rest';
 export { MarkdownField } from '../../features/text/MarkdownField';
 export { InlineMarkdown } from '../../features/text/TextView';
 export { Icon } from '../../icons/Icon';
+export type { AnyIconName, ExtensionIconName } from '../../icons/extensionIcons';
+export type { IconName } from '../../icons/icons';
 
 export { ABILITY_DRAG_TYPE, readAbilityDrag } from '../../features/library/abilityDrag';
 
@@ -56,6 +58,10 @@ export type {
   SourceOptions,
   SystemCommonRoll,
 } from '../../systems/types';
+
+// The app's popup menu (the one of the right-click menus), for an extension's own context menus.
+export { openMenu } from '../../app/menu/menuStore';
+export type { MenuEntry, MenuItem, MenuSubmenu } from '../../app/menu/menuStore';
 
 // Extension UI: open one of an extension's views as a tab.
 export { openExtensionView } from '../../features/extensions/extensionUi';

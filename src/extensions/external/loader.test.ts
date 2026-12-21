@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getExtension, getSystem, listExtensionExamples } from '../../systems/registry';
-import { loadPackage, unloadPackage } from './loader';
+import { importStep, loadPackage, unloadPackage } from './loader';
 import { compareVersions, parsePackage, HOST_API_VERSION } from './package';
 import '../index';
 
@@ -102,5 +102,21 @@ describe('experimental flag', () => {
     expect(getExtension('demo')?.experimental).toBe(false);
     expect(getSystem('demosys')?.experimental).toBe(false);
     unloadPackage('demo');
+  });
+});
+
+describe('importStep', () => {
+  it('asks before a first import and updates an imported extension right away', () => {
+    expect(importStep('new', false)).toBe('confirm');
+    expect(importStep('newer', false)).toBe('update');
+    expect(importStep('same', false)).toBe('update');
+    expect(importStep('older', false)).toBe('older');
+  });
+
+  it('never quietly replaces a first-party extension with a file', () => {
+    expect(importStep('new', true)).toBe('confirm');
+    expect(importStep('same', true)).toBe('same');
+    expect(importStep('newer', true)).toBe('replace');
+    expect(importStep('older', true)).toBe('replace');
   });
 });

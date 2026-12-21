@@ -5,6 +5,8 @@ import { registerExtension, unregisterExtension } from '../../systems/registry';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { ExtensionShell, ExtensionToolbarItems } from './ExtensionSlots';
 import { openExtensionView } from './extensionUi';
+import { Icon } from '../../icons/Icon';
+import { extensionIcon } from '../../icons/extensionIcons';
 
 const run = vi.fn();
 const ext = {
@@ -67,5 +69,30 @@ describe('extension UI slots', () => {
     expect(api.addPanel).toHaveBeenCalledTimes(1);
     expect(setActive).toHaveBeenCalled();
     expect(openExtensionView('demo', 'nope')).toBe(false);
+  });
+});
+
+describe('extension icons', () => {
+  const withIcons = {
+    ...ext,
+    icons: { note: <path data-testid="note-path" d="M9 18V5l10-2v13" />, 'bad name!': <path /> },
+    toolbarItems: [{ id: 't', label: 'Demo button', icon: 'demo.note', view: 'v' }],
+  };
+
+  it('draws them by `<extension id>.<name>` while the extension is registered, also in toolbar buttons', () => {
+    registerExtension(withIcons);
+    expect(extensionIcon('demo.note')).toBeTruthy();
+    expect(extensionIcon('demo.bad name!')).toBeUndefined();
+    render(<ExtensionToolbarItems />);
+    expect(
+      screen.getByRole('button', { name: 'Demo button' }).querySelector('[data-testid="note-path"]'),
+    ).not.toBeNull();
+    act(() => void unregisterExtension('demo'));
+    expect(extensionIcon('demo.note')).toBeUndefined();
+  });
+
+  it('draws an empty icon for an unknown name', () => {
+    const { container } = render(<Icon name="demo.missing" />);
+    expect(container.querySelector('svg')?.childElementCount).toBe(0);
   });
 });

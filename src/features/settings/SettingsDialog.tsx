@@ -33,6 +33,7 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { canStoreExtensions } from '../../extensions/external/installed';
 import {
   inspectPackageFile,
+  importStep,
   installPackage,
   removeExtension,
   setExtensionEnabled,
@@ -723,18 +724,31 @@ function ExtensionsSettings() {
     const result = await inspectPackageFile(file);
     if (!result.ok) return setError(result.error);
     const { package: pkg, update } = result;
-    if (update === 'same') return setMessage(`${pkg.name} ${pkg.version} is already imported.`);
-    const ok = await confirm({
-      title: update === 'new' ? `Import ${pkg.name}?` : `Replace ${pkg.name} with version ${pkg.version}?`,
-      message: `${pkg.name} ${pkg.version} is a program that runs inside Dungeon Manager with the same access as the app itself, including your campaign files. Only import extensions from sources you trust.${
-        update === 'older' ? ' This is an older version than the one imported now.' : ''
-      }`,
-      confirmLabel: update === 'new' ? 'Import' : 'Replace',
-    });
+    const trust = `${pkg.name} ${pkg.version} is a program that runs inside Dungeon Manager with the same access as the app itself, including your campaign files. Only import extensions from sources you trust.`;
+    // Re-imports update right away, except first-party extensions and going back to an older version (importStep).
+    const step = importStep(update, isFirstParty(pkg.id));
+    if (step === 'same') return setMessage(`${pkg.name} ${pkg.version} is already imported.`);
+    const ok =
+      step === 'confirm'
+        ? await confirm({ title: `Import ${pkg.name}?`, message: trust, confirmLabel: 'Import' })
+        : step === 'replace'
+          ? await confirm({
+              title: `Replace ${pkg.name} with version ${pkg.version}?`,
+              message: `${trust}${update === 'older' ? ' This is an older version than the one imported now.' : ''}`,
+              confirmLabel: 'Replace',
+            })
+          : step === 'older'
+            ? await confirm({
+                title: `Go back to ${pkg.name} ${pkg.version}?`,
+                message: `This is an older version than the one imported now. ${pkg.name} ${pkg.version} replaces it.`,
+                confirmLabel: 'Replace',
+              })
+            : true;
     if (!ok) return;
     const failure = await installPackage(pkg);
     if (failure) setError(`${pkg.name} was imported but could not be loaded: ${failure}`);
-    else setMessage(readyMessage(pkg.name, pkg.version));
+    else if (update === 'new') setMessage(readyMessage(pkg.name, pkg.version));
+    else setMessage(`${pkg.name} was updated to ${pkg.version}.`);
   };
 
   const others = items.filter((e) => !isFirstParty(e.id));

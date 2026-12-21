@@ -147,6 +147,21 @@ export async function inspectPackageFile(file: File): Promise<ImportResult> {
   return { ok: true, package: result.package, update };
 }
 
+/**
+ * What importing a package file does, by how it compares to the imported one. `confirm`: the first import, with the
+ * trust warning. An extension imported before is updated right away (`update`), also with the same version; only an
+ * older one asks (`older`). A first-party extension never quietly gets replaced by a file (it updates from its
+ * releases): the same version is refused (`same`), any other asks with the trust warning (`replace`).
+ * See docs/concepts/External Extensions.md#Using one
+ */
+export type ImportStep = 'confirm' | 'update' | 'older' | 'same' | 'replace';
+
+export function importStep(update: 'new' | 'newer' | 'older' | 'same', firstParty: boolean): ImportStep {
+  if (update === 'new') return 'confirm';
+  if (firstParty) return update === 'same' ? 'same' : 'replace';
+  return update === 'older' ? 'older' : 'update';
+}
+
 /** Stores a checked package and switches it on (an update keeps the old switch). Returns an error text, or null. */
 export async function installPackage(pkg: ExtensionPackage): Promise<string | null> {
   await storeInstalled(pkg);

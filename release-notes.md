@@ -9,7 +9,8 @@
 
 ### App
 
-- **Extensions** can add toolbar buttons, tabs, a bar across the bottom of the window and commands for Ctrl+P.
+- **Extensions** can add toolbar buttons, tabs, a bar across the bottom of the window and commands for Ctrl+P, and bring their own icons for their buttons, menus and commands.
+- **Re-importing an extension** updates it right away, also with the same version; going back to an older version still asks. First-party extensions (Draw Steel) keep asking before a file replaces them.
 - **Command palette.** Ctrl+P (Cmd+P) opens a searchable list of commands instead of the browser's print dialog. *Print or save as PDF* prints the open document, of any type (text files as they read in view mode); a card that doesn't fit on a page moves to the next one whole, stat sheets print in two columns with smaller cards moved up into free space, buttons, add rows and empty notes are left out, number fields show as plain numbers, and equipment quantities line up on the right. Choose *Save as PDF* in the print dialog to get a PDF.
 - **Quick open in the command palette.** Ctrl+P finds your files as you type and shows recent files and *Reopen closed tab* first. Start with `>` for commands only, `@` for files, `#` to search your library and the SRD or Steel Compendium (a creature becomes a new stat sheet), `/` to roll dice or pick a saved common roll. New commands: create files, close, split and move tabs, switch campaign, next/previous turn and roll initiative, export and duplicate a file.
 - **Backlinks.** A right sidebar lists the files that link to the open document; show it with the button in the top right tile, the command palette or a right-click in a document (a popup on phones).

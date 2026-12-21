@@ -1,4 +1,4 @@
-import type { IconName } from '../../icons/icons';
+import type { AnyIconName } from '../../icons/extensionIcons';
 
 /**
  * The palette's modes, chosen by the first character of the search text. See docs/ui/Command Palette.md#Modes
@@ -37,6 +37,6 @@ export interface PaletteItem {
   detail?: string;
   /** Hint at the right, e.g. `Ctrl+P`, or `Recent`. */
   shortcut?: string;
-  icon?: IconName;
+  icon?: AnyIconName;
   run: () => void | Promise<void>;
 }

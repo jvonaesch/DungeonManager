@@ -1,3 +1,5 @@
+import { Icon } from '../../icons/Icon';
+import type { AnyIconName } from '../../icons/extensionIcons';
 import { listExtensions, useRegistryVersion } from '../../systems/registry';
 import { openExtensionView } from './extensionUi';
 
@@ -19,7 +21,7 @@ export function ExtensionToolbarItems() {
               item.onClick?.();
             }}
           >
-            {item.icon}
+            {typeof item.icon === 'string' ? <Icon name={item.icon as AnyIconName} /> : item.icon}
           </button>
         )),
       )}

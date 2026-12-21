@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import type { IconName } from '../../icons/icons';
+import type { AnyIconName } from '../../icons/extensionIcons';
 
 /** Popup menu used for context menus, the new-file menu and the tile menu. See docs/ui/Window Layout.md#Menus */
 export interface MenuItem {
   label: string;
-  icon?: IconName;
+  icon?: AnyIconName;
   danger?: boolean;
   disabled?: boolean;
   onSelect: () => void;
@@ -13,7 +13,7 @@ export interface MenuItem {
 /** An entry that opens a submenu to its side (hover, click, Enter or ArrowRight) instead of doing something. */
 export interface MenuSubmenu {
   label: string;
-  icon?: IconName;
+  icon?: AnyIconName;
   disabled?: boolean;
   /** Drawn in the danger colour (a submenu of deleting actions). */
   danger?: boolean;
