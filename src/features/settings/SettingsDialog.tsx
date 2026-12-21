@@ -464,7 +464,7 @@ function SettingsContent({ shown }: { shown: boolean }) {
                   />
                   <Segmented<Settings['srdDrop']>
                     label="Dragging SRD entries into files"
-                    hint="Ask: a popup offers the choices. Store: the entry is stored in the file it is dropped on (a card, or a feature, item or spell of a stat sheet). File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and what it is dropped on links to it. An entry that can't be made that way asks instead."
+                    hint="Ask: a popup offers the choices. Store: the entry is stored in the file it is dropped on (a card, or a feature, item or spell of a stat sheet). File: a new file is created (items, creatures). Library: the entry is saved to the campaign library and what it is dropped on links to it. An entry that can't be made that way asks instead. SRD creatures added to an initiative or party follow it too (File: a linked stat sheet, Store: copies)."
                     value={settings.srdDrop}
                     onChange={(srdDrop) => settings.update({ srdDrop })}
                     choices={[

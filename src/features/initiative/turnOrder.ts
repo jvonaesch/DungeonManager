@@ -91,6 +91,16 @@ export function turnSequence(participants: Participant[]): number[] {
   return sortByInitiative(ranked).map((p) => participants.indexOf(p));
 }
 
+/**
+ * Gives the turn to the participant at `index` (e.g. one who acts out of order), in the same round. Unchanged when
+ * it is theirs already or they have no initiative (no turn).
+ */
+export function jumpToTurn(init: Initiative, index: number): Initiative {
+  const participant = init.participants[index];
+  if (!participant || !hasInitiative(participant) || turnIndex(init) === index) return init;
+  return { ...init, currentTurn: index };
+}
+
 /** Advances to the next participant in initiative order; after the last one a new round starts. */
 export function nextTurn(init: Initiative): Initiative {
   const current = turnIndex(init);

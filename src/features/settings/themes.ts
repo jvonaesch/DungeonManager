@@ -297,25 +297,25 @@ const PRESET_FILES: ThemeFile[] = [
       crit: '#ff2a9d',
       focus: '#ff1a6b',
     },
-    // The light side is the flashy one: a bright cyan base with yellow surfaces (a touch softer than pure neon), solid
-    // pinkish red blocks, black text, neon frames.
+    // The light side is the flashy one: a bright cyan base, soft light yellow surfaces with saturated yellow blocks,
+    // black text, neon frames and magenta accents; the frames and accents a touch less saturated than pure neon.
     light: {
-      bg: '#37eaf7',
-      surface: '#f3e62a',
-      'surface-raised': '#ff1a6b',
-      hover: 'rgb(255 26 107 / 0.14)',
-      border: '#00d9c6',
-      'border-strong': '#ff1a6b',
+      bg: '#43e0eb',
+      surface: '#f1ea9a',
+      'surface-raised': '#f0dd00',
+      hover: 'rgb(219 34 99 / 0.14)',
+      border: '#0dccbb',
+      'border-strong': '#f1286f',
       text: '#000000',
       'text-strong': '#000000',
       'text-muted': '#3a3450',
-      'mana-1': '#000000',
-      'mana-2': '#008f82',
-      'mana-soft': 'rgb(255 26 107 / 0.16)',
-      'on-mana': '#f3e62a',
+      'mana-1': '#db2263',
+      'mana-2': '#b81d55',
+      'mana-soft': 'rgb(219 34 99 / 0.16)',
+      'on-mana': '#fff7c2',
       danger: '#d0002f',
       crit: '#d6007a',
-      focus: '#ff1a6b',
+      focus: '#f1286f',
     },
     // Blocky: square corners, thick frames, a condensed system font for text and headings.
     shared: {

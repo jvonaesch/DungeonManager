@@ -16,6 +16,7 @@ Work items that build up to the standard described in [project.md](project.md). 
 
 ## Later
 - Cards: the spell and table cards still draw their own frame (head, drag, drop zones) instead of the shared `PlainCard`; move them over so all cards are one component, and let the table card use the shared title (inline markdown, library link) and edit toggle
+- Cleanup: the creature dialogs' *initiative* / *party* request mode (`creaturePicker.ts`, `CreatureActions.tsx`: count, *Add to initiative*, *Add with stat sheet*) has no callers since the add card goes through the library; remove it with its tests
 - Drag and drop: the card index, spell list, tables, initiative and party views still outline their own targets (no body-level frames for every accepting widget as stat sheets have), and attacks dropped on a sheet's file row in the sidebar are not confirmed
 
 ## Later: Game Systems

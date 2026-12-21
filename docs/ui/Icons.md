@@ -31,7 +31,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | --- | --- |
 | `sidebar-collapse`, `sidebar-expand` | Toolbar sidebar toggle ([[Window Layout#Toolbar]]) |
 | `settings` | Toolbar settings button |
-| `folder-plus`, `file-plus` | Sidebar "new folder" / "new file"; `file-plus` also on the *From stat sheet* add buttons of initiative and party |
+| `folder-plus`, `file-plus` | Sidebar "new folder" / "new file"; `file-plus` also on the *From file* drop field of the initiative and party add card |
 | `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open), collapsible spells and roll history |
 | `sun`, `moon`, `monitor` | Theme choice in [[Settings]]; `monitor` also marks campaigns stored in this browser ([[Browser Support#Browser copies]]) |
 | `close` | Closing dialogs, tabs, notices |

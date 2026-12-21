@@ -46,4 +46,22 @@ describe('initiative portraits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close portrait', hidden: true }));
     expect(screen.queryByRole('img', { name: 'Portrait of Aria Windrunner', hidden: true })).toBeNull();
   });
+
+  it('gives the turn on click and enlarges on Shift+click', async () => {
+    const parsed = parseDataFile(exampleFiles[ENCOUNTER]);
+    const onChange = vi.fn();
+    render(
+      <InitiativeView initiative={(parsed as { data: Initiative }).data} mode="view" writable onChange={onChange} />,
+    );
+    await waitFor(() => expect(useDocuments.getState().docs[ARIA]?.parsed.status).toBe('valid'));
+    const goblin = screen.getByRole('button', { name: 'Give Goblin 1 the turn' });
+    fireEvent.click(goblin, { shiftKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Close portrait', hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close portrait', hidden: true }));
+    fireEvent.click(goblin);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ currentTurn: 1, round: 1 }));
+    // Without initiative there is no turn to give: the portrait only enlarges.
+    expect(screen.getByRole('button', { name: 'Enlarge portrait of Wolf' })).toBeInTheDocument();
+  });
 });

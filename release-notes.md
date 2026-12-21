@@ -1,16 +1,19 @@
-<!-- release-notes-base: v0.5.1-beta -->
+<!-- release-notes-base: v0.6.0-beta -->
 <!--
   Notes of the NEXT release. The tag above is the latest release these notes were started after. Claude sessions: read
-  CLAUDE.md ("Release notes") before touching this file. Everything from the line "## Notes
+  CLAUDE.md ("Release notes") before touching this file. Everything from the line "## Notes" down is published as the
+  release text, so keep it user-facing, short and free of internals.
+-->
+
+## Notes
 
 ### App
 
-- Game systems: each campaign has one. D&D 5e stays the default (and is what every existing campaign uses); it can be switched off per campaign in Settings → Play → Game system, where the default for new campaigns is set too. The *Create a campaign* form lets you pick the system.
-- Extensions: a new Extensions tab in the settings with a card per extension. First-party extensions such as Draw Steel are listed with a Download or Update button that fetches the newest release (the browser version downloads the file for you to import); other extensions are imported as `.dmext` files (Enter confirms the import), switched on and off and removed there. An extension can bring its own game system, sheet sections and example campaign. Importing is the opt-in: an imported extension needs no experimental switch.
-- Creature sources such as the Steel Compendium: on first use you choose between downloading the standard data once (the source and its licence are shown) or importing files yourself; the creatures are then searched on your device. Update, import or remove them on the extension's card under Settings → Extensions. The library's stat sheets have a *Search …* switch for them, like *Search the SRD*. Draw Steel campaigns can also search the Steel Compendium's features, abilities, perks and treasures under *Search Steel Compendium* in the library's Features and Items, with the same result cards and buttons as the SRD search.
-- Settings open as a tab next to your files by default, like the library; turn off *Open settings in a tab* under Files to get the popup back.
-- Extensions: import extensions (`.dmext` files) under Settings → App → Extensions, switch them on and off, update and remove them. An extension can bring its own game system, sheet sections and example campaign. Importing is the opt-in: an imported extension needs no experimental switch. Extensions can bring creature sources: the Draw Steel extension searches the Steel Compendium (From Steel Compendium… on the add card of initiatives and parties in Edit mode, and on the Library's Stat sheets tab), with settings for where and how its files are read and a way to import downloaded files.
-- Desktop: saving the global libraries no longer crashes the app with an error dialog when Windows refuses to replace the file.
-- Experimental: Draw Steel is now an extension to import from its own repository (download it from its card under Settings → Extensions): characteristics, stamina and recoveries, skills, power-roll abilities with tiers, Edge and Bane common rolls, the respite and a Draw Steel example campaign.
-- The Futuristic theme is now called LoFi and cyberpunk: neon pink and cyan on violet-black, new fonts, and a text size that matches the other themes. Two new themes: the bold Cyber (cyan, yellow and pink in light and dark mode alike) and the monochrome SciFi.
-- Phones: the Back button closes menus and popups and goes back in the tab history instead of leaving the app
+- **Adding participants and party members.** A new add card with a switch *From library* / *From file* / *Ad hoc*, a quantity and an *Add n* button. *From library* picks from your saved stat sheets, the SRD (or the game system's creature source, such as the Steel Compendium) and your campaign files, or takes a typed name; *From file* takes a file dropped from the sidebar or a typed path; *Ad hoc* just needs a name. The name and path fields suggest matches in a dropdown (arrow keys to choose, Tab completes). The separate *From SRD…* buttons are gone.
+- SRD creatures added to an initiative or party, from the add card or dropped on it, follow the setting *Dragging SRD entries into files* (a linked stat sheet file, or copies) instead of always asking.
+- Initiative: click a participant's portrait to give them the turn (e.g. when someone acts out of order); Shift+click enlarges the portrait.
+- Initiative: on the next or previous turn, the active card scrolls to the middle of the tile instead of the top, so its neighbours stay in view.
+- Initiative and party cards: the right-click menu has *Edit* and *Remove* next to each other (*Remove from initiative* is new on initiative cards).
+- Initiative and party: cards scrolling past no longer show their frame beside the sticky header.
+- Dragging something to the edge of a tile, the sidebar or a list scrolls it in that direction.
+- Cyber theme, light mode: soft light yellow surfaces with saturated yellow blocks instead of pink ones, pink accents, and slightly calmer cyan.

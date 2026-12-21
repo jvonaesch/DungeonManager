@@ -15,6 +15,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
+  /* Cards draw their ring and glow outside their box: a solid shadow in the bar's colour hides what scrolls past
+     beside the bar, without changing its layout. */
+  box-shadow:
+    -16px 0 0 var(--color-surface),
+    16px 0 0 var(--color-surface);
 }
 
 .party--drop {

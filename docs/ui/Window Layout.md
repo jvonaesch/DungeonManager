@@ -55,6 +55,10 @@ All operations are described in [[Campaign Vault#File operations]].
 
 `Canvas.tsx`, the main area to the right. Holds tiles with closeable tabs; see [[Canvas and Tiles]].
 
+## Dragging
+
+While anything is dragged (files, cards, rows, dice damage), holding it within about 48 px of the edge of a scrollable area (a tile, the sidebar, a list) scrolls that area that way, faster the closer to the edge (`useDragScroll` in `app/layout/dragScroll.ts`, mounted once in `App.tsx`). The innermost area that can still scroll that way wins, so a list at its end hands over to the tile around it.
+
 ## Menus and dialogs
 
 - `src/app/menu/`: one shared popup menu (`openMenu(at, items)`), used for context menus, the new-file menu, the campaign menu and the tile menu. `openMenu(button, items, label, { above: true })` opens it as a drop-up above the button, right-aligned to it (the rest menu of the [[Phone Layout#Tab buttons]]). Arrow keys move, Enter picks, Escape or a click outside closes.

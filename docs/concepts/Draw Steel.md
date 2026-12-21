@@ -35,7 +35,7 @@ Draw Steel values without a core field are kept in `ext.drawsteel` (`DrawSteelDa
 
 ## Steel Compendium
 
-The extension has the **Steel Compendium** as a [[Creature Sources|creature source]]: *From Steel Compendium…* in the initiative and party add cards and the random tables menu search the monsters of the Draw Steel bestiary and make creature sheets of them, as the SRD does for D&D. Details, options and the fallback of importing downloaded JSON files: [[Creature Sources#The Steel Compendium (Draw Steel)]].
+The extension has the **Steel Compendium** as a [[Creature Sources|creature source]]: *Search Steel Compendium* in the library (also behind *From library* in the initiative and party add cards) and the random tables menu search the monsters of the Draw Steel bestiary and make creature sheets of them, as the SRD does for D&D. Details, options and the fallback of importing downloaded JSON files: [[Creature Sources#The Steel Compendium (Draw Steel)]].
 
 ## Licence
 

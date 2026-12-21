@@ -7,6 +7,9 @@ import { clearSrdCache } from './srdApi';
 import { clearOpen5eCache } from './open5eApi';
 import { useSrdPrefs } from './srdPrefs';
 import { InitiativeView } from '../initiative/InitiativeView';
+import { LibraryDialog } from '../library/LibraryDialog';
+import { SheetDropDialog } from '../library/SheetDropDialog';
+import { defaultSettings, useSettings, type Settings } from '../settings/settingsStore';
 import { MemoryFs } from '../campaign/fs/memoryFs';
 import { useCampaign } from '../campaign/campaignStore';
 import { useWorkspace } from '../workspace/workspaceStore';
@@ -81,6 +84,7 @@ beforeEach(async () => {
   clearOpen5eCache();
   closeSrdCreatures();
   useSrdPrefs.setState({ source: '2014' });
+  useSettings.setState(defaultSettings);
   fs = new MemoryFs('Test', { 'encounters/ambush.json': JSON.stringify(newInitiative('Ambush')) });
   await useCampaign.getState().openFs(fs, 'folder');
   vi.stubGlobal(
@@ -148,7 +152,7 @@ describe('SRD creature import', () => {
     openFile.mockRestore();
   });
 
-  describe('in an initiative', () => {
+  describe('in an initiative, from the library', () => {
     let latest: Initiative;
     function Harness() {
       const [initiative, setInitiative] = useState(newInitiative('Ambush'));
@@ -164,47 +168,57 @@ describe('SRD creature import', () => {
               setInitiative(next);
             }}
           />
-          <SrdCreatureDialog />
+          <LibraryDialog />
+          <SheetDropDialog />
         </>
       );
     }
 
-    async function openSearch() {
+    /** Add participants → quantity 2 → Choose library entry → Search the SRD → Goblin → Use this creature → Add 2. */
+    async function useGoblin(srdDrop: Settings['srdDrop']) {
+      useSettings.setState({ srdDrop });
       render(<Harness />);
       fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
-      fireEvent.click(screen.getByRole('button', { name: /From SRD/ }));
-      expect(screen.getByRole('heading', { name: 'Add a creature from the SRD', hidden: true })).toBeInTheDocument();
-      await pickGoblin();
-      fireEvent.change(screen.getByRole('textbox', { name: 'Number of creatures', hidden: true }), {
-        target: { value: '2' },
+      fireEvent.change(screen.getByRole('textbox', { name: 'Quantity' }), { target: { value: '2' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Choose library entry…' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Search the SRD', hidden: true }));
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search the SRD', hidden: true }), {
+        target: { value: 'gob' },
       });
+      const goblin = await screen.findByRole('button', { name: /^Goblin/, hidden: true });
+      // The result may still be unfolded from an earlier test.
+      if (!screen.queryByRole('button', { name: 'Use this creature', hidden: true })) fireEvent.click(goblin);
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Use this creature', hidden: true })));
+      // Picking fills the name; Add adds.
+      expect(screen.getByRole('combobox', { name: 'Library entry name' })).toHaveValue('Goblin');
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add 2' })));
     }
 
-    it('adds ad-hoc participants with the creature’s numbers', async () => {
-      await openSearch();
-      fireEvent.click(screen.getByRole('button', { name: 'Add to initiative', hidden: true }));
+    it('adds ad-hoc copies with the setting Store', async () => {
+      await useGoblin('card');
+      await waitFor(() => expect(latest?.participants).toHaveLength(2));
       expect(latest.participants).toEqual([
-        expect.objectContaining({
-          name: 'Goblin 1',
-          armorClass: 15,
-          dexModifier: 2,
-          speed: 30,
-          hp: { current: 7, max: 7, temp: 0 },
-        }),
+        expect.objectContaining({ name: 'Goblin 1', armorClass: 15, hp: { current: 7, max: 7, temp: 0 } }),
         expect.objectContaining({ name: 'Goblin 2', armorClass: 15 }),
       ]);
       expect(latest.participants[0].statSheet).toBeUndefined();
     });
 
-    it('saves a stat sheet next to the initiative and links the copies to it', async () => {
-      await openSearch();
-      fireEvent.click(screen.getByRole('button', { name: 'Add with stat sheet', hidden: true }));
+    it('saves a stat sheet next to the initiative and links the copies with the setting File', async () => {
+      await useGoblin('file');
       await waitFor(() => expect(latest?.participants).toHaveLength(2));
       expect(latest.participants.map((p) => [p.name, p.statSheet, p.sync])).toEqual([
         ['Goblin 1', 'encounters/Goblin.json', false],
         ['Goblin 2', 'encounters/Goblin.json', false],
       ]);
       expect(await readSheet('encounters/Goblin.json')).toMatchObject({ status: 'valid', data: { kind: 'creature' } });
+    });
+
+    it('asks with the setting Ask', async () => {
+      await useGoblin('ask');
+      fireEvent.click(await screen.findByRole('button', { name: /Add ad hoc/, hidden: true }));
+      await waitFor(() => expect(latest?.participants).toHaveLength(2));
+      expect(latest.participants[0].statSheet).toBeUndefined();
     });
   });
 });

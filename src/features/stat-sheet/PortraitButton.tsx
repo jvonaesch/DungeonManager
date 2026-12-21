@@ -22,6 +22,7 @@ export function PortraitButton({
   noun = 'portrait',
   icon = 'chest',
   children,
+  onPress,
 }: {
   name: string;
   /** Image path in the campaign, e.g. `portraits/aria.png`. */
@@ -36,6 +37,11 @@ export function PortraitButton({
   icon?: IconName;
   /** Extra content on top, e.g. the "choose image" overlay. */
   children?: ReactNode;
+  /**
+   * The click's own action instead of enlarging (e.g. giving an initiative participant the turn); Shift+click still
+   * enlarges. Set `label` and `title` to say what it does.
+   */
+  onPress?: () => void;
 }) {
   const url = usePortraitUrl(portrait);
   const [failed, setFailed] = useState<string | null>(null);
@@ -50,7 +56,14 @@ export function PortraitButton({
         className={`portrait portrait--button${className ? ` ${className}` : ''}`}
         title={title ?? `Enlarge ${noun}`}
         aria-label={label ?? `Enlarge ${noun} of ${name || 'unnamed'}`}
-        onClick={onClick ?? (() => setEnlarged(true))}
+        onClick={(e) => {
+          // A mouse click (detail > 0, not Enter or Space) lets go of the focus: holding Shift for Shift+click would
+          // otherwise make the browser show the keyboard focus ring, which stays after Shift is released.
+          if (onPress && e.detail > 0) e.currentTarget.blur();
+          if (onClick) return onClick();
+          if (onPress && !e.shiftKey) return onPress();
+          setEnlarged(true);
+        }}
       >
         {shown ? (
           <img src={shown} alt="" onError={() => setFailed(shown)} />

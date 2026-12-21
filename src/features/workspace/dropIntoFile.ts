@@ -36,7 +36,7 @@ import type { Feature, Spell, EquipmentItem } from '../../types/statSheet';
 import type { RollTable } from '../../types/tables';
 import type { Card } from '../../types/cardIndex';
 import { LIBRARY_SHEET_DRAG_TYPE, readLibrarySheetDrag } from '../library/libraryFiles';
-import { chooseSheetDrop } from '../library/sheetDrop';
+import { chooseSheetDrop, chooseSrdSheetDrop } from '../library/sheetDrop';
 import { participantsFromTemplate, addParticipants } from '../initiative/turnOrder';
 import { dirname } from '../campaign/fs/paths';
 import { membersFromTemplate } from '../party/partyMembers';
@@ -54,6 +54,8 @@ export interface DropPayload {
   member: MemberDrag | null;
   /** Stat sheets dragged out of the library (templates: no file yet). */
   templates?: StatSheet[];
+  /** The templates are SRD creatures (or of a creature source): they follow the setting `srdDrop` (see sheetDrop.ts). */
+  templatesFromSrd?: boolean;
   /** Features, items, spells and tables dragged out of the library, a card index, a stat sheet, ... (copied). */
   things?: { features: Feature[]; items: EquipmentItem[]; spells: Spell[]; tables: RollTable[] };
   /** Attacks and proficiency chips dragged out of a stat sheet (a stat sheet takes them). */
@@ -116,6 +118,7 @@ export function readDropPayload(data: Pick<DataTransfer, 'types' | 'getData'>): 
     ...(attack ? { attacks: [attack.attack], from: attack.file } : {}),
     ...(tag ? { tags: [tag], from: tag.file } : {}),
     ...(srd && srd.kind !== 'monsters' ? { srd } : {}),
+    ...(srd?.kind === 'monsters' ? { templatesFromSrd: true } : {}),
     paths: data.types.includes(DRAG_TYPE) ? draggedPaths(data) : [],
     member: data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null,
     templates: read(LIBRARY_SHEET_DRAG_TYPE, readLibrarySheetDrag)
@@ -202,7 +205,8 @@ export async function dropIntoFile(target: string, dropped: DropPayload): Promis
     const type = useDocuments.getState().docs[target]?.parsed;
     if (!wasOpen) await useDocuments.getState().unload(target);
     const cardIndex = type?.status === 'valid' && type.type === 'cardIndex';
-    const choice = cardIndex ? 'file' : type?.status === 'valid' ? await chooseSheetDrop(templates[0].name) : null;
+    const ask = payload.templatesFromSrd ? chooseSrdSheetDrop : chooseSheetDrop;
+    const choice = cardIndex ? 'file' : type?.status === 'valid' ? await ask(templates[0].name) : null;
     if (type?.status === 'valid' && !choice) return;
     if (choice === 'file') {
       for (const sheet of templates) {

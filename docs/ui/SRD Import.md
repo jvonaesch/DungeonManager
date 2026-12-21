@@ -92,8 +92,7 @@ Creatures ("monsters" in the API) are imported in two places, with the same sear
 
 - **Add from library → Stat Sheet from library…** (see [[Window Layout#Add from library]]): its popup's **Search the SRD** switch lists creatures; *Use this creature* asks for the file name (the creature's to start with) and creates the sheet in that folder, opening it in edit mode.
 - **New file for entry → New Stat Sheet from SRD…** in the right-click menu of a table entry without a file does the same in the folder of the tables file and links the entry to the new sheet ([[Random Tables View#Creating a file for an entry]]; `onCreated` of the request in `creaturePicker.ts`).
-- **From SRD…** in the *Add members* card of a party ([[Party View#Adding, moving and removing members]]) opens the same dialog with *Add to party* and *Add with stat sheet*, like the initiative.
-- **From SRD…** in the *Add participants* card of an initiative opens **Add a creature from the SRD** with a count, *Add to initiative* (ad-hoc copies) and *Add with stat sheet* (saves the sheet next to the initiative and links the copies), see [[Initiative View#Adding participants]].
+- **From library → Choose library entry…** in the *Add participants* card of an initiative and the *Add members* card of a party: the library's *Search the SRD* switch, *Use this creature* (fills the card's name field), then *Add n*. Whether the creature becomes a stat sheet file next to the initiative or party (linked copies) or only copies follows the setting *Dragging SRD entries into files*, see [[Initiative View#Adding participants]].
 
 The line under a result says what it is (*Small humanoid (goblinoid) · CR 1/4*, *Medium undead · CR 21*); opening it shows a short stat block (AC, HP, speed, abilities, traits, attacks, features).
 

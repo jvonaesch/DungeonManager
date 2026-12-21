@@ -13,7 +13,7 @@ export function SheetDropDialog() {
   return (
     <Popup open title={`Add ${request.name}`} onClose={() => answer(null)}>
       <div className="srd-drop">
-        <p className="text-muted">What should the dropped stat sheet become?</p>
+        <p className="text-muted">What should the stat sheet become?</p>
         <div className="srd-drop__choices">
           <button type="button" className="srd-drop__choice" onClick={() => answer('file')}>
             <Icon name="file-plus" size={16} />

@@ -12,6 +12,7 @@ import {
   dropParticipant,
   hasPreviousTurn,
   isSorted,
+  jumpToTurn,
   moveParticipant,
   nextTurn,
   participantsFromSheet,
@@ -152,6 +153,19 @@ describe('turns and rounds', () => {
     const reset = resetEncounter(encounter(['a', 'b'], 1, 4));
     expect([reset.currentTurn, reset.round]).toEqual([0, 1]);
     expect(reset.participants.every((p) => p.initiative === null)).toBe(true);
+  });
+});
+
+describe('jumpToTurn', () => {
+  it('gives the turn to a participant in the same round, not to one without initiative', () => {
+    const init: Initiative = {
+      ...encounter(['a', 'b', 'c'], 0, 2),
+      participants: [participant('a', 18), participant('b', 12), participant('c', null)],
+    };
+    expect(jumpToTurn(init, 1)).toMatchObject({ currentTurn: 1, round: init.round });
+    expect(jumpToTurn(init, 2)).toBe(init);
+    expect(jumpToTurn(init, turnIndex(init))).toBe(init);
+    expect(jumpToTurn(init, 9)).toBe(init);
   });
 });
 

@@ -202,4 +202,25 @@ describe('dropIntoFile', () => {
     await dropIntoFile(INDEX, { paths: [], member: null, templates: [orc] });
     expect((await read(INDEX)).cards).toMatchObject([{ kind: 'stat', file: 'indexes/Orc.json' }]);
   });
+
+  it('follows the SRD setting for SRD creatures dropped on an initiative or party', async () => {
+    const wolf = { ...newStatSheet('Wolf'), kind: 'creature' as const };
+    useSettings.setState({ srdDrop: 'file' });
+    await dropIntoFile(AMBUSH, { paths: [], member: null, templates: [wolf], templatesFromSrd: true });
+    expect(await fs.exists('encounters/Wolf.json')).toBe(true);
+    useSettings.setState({ srdDrop: 'card' });
+    await dropIntoFile(PARTY, { paths: [], member: null, templates: [wolf], templatesFromSrd: true });
+    expect(await fs.exists('parties/Wolf.json')).toBe(false);
+    expect((await read(PARTY)).members.at(-1)).toMatchObject({ name: 'Wolf' });
+    expect(useSheetDropRequest.getState().request).toBeNull();
+  });
+
+  it('marks dragged SRD creatures as such', () => {
+    const sheet = { ...newStatSheet('Wolf'), kind: 'creature' };
+    const data = {
+      types: ['application/x-dungeon-manager-srd'],
+      getData: () => JSON.stringify({ kind: 'monsters', entry: { sheet } }),
+    } as unknown as DataTransfer;
+    expect(readDropPayload(data)).toMatchObject({ templatesFromSrd: true });
+  });
 });

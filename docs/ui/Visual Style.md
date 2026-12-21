@@ -65,6 +65,10 @@ The settings also offer ready-made themes (downloadable with a right-click) and 
 - `.text-button`: quiet secondary action (e.g. "Reset to defaults").
 - `.segmented` and `.switch`: form controls used in [[Settings]].
 
+## Autocomplete
+
+Text fields that complete from a known list (the library entry name and the file path of the [[Initiative View#Adding participants|add card]]) use `AutocompleteInput` (`app/controls/AutocompleteInput.tsx`): typing opens a dropdown of up to eight matches below the field (the typed text found in the value or its label, those starting with it first; a match typed exactly is left out). **ArrowDown / ArrowUp** open the dropdown and cycle through it, **Tab** takes the highlighted match (the first when none is), **Enter** takes the highlighted one or, without one, submits the field, a click takes one, **Escape** closes it. The dropdown uses the raised surface, the border and `--color-mana-soft` for the highlighted row (with a `var(--duration)` transition). It is a combobox with a listbox for screen readers.
+
 ## Related
 - [[Phone Layout]]
 - [[Window Layout]]

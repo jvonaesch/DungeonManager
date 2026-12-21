@@ -22,6 +22,11 @@
   gap: 12px 20px;
   padding-bottom: 14px;
   border-bottom: var(--stroke) solid var(--color-border);
+  /* Cards draw their ring and glow outside their box: a solid shadow in the bar's colour hides what scrolls past
+     beside the bar, without changing its layout. */
+  box-shadow:
+    -16px 0 0 var(--color-surface),
+    16px 0 0 var(--color-surface);
 }
 
 .initiative__title {
@@ -486,6 +491,66 @@
 }
 
 /* ---- Adding participants (edit mode) ---- */
+/* The shared add card of initiatives and parties (AddSourceCard.tsx). */
+.add-source {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+
+.add-source__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.add-source__fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.add-source__input {
+  flex: 1 1 14em;
+  min-width: 10em;
+}
+
+.add-source__drop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  transition:
+    border-color var(--duration) var(--ease),
+    background-color var(--duration) var(--ease);
+}
+
+.add-source__drop--over {
+  border-color: var(--color-mana-1);
+  background: var(--color-mana-soft);
+}
+
+/* "Add n" sticks to the right end of the row. */
+.add-source__add {
+  flex: none;
+  margin-left: auto;
+}
+
+.add-source__hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
 .initiative__add-row {
   display: flex;
   flex-wrap: wrap;

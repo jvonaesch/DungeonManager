@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { isSubmenu, useMenuStore, type MenuItem } from '../../app/menu/menuStore';
 import { useState } from 'react';
 import { InitiativeView } from './InitiativeView';
 import { exampleFiles } from '../campaign/example';
@@ -13,9 +14,9 @@ import { useRoller } from '../dice/rollerStore';
 import { defaultSettings, useSettings } from '../settings/settingsStore';
 import { useConfirmStore } from '../../app/dialogs/confirmStore';
 import { DRAG_TYPE } from '../campaign/actions';
-import { scrollIntoTop } from './scrollIntoTop';
+import { scrollIntoCenter } from './scrollIntoCenter';
 
-vi.mock('./scrollIntoTop', () => ({ scrollIntoTop: vi.fn() }));
+vi.mock('./scrollIntoCenter', () => ({ scrollIntoCenter: vi.fn() }));
 
 const ENCOUNTER = 'encounters/goblin-ambush.json';
 const ARIA = 'characters/aria-windrunner.json';
@@ -52,6 +53,7 @@ async function renderView(mode: 'edit' | 'view' = 'view', writable = true) {
   await waitFor(() => expect(useDocuments.getState().docs[ARIA]?.parsed.status).toBe('valid'));
 }
 
+const addCard = () => screen.getByRole('region', { name: 'Add participants' });
 const row = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name}`) });
 const ariaSheet = () => useDocuments.getState().docs[ARIA].parsed as { data: StatSheet };
 /** Deals damage or healing: type the amount between the sword and the cross, then press one of them. */
@@ -213,7 +215,7 @@ describe('InitiativeView', () => {
 
   it('scrolls the new active participant into view on a turn change', async () => {
     await renderView();
-    const scroll = vi.mocked(scrollIntoTop);
+    const scroll = vi.mocked(scrollIntoCenter);
     scroll.mockClear();
     fireEvent.click(screen.getByRole('button', { name: /Next turn/ }));
     expect(scroll).toHaveBeenCalledTimes(1);
@@ -354,33 +356,57 @@ describe('InitiativeView', () => {
     const toggle = screen.getByRole('button', { name: 'Add participants' });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.change(screen.getByLabelText('Name of an ad-hoc participant'), { target: { value: 'Bandit' } });
-    fireEvent.keyDown(screen.getByLabelText('Name of an ad-hoc participant'), { key: 'Enter' });
-    expect(latest.participants.at(-1)).toMatchObject({ name: 'Bandit' });
+    fireEvent.click(within(addCard()).getByRole('radio', { name: 'Ad hoc' }));
+    fireEvent.change(screen.getByLabelText('Ad-hoc name'), { target: { value: 'Bandit' } });
+    fireEvent.keyDown(screen.getByLabelText('Ad-hoc name'), { key: 'Enter' });
+    await waitFor(() => expect(latest.participants.at(-1)).toMatchObject({ name: 'Bandit' }));
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('region', { name: 'Add participants' })).not.toBeInTheDocument();
+  });
+
+  it('edits and removes a participant from its right-click menu, only while the initiative can be changed', async () => {
+    await renderView('view');
+    fireEvent.contextMenu(row('Wolf'));
+    const items = useMenuStore.getState().open!.items.flatMap((i) => (i === 'separator' ? [] : [i.label]));
+    // Edit sits right above Remove.
+    expect(items.slice(-2)).toEqual(['Edit', 'Remove from initiative']);
+    const entry = useMenuStore
+      .getState()
+      .open!.items.find(
+        (i): i is MenuItem => i !== 'separator' && !isSubmenu(i) && i.label === 'Remove from initiative',
+      );
+    act(() => entry!.onSelect());
+    expect(latest.participants.some((p) => p.name === 'Wolf')).toBe(false);
+    act(() => useMenuStore.setState({ open: null }));
+    cleanup();
+
+    await renderView('view', false);
+    fireEvent.contextMenu(row('Aria'));
+    const labels = (useMenuStore.getState().open?.items ?? []).flatMap((i) => (i === 'separator' ? [] : [i.label]));
+    expect(labels).not.toContain('Remove from initiative');
+    expect(labels).not.toContain('Edit');
   });
 
   it('adds ad-hoc participants and copies of creatures in edit mode', async () => {
     await renderView('edit');
     const open = () => fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
     open();
-    fireEvent.change(screen.getByLabelText('Name of an ad-hoc participant'), { target: { value: 'Wolf' } });
-    fireEvent.click(
-      within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[1],
-    );
-    expect(latest.participants.at(-1)).toMatchObject({ name: 'Wolf 2', initiative: null });
+    fireEvent.click(within(addCard()).getByRole('radio', { name: 'Ad hoc' }));
+    fireEvent.change(screen.getByLabelText('Ad-hoc name'), { target: { value: 'Wolf' } });
+    fireEvent.click(within(addCard()).getByRole('button', { name: 'Add 1' }));
+    await waitFor(() => expect(latest.participants.at(-1)).toMatchObject({ name: 'Wolf 2', initiative: null }));
 
-    const sheetCount = Object.keys(exampleFiles).filter((p) => /^(characters|creatures)\//.test(p)).length;
+    // From file: the path field suggests the campaign's stat sheets; the quantity applies to creatures.
     open();
-    const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
-    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(sheetCount + 2));
-    fireEvent.change(select, { target: { value: 'creatures/goblin.json' } });
-    fireEvent.change(screen.getByLabelText('Number of creatures'), { target: { value: '2' } });
-    fireEvent.click(
-      within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[0],
-    );
-    expect(latest.participants.slice(-2).map((p) => p.name)).toEqual(['Goblin 3', 'Goblin 4']);
+    fireEvent.click(within(addCard()).getByRole('radio', { name: 'From file' }));
+    const pathField = screen.getByRole('combobox', { name: 'File path' });
+    fireEvent.change(pathField, { target: { value: 'goblin.json' } });
+    await waitFor(() => expect(screen.getByRole('option', { name: /creatures\/goblin\.json/ })).toBeInTheDocument());
+    fireEvent.keyDown(pathField, { key: 'Tab' });
+    expect(pathField).toHaveValue('creatures/goblin.json');
+    fireEvent.change(within(addCard()).getByLabelText('Quantity'), { target: { value: '2' } });
+    fireEvent.click(within(addCard()).getByRole('button', { name: 'Add 2' }));
+    await waitFor(() => expect(latest.participants.slice(-2).map((p) => p.name)).toEqual(['Goblin 3', 'Goblin 4']));
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Wolf 2' }));
     expect(latest.participants.some((p) => p.name === 'Wolf 2')).toBe(false);
@@ -681,16 +707,12 @@ describe('InitiativeView', () => {
     await renderView('view');
     const before = latest.participants.length;
     fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
-    const select = await screen.findByRole('combobox', { name: 'From stat sheet' });
-    await waitFor(() =>
-      expect(within(select).getByRole('group', { name: 'Parties (all members)' })).toBeInTheDocument(),
-    );
-    expect(within(select).getByRole('group', { name: 'Stat sheets' })).toBeInTheDocument();
-    fireEvent.change(select, { target: { value: 'parties/heroes.json' } });
-    expect(screen.queryByLabelText('Number of creatures')).not.toBeInTheDocument();
-    fireEvent.click(
-      within(screen.getByRole('region', { name: 'Add participants' })).getAllByRole('button', { name: 'Add' })[0],
-    );
+    fireEvent.click(within(addCard()).getByRole('radio', { name: 'From file' }));
+    const pathField = screen.getByRole('combobox', { name: 'File path' });
+    fireEvent.change(pathField, { target: { value: 'heroes' } });
+    await waitFor(() => expect(screen.getByRole('option', { name: /party, all members/ })).toBeInTheDocument());
+    fireEvent.keyDown(pathField, { key: 'Tab' });
+    fireEvent.click(within(addCard()).getByRole('button', { name: 'Add 1' }));
     await waitFor(() => expect(latest.participants.length).toBe(before + 2));
     expect(latest.participants.slice(-2).map((p) => p.name)).toEqual(['Aria Windrunner 2', 'Goblin 3']);
   });

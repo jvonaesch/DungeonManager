@@ -14,7 +14,6 @@ import { confirm } from '../../app/dialogs/confirmStore';
 import { useSettings, type SheetMode } from '../settings/settingsStore';
 import { dirname, displayName } from '../campaign/fs/paths';
 import { NotesPanel } from '../stat-sheet/MarkdownNotes';
-import { openCreatureSearch, useCreatureSearch } from '../sources/openCreatureSearch';
 import { useGameSystem } from '../../systems/campaignSystem';
 import { openInOtherTile } from '../workspace/workspaceStore';
 import { asksTab } from '../text/linkActions';
@@ -55,12 +54,13 @@ import { withShortcut } from '../documents/viewShortcuts';
 import { TitleField } from '../documents/TitleField';
 import { readDroppedFiles, readDroppedSheets, type DroppedEntry } from '../party/partyFiles';
 import { MEMBER_DRAG_TYPE, memberAsParticipant, readMemberDrag } from '../party/partyMembers';
-import { openSheetLibrary } from '../library/libraryPicker';
-import { openMenu } from '../../app/menu/menuStore';
+import { chooseSrdSheetDrop } from '../library/sheetDrop';
+import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { CombatantBar, barViewMenu, useBarPanel } from './CombatantBar';
 import { ResourcePanel } from './ResourcePanel';
 import { remainingForParticipant, spendForParticipant, spentForParticipant } from '../uses/useCode';
 import { AddFold } from './AddFold';
+import { AddSourceCard, type AddSource } from './AddSourceCard';
 import { StrikeTools } from './StrikeTools';
 import { hitPointsAfter, type StrikeKind } from './strike';
 import { carriesDamage, damageKind, readDamageDrag, rollDamageAt, type DamageDrag } from './damageDrag';
@@ -71,8 +71,10 @@ import {
   activeParticipant,
   adHocParticipant,
   addParticipants,
+  hasInitiative,
   hasPreviousTurn,
   isDown,
+  jumpToTurn,
   isSorted,
   moveParticipant,
   dropParticipant,
@@ -88,7 +90,7 @@ import {
   turnIndex,
   updateParticipant,
 } from './turnOrder';
-import { scrollIntoTop } from './scrollIntoTop';
+import { scrollIntoCenter } from './scrollIntoCenter';
 import { useNameField } from '../documents/namedFiles';
 import { useDropHighlight } from '../party/useDropHighlight';
 import { PARTICIPANT_DRAG_TYPE, rowDropPlace } from './rowDrop';
@@ -350,8 +352,8 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
     if (!scrollPending.current) return;
     scrollPending.current = false;
     const row = listRef.current?.querySelector('[aria-current="step"]');
-    // The sticky encounter bar covers the top of the tile, so the row lands just below it.
-    if (row) scrollIntoTop(row, headerRef.current?.offsetHeight ?? 0);
+    // The sticky encounter bar covers the top of the tile, so the row is centred in the part below it.
+    if (row) scrollIntoCenter(row, headerRef.current?.offsetHeight ?? 0);
   }, [initiative.currentTurn, initiative.round]);
   /** A new turn begins: the active participant's per-turn resources come back, and a dying one rolls. */
   const changeTurn = (moved: Initiative) => {
@@ -574,6 +576,11 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
                       onChange(dropParticipant(latest.current, dragged.id, p.id, place));
                   }}
                   onRemove={() => onChange(removeParticipant(initiative, p.id))}
+                  onJump={
+                    live && hasInitiative(p) && i !== current
+                      ? () => changeTurn(jumpToTurn(latest.current, i))
+                      : undefined
+                  }
                   deathRoll={live && deathRoll?.id === p.id ? deathRoll : undefined}
                   deathFlashy={deathPrompt === 'hint'}
                   onDeathRolled={(total) => deathRoll && applyDeathRoll(p.id, deathRoll.base, total)}
@@ -611,9 +618,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
         </div>
       )}
 
-      {live && (
-        <AddParticipants initiative={initiative} onChange={onChange} path={path} latest={() => latest.current} />
-      )}
+      {live && <AddParticipants onChange={onChange} path={path} latest={() => latest.current} />}
 
       <NotesPanel
         path={path ?? ''}
@@ -641,6 +646,7 @@ function ParticipantRow({
   dragData,
   onDropParticipant,
   onRemove,
+  onJump,
   check,
   flashy,
   onSaveRolled,
@@ -673,6 +679,8 @@ function ParticipantRow({
   dragData: string;
   onDropParticipant: (data: DataTransfer, place: 'before' | 'after' | 'swap') => void;
   onRemove: () => void;
+  /** Gives this participant the turn (a click on the portrait); absent when it has no turn to get. */
+  onJump?: () => void;
   check?: ConcentrationCheck;
   flashy: boolean;
   onSaveRolled: (total: number) => void;
@@ -721,7 +729,8 @@ function ParticipantRow({
       aria-current={active ? 'step' : undefined}
       aria-label={`${p.name}${active ? ', current turn' : ''}${dead ? ', dead' : down ? ', down' : ''}`}
       onContextMenu={(e) => {
-        // The *View* submenu opens the lists of the button bar (spells, features, attacks, items, resources).
+        // The *View* submenu opens the lists of the button bar (spells, features, attacks, items, resources);
+        // while the initiative can be changed, *Edit* (the card's pencil) and *Remove from initiative* follow.
         if (e.defaultPrevented || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
           return;
         const view = barViewMenu(
@@ -735,9 +744,25 @@ function ParticipantRow({
           barPanel,
           setBarPanel,
         );
-        if (!view.length) return;
+        const remove: MenuEntry[] = live
+          ? [
+              ...(tabEdit
+                ? []
+                : [
+                    {
+                      label: editing ? 'Done editing' : 'Edit',
+                      icon: editing ? ('check' as const) : ('pencil' as const),
+                      onSelect: () => setEditing(!editing),
+                    },
+                  ]),
+              { label: 'Remove from initiative', icon: 'trash', danger: true, onSelect: onRemove },
+            ]
+          : [];
+        const entries =
+          view.length && remove.length ? [...view, 'separator' as const, ...remove] : [...view, ...remove];
+        if (!entries.length) return;
         e.preventDefault();
-        openMenu({ x: e.clientX, y: e.clientY }, view, `${p.name} options`);
+        openMenu({ x: e.clientX, y: e.clientY }, entries, `${p.name} options`);
       }}
       onDragOver={(e) => {
         if (carriesDamage(e)) {
@@ -779,7 +804,7 @@ function ParticipantRow({
             e.dataTransfer.effectAllowed = 'move';
           }}
         >
-          <Avatar name={p.name} sheet={sheet} />
+          <Avatar name={p.name} sheet={sheet} onJump={onJump} />
 
           <div className="combatant__identity">
             <span className="combatant__name-row">
@@ -1045,12 +1070,10 @@ function syncCopy(sheet: StatSheet | undefined): Partial<Participant> {
  * the card folds back after something was added.
  */
 function AddParticipants({
-  initiative,
   onChange,
   path,
   latest,
 }: {
-  initiative: Initiative;
   onChange: (next: Initiative) => void;
   path?: string;
   /** The current file, for participants added after an await (SRD creatures saved as a sheet first). */
@@ -1060,7 +1083,6 @@ function AddParticipants({
     <AddFold label="Add participants">
       {({ open, close }) => (
         <AddParticipantsCard
-          initiative={initiative}
           onAdd={(next) => {
             onChange(next);
             close();
@@ -1075,13 +1097,11 @@ function AddParticipants({
 }
 
 function AddParticipantsCard({
-  initiative,
   onAdd,
   enabled,
   path,
   latest,
 }: {
-  initiative: Initiative;
   onAdd: (next: Initiative) => void;
   enabled: boolean;
   path?: string;
@@ -1089,16 +1109,6 @@ function AddParticipantsCard({
 }) {
   const onChange = onAdd;
   const campaignFiles = useCampaignFiles(enabled);
-  const files = campaignFiles?.sheets;
-  const parties = campaignFiles?.parties;
-  const [selected, setSelected] = useState('');
-  const [count, setCount] = useState(1);
-  /** The D&D 5e SRD, or the creature sources of the campaign's game system. */
-  const search = useCreatureSearch();
-  const [name, setName] = useState('');
-  const [libraryCount, setLibraryCount] = useState(1);
-  const chosen = files?.find((f) => f.path === selected);
-  const chosenParty = parties?.find((f) => f.path === selected);
 
   /** A whole party adds all its members, like dropping the party file (members read fresh with their sheets). */
   const addParty = async (partyPath: string) => {
@@ -1110,146 +1120,70 @@ function AddParticipantsCard({
     const next = addDroppedEntries(current, result.entries);
     if (next !== current) onChange(next);
   };
-  const addFromSheet = () => {
-    if (chosenParty) return void addParty(chosenParty.path);
-    if (!chosen) return;
+
+  /**
+   * Library entries are added as copies, campaign files are linked, and SRD creatures follow the setting *Dragging
+   * SRD entries into files* (a stat sheet file next to the initiative, or copies). Characters are added once.
+   */
+  const add = async (source: AddSource, n: number) => {
+    if (source.kind === 'adhoc') {
+      let next = latest();
+      for (let i = 0; i < n; i++) next = addParticipants(next, [adHocParticipant(next, source.name)]);
+      return onChange(next);
+    }
+    let sheet: StatSheet;
+    let sheetPath: string | undefined;
+    if (source.kind === 'file') {
+      if (campaignFiles?.parties.some((f) => f.path === source.path)) return addParty(source.path);
+      const file = campaignFiles?.sheets.find((f) => f.path === source.path);
+      if (!file)
+        return useCampaign.getState().setError(`${source.path} is not a stat sheet or party of this campaign.`);
+      sheet = file.sheet;
+      sheetPath = file.path;
+    } else {
+      sheet = source.sheet;
+      if (source.origin.from === 'file') sheetPath = source.origin.path;
+      if (source.origin.from === 'srd' && path !== undefined) {
+        const choice = await chooseSrdSheetDrop(sheet.name);
+        if (!choice) return;
+        if (choice === 'file') {
+          sheetPath = (await useCampaign.getState().createFileWith(dirname(path), sheet.name, sheet)) ?? undefined;
+          if (!sheetPath) return;
+        }
+      }
+    }
+    const current = latest();
+    const count = sheet.kind === 'creature' ? n : 1;
     onChange(
       addParticipants(
-        initiative,
-        participantsFromSheet(initiative, chosen.path, chosen.sheet, chosen.sheet.kind === 'creature' ? count : 1),
+        current,
+        sheetPath
+          ? participantsFromSheet(current, sheetPath, sheet, count)
+          : participantsFromTemplate(current, sheet, count),
       ),
     );
-    setCount(1);
   };
-  const addFromLibrary = () =>
-    openSheetLibrary((sheet) => {
-      const current = latest();
-      onChange(addParticipants(current, participantsFromTemplate(current, sheet, libraryCount)));
-      setLibraryCount(1);
-    }, 'Add from library');
-  const addAdHoc = () => {
-    if (!name.trim()) return;
-    onChange(addParticipants(initiative, [adHocParticipant(initiative, name)]));
-    setName('');
-  };
-  const addFromSrd = () =>
-    openCreatureSearch({
-      target: 'initiative',
-      canSaveSheet: path !== undefined,
-      onAdd: async (sheet, n, withSheet) => {
-        if (!withSheet || path === undefined) {
-          const current = latest();
-          onChange(addParticipants(current, participantsFromTemplate(current, sheet, n)));
-          return;
-        }
-        // The sheet goes next to the initiative file; the participants use it as a template.
-        const sheetPath = await useCampaign.getState().createFileWith(dirname(path), sheet.name, sheet);
-        if (!sheetPath) return;
-        const current = latest();
-        onChange(addParticipants(current, participantsFromSheet(current, sheetPath, sheet, n)));
-      },
-    });
 
   return (
-    <section className="card initiative__add" aria-label="Add participants">
-      <h3 className="card__title">Add participants</h3>
-      <div className="initiative__add-row">
-        <label className="sheet__inline">
-          <span className="text-muted">From stat sheet</span>
-          <select
-            className="text-input"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-            disabled={!campaignFiles || (files?.length === 0 && parties?.length === 0)}
-          >
-            <option value="">
-              {!campaignFiles
-                ? 'Looking for stat sheets…'
-                : files?.length === 0 && parties?.length === 0
-                  ? 'No stat sheets found'
-                  : 'Choose…'}
-            </option>
-            {parties && parties.length > 0 && (
-              <optgroup label="Parties (all members)">
-                {parties.map((f) => (
-                  <option key={f.path} value={f.path}>
-                    {f.party.name || displayName(f.path)} ({f.path})
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {parties && parties.length > 0 && files && files.length > 0 ? (
-              <optgroup label="Stat sheets">
-                {files.map((f) => (
-                  <option key={f.path} value={f.path}>
-                    {f.sheet.name || displayName(f.path)} ({f.path})
-                  </option>
-                ))}
-              </optgroup>
-            ) : (
-              files?.map((f) => (
-                <option key={f.path} value={f.path}>
-                  {f.sheet.name || displayName(f.path)} ({f.path})
-                </option>
-              ))
-            )}
-          </select>
-        </label>
-        {chosen?.sheet.kind === 'creature' && (
-          <span className="stat__inline">
-            <span className="text-muted">Count</span>
-            <NumberField label="Number of creatures" value={count} min={1} max={20} editable onChange={setCount} />
-          </span>
-        )}
-        <button type="button" className="secondary-button" disabled={!chosen && !chosenParty} onClick={addFromSheet}>
-          <Icon name="file-plus" size={14} />
-          Add
-        </button>
-      </div>
-      <div className="initiative__add-row">
-        <input
-          className="text-input"
-          aria-label="Name of an ad-hoc participant"
-          placeholder="Ad-hoc participant, e.g. Bandit"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && addAdHoc()}
-        />
-        <button type="button" className="secondary-button" disabled={!name.trim()} onClick={addAdHoc}>
-          <Icon name="plus" size={14} />
-          Add
-        </button>
-        {search.available && (
-          <button type="button" className="secondary-button" title={search.title} onClick={addFromSrd}>
-            <Icon name="book" size={14} />
-            {search.label}
-          </button>
-        )}
-      </div>
-      <div className="initiative__add-row">
-        <span className="text-muted">From library</span>
-        <span className="stat__inline">
-          <span className="text-muted">Count</span>
-          <NumberField
-            label="Number of creatures from the library"
-            value={libraryCount}
-            min={1}
-            max={20}
-            editable
-            onChange={setLibraryCount}
-          />
-        </span>
-        <button type="button" className="secondary-button" onClick={addFromLibrary}>
-          <Icon name="book" size={14} />
-          Choose…
-        </button>
-      </div>
-      <p className="text-muted initiative__hint">
-        Characters stay synced with their stat sheet (HP, status effects, concentration). Creatures use their sheet as a
-        template, so each copy tracks its own hit points. Stat sheets from the library are added as unlinked copies (hit
-        points, armor class, speed and initiative bonus); the count applies to creatures.
-      </p>
-    </section>
+    <AddSourceCard
+      title="Add participants"
+      files={
+        campaignFiles && [
+          ...campaignFiles.parties.map((f) => ({
+            path: f.path,
+            label: `${f.party.name || displayName(f.path)} (party, all members)`,
+          })),
+          ...campaignFiles.sheets.map((f) => ({ path: f.path, label: f.sheet.name || displayName(f.path) })),
+        ]
+      }
+      hints={{
+        library:
+          'Saved stat sheets are added as unlinked copies. SRD creatures become a stat sheet file or copies, as set under Settings → Files (Dragging SRD entries).',
+        file: 'Characters stay synced with their stat sheet; creatures use it as a template, so each copy tracks its own hit points. A party adds all its members.',
+        adhoc: 'Just a name, for minor enemies without a sheet: 10 HP; armor class and Dex are set in edit mode.',
+      }}
+      onAdd={add}
+    />
   );
 }
 

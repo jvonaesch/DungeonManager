@@ -1840,3 +1840,56 @@ select {
 .source-data__remove .icon {
   color: var(--color-danger);
 }
+
+/* ---- Autocomplete (AutocompleteInput.tsx): a text field with a dropdown of suggestions ---- */
+.autocomplete {
+  position: relative;
+  display: inline-flex;
+}
+
+.autocomplete > .text-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.autocomplete__list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  max-width: min(32rem, 90vw);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+.autocomplete__option {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: calc(var(--radius) - 2px);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--duration) var(--ease);
+}
+
+.autocomplete__option--active {
+  background: var(--color-mana-soft);
+}
+
+.autocomplete__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autocomplete__label {
+  overflow: hidden;
+  font-size: 0.85em;
+  text-overflow: ellipsis;
+}

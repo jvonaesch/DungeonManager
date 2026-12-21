@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react';
-import { scrollParentOf } from '../initiative/scrollIntoTop';
+import { scrollParentOf } from '../initiative/scrollIntoCenter';
 
 /**
  * Phone portrait banner: the page sweeps up over the portrait as it scrolls, with a clear edge.

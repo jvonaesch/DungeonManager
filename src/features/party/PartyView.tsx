@@ -37,7 +37,8 @@ import { useStatSheetFiles } from '../initiative/sheetFiles';
 import { sheetSummary, useSheetLibrary } from '../library/sheetLibrary';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
-import { openCreatureSearch, useCreatureSearch } from '../sources/openCreatureSearch';
+import { AddSourceCard, type AddSource } from '../initiative/AddSourceCard';
+import { chooseSrdSheetDrop } from '../library/sheetDrop';
 import { useGameSystem } from '../../systems/campaignSystem';
 import { NumberField, TextField } from '../stat-sheet/fields';
 import { RestButtons } from '../stat-sheet/RestButtons';
@@ -383,15 +384,6 @@ function MemberCard({
           !live
             ? view
             : [
-                ...(tabEdit
-                  ? []
-                  : [
-                      {
-                        label: editing ? 'Done editing' : 'Edit',
-                        icon: editing ? ('check' as const) : ('pencil' as const),
-                        onSelect: () => setEditing(!editing),
-                      },
-                    ]),
                 ...(member.statSheet && sheet
                   ? [
                       {
@@ -401,7 +393,7 @@ function MemberCard({
                       },
                     ]
                   : []),
-                'separator' as const,
+                ...(member.statSheet && sheet ? ['separator' as const] : []),
                 { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
                 {
                   label: 'Move down',
@@ -410,6 +402,15 @@ function MemberCard({
                   onSelect: () => onMove(1),
                 },
                 'separator' as const,
+                ...(tabEdit
+                  ? []
+                  : [
+                      {
+                        label: editing ? 'Done editing' : 'Edit',
+                        icon: editing ? ('check' as const) : ('pencil' as const),
+                        onSelect: () => setEditing(!editing),
+                      },
+                    ]),
                 { label: 'Remove from party', icon: 'trash' as const, danger: true, onSelect: onRemove },
                 ...(view.length ? (['separator', ...view] as MenuEntry[]) : []),
                 ...(sheet ? (['separator', ...library.items] as MenuEntry[]) : []),
@@ -644,7 +645,7 @@ function MemberCard({
   );
 }
 
-/** The card behind the *Add members* plus button: a stat sheet of the campaign, or an ad-hoc member by name. */
+/** The card behind the *Add members* plus button: the shared add card (from library, from file, ad hoc). */
 function AddMember({
   party,
   path,
@@ -660,90 +661,66 @@ function AddMember({
   onChange: (next: Party) => void;
 }) {
   const files = useStatSheetFiles(enabled);
-  const [selected, setSelected] = useState('');
-  const [adHoc, setAdHoc] = useState('');
-  /** The D&D 5e SRD, or the creature sources of the campaign's game system. */
-  const search = useCreatureSearch();
   const synced = new Set(party.members.flatMap((m) => (m.sync && m.statSheet ? [m.statSheet] : [])));
-  const choices = files?.filter((f) => !synced.has(f.path));
-  const addAdHoc = () => {
-    if (!adHoc.trim()) return;
-    onChange(addMembers(party, [adHocMember(adHoc)]));
-    setAdHoc('');
+
+  /**
+   * Library entries are added as copies, campaign files are linked, and SRD creatures follow the setting *Dragging
+   * SRD entries into files* (a stat sheet file next to the party, or copies). Characters are added once.
+   */
+  const add = async (source: AddSource, n: number) => {
+    if (source.kind === 'adhoc')
+      return onChange(
+        addMembers(
+          latest(),
+          Array.from({ length: n }, () => adHocMember(source.name)),
+        ),
+      );
+    let sheet: StatSheet;
+    let sheetPath: string | undefined;
+    if (source.kind === 'file') {
+      const file = files?.find((f) => f.path === source.path);
+      if (!file) return useCampaign.getState().setError(`${source.path} is not a stat sheet of this campaign.`);
+      sheet = file.sheet;
+      sheetPath = file.path;
+    } else {
+      sheet = source.sheet;
+      if (source.origin.from === 'file') sheetPath = source.origin.path;
+      if (source.origin.from === 'srd') {
+        const choice = await chooseSrdSheetDrop(sheet.name);
+        if (!choice) return;
+        // The sheet goes next to the party file; the members use it for portrait, AC and resources.
+        if (choice === 'file') {
+          sheetPath = (await useCampaign.getState().createFileWith(dirname(path), sheet.name, sheet)) ?? undefined;
+          if (!sheetPath) return;
+        }
+      }
+    }
+    const linked = sheetPath;
+    onChange(
+      addMembers(
+        latest(),
+        linked
+          ? Array.from({ length: sheet.kind === 'character' ? 1 : n }, () => memberFromSheet(linked, sheet))
+          : membersFromTemplate(sheet, n),
+      ),
+    );
   };
-  const addFromSrd = () =>
-    openCreatureSearch({
-      target: 'party',
-      canSaveSheet: true,
-      onAdd: async (sheet, n, withSheet) => {
-        if (!withSheet) return onChange(addMembers(latest(), membersFromTemplate(sheet, n)));
-        // The sheet goes next to the party file; the members are copies that use it for portrait, AC and resources.
-        const sheetPath = await useCampaign.getState().createFileWith(dirname(path), sheet.name, sheet);
-        if (!sheetPath) return;
-        const copies = Array.from({ length: sheet.kind === 'character' ? 1 : n }, () =>
-          memberFromSheet(sheetPath, sheet),
-        );
-        onChange(addMembers(latest(), copies));
-      },
-    });
+
   return (
-    <section className="card party__add" aria-label="Add members">
-      <h3 className="card__title">Add members</h3>
-      <span className="party__add-row">
-        <label className="sheet__inline">
-          <span className="text-muted">From stat sheet</span>
-          <select
-            className="text-input"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-            disabled={!choices || choices.length === 0}
-          >
-            <option value="">
-              {!choices ? 'Looking for stat sheets…' : choices.length === 0 ? 'No more stat sheets' : 'Choose…'}
-            </option>
-            {choices?.map((f) => (
-              <option key={f.path} value={f.path}>
-                {f.sheet.name || displayName(f.path)} ({f.path})
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={!selected}
-          onClick={() => {
-            const file = files?.find((f) => f.path === selected);
-            if (file) onChange(addMembers(party, [memberFromSheet(file.path, file.sheet)]));
-            setSelected('');
-          }}
-        >
-          <Icon name="file-plus" size={14} />
-          Add
-        </button>
-      </span>
-      <span className="party__add-row">
-        <label className="sheet__inline">
-          <span className="text-muted">Ad hoc</span>
-          <input
-            className="text-input"
-            placeholder="Participant name"
-            value={adHoc}
-            onChange={(e) => setAdHoc(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addAdHoc()}
-          />
-        </label>
-        <button type="button" className="secondary-button" disabled={!adHoc.trim()} onClick={addAdHoc}>
-          <Icon name="plus" size={14} />
-          Add ad hoc
-        </button>
-        {search.available && (
-          <button type="button" className="secondary-button" title={search.title} onClick={addFromSrd}>
-            <Icon name="book" size={14} />
-            {search.label}
-          </button>
-        )}
-      </span>
-    </section>
+    <AddSourceCard
+      title="Add members"
+      files={
+        files
+          ?.filter((f) => !synced.has(f.path))
+          .map((f) => ({ path: f.path, label: f.sheet.name || displayName(f.path) })) ?? null
+      }
+      hints={{
+        library:
+          'Saved stat sheets are added as unlinked copies. SRD creatures become a stat sheet file or copies, as set under Settings → Files (Dragging SRD entries).',
+        file: 'Characters stay synced with their stat sheet; creatures are copies that use it for portrait, armor class and resources.',
+        adhoc: 'Just a name, without a sheet: 10 HP; armor class is set in edit mode.',
+      }}
+      onAdd={add}
+    />
   );
 }

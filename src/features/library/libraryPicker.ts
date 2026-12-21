@@ -8,6 +8,12 @@ import { useSettings } from '../settings/settingsStore';
 import { useUi } from '../../app/uiStore';
 import { useWorkspace } from '../workspace/workspaceStore';
 
+/**
+ * Where a picked stat sheet comes from: a saved library entry, public content (the SRD search or a creature source of
+ * the game system), or a stat sheet file of the campaign (`path`, so it can be linked).
+ */
+export type SheetOrigin = { from: 'library' } | { from: 'srd' } | { from: 'file'; path: string };
+
 /** The kinds of library entries. */
 export type LibraryKind = 'features' | 'spells' | 'sheets' | 'tables' | 'items';
 
@@ -19,7 +25,13 @@ export type LibraryKind = 'features' | 'spells' | 'sheets' | 'tables' | 'items';
 export type LibraryDialogState =
   | { mode: 'pick'; kind: 'features'; onPick: (feature: Feature, scope: LibraryScope) => void }
   | { mode: 'pick'; kind: 'spells'; onPick: (spell: LibrarySpell, scope: LibraryScope) => void }
-  | { mode: 'pick'; kind: 'sheets'; onPick: (sheet: StatSheet) => void; title: string; first?: LibraryScope }
+  | {
+      mode: 'pick';
+      kind: 'sheets';
+      onPick: (sheet: StatSheet, origin: SheetOrigin) => void;
+      title: string;
+      first?: LibraryScope;
+    }
   | { mode: 'pick'; kind: 'tables'; onPick: (table: LibraryTable, scope?: LibraryScope) => void }
   | { mode: 'pick'; kind: 'items'; onPick: (item: LibraryItem, scope: LibraryScope) => void; first?: LibraryScope }
   | { mode: 'manage' }
@@ -39,7 +51,7 @@ export function openSpellLibrary(onPick: (spell: LibrarySpell, scope: LibrarySco
 
 /** Opens the library dialog to pick a stat sheet template; `title` names what it is for, `first` the library listed first. */
 export function openSheetLibrary(
-  onPick: (sheet: StatSheet) => void,
+  onPick: (sheet: StatSheet, origin: SheetOrigin) => void,
   title = 'Stat sheet from library',
   first?: LibraryScope,
 ): void {

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { Icon } from '../../icons/Icon';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
+import { Segmented } from '../../app/controls/Segmented';
 import { addToCardIndexEntries, hasCardKind } from './cardIndexMenu';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { libraryDragProps } from './libraryDrag';
@@ -21,7 +22,7 @@ import { useGameSystem, useSrdAvailable } from '../../systems/campaignSystem';
 import { useCreatureSearch } from '../sources/openCreatureSearch';
 import { CreatureSourceSearch } from '../sources/CreatureSourceDialog';
 import { pickedItem } from '../srd/equipmentPicker';
-import { closeLibrary, useLibraryPicker, type LibraryKind } from './libraryPicker';
+import { closeLibrary, useLibraryPicker, type LibraryKind, type SheetOrigin } from './libraryPicker';
 import { hasFeature, searchFeatures, useFeatureLibrary } from './featureLibrary';
 import {
   hasSpell,
@@ -270,7 +271,15 @@ export function LibraryDialog() {
         <LibraryContent
           fixedKind={state.kind}
           first={state.kind === 'sheets' || state.kind === 'items' ? state.first : undefined}
-          onPick={state.onPick as (entry: Entry, scope?: LibraryScope) => void}
+          onPick={
+            state.kind === 'sheets'
+              ? // A stat sheet tells where it comes from (library, SRD, campaign file), so it can be linked or not.
+                (
+                  (pick) => (entry: Entry, _scope?: LibraryScope, origin?: SheetOrigin) =>
+                    pick(entry as StatSheet, origin ?? { from: 'library' })
+                )(state.onPick)
+              : (state.onPick as (entry: Entry, scope?: LibraryScope) => void)
+          }
         />
       )}
       {state.mode === 'manage' && <LibraryContent />}
@@ -310,39 +319,6 @@ export function LibraryEntryEditor() {
   );
 }
 
-/** Radio buttons styled as a segmented control. */
-function Segmented<T extends string>({
-  label,
-  value,
-  choices,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  choices: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  // The library tab and the library popup can both be mounted: a radio group spans the whole page, so each needs its
-  // own name.
-  const name = useId();
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {choices.map((choice) => (
-        <label key={choice.value} className="segmented__option">
-          <input
-            type="radio"
-            name={name}
-            value={choice.value}
-            checked={value === choice.value}
-            onChange={() => onChange(choice.value)}
-          />
-          <span>{choice.label}</span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Without `onPick` the dialog edits the libraries (features and spells); with it, clicking an entry picks
  * it. *Search the SRD* switches to the SRD search.
@@ -357,7 +333,8 @@ export function LibraryContent({
   first?: LibraryScope;
   /** Entries can be dragged out of the list (the library tab). */
   draggable?: boolean;
-  onPick?: (entry: Entry, scope?: LibraryScope) => void;
+  /** `origin` only for stat sheets picked outside the saved libraries (SRD, creature sources, campaign files). */
+  onPick?: (entry: Entry, scope?: LibraryScope, origin?: SheetOrigin) => void;
 }) {
   const [chosenKind, setKind] = useState<LibraryKind | 'abilities'>('features');
   const spellsOn = useGameSystem().mechanics.spells !== false;
@@ -416,7 +393,7 @@ export function LibraryContent({
     if (adapter.noun === 'spell' && hasCampaign && !adapter.has(store.campaign, entry.name))
       await store.save('campaign', entry);
     // Like a global entry: copied into the campaign library unless it has one with that name.
-    onPick?.(await store.use('global', entry), 'campaign');
+    onPick?.(await store.use('global', entry), 'campaign', { from: 'srd' });
     close();
   }
 
@@ -526,7 +503,7 @@ export function LibraryContent({
                 ? {
                     target: 'pick',
                     onPick: (sheet) => {
-                      onPick(sheet);
+                      onPick(sheet, undefined, { from: 'srd' });
                       close();
                     },
                   }
@@ -586,7 +563,16 @@ export function LibraryContent({
  * item files, card indices and stat sheets (one file after the other while the list fills). Picking one uses a copy.
  * See docs/ui/Library.md#Files
  */
-function FileResults({ kind, query, onPick }: { kind: LibraryKind; query: string; onPick: (entry: Entry) => void }) {
+function FileResults({
+  kind,
+  query,
+  onPick,
+}: {
+  kind: LibraryKind;
+  query: string;
+  /** `file`: the stat sheet file the entry is (not a card of a card index), so it can be linked. */
+  onPick: (entry: Entry, file?: string) => void;
+}) {
   const text = query.trim();
   const key = `${kind}\n${text}`;
   const [result, setResult] = useState<{ key: string; hits: FileHit[]; done: boolean }>({
@@ -632,7 +618,11 @@ function FileResults({ kind, query, onPick }: { kind: LibraryKind; query: string
         <ul>
           {hits.map((hit, i) => (
             <li key={`${hit.file}:${hit.card ?? i}`} className="feature-library__item">
-              <button type="button" className="feature-library__pick" onClick={() => onPick(hit.entry as Entry)}>
+              <button
+                type="button"
+                className="feature-library__pick"
+                onClick={() => onPick(hit.entry as Entry, hit.origin === 'Stat sheet' ? hit.file : undefined)}
+              >
                 <span className="feature-library__name">
                   <strong>{hit.entry.name}</strong>
                   <span className="text-muted">
@@ -667,7 +657,7 @@ function SavedEntries<T extends Entry>({
   draggable: boolean;
   /** The library listed first (default: the global one, the top of the hierarchy). */
   first?: LibraryScope;
-  onPick?: (entry: T, scope?: LibraryScope) => void;
+  onPick?: (entry: T, scope?: LibraryScope, origin?: SheetOrigin) => void;
 }) {
   const campaign = adapter.useStore((s) => s.campaign);
   const global = adapter.useStore((s) => s.global);
@@ -851,8 +841,8 @@ function SavedEntries<T extends Entry>({
         <FileResults
           kind={kind}
           query={query}
-          onPick={(entry) => {
-            onPick(entry as T);
+          onPick={(entry, file) => {
+            onPick(entry as T, undefined, file ? { from: 'file', path: file } : undefined);
             close();
           }}
         />

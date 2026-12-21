@@ -137,10 +137,11 @@ describe('stat sheet library', () => {
       </>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add participants' }));
-    fireEvent.change(screen.getByLabelText('Number of creatures from the library'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Choose…' }));
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Choose library entry…' }));
     fireEvent.click(screen.getByRole('button', { name: /^Goblin/, hidden: true }));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Use this stat sheet', hidden: true })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add 2' })));
     expect(latest.participants).toMatchObject([
       { name: 'Goblin 1', armorClass: 15, hp: { current: 7, max: 7 } },
       { name: 'Goblin 2', armorClass: 15, hp: { current: 7, max: 7 } },

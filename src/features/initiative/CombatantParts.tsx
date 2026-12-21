@@ -6,9 +6,22 @@ import type { LiveValues } from './linkedSheets';
 
 /** Parts of an initiative participant row that the party view shares. See docs/ui/Initiative View.md */
 
-/** Portrait of a participant or party member: the sheet's image or the initial, enlarges on click. */
-export function Avatar({ name, sheet }: { name: string; sheet: StatSheet | undefined }) {
-  return <PortraitButton name={name} portrait={sheet?.portrait} className="combatant__avatar" />;
+/**
+ * Portrait of a participant or party member: the sheet's image or the initial, enlarges on click. With `onJump`
+ * (initiative participants who can get the turn) a click gives them the turn and Shift+click enlarges.
+ */
+export function Avatar({ name, sheet, onJump }: { name: string; sheet: StatSheet | undefined; onJump?: () => void }) {
+  return (
+    <PortraitButton
+      name={name}
+      portrait={sheet?.portrait}
+      className="combatant__avatar"
+      onPress={onJump}
+      {...(onJump
+        ? { label: `Give ${name || 'unnamed'} the turn`, title: 'Give the turn (Shift+click: enlarge portrait)' }
+        : {})}
+    />
+  );
 }
 
 /**

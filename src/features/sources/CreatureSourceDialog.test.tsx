@@ -103,7 +103,9 @@ describe('the stat sheets of the library', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Search Demo Compendium' }));
     fireEvent.click(await screen.findByRole('button', { name: /Goblin Warrior/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Use this creature/ }));
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: 'Goblin Warrior' }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: 'Goblin Warrior' }), undefined, {
+      from: 'srd',
+    });
     fireEvent.click(screen.getByRole('radio', { name: 'Saved' }));
     expect(screen.queryByText('Goblin Warrior')).toBeNull();
   });

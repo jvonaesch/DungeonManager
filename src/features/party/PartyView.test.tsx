@@ -1,4 +1,4 @@
-import { closeSrdCreatures, useCreaturePicker } from '../srd/creaturePicker';
+import { useLibraryPicker, type SheetOrigin } from '../library/libraryPicker';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
@@ -238,8 +238,9 @@ describe('PartyView', () => {
   it('adds ad-hoc members, edits their values and reorders in edit mode', async () => {
     render(<Harness initial={partyOf(ARIA)} mode="edit" />);
     fireEvent.click(screen.getByRole('button', { name: 'Add members' }));
-    fireEvent.change(screen.getByPlaceholderText('Participant name'), { target: { value: 'Torch bearer' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add ad hoc' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Ad hoc' }));
+    fireEvent.change(screen.getByLabelText('Ad-hoc name'), { target: { value: 'Torch bearer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1' }));
     expect(latest.members[1]).toMatchObject({ name: 'Torch bearer', hp: { current: 10, max: 10, temp: 0 } });
     const card = screen.getByRole('listitem', { name: 'Torch bearer' });
     expect(within(card).getByRole('img', { name: 'Ad hoc, without a stat sheet' })).toBeInTheDocument();
@@ -249,12 +250,57 @@ describe('PartyView', () => {
     expect(latest.members.map((m) => m.statSheet ?? m.name)).toEqual(['Torch bearer', ARIA]);
   });
 
-  it('offers From SRD… in the add card and opens the creature dialog for a party', async () => {
+  it('adds from the library, from a file and ad hoc through the add card', async () => {
+    const goblin: StatSheet = { ...newStatSheet('Goblin'), kind: 'creature' };
     render(<Harness initial={partyOf(ARIA)} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add members' }));
-    fireEvent.click(screen.getByRole('button', { name: 'From SRD…' }));
-    expect(useCreaturePicker.getState().request).toMatchObject({ target: 'party' });
-    closeSrdCreatures();
+    const card = () => screen.getByRole('region', { name: 'Add members' });
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Add members' }));
+    /** Chooses a stat sheet in the library popup (as the popup would), then adds. */
+    const fromLibrary = async (sheet: StatSheet, origin: SheetOrigin) => {
+      open();
+      fireEvent.click(within(card()).getByRole('button', { name: 'Choose library entry…' }));
+      const state = useLibraryPicker.getState();
+      if (state.mode !== 'pick' || state.kind !== 'sheets') throw new Error('no stat sheet picker');
+      act(() => state.onPick(sheet, origin));
+      act(() => useLibraryPicker.setState({ mode: null }, true));
+      await act(async () => fireEvent.click(within(card()).getByRole('button', { name: 'Add 1' })));
+    };
+
+    await fromLibrary(mira, { from: 'library' });
+    await waitFor(() => expect(latest.members).toHaveLength(2));
+    expect(latest.members[1]).toMatchObject({ name: 'Mira' });
+    expect(latest.members[1].statSheet).toBeUndefined();
+
+    await fromLibrary(mage, { from: 'file', path: MAGE });
+    await waitFor(() => expect(latest.members).toHaveLength(3));
+    expect(latest.members[2]).toMatchObject({ statSheet: MAGE });
+
+    useSettings.setState({ srdDrop: 'file' });
+    await fromLibrary(goblin, { from: 'srd' });
+    await waitFor(() => expect(latest.members).toHaveLength(4));
+    expect(latest.members[3]).toMatchObject({ statSheet: 'parties/Goblin.json' });
+
+    // From file: dropping a sidebar file on the drop field fills the path; nothing is added until Add.
+    open();
+    fireEvent.click(within(card()).getByRole('radio', { name: 'From file' }));
+    const drop = within(card()).getByLabelText('Drop a file here');
+    const data = dataTransfer({ [DRAG_TYPE]: MIRA });
+    fireEvent.dragOver(drop, { dataTransfer: data });
+    fireEvent.drop(drop, { dataTransfer: data });
+    expect(within(card()).getByRole('combobox', { name: 'File path' })).toHaveValue(MIRA);
+    expect(latest.members).toHaveLength(4);
+    await waitFor(() => expect(within(card()).getByRole('button', { name: 'Add 1' })).toBeEnabled());
+    await act(async () => fireEvent.click(within(card()).getByRole('button', { name: 'Add 1' })));
+    await waitFor(() => expect(latest.members).toHaveLength(5));
+    expect(latest.members[4]).toMatchObject({ statSheet: MIRA });
+
+    // Ad hoc: the quantity adds that many.
+    open();
+    fireEvent.click(within(card()).getByRole('radio', { name: 'Ad hoc' }));
+    fireEvent.change(within(card()).getByLabelText('Ad-hoc name'), { target: { value: 'Guard' } });
+    fireEvent.change(within(card()).getByLabelText('Quantity'), { target: { value: '2' } });
+    fireEvent.click(within(card()).getByRole('button', { name: 'Add 2' }));
+    await waitFor(() => expect(latest.members).toHaveLength(7));
   });
 
   it('inspects spells and features from the button bar and concentrates from there', async () => {
@@ -292,8 +338,9 @@ describe('PartyView', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Close add members' })).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.change(screen.getByPlaceholderText('Participant name'), { target: { value: 'Torch bearer' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add ad hoc' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Ad hoc' }));
+    fireEvent.change(screen.getByLabelText('Ad-hoc name'), { target: { value: 'Torch bearer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1' }));
     expect(latest.members[1]).toMatchObject({ name: 'Torch bearer' });
     expect(screen.getByRole('button', { name: 'Add members' })).toHaveAttribute('aria-expanded', 'false');
   });
