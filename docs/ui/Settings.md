@@ -74,7 +74,7 @@ Experimental built-in systems are offered only while experimental features are o
 The **Extensions** tab (`ExtensionsSettings` in `SettingsDialog.tsx`) shows one card per extension (`.extension-card`, styled like the cards of a stat sheet on the bright surface colour), in two groups:
 
 1. **First-party extensions**: D&D 5e (*Built in*, no buttons; campaigns switch it off by their game system, [[#Game system]]), then every known first-party extension, imported or not: its version and switch when imported (*Not installed* otherwise), its description, load errors, the update state, and the buttons *Download* / *Update to …* (from its GitHub releases), *Remove* and *Releases*. See [[External Extensions#First-party extensions]].
-2. **Other extensions**: *Import extension…* (picks a `.dmext` file, asks first because an extension is code that runs with the app's access; a newer version replaces the old one and keeps its switch), messages and errors, then a card for every other imported extension with its switch and *Remove*.
+2. **Other extensions**: *Import extension…* (picks a `.dmext` file; the file picker accepts only `.dmext`, so on a phone it no longer filters for JSON files, asks first because an extension is code that runs with the app's access; a newer version replaces the old one and keeps its switch), messages and errors, then a card for every other imported extension with its switch and *Remove*.
 
 A loaded extension's card also lists its creature sources with their stored data (`ExtensionSources`, the shared `SourceDataControls`): how many creatures are on the device, *Download the standard …* / *Update standard data*, *Import files…*, *Remove N stored* ([[Creature Sources#Getting the data]]).
 

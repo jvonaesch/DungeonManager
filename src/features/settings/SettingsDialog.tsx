@@ -789,7 +789,7 @@ function ExtensionsSettings() {
             <input
               ref={input}
               type="file"
-              accept=".dmext,application/json"
+              accept=".dmext"
               hidden
               aria-label="Extension file"
               onChange={(e) => {
