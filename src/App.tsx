@@ -25,6 +25,7 @@ import { SrdCreatureDialog } from './features/srd/SrdCreatureDialog';
 import { CreatureSourceDialog } from './features/sources/CreatureSourceDialog';
 import { SrdDropDialog } from './features/srd/SrdDropDialog';
 import { SheetDropDialog } from './features/library/SheetDropDialog';
+import { BacklinksPopup, RightSidebar } from './features/backlinks/RightSidebar';
 import { HoverPreview } from './features/text/HoverPreview';
 import { PwaNotice } from './app/pwa/PwaNotice';
 import { ApkUpdateNotice } from './app/pwa/ApkUpdateNotice';
@@ -57,6 +58,7 @@ export default function App() {
       {!phone && <Toolbar />}
       <Sidebar open={open} popup={phone} />
       <Canvas />
+      {!phone && <RightSidebar />}
       {phone && <PhoneBar />}
       <SettingsDialog />
       <CommandPalette />
@@ -71,6 +73,7 @@ export default function App() {
       <SrdCreatureDialog />
       <CreatureSourceDialog />
       <SrdDropDialog />
+      <BacklinksPopup />
       <SheetDropDialog />
       <HoverPreview />
       <PwaNotice />

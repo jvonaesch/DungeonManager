@@ -28,6 +28,12 @@
   outline: none;
 }
 
+/* The palette is all about this field and the caret shows it has the focus: no focus ring (the global
+   :focus-visible rule would win over the plain `outline: none` above). */
+.palette__input:focus-visible {
+  outline: none;
+}
+
 .palette__list {
   max-height: min(50vh, 360px);
   margin: 0;

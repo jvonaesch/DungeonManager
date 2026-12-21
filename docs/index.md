@@ -21,7 +21,7 @@ Welcome to the documentation of **Dungeon Manager**, a D&D companion web app (we
 | Mobile | A phone layout below 700 px (one tab, floating Library / Roll / Files buttons, sidebar as a popup). An Android app (Capacitor APK) with real campaign folders through Android's folder picker. Planned: touch input. | [[Phone Layout]] · [[Android App]] · [[Mobile Rollout]] |
 | Repository layout | `src/` app code split into `app/` (shell), `features/` (one folder per domain) and `types/` (data schemas); `docs/` this vault; `examples/` a sample campaign. | [[Project Structure]] |
 | User data | Each campaign is a folder on the user's device with JSON data files, like an Obsidian vault. Open files autosave. | [[Campaign Vault]] · [[Data Files]] · [[Documents]] |
-| UI | Toolbar, collapsible sidebar with file tree, a canvas of tiles with closeable tabs, and a settings dialog. | [[Window Layout]] · [[Canvas and Tiles]] · [[Command Palette]] |
+| UI | Toolbar, collapsible sidebar with file tree, a canvas of tiles with closeable tabs, and a settings dialog. | [[Window Layout]] · [[Canvas and Tiles]] · [[Command Palette]] · [[Backlinks]] |
 | Look & feel | Cool slate dark and light themes, subtle "mana" accents, Alegreya fonts, own Obsidian-style icons; honours contrast and motion preferences. | [[Visual Style]] · [[Icons]] · [[Settings]] |
 | Docs rules | Update the docs with every change; link generously. | [[Documentation Guidelines]] |
 
@@ -105,6 +105,7 @@ flowchart LR
 - [[SRD Import]]: search the D&D 5e SRD API (2014 and 2024) and import feats, class features, invocations, spells, equipment, magic items and creatures
 - [[Settings]]
 - [[Command Palette]]
+- [[Backlinks]]: the files that link to the active document, in a right sidebar
 - [[Visual Style]]
 - [[Icons]]
 

@@ -20,6 +20,21 @@ export const icons = {
       <path d="M13 9.5 15.5 12 13 14.5" />
     </>
   ),
+  // The right sidebar's pair: the divider on the right, the arrow pointing the way the bar moves.
+  'rightbar-collapse': (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M15 4v16" />
+      <path d="M8.5 9.5 11 12l-2.5 2.5" />
+    </>
+  ),
+  'rightbar-expand': (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M15 4v16" />
+      <path d="M11 9.5 8.5 12 11 14.5" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="2.75" />

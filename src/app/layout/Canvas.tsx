@@ -27,7 +27,12 @@ const theme: DockviewTheme = {
   dndTabIndicator: 'line',
 };
 
-const components = { document: DocumentPanel, blank: BlankPanel, library: LibraryPanel, settings: SettingsPanel };
+const components = {
+  document: DocumentPanel,
+  blank: BlankPanel,
+  library: LibraryPanel,
+  settings: SettingsPanel,
+};
 
 export function Canvas() {
   const setApi = useWorkspace((s) => s.setApi);

@@ -55,6 +55,10 @@ All operations are described in [[Campaign Vault#File operations]].
 
 `Canvas.tsx`, the main area to the right. Holds tiles with closeable tabs; see [[Canvas and Tiles]].
 
+## Right sidebar
+
+`RightSidebar.tsx`, right of the canvas (desktop only): the [[Backlinks]] of the active document. While hidden, its show button sits in the top right tile's header between the Edit/View toggle and the ⋯ menu; once shown, its hide button is in the sidebar's header.
+
 ## Dragging
 
 While anything is dragged (files, cards, rows, dice damage), holding it within about 48 px of the edge of a scrollable area (a tile, the sidebar, a list) scrolls that area that way, faster the closer to the edge (`useDragScroll` in `app/layout/dragScroll.ts`, mounted once in `App.tsx`). The innermost area that can still scroll that way wins, so a list at its end hands over to the tile around it.
@@ -64,6 +68,7 @@ While anything is dragged (files, cards, rows, dice damage), holding it within a
 - `src/app/menu/`: one shared popup menu (`openMenu(at, items)`), used for context menus, the new-file menu, the campaign menu and the tile menu. `openMenu(button, items, label, { above: true })` opens it as a drop-up above the button, right-aligned to it (the rest menu of the [[Phone Layout#Tab buttons]]). Arrow keys move, Enter picks, Escape or a click outside closes.
 - Edit popups (`src/app/dialogs/Popup.tsx`) can use their name field as the title (`titleField`): it is set in the size of a file title (`1.6rem`, like every popup title, so enlarged cards and library entries read the same) and carries `autoComplete="off"` plus password-manager ignore hints, so browsers do not offer address autofill there. The library search, source and spell fields are marked `autoComplete="off"` too.
   - **Submenus**: an entry with `submenu: MenuEntry[]` (type `MenuSubmenu`, check with `isSubmenu()`) shows a `chevron-right` and opens its entries in a second menu beside the main one (to the right, or to the left when there is no room). It opens on hover (moving to another entry closes it), on click or tap, and with ArrowRight or Enter, which move the focus into it; ArrowLeft or Escape go back to the entry. One level only. Every context menu groups its new-file options this way: the sidebar folder menu's *New file* entry and a table entry's *New file for entry* ([[Tables View#Creating a file for an entry]]); *New folder* stays at the top level.
+- **Document menu** (`documentMenu.ts`): a right-click in a document tab that no card, row or the text editor answers with its own menu opens a menu with *Command palette (Ctrl+P)* and *Show backlinks* ([[Backlinks]]). Text fields keep the browser's own menu (copy, paste, spelling).
 - `src/app/dialogs/`: `confirm()` shows an in-app confirmation dialog and returns a promise (used before deleting, and to end the concentration of a downed character in the [[Initiative View]]). The confirm button is the default action and has the focus, so Enter confirms (also for deletions, e.g. [[Library]] entries, and right after a file picker, e.g. importing an extension: when the window gets its focus back, the dialog takes it again) and Escape cancels; `cancelLabel` renames *Cancel* where it reads better (e.g. *Keep it* after [[Browser Support#Save as]]); `choose()` adds a third *dismiss* button (and Escape) that answers `null` to back out of the whole action; `defaultCancel` makes the cancel button the focused default instead, for questions with two real answers (the proficiency question of [[Stat Sheet View#Attacks from items]]).
 
 ## Floating panels
@@ -72,7 +77,7 @@ While anything is dragged (files, cards, rows, dice damage), holding it within a
 
 ## UI state
 
-`src/app/uiStore.ts` is a zustand store for window state: `sidebarOpen` (saved in `localStorage` under `dm-ui`), `settingsOpen`, and for the [[Phone Layout]] `phone` (whether the window is phone-sized) and `filesOpen` (the sidebar popup); only `sidebarOpen` is saved. User preferences live in the separate settings store, see [[Settings#State and persistence]].
+`src/app/uiStore.ts` is a zustand store for window state: `sidebarOpen` and `rightbarOpen` (the [[#Right sidebar]]; both saved in `localStorage` under `dm-ui`), `settingsOpen`, and for the [[Phone Layout]] `phone` (whether the window is phone-sized) and `filesOpen` (the sidebar popup). User preferences live in the separate settings store, see [[Settings#State and persistence]].
 
 ## Related
 - [[Library]]

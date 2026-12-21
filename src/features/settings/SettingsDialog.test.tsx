@@ -148,7 +148,7 @@ describe('sidebar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(sidebar).not.toBeVisible();
-    expect(JSON.parse(localStorage.getItem('dm-ui')!).state).toEqual({ sidebarOpen: false });
+    expect(JSON.parse(localStorage.getItem('dm-ui')!).state).toEqual({ sidebarOpen: false, rightbarOpen: false });
 
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(sidebar).toBeVisible();

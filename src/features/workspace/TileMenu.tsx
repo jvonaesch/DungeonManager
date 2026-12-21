@@ -9,6 +9,7 @@ import { useSheetMode, useSheetUi, useShowSource } from '../stat-sheet/sheetUi';
 import { useUi } from '../../app/uiStore';
 import { useSettings } from '../settings/settingsStore';
 import { isMarkdownPath } from '../campaign/fs/paths';
+import { useIsTopRightTile } from '../backlinks/topRightTile';
 
 /**
  * Tile controls in the top-right corner of every tile: the Edit/View toggle for stat sheets and the tile menu.
@@ -33,6 +34,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
   const showSource = useShowSource(panelId);
   /** JSON data actions are hidden unless Settings → *Show JSON data options* is on. */
   const jsonOptions = useSettings((s) => s.showJsonOptions);
+  /** The top right tile holds the button that shows the right sidebar while it is hidden (docs/ui/Backlinks.md). */
+  const topRight = useIsTopRightTile(containerApi, group.id);
+  const rightbarOpen = useUi((s) => s.rightbarOpen);
   const split = (direction: 'right' | 'below') =>
     path && useWorkspace.getState().openFile(path, { direction, referenceGroup: group.id });
 
@@ -125,6 +129,18 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
             </button>
           ))}
         </div>
+      )}
+      {topRight && !rightbarOpen && !phone && (
+        <button
+          type="button"
+          className="icon-button icon-button--small"
+          title="Show the right sidebar (backlinks)"
+          aria-expanded={false}
+          aria-controls="rightbar"
+          onClick={() => useUi.getState().setRightbarOpen(true)}
+        >
+          <Icon name="rightbar-expand" label="Show the right sidebar" />
+        </button>
       )}
       <button
         type="button"

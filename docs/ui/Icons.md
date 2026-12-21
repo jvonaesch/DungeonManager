@@ -30,6 +30,7 @@ Default size is 18 px. Pass `label` when the icon is the only content of a butto
 | Name | Used for |
 | --- | --- |
 | `sidebar-collapse`, `sidebar-expand` | Toolbar sidebar toggle ([[Window Layout#Toolbar]]) |
+| `rightbar-collapse`, `rightbar-expand` | Right sidebar toggle ([[Backlinks#Opening]]) |
 | `settings` | Toolbar settings button |
 | `folder-plus`, `file-plus` | Sidebar "new folder" / "new file"; `file-plus` also on the *From file* drop field of the initiative and party add card |
 | `chevron-right`, `chevron-down` | File tree folders (the right chevron rotates when open), collapsible spells and roll history |

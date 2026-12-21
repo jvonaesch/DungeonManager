@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { waitFor } from '@testing-library/react';
 import {
+  findBacklinks,
   isReferenceInto,
   mapMarkdownStrings,
   rebaseMarkdownLinks,
@@ -235,5 +236,40 @@ describe('links inside the inline fields of data files', () => {
 
   it('keeps the rebase of plain text unchanged', () => {
     expect(rebaseMarkdownLinks('~~a~~ [x](a.md)', 'a.md', 'b.md')).toBe('~~a~~ [x](b.md)');
+  });
+});
+
+describe('findBacklinks', () => {
+  beforeEach(async () => {
+    fs = new MemoryFs('Test', {
+      'npcs/Mira.md': '# Mira',
+      'Index.md': 'Meet [[Mira]] in town.',
+      'Other.md': 'No links, only Mira by name.',
+      'Self.md': 'x',
+      'Heroes/Ana.json': JSON.stringify({ type: 'statSheet', name: 'Ana', notes: 'Sister of [[npcs/Mira|her]].' }),
+      'Mage.json': JSON.stringify({ type: 'statSheet', name: 'Mage', portrait: 'npcs/Mira.md' }),
+      'Broken.json': '{ not json',
+    });
+    await useCampaign.getState().openFs(fs, 'folder');
+  });
+
+  it('lists the texts and data files that link to a file, by name or path', async () => {
+    expect(await findBacklinks(fs, 'npcs/Mira.md')).toEqual(
+      expect.arrayContaining(['Index.md', 'Heroes/Ana.json', 'Mage.json']),
+    );
+    const found = await findBacklinks(fs, 'npcs/Mira.md');
+    expect(found).toHaveLength(3);
+    expect(found).not.toContain('Other.md');
+  });
+
+  it('finds nothing for an unlinked file and stops when asked', async () => {
+    expect(await findBacklinks(fs, 'Self.md')).toEqual([]);
+    expect(await findBacklinks(fs, 'npcs/Mira.md', () => true)).toEqual([]);
+  });
+
+  it('reads the unsaved text of an open document', async () => {
+    await useDocuments.getState().load('Other.md');
+    useDocuments.getState().setText('Other.md', 'Now [[Self]].');
+    expect(await findBacklinks(fs, 'Self.md')).toEqual(['Other.md']);
   });
 });

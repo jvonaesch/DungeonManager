@@ -1,4 +1,4 @@
-/* ---- Printing a stat sheet: docs/ui/Command Palette.md#Printing ---- */
+/* ---- Printing a document: docs/ui/Command Palette.md#Printing ---- */
 #print-root {
   display: none;
 }
@@ -33,7 +33,128 @@
     transition: none !important;
   }
 
-  body[data-printing] #print-root [data-no-print] {
-    display: none !important;
+  /* A card that doesn't fit on what is left of a page moves to the next one whole (only one taller than a page is
+     split). Sheet sections, party members and notes are .card, initiative participants .combatant, card index
+     cards .card-index__item. */
+  body[data-printing] #print-root :is(.card, .combatant, .card-index__item) {
+    break-inside: avoid;
   }
+
+  /* Stat sheets: the cards are packed onto pages of the sheet's columns (at most two) by printPack.ts, each card in the first column that
+     still has room for it, so small cards move up into gaps; every page after the first starts a new sheet. */
+  /* The pages stack: the sheet body's screen grid would put them side by side. */
+  body[data-printing] #print-root .sheet__body {
+    display: block;
+  }
+
+  body[data-printing] #print-root .print-page {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  body[data-printing] #print-root .print-page[data-new-page] {
+    break-before: page;
+  }
+
+  body[data-printing] #print-root .print-page[data-empty] {
+    display: none;
+  }
+
+  body[data-printing] #print-root .print-column {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  /* Nothing may stretch past the content and leave an empty last page. */
+  body[data-printing] #print-root :is(.doc, .doc__scroll, .sheet) {
+    height: auto !important;
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+/* Controls are for the screen: control buttons (edit, add, enlarge, reorder; values like rollable modifiers stay),
+   the Edit/View toggle and the add rows and folds (Add card, Add from library, Add participants) are left out of the print
+   (outside the media query, so the measuring for printPack.ts leaves them out too). */
+#print-root
+  :is(
+    [data-no-print],
+    .doc__header,
+    .icon-button,
+    .secondary-button,
+    .mana-button,
+    .mode-toggle,
+    .tables__adds,
+    .sheet__add-row,
+    .adder,
+    .add-source,
+    .rest-buttons
+  ) {
+  display: none !important;
+}
+
+/* Number fields print as just the number: no stepper arrows, no box, as wide as the number. Outside the media query
+   too, so the measuring matches. */
+#print-root .num-field__arrows {
+  display: none !important;
+}
+
+#print-root :is(.num-field, .num-field__input, input[type='number']) {
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  appearance: textfield;
+  field-sizing: content;
+}
+
+/* Equipment rows: no fold chevrons (nor the empty space kept for one), so every name starts at the same place, and
+   the quantity right-aligned at the end of the row. */
+#print-root :is(.item .fold-toggle, .item__actions) {
+  display: none !important;
+}
+
+#print-root .item {
+  grid-template-columns: 1fr auto;
+}
+
+#print-root .item__qty {
+  justify-self: end;
+  text-align: right;
+}
+
+#print-root .item__qty .num-field__input {
+  text-align: right;
+}
+
+/* Measuring for the packing (printPack.ts), on screen and out of sight: the copy at the printed width, the sheet's
+   cards side by side at the printed column width. */
+#print-root.print-measure {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  visibility: hidden;
+}
+
+#print-root.print-measure .sheet__body {
+  display: grid;
+  /* The column count comes from printPack.ts (the sheet's own, at most two). */
+  align-items: start;
+  gap: 14px;
+}
+
+#print-root.print-measure .sheet__column {
+  display: contents;
+}
+
+/* The page box the packing plans for (printPack.ts PRINT_WIDTH and PRINT_HEIGHT). */
+@page {
+  margin: 12mm;
 }

@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useDocuments } from '../documents/documentStore';
-import { canPrintSheet, printSheet } from './print';
+import { canPrintDocument, printDocument } from './print';
 
-function setActive(path: string, type: 'statSheet' | 'initiative', element: HTMLElement) {
+function setActive(path: string, type: 'statSheet' | 'initiative' | null, element: HTMLElement, text = '') {
   useDocuments.setState({
-    docs: { [path]: { parsed: { status: 'valid', type } } } as unknown as ReturnType<
-      typeof useDocuments.getState
-    >['docs'],
+    docs: {
+      [path]: { text, parsed: type ? { status: 'valid', type } : { status: 'invalid', type: null, errors: [] } },
+    } as unknown as ReturnType<typeof useDocuments.getState>['docs'],
   });
   useWorkspace.setState({
     api: { activePanel: { params: { path }, view: { content: { element } } } } as never,
@@ -23,13 +23,35 @@ afterEach(() => {
 });
 
 describe('print', () => {
-  it('only offers printing for a stat sheet tab', () => {
+  it('offers printing for every document, not for broken files or tabs without a file', () => {
     const el = document.createElement('div');
     setActive('a.json', 'initiative', el);
-    expect(canPrintSheet()).toBe(false);
-    expect(printSheet()).toBe(false);
+    expect(canPrintDocument()).toBe(true);
     setActive('a.json', 'statSheet', el);
-    expect(canPrintSheet()).toBe(true);
+    expect(canPrintDocument()).toBe(true);
+    setActive('notes.md', null, el);
+    expect(canPrintDocument()).toBe(true);
+    setActive('broken.json', null, el);
+    expect(canPrintDocument()).toBe(false);
+    expect(printDocument()).toBe(false);
+    useWorkspace.setState({ api: { activePanel: { params: {}, view: { content: { element: el } } } } as never });
+    expect(canPrintDocument()).toBe(false);
+  });
+
+  it('prints a text file rendered in full, not a copy of its editor', () => {
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => void cb(0));
+    vi.stubGlobal('print', vi.fn());
+    const editor = document.createElement('div');
+    editor.textContent = 'only the visible lines';
+    setActive('notes/Session one.md', null, editor, '# Recap\n\nThe party met the *goblins*.');
+    expect(printDocument()).toBe(true);
+    const root = document.getElementById('print-root')!;
+    expect(root.querySelector('h1')!.textContent).toBe('Session one');
+    expect(root.textContent).toContain('The party met the goblins.');
+    expect(root.textContent).not.toContain('only the visible lines');
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.getElementById('print-root')).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('copies the sheet into #print-root, prints and cleans up afterwards', () => {
@@ -41,7 +63,7 @@ describe('print', () => {
     el.querySelector('input')!.value = 'AC 15';
     setActive('goblin.json', 'statSheet', el);
 
-    expect(printSheet()).toBe(true);
+    expect(printDocument()).toBe(true);
     const root = document.getElementById('print-root')!;
     expect(root.querySelector('h1')!.textContent).toBe('Goblin');
     expect(root.querySelector('input')!.getAttribute('value')).toBe('AC 15');

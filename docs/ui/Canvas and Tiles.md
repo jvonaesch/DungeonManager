@@ -46,7 +46,7 @@ Like VS Code or Obsidian, the canvas can be split into several **tiles**; each t
 
 ## Tile menu
 
-`TileMenu.tsx`, the ⋯ button in each tile's top-right corner:
+`TileMenu.tsx`, the ⋯ button in each tile's top-right corner (in the top right tile, while the right sidebar is hidden, the button that shows it sits left of it, see [[Backlinks#Opening]]):
 
 | Item | Effect |
 | --- | --- |

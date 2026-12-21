@@ -1,25 +1,32 @@
 import { useWorkspace } from '../workspace/workspaceStore';
 import { useDocuments } from '../documents/documentStore';
+import { isMarkdownPath } from '../campaign/fs/paths';
+import { renderTextForPrint } from './PrintedText';
+import { packSheetsForPrint } from './printPack';
 
 /**
- * The most basic print: the stat sheet of the focused tab is copied into `#print-root`, the print stylesheet
- * (`styles/print.css`) shows only that copy, and `window.print()` opens the browser's print dialog, where
- * *Save as PDF* makes the PDF. See docs/ui/Command Palette.md#Printing
+ * Printing: the document of the focused tab (any type) is put into `#print-root`, the print stylesheet
+ * (`styles/print.css`) shows only that and keeps cards whole on a page, and `window.print()` opens the browser's print
+ * dialog, where *Save as PDF* makes the PDF. Data files are copied from their tab as they look (view or edit mode);
+ * text files are rendered as in view mode. See docs/ui/Command Palette.md#Printing
  */
 
-/** The element of the focused tab and its file, when the focused tab shows a stat sheet. */
-function activeSheet(): { element: HTMLElement; path: string } | null {
+/** The focused tab's element and file, when it shows a document: a text file, or a valid data file of any type. */
+function activeDocument(): { element: HTMLElement; path: string; text: string | null } | null {
   const panel = useWorkspace.getState().api?.activePanel;
   const path = (panel?.params as { path?: string } | undefined)?.path;
   if (!panel || !path) return null;
-  const parsed = useDocuments.getState().docs[path]?.parsed;
-  if (parsed?.status !== 'valid' || parsed.type !== 'statSheet') return null;
+  const doc = useDocuments.getState().docs[path];
+  if (!doc) return null;
+  const markdown = isMarkdownPath(path);
+  if (!markdown && doc.parsed?.status !== 'valid') return null;
   const element = panel.view?.content?.element ?? null;
-  return element ? { element, path } : null;
+  if (!element) return null;
+  return { element, path, text: markdown ? (doc.text ?? '') : null };
 }
 
-/** Whether the focused tab is a stat sheet (the condition of the print command). */
-export const canPrintSheet = () => activeSheet() !== null;
+/** Whether the focused tab shows a document (the condition of the print command). */
+export const canPrintDocument = () => activeDocument() !== null;
 
 /** Copies the live values of form fields into the copy's attributes, which `cloneNode` does not do. */
 function copyFieldValues(from: HTMLElement, to: HTMLElement): void {
@@ -36,21 +43,29 @@ function copyFieldValues(from: HTMLElement, to: HTMLElement): void {
       copy.setAttribute('value', field.value);
       if (field.checked) copy.setAttribute('checked', '');
     } else if (field instanceof HTMLTextAreaElement) copy.textContent = field.value;
+    else if (field instanceof HTMLSelectElement && copy instanceof HTMLSelectElement)
+      copy.querySelectorAll('option').forEach((o, j) => o.toggleAttribute('selected', j === field.selectedIndex));
   });
 }
 
-/** Prints the focused stat sheet; false when the focused tab is not one. */
-export function printSheet(): boolean {
-  const sheet = activeSheet();
-  if (!sheet) return false;
+/** Prints the focused document; false when the focused tab shows none. */
+export function printDocument(): boolean {
+  const active = activeDocument();
+  if (!active) return false;
   const root = document.createElement('div');
   root.id = 'print-root';
-  const copy = sheet.element.cloneNode(true) as HTMLElement;
-  copyFieldValues(sheet.element, copy);
-  root.append(copy);
   document.body.append(root);
+  let unmount = () => {};
+  if (active.text !== null) unmount = renderTextForPrint(root, active.path, active.text);
+  else {
+    const copy = active.element.cloneNode(true) as HTMLElement;
+    copyFieldValues(active.element, copy);
+    root.append(copy);
+    packSheetsForPrint(root);
+  }
   document.body.dataset.printing = '';
   const cleanup = () => {
+    unmount();
     root.remove();
     delete document.body.dataset.printing;
     window.removeEventListener('afterprint', cleanup);

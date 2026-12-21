@@ -1892,3 +1892,94 @@ select {
   font-size: 0.85em;
   text-overflow: ellipsis;
 }
+
+/* The element around a document tab that catches right-clicks for the document menu; it adds no box. */
+.doc-host {
+  display: contents;
+}
+
+/* ---- Backlinks (RightSidebar.tsx): the files that link to the active document, docs/ui/Backlinks.md ---- */
+.backlinks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The right sidebar (RightSidebar.tsx) that holds them on desktop: like the left sidebar, mirrored. */
+.rightbar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 260px;
+  background: var(--color-surface);
+  border-left: var(--stroke) solid var(--color-border);
+}
+
+.rightbar__header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: var(--stroke) solid var(--color-border);
+}
+
+.rightbar__title {
+  flex: 1;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.rightbar__body {
+  flex: 1;
+  padding: 12px 10px;
+  overflow-y: auto;
+}
+
+.backlinks__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.backlinks__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backlinks__item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease);
+}
+
+.backlinks__item:hover {
+  background: var(--color-hover);
+}
+
+.backlinks__path {
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backlinks__empty {
+  margin: 0;
+}

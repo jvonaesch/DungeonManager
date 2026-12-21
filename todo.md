@@ -35,7 +35,9 @@ Work items that build up to the standard described in [project.md](project.md). 
 - [ ] Move the SRD import and D&D library kinds into `src/extensions/dnd5e/`; build the core with the D&D extension excluded (CI check)
 - [ ] Extension packs (`.dmpack` archives), data-only packs and the mapping dialog when switching systems; phases in [Extension Packs](docs/concepts/Extension%20Packs.md)
 
-- Text: backlinks panel (which notes link to this one) and a search over note text
+- [x] Backlinks in a right sidebar (command, document right-click menu; popup on phones) ([Backlinks](docs/ui/Backlinks.md))
+- [x] Document right-click menu (command palette, backlinks)
+- Text: a search over note text
 
 ## Later: Suggested
 

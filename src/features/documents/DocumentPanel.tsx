@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { IDockviewPanelProps } from 'dockview-react';
+import { openDocumentMenu } from './documentMenu';
 import { Icon } from '../../icons/Icon';
 import { useDocuments } from './documentStore';
 import { useCampaign } from '../campaign/campaignStore';
@@ -33,7 +34,12 @@ import { openSettings } from '../settings/openSettings';
  * See docs/concepts/Documents.md#Document panel
  */
 export function DocumentPanel(props: IDockviewPanelProps<DocumentParams>) {
-  return isImagePath(props.params.path) ? <ImagePanel path={props.params.path} /> : <FilePanel {...props} />;
+  // A right-click that no card, row or editor answers opens the document menu (command palette, backlinks).
+  return (
+    <div className="doc-host" onContextMenu={openDocumentMenu}>
+      {isImagePath(props.params.path) ? <ImagePanel path={props.params.path} /> : <FilePanel {...props} />}
+    </div>
+  );
 }
 
 function ImagePanel({ path }: { path: string }) {

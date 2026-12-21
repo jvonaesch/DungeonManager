@@ -292,6 +292,50 @@ export async function restoreLinks(fs: CampaignFs, snapshots: LinkSnapshot[], re
   return restored;
 }
 
+/**
+ * The campaign files that link to `target`, in tree order: data files with a reference to it (a stat sheet in an
+ * initiative, a portrait, a linked card…) or a link in one of their markdown fields, and texts with a `[[link]]`,
+ * `![[embed]]` or `[text](path)` to it. Found as the files a rename of `target` would change (the same rules as
+ * `updateReferences`), read through the document store when open. `stop` ends the scan early.
+ * See docs/ui/Backlinks.md
+ */
+export async function findBacklinks(
+  fs: CampaignFs,
+  target: string,
+  stop: () => boolean = () => false,
+): Promise<string[]> {
+  const slash = target.lastIndexOf('/');
+  // A new name that differs in the file name, so links by name count too.
+  const probe = `${target.slice(0, slash + 1)}\u0001backlink ${target.slice(slash + 1)}`;
+  const tree = await fs.readTree();
+  const found = new Set<string>();
+  for (const path of notePaths(tree)) {
+    if (stop()) return [];
+    if (path === target) continue;
+    try {
+      if (rebaseMarkdownLinks(await currentText(fs, path), target, probe) !== null) found.add(path);
+    } catch {
+      // An unreadable text links to nothing.
+    }
+  }
+  for (const path of jsonPaths(tree)) {
+    if (stop()) return [];
+    if (path === target) continue;
+    try {
+      const data: unknown = JSON.parse(await currentText(fs, path));
+      if (
+        rebaseReferences(data, target, probe) !== null ||
+        mapMarkdownStrings(data, (t) => rebaseMarkdownLinks(t, target, probe)) !== null
+      )
+        found.add(path);
+    } catch {
+      // An unreadable or invalid file links to nothing.
+    }
+  }
+  const order = listFiles(tree);
+  return [...found].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
+
 async function rewriteAll(
   fs: CampaignFs,
   change: ((data: unknown, path: string) => unknown) | null,

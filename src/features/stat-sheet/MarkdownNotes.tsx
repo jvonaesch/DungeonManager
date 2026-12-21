@@ -85,7 +85,8 @@ export function NotesPanel({
   const show = useSettings((s) => s.showNotes);
   if (!show || !(writable || value)) return null;
   return (
-    <div className="sheet__notes">
+    // Empty notes are left out of a print (`data-no-print`, see docs/ui/Command Palette.md#Printing).
+    <div className="sheet__notes" data-no-print={value?.trim() ? undefined : ''}>
       <MarkdownNotes
         path={path}
         value={value ?? ''}

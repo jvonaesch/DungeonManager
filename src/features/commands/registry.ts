@@ -6,7 +6,7 @@ import { create } from 'zustand';
  * See docs/ui/Command Palette.md
  */
 export interface Command {
-  /** Unique id, e.g. `print.sheet`. Extensions must prefix theirs with `<extension id>.`: removing the extension removes them. Registering an id again replaces the command. */
+  /** Unique id, e.g. `print.document`. Extensions must prefix theirs with `<extension id>.`: removing the extension removes them. Registering an id again replaces the command. */
   id: string;
   /** Shown in the palette and searched. */
   title: string;
