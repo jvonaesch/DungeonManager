@@ -9,6 +9,7 @@ import { useSheetUi } from '../stat-sheet/sheetUi';
 import type { SheetMode } from '../settings/settingsStore';
 import { useUi } from '../../app/uiStore';
 import { BLANK_COMPONENT, resetHistory, trackHistory } from './tabHistory';
+import { noteClosed, noteOpened } from '../commands/recents';
 
 export { BLANK_COMPONENT };
 
@@ -148,7 +149,15 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
     });
     api.onDidRemovePanel((panel) => {
       const path = (panel.params as Partial<DocumentParams> | undefined)?.path;
-      if (path && !documentPanels(api).some((p) => panelPath(p) === path)) void useDocuments.getState().unload(path);
+      if (path && !documentPanels(api).some((p) => panelPath(p) === path)) {
+        void useDocuments.getState().unload(path);
+        if (!restoring) noteClosed(path);
+      }
+    });
+    api.onDidActivePanelChange(() => {
+      const panel = api.activePanel;
+      const path = (panel?.params as Partial<DocumentParams> | undefined)?.path;
+      if (path && !restoring) noteOpened(path);
     });
   },
 

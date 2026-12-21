@@ -9,9 +9,12 @@ import { Icon } from '../../icons/Icon';
  */
 export function AddFold({
   label,
+  command,
   children,
 }: {
   label: string;
+  /** Name for `data-command`, so the palette can open the fold (`add-participants`). */
+  command?: string;
   children: (fold: { open: boolean; close: () => void }) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -20,6 +23,7 @@ export function AddFold({
       <button
         type="button"
         className="secondary-button adder__toggle"
+        data-command={command}
         aria-expanded={open}
         aria-label={open ? `Close ${label.toLowerCase()}` : label}
         title={open ? 'Close' : label}

@@ -29,7 +29,7 @@ describe('command palette', () => {
     expect(usePalette.getState().open).toBe(true);
     expect(screen.getByText('Ctrl+A')).toBeInTheDocument();
 
-    const input = screen.getByPlaceholderText('Type a command…');
+    const input = screen.getByRole('combobox', { hidden: true });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(screen.getByRole('option', { name: /Beta thing/, hidden: true })).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -43,9 +43,9 @@ describe('command palette', () => {
     registerCommand({ id: 't.alpha', title: 'Alpha thing', run: () => {} });
     render(<Harness />);
     act(() => usePalette.getState().setOpen(true));
-    const input = screen.getByPlaceholderText('Type a command…');
+    const input = screen.getByRole('combobox', { hidden: true });
     fireEvent.change(input, { target: { value: 'zzz' } });
-    expect(screen.getByText('No matching command')).toBeInTheDocument();
+    expect(screen.getByText('No matching result')).toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'alp' } });
     expect(screen.getByRole('option', { name: /Alpha thing/, hidden: true })).toBeInTheDocument();
   });

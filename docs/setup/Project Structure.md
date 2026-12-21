@@ -43,7 +43,7 @@ DungeonManager/
 │   │   ├── initiative/     Initiative view and helpers
 │   │   ├── party/          Party view: member resources, group rests
 │   │   ├── tables/         Random tables view: roll tables rolled with 1dn
-│   │   ├── commands/       Command registry, command palette (Ctrl+P) and printing a stat sheet
+│   │   ├── commands/       Command registry, command palette (Ctrl+P) with its modes, recent items and printing a stat sheet
 │   │   ├── dice/           Dice rolling and popup
 │   │   └── settings/       Settings dialog, settings store, theme/motion/contrast preferences
 │   ├── icons/              Own SVG icon set and <Icon> component

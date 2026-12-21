@@ -276,7 +276,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
       )}
 
       {live && (
-        <AddFold label="Add members">
+        <AddFold label="Add members" command="add-participants">
           {({ open, close }) => (
             <AddMember
               party={party}

@@ -479,6 +479,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
               type="button"
               className="secondary-button"
               data-shortcut="previous-turn"
+              data-command="previous-turn"
               title={withShortcut('Previous turn', 'previous-turn')}
               disabled={!hasPreviousTurn(initiative)}
               onClick={() => {
@@ -494,6 +495,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
               type="button"
               className="mana-button"
               data-shortcut="next-turn"
+              data-command="next-turn"
               title={withShortcut('Next turn', 'next-turn')}
               disabled={current < 0}
               onClick={() => changeTurn(nextTurn(initiative))}
@@ -509,7 +511,13 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
       {live && participants.length > 0 && (
         <div className="initiative__tools">
           {unrolled.length > 0 && mechanics.initiativeRoll && (
-            <button type="button" className="text-button" onClick={rollAll} title="Roll d20 + initiative bonus">
+            <button
+              type="button"
+              className="text-button"
+              data-command="roll-initiative"
+              onClick={rollAll}
+              title="Roll d20 + initiative bonus"
+            >
               <Icon name="d20" size={16} />
               Roll initiative
             </button>
@@ -517,6 +525,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
           <button
             type="button"
             className="text-button"
+            data-command="sort-initiative"
             disabled={isSorted(participants)}
             onClick={() => onChange(sortTurnOrder(initiative))}
             title="Sort by initiative, highest first"
@@ -528,6 +537,7 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
             <button
               type="button"
               className="text-button"
+              data-command="reset-encounter"
               onClick={() => onChange(resetEncounter(initiative))}
               title="Back to round 1 and clear all initiative values"
             >
@@ -1080,7 +1090,7 @@ function AddParticipants({
   latest: () => Initiative;
 }) {
   return (
-    <AddFold label="Add participants">
+    <AddFold label="Add participants" command="add-participants">
       {({ open, close }) => (
         <AddParticipantsCard
           onAdd={(next) => {

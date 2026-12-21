@@ -70,3 +70,35 @@
   font: inherit;
   font-size: 0.85rem;
 }
+
+.palette__item > .icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.palette__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette__detail {
+  margin-left: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.palette__hint {
+  margin: 0;
+  padding: 6px 12px;
+  border-top: var(--stroke) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.palette__hint kbd {
+  font: inherit;
+  color: var(--color-text);
+}

@@ -1,5 +1,6 @@
 import { registerCommand } from './registry';
 import { openSettings } from '../settings/openSettings';
+import { registerAppCommands } from './appCommands';
 import { canPrintDocument, printDocument } from './print';
 import { activeDocumentPath, openBacklinks } from '../backlinks/backlinksStore';
 
@@ -23,4 +24,5 @@ export function registerBuiltinCommands(): void {
     title: 'Open settings',
     run: openSettings,
   });
+  registerAppCommands();
 }
