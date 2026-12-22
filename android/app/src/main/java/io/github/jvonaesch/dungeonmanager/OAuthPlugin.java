@@ -9,7 +9,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * The OAuth login (Spotify) of an extension: opens the provider's https login page in the system browser, and passes
+ * The OAuth login of an extension: opens the provider's https login page in the system browser, and passes
  * the answer on when the browser opens this app through its deep link (io.github.jvonaesch.dungeonmanager://oauth?…,
  * reached from the page public/oauth-callback.html). The web side is src/features/oauth/oauth.ts.
  * See docs/concepts/OAuth Login.md

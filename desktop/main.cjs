@@ -104,7 +104,7 @@ function setUpExtensionDownloads() {
 }
 
 /**
- * The OAuth login (Spotify) for the page, src/features/oauth/oauth.ts: the system browser opens the provider's login
+ * The OAuth login of an extension, for the page, src/features/oauth/oauth.ts: the system browser opens the provider's login
  * page and the provider sends it back to a loopback address this listens on (oauthLoopback.cjs). Only https pages are
  * opened, only for our own pages, one login at a time.
  */

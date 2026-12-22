@@ -6,7 +6,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({}),
 }));
 
-import { ANDROID_REDIRECT, beginOAuth, DESKTOP_REDIRECT, oauthRedirectUri, paramsOfLink } from './oauth';
+import { ANDROID_REDIRECT, beginOAuth, DESKTOP_REDIRECT, hostPlatform, oauthRedirectUri, paramsOfLink } from './oauth';
 
 const g = globalThis as unknown as { dungeonManagerDesktop?: unknown };
 
@@ -17,6 +17,18 @@ afterEach(() => {
 });
 
 describe('oauth', () => {
+  it('tells where the app runs', () => {
+    expect(hostPlatform()).toBe('web');
+    g.dungeonManagerDesktop = { oauth: {} };
+    expect(hostPlatform()).toBe('desktop');
+    delete g.dungeonManagerDesktop;
+    platform.native = true;
+    platform.name = 'android';
+    expect(hostPlatform()).toBe('android');
+    platform.name = 'ios';
+    expect(hostPlatform()).toBe('web');
+  });
+
   it('does nothing on the web: the page redirects itself', async () => {
     expect(oauthRedirectUri()).toBeNull();
     expect(await beginOAuth(() => 'x')).toBeNull();

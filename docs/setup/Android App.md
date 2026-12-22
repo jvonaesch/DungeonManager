@@ -99,7 +99,7 @@ Not testable in CI, to check by hand on a phone:
 
 ## Login deep link
 
-The app handles `io.github.jvonaesch.dungeonmanager://oauth` (`OAuthPlugin`, intent filter in the manifest): the way an extension's online login (Spotify) comes back from the system browser. See [[OAuth Login]].
+The app handles `io.github.jvonaesch.dungeonmanager://oauth` (`OAuthPlugin`, intent filter in the manifest): the way an extension's online login comes back from the system browser. See [[OAuth Login]].
 
 ## Not done yet
 
