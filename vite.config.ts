@@ -39,7 +39,8 @@ export default defineConfig({
       },
       workbox: {
         // The /latest/ preview lives under the stable site's scope: never answer it with the stable app shell.
-        navigateFallbackDenylist: [/\/latest\//],
+        // The OAuth redirect page (public/oauth-callback.html) is opened with ?code=…: it must reach the network, not the app shell.
+        navigateFallbackDenylist: [/\/latest\//, /\/oauth-callback\.html/],
         // App shell plus the Latin font files, so the UI renders offline with the right fonts.
         globPatterns: ['**/*.{js,css,html,svg}', 'icons/*.png', '**/*-latin-*-normal-*.woff2'],
         // Other font subsets (Greek, Cyrillic, ...) are cached the first time they are used.

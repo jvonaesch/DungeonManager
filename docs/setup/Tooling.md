@@ -59,7 +59,7 @@ Current tests cover dice rolling ([[Dice Roller]]), ability modifiers ([[Stat Sh
 
 ## CI
 
-The checks live in one reusable workflow, `.github/workflows/test.yml`: `npm ci`, `npm audit --audit-level=high` (fails on high or critical vulnerabilities in the dependencies), lint, format check, the mandatory test suite ([[#Test suites]]), build, with a 15 minute time limit. It has no trigger of its own; the other workflows call it so that every check runs **once** per push, pull request or tag:
+The checks live in one reusable workflow, `.github/workflows/test.yml`: `npm ci`, `npm audit --audit-level=high --omit=dev` (fails on high or critical vulnerabilities in the production dependencies; see [[Tech Stack]] for why dev tools are excluded), lint, format check, the mandatory test suite ([[#Test suites]]), build, with a 15 minute time limit. It has no trigger of its own; the other workflows call it so that every check runs **once** per push, pull request or tag:
 
 | Event | Checks (`test.yml`) run in | Then |
 | --- | --- | --- |
