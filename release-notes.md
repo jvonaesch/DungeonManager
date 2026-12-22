@@ -5,6 +5,7 @@
 
 ### App
 
+- **iPad (installed app): no empty strip below the bottom playback bar.**
 - **iPad: the Add to Home Screen help also shows when Safari asks for the desktop site, and a long press opens the right-click menus** (files, tiles, cards).
 - **iPad and iPhone: install from the Home Screen.** The *Install app* button explains *Share > Add to Home Screen*, and the installed app uses the full screen and respects the status bar.
 - **Phone: an extension's bottom bar (Bard's playback bar) reaches the bottom of the screen** instead of leaving an empty band below it.
