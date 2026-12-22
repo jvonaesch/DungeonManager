@@ -5,6 +5,8 @@
   gap: 8px;
   min-height: 100%;
   max-width: 820px;
+  /* A wide table must scroll inside the note, not stretch it (and with it the whole tile) past the screen. */
+  min-width: 0;
 }
 
 .text__top {
@@ -24,6 +26,7 @@
 
 /* The live editor (CodeMirror) draws the markdown like the rendered text below: same font, sizes and colours. */
 .text__editor {
+  min-width: 0;
   min-height: 6em;
   cursor: text;
 }
@@ -425,6 +428,8 @@
 }
 
 .text__table {
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -557,6 +562,12 @@
 
 .cm-md-table-widget:focus {
   outline: none;
+}
+
+.text__editor .cm-editor,
+.text__editor .cm-scroller,
+.text__editor .cm-content {
+  min-width: 0;
 }
 
 .cm-md-table-widget {
