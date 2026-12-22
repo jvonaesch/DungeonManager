@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { listExtensions, useRegistryVersion } from '../../systems/registry';
 import { openExtensionView } from './extensionUi';
 
-/** The toolbar buttons of the registered extensions. */
-export function ExtensionToolbarItems() {
+/** The toolbar buttons of the registered extensions. `onPick` runs after one was pressed. */
+export function ExtensionToolbarItems({ onPick }: { onPick?: () => void } = {}) {
   useRegistryVersion((s) => s.version);
   return (
     <>
@@ -20,6 +20,7 @@ export function ExtensionToolbarItems() {
             onClick={() => {
               if (item.view) openExtensionView(ext.id, item.view);
               item.onClick?.();
+              onPick?.();
             }}
           >
             {typeof item.icon === 'string' ? <Icon name={item.icon as AnyIconName} /> : item.icon}
@@ -27,6 +28,20 @@ export function ExtensionToolbarItems() {
         )),
       )}
     </>
+  );
+}
+
+/**
+ * Phone layout: the extension toolbar buttons as a row above the files in the files popup (the phone has no toolbar).
+ * Renders nothing without extension buttons. Pressing one closes the popup. See docs/ui/Phone Layout.md#Files popup
+ */
+export function PhoneToolbarWidget({ onPick }: { onPick: () => void }) {
+  useRegistryVersion((s) => s.version);
+  if (!listExtensions().some((ext) => (ext.toolbarItems ?? []).length > 0)) return null;
+  return (
+    <div className="phone-toolbar-widget" role="toolbar" aria-label="Extensions">
+      <ExtensionToolbarItems onPick={onPick} />
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import { CampaignPicker } from '../../features/campaign/CampaignPicker';
 import { useCampaign } from '../../features/campaign/campaignStore';
 import { newFileMenu, startCreate } from '../../features/campaign/actions';
 import { Icon } from '../../icons/Icon';
+import { PhoneToolbarWidget } from '../../features/extensions/ExtensionSlots';
 import { openMenu } from '../menu/menuStore';
 import { fallbackHint, folderLimitReason } from '../../features/campaign/browserSupport';
 import { useUi } from '../uiStore';
@@ -70,6 +71,9 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
       </button>
     </>
   );
+
+  // Phone: the toolbar buttons of extensions (the phone has no toolbar) sit above the files.
+  const extensionWidget = popup && <PhoneToolbarWidget onPick={() => useUi.getState().setFilesOpen(false)} />;
 
   const aside = (
     <aside
@@ -154,6 +158,7 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
             </p>
           )}
           {kind === 'example' && <p className="sidebar__notice">Example campaign, stored in this browser only.</p>}
+          {extensionWidget}
           <FileTree />
         </>
       ) : (
@@ -162,6 +167,7 @@ export function Sidebar({ open, popup = false }: { open: boolean; popup?: boolea
             <span className="sidebar__title sidebar__title--static">No campaign open</span>
             {popupActions}
           </header>
+          {extensionWidget}
           <CampaignPicker compact />
         </>
       )}

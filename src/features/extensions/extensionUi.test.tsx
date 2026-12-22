@@ -1,9 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { listCommands } from '../commands/registry';
 import { registerExtension, unregisterExtension } from '../../systems/registry';
 import { useWorkspace } from '../workspace/workspaceStore';
-import { ExtensionShell, ExtensionToolbarItems } from './ExtensionSlots';
+import { ExtensionShell, ExtensionToolbarItems, PhoneToolbarWidget } from './ExtensionSlots';
 import { openExtensionView } from './extensionUi';
 import { Icon } from '../../icons/Icon';
 import { extensionIcon } from '../../icons/extensionIcons';
@@ -41,6 +41,17 @@ describe('extension UI slots', () => {
     expect(screen.getByText('demo bar')).toBeInTheDocument();
     act(() => void unregisterExtension('demo'));
     expect(screen.queryByText('demo bar')).toBeNull();
+  });
+
+  it('shows the toolbar buttons as a phone widget only while an extension has some, and reports a press', () => {
+    const onPick = vi.fn();
+    const { container } = render(<PhoneToolbarWidget onPick={onPick} />);
+    expect(container.querySelector('.phone-toolbar-widget')).toBeNull();
+    act(() => registerExtension(ext));
+    fireEvent.click(screen.getByRole('button', { name: 'Demo button' }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    act(() => void unregisterExtension('demo'));
+    expect(container.querySelector('.phone-toolbar-widget')).toBeNull();
   });
 
   it('registers only its own commands and removes them again', () => {
