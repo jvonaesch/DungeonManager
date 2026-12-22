@@ -949,10 +949,15 @@ select.slot__recharge-select {
   width: 14px;
   height: 14px;
   padding: 0;
-  border: 2px solid var(--color-mana-1);
+  /* The frame of the mana buttons: a slightly brighter border and the subtle two-hue fill. */
+  border: 2px solid color-mix(in srgb, var(--color-mana-1) 70%, white);
   border-radius: 4px;
-  background: var(--color-mana-1);
-  transition: background-color var(--duration) var(--ease);
+  background: linear-gradient(
+    135deg,
+    var(--color-mana-1),
+    color-mix(in srgb, var(--color-mana-1) 75%, var(--color-mana-2))
+  );
+  transition: border-color var(--duration) var(--ease);
 }
 
 button.pip {

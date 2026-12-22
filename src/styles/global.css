@@ -248,7 +248,7 @@ select {
   align-items: center;
   gap: 8px;
   padding: 8px 20px;
-  border: var(--stroke) solid color-mix(in srgb, var(--color-mana-1) 70%, transparent);
+  border: calc(var(--stroke) * 1.5) solid color-mix(in srgb, var(--color-mana-1) 70%, white);
   border-radius: var(--radius);
   /* Subtle: two neighbouring hues, the violet only tints the far corner. */
   background: linear-gradient(
@@ -267,6 +267,29 @@ select {
 .mana-button:hover {
   filter: brightness(1.06);
   box-shadow: 0 0 0 4px var(--color-mana-soft);
+}
+
+/* Motion only: the button glows on hover and presses in on click, without moving. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .mana-button {
+    transition:
+      filter var(--duration) var(--ease),
+      box-shadow var(--duration) var(--ease);
+  }
+
+  :root:not([data-motion='reduced']) .mana-button:hover:not(:disabled) {
+    filter: brightness(1.12) saturate(1.15);
+    box-shadow:
+      0 0 0 4px var(--color-mana-soft),
+      0 0 18px color-mix(in srgb, var(--color-mana-1) 55%, transparent);
+  }
+
+  :root:not([data-motion='reduced']) .mana-button:active:not(:disabled) {
+    filter: brightness(0.92);
+    box-shadow:
+      0 0 0 2px var(--color-mana-soft),
+      inset 0 2px 6px rgb(0 0 0 / 0.3);
+  }
 }
 
 .text-button {

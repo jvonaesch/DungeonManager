@@ -61,7 +61,7 @@ The settings also offer ready-made themes (downloadable with a right-click) and 
 ## Buttons
 
 - `.icon-button`: transparent and flat, muted icon that brightens on hover. Toolbar and sidebar.
-- `.mana-button`: primary action. Sky fill with a slight violet tint towards one corner, soft halo on hover.
+- `.mana-button`: primary action. Sky fill with a slight violet tint towards one corner, a slightly brighter (white-mixed), 1.5× thick border, soft halo on hover; with motion enabled it also glows brighter on hover and presses in on click (without moving).
 - `.text-button`: quiet secondary action (e.g. "Reset to defaults").
 - `.segmented` and `.switch`: form controls used in [[Settings]].
 
