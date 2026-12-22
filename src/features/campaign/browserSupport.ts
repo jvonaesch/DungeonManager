@@ -25,6 +25,8 @@ export interface BrowserEnv {
   browserStorage: boolean;
   /** The Android app, which picks folders through the system folder picker (see docs/setup/Android App.md). */
   native?: boolean;
+  /** `navigator.maxTouchPoints`: iPadOS asks for desktop sites by default and then claims to be a Mac, but has a touch screen. */
+  touchPoints?: number;
 }
 
 export function currentEnv(): BrowserEnv {
@@ -37,6 +39,7 @@ export function currentEnv(): BrowserEnv {
     brave: !!nav && 'brave' in nav,
     browserStorage: browserStorageWritable(),
     native: isNativeApp(),
+    touchPoints: nav?.maxTouchPoints ?? 0,
   };
 }
 
@@ -70,7 +73,9 @@ export function browserName(env: BrowserEnv): BrowserName {
 
 /** iPhone and iPad: every browser there uses Safari's engine (iPadOS may claim to be a Mac). */
 export function isAppleMobile(env: BrowserEnv): boolean {
-  return /iPhone|iPad|iPod/.test(env.userAgent) || (/Macintosh/.test(env.userAgent) && /Mobile\//.test(env.userAgent));
+  if (/iPhone|iPad|iPod/.test(env.userAgent)) return true;
+  // iPadOS in "desktop website" mode (the default on iPad): a Mac user agent, but a touch screen (real Macs have none).
+  return /Macintosh/.test(env.userAgent) && (/Mobile\//.test(env.userAgent) || (env.touchPoints ?? 0) > 1);
 }
 
 export function isAndroid(env: BrowserEnv): boolean {

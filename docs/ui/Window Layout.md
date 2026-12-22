@@ -95,3 +95,8 @@ A group of four entries that create a file from existing content (`addFromLibrar
 - There are no separate *from SRD* entries: both popups have the **Search the SRD** switch, whose results are picked with *Use this item* / *Use this creature* ([[SRD Import#Equipment]], [[SRD Import#Creatures]]).
 
 The library pickers open on the saved entries with **this campaign's library first** (the global one second). Where it is: a submenu (`book` icon) at the end of the sidebar header's *New file* menu, next to *New file* in the folder and root context menus (menus nest one level only). (The toolbar has no such button any more: its Library button does the same, see [[Library#Creating files from entries]].) It replaces the former *New Stat Sheet from library…* and *from SRD…* entries.
+
+
+## Long press on iPhone and iPad
+
+Safari on iOS sends no `contextmenu` event for a long press. `src/app/longPress.ts` turns a still touch held for half a second into one, so every right-click menu above also opens by touch there. Text fields and the text editor keep the system's own long-press behaviour. Back to [[index]].
