@@ -84,3 +84,4 @@ Optional ideas Claude noticed while working (see CLAUDE.md). Nothing here is pla
 - Draw Steel: heroic resource gain at the start of each turn and from victories at the start of a fight
 - Creature sources: parse the Markdown format of the Steel Compendium (`data-bestiary-md`) and offer the other books (heroes, rules, dynamic terrain) as library kinds
 - Creature sources: optional GitHub token setting for a higher API rate limit, and import from a URL
+- iPad: check on a real device that the dockview tiles, drag and drop and the browser copy campaign behave (no device available in cloud sessions)
