@@ -4,6 +4,7 @@ import type { IconName } from '../../icons/icons';
 import { useUi } from '../../app/uiStore';
 import { useSettings, type Settings } from './settingsStore';
 import { InstallButton } from '../../app/pwa/InstallButton';
+import { IOS_INSTALL_STEPS, isIosInstallable } from '../../app/pwa/iosInstall';
 import { usePwa } from '../../app/pwa/pwaStore';
 import { useExperimentalEnabled } from './experimental';
 import {
@@ -555,9 +556,11 @@ function SettingsContent({ shown }: { shown: boolean }) {
                             ? 'Running as the Android app. It works offline and looks for a new version on start; you are asked before it downloads.'
                             : installed
                               ? 'Running as an installed app. It works offline and updates itself; you are asked before a new version loads.'
-                              : installable
-                                ? 'Install Dungeon Manager to open it in its own window and use it offline.'
-                                : 'Dungeon Manager works offline once loaded. To install it, use your browser\'s "Install app" or "Add to Home Screen" menu item.'}
+                              : isIosInstallable(installed)
+                                ? IOS_INSTALL_STEPS
+                                : installable
+                                  ? 'Install Dungeon Manager to open it in its own window and use it offline.'
+                                  : 'Dungeon Manager works offline once loaded. To install it, use your browser\'s "Install app" or "Add to Home Screen" menu item.'}
                         </p>
                         <InstallButton variant="settings" />
                         <a

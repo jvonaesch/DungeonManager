@@ -5,5 +5,6 @@
 
 ### App
 
+- **iPad and iPhone: install from the Home Screen.** The *Install app* button explains *Share > Add to Home Screen*, and the installed app uses the full screen and respects the status bar.
 - **Phone: an extension's bottom bar (Bard's playback bar) reaches the bottom of the screen** instead of leaving an empty band below it.
 - **Phone: extension buttons** (like Bard) are in the files menu, in a row above the files, since the phone has no toolbar.

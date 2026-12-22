@@ -59,7 +59,10 @@ export function registerPwa(): void {
     },
   });
 
-  const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+  const standalone = () =>
+    (window.matchMedia?.('(display-mode: standalone)').matches ?? false) ||
+    // iOS Safari (Home Screen app) does not report the display mode media query in older versions.
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
   usePwa.setState({ installed: standalone() });
   window.addEventListener('beforeinstallprompt', (e) => {
     // Keep the browser's mini-infobar away; the app offers its own button instead.

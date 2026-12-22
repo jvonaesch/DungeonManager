@@ -77,9 +77,18 @@ select {
 /* ---- Layout: docs/ui/Window Layout.md ---- */
 /* Wraps the app and the bottom strip of extensions (a playback bar): docs/concepts/Extension UI.md */
 .app-root {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+/* Tablets and desktops as an installed app (iPad Home Screen): keep clear of the status bar and rounded corners.
+   The phone layout handles the safe areas itself (phone.css). */
+@media (width >= 700px) {
+  .app-root {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
 }
 
 .app {
