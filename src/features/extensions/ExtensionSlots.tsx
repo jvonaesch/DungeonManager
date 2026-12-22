@@ -15,10 +15,11 @@ export function ExtensionToolbarItems({ onPick }: { onPick?: () => void } = {}) 
             key={`${ext.id}.${item.id}`}
             type="button"
             className="icon-button"
-            title={item.label}
+            title={`${item.label}${item.view ? ' (Ctrl+Shift: another tab)' : ''}`}
             aria-label={item.label}
-            onClick={() => {
-              if (item.view) openExtensionView(ext.id, item.view);
+            onClick={(e) => {
+              // Ctrl+Shift opens one more tab of the view (to drag between two of them).
+              if (item.view) openExtensionView(ext.id, item.view, { newWindow: e.ctrlKey && e.shiftKey });
               item.onClick?.();
               onPick?.();
             }}
