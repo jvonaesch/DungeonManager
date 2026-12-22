@@ -22,7 +22,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- The OAuth login (Spotify) comes back through this link, see OAuthPlugin.java -->
+            <!-- The OAuth login of an extension comes back through this link, see OAuthPlugin.java -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

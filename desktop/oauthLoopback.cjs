@@ -1,4 +1,4 @@
-// The loopback listener of the OAuth login (src/features/oauth/oauth.ts): the provider (Spotify) sends the browser back
+// The loopback listener of the OAuth login (src/features/oauth/oauth.ts): the provider sends the browser back
 // to http://127.0.0.1:PORT/callback, this answers with a short page and hands the query string to the app.
 const http = require('node:http');
 

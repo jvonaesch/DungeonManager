@@ -62,7 +62,7 @@ flowchart LR
 - [[Data Files]]: common rules for all JSON data files
 - [[Documents]]: open files, autosave and Ctrl+S, undo and redo (Ctrl+Z / Ctrl+Y), outside changes
 - [[Game Systems]]: one game system per campaign (D&D 5e by default, Generic, experimental Draw Steel), extensions, sheet sections and `campaign.json`
-- [[OAuth Login]]: how extensions log in to Spotify & co. in the desktop, Android and web builds
+- [[OAuth Login]]: how extensions log in to online services (OAuth) in the desktop, Android and web builds; `hostPlatform`
 - [[Extension UI]]: toolbar buttons, tabs, a bottom strip and palette commands that extensions add
 - [[External Extensions]]: importing extensions (`.dmext`) that add game systems, the host API, trust, building one
 - [[Library Sources]]: features and items an extension brings to the library (the Steel Compendium for Draw Steel), the shared search result row

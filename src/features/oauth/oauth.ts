@@ -1,9 +1,9 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 /**
- * Logging in to an online service (Spotify) from an extension, wherever the app runs. The provider only accepts https
- * redirect addresses and `127.0.0.1`, which the app's own address is not in the desktop app (`app://…`) or the Android
- * app (`https://localhost`). So there:
+ * Browser capabilities for extensions that log in to an online service (OAuth), wherever the app runs. Providers often
+ * accept only https redirect addresses and `127.0.0.1`, which the app's own address is not in the desktop app
+ * (`app://…`) or the Android app (`https://localhost`). So there:
  * - **Desktop**: the system browser opens the login page and the provider sends it back to a short-lived loopback
  *   listener of the app (`desktop/oauthLoopback.cjs`, `http://127.0.0.1:43189/callback`, another port when busy).
  * - **Android**: the system browser opens the login page, the provider sends it to a page of the web app on GitHub Pages
@@ -45,6 +45,19 @@ const desktop = (): DesktopOAuth | undefined =>
 
 const isAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
+/** Where the app runs: the desktop app, the Android app, or a browser (web build, PWA). */
+export type HostPlatform = 'desktop' | 'android' | 'web';
+
+/**
+ * Where the app runs, for extensions that depend on it (for example whether the page can play DRM-protected audio,
+ * which a browser can and the desktop and Android apps cannot). Extensions use this instead of looking for the app's
+ * own globals.
+ */
+export function hostPlatform(): HostPlatform {
+  if (desktop()) return 'desktop';
+  return isAndroid() ? 'android' : 'web';
+}
+
 /** The redirect address of this platform when it is a fixed one (desktop, Android), else null: the page's own address. */
 export function oauthRedirectUri(): string | null {
   if (desktop()) return DESKTOP_REDIRECT;
@@ -58,8 +71,9 @@ export function paramsOfLink(url: string): URLSearchParams {
 }
 
 /**
- * Starts a login outside the page: `buildUrl` gets the redirect address and returns the provider's login address, which is
- * opened in the system browser. Returns null where the page can do it itself (the web build).
+ * Starts a login outside the page: `buildUrl` gets the redirect address and returns the provider's login address (the
+ * extension builds it: client ID, PKCE, `state`, scopes), which is opened in the system browser. The app knows nothing
+ * about the provider. Returns null where the page can do it itself (the web build).
  */
 export async function beginOAuth(
   buildUrl: (redirectUri: string) => string | Promise<string>,

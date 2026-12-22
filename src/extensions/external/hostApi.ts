@@ -67,6 +67,6 @@ export type { MenuEntry, MenuItem, MenuSubmenu } from '../../app/menu/menuStore'
 export { openExtensionView } from '../../features/extensions/extensionUi';
 export type { ExtensionView, ShellSlot, ToolbarItem } from '../../systems/types';
 
-// Login to an online service (Spotify) in the system browser, for the desktop and Android apps.
-export { beginOAuth, oauthRedirectUri } from '../../features/oauth/oauth';
-export type { OAuthSession } from '../../features/oauth/oauth';
+// Browser capabilities: login to an online service in the system browser (desktop and Android apps), and where the app runs.
+export { beginOAuth, hostPlatform, oauthRedirectUri } from '../../features/oauth/oauth';
+export type { HostPlatform, OAuthSession } from '../../features/oauth/oauth';
