@@ -92,11 +92,6 @@ select {
   flex-shrink: 0;
 }
 
-/* The strip reaches to the bottom edge of the screen: keep its content clear of the gesture bar. */
-.app-root:has(> .app[data-layout='phone']) > .extension-shell {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
 .toolbar {
   display: flex;
   flex-direction: column;
