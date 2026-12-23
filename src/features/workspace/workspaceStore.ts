@@ -8,6 +8,12 @@ import { useDocuments } from '../documents/documentStore';
 import { useSheetUi } from '../stat-sheet/sheetUi';
 import type { SheetMode } from '../settings/settingsStore';
 import { useUi } from '../../app/uiStore';
+import {
+  EXTENSION_VIEW_COMPONENT,
+  recallPhoneView,
+  rememberPhoneView,
+  type ExtensionViewParams,
+} from '../extensions/phoneView';
 import { BLANK_COMPONENT, resetHistory, trackHistory } from './tabHistory';
 import { noteClosed, noteOpened } from '../commands/recents';
 
@@ -170,6 +176,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       useUi.getState().setFilesOpen(false);
       const key = phoneFileKey();
       if (key) localStorage.setItem(key, path);
+      rememberPhoneView(null);
     }
     const group = options.referenceGroup ? api.getGroup(options.referenceGroup) : api.activeGroup;
     if (!options.direction) {
@@ -252,6 +259,20 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       const kept = documentPanels(api)[0];
       const key = phoneFileKey();
       if (kept && key) localStorage.setItem(key, panelPath(kept));
+      // An extension view as the one tab is remembered like a file.
+      const params = api.activePanel?.params as Partial<ExtensionViewParams> | undefined;
+      if (
+        !kept &&
+        api.activePanel?.view.contentComponent === EXTENSION_VIEW_COMPONENT &&
+        params?.extensionId &&
+        params.viewId
+      )
+        rememberPhoneView({
+          extensionId: params.extensionId,
+          viewId: params.viewId,
+          title: api.activePanel.title ?? params.viewId,
+        });
+      else rememberPhoneView(null);
       return;
     }
     // Back on the desktop: the stored desktop tiles come back, with the phone's file focused (or added).
@@ -272,7 +293,18 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
       const { fs, kind, tree } = useCampaign.getState();
       if (!fs) return;
       if (isPhone()) {
-        // The phone opens the file it showed last; otherwise the active tab of the desktop layout below.
+        // The phone opens the extension view or file it showed last; otherwise the active tab of the desktop layout below.
+        // A view is added even before its extension is registered: its tab says so until it is.
+        const view = recallPhoneView();
+        if (view) {
+          api.addPanel<ExtensionViewParams>({
+            id: `ext-${view.extensionId}-${view.viewId}`,
+            component: EXTENSION_VIEW_COMPONENT,
+            title: view.title,
+            params: { extensionId: view.extensionId, viewId: view.viewId },
+          });
+          return;
+        }
         const key = phoneFileKey();
         const last = key ? localStorage.getItem(key) : null;
         if (last && findNode(tree, last)) return get().openFile(last);

@@ -5,6 +5,8 @@ import { registerExtension, unregisterExtension } from '../../systems/registry';
 import { useWorkspace } from '../workspace/workspaceStore';
 import { ExtensionShell, ExtensionToolbarItems, PhoneToolbarWidget } from './ExtensionSlots';
 import { openExtensionView } from './extensionUi';
+import { recallPhoneView } from './phoneView';
+import { useUi } from '../../app/uiStore';
 import { Icon } from '../../icons/Icon';
 import { extensionIcon } from '../../icons/extensionIcons';
 
@@ -62,15 +64,27 @@ describe('extension UI slots', () => {
     expect(listCommands().map((c) => c.id)).not.toContain('demo.go');
   });
 
-  it('opens a view as a tab once and refocuses it', () => {
+  const fakeApi = () => {
     const setActive = vi.fn();
-    const panels: { id: string; api: { setActive: () => void } }[] = [];
+    const panels: {
+      id: string;
+      view: { contentComponent: string };
+      params: unknown;
+      api: { setActive: () => void };
+    }[] = [];
     const api = {
       panels,
       activeGroup: { id: 'g' },
-      addPanel: vi.fn((o: { id: string }) => panels.push({ id: o.id, api: { setActive } })),
+      addPanel: vi.fn((o: { id: string; component: string; params: unknown }) =>
+        panels.push({ id: o.id, view: { contentComponent: o.component }, params: o.params, api: { setActive } }),
+      ),
     };
     useWorkspace.setState({ api: api as never });
+    return { api, setActive };
+  };
+
+  it('opens a view as a tab once and refocuses it', () => {
+    const { api, setActive } = fakeApi();
     registerExtension(ext);
     expect(openExtensionView('demo', 'v')).toBe(true);
     expect(api.addPanel).toHaveBeenCalledWith(
@@ -80,6 +94,37 @@ describe('extension UI slots', () => {
     expect(api.addPanel).toHaveBeenCalledTimes(1);
     expect(setActive).toHaveBeenCalled();
     expect(openExtensionView('demo', 'nope')).toBe(false);
+  });
+
+  it('opens one more tab of an open view to the right with newWindow, and the toolbar button does so with Ctrl+Shift', () => {
+    const { api } = fakeApi();
+    registerExtension(ext);
+    render(<ExtensionToolbarItems />);
+    const button = screen.getByRole('button', { name: 'Demo button' });
+    fireEvent.click(button);
+    expect(api.addPanel).toHaveBeenCalledTimes(1);
+    fireEvent.click(button, { ctrlKey: true, shiftKey: true });
+    expect(api.addPanel).toHaveBeenCalledTimes(2);
+    expect(api.addPanel.mock.calls[1][0]).toMatchObject({ position: { direction: 'right' } });
+    expect(api.addPanel.mock.calls[1][0].id).not.toBe(api.addPanel.mock.calls[0][0].id);
+    expect(openExtensionView('demo', 'v', { newWindow: true })).toBe(true);
+    expect(api.addPanel).toHaveBeenCalledTimes(3);
+  });
+
+  it('on the phone shows the view as the only tab and remembers it', () => {
+    const { api } = fakeApi();
+    const keepActiveTab = vi.fn();
+    useWorkspace.setState({ keepActiveTab });
+    useUi.setState({ phone: true });
+    registerExtension(ext);
+    localStorage.removeItem('dm-phone-view');
+    openExtensionView('demo', 'v', { newWindow: true });
+    openExtensionView('demo', 'v', { newWindow: true }); // still one tab on the phone
+    expect(api.addPanel).toHaveBeenCalledTimes(1);
+    expect(keepActiveTab).toHaveBeenCalled();
+    expect(recallPhoneView()).toEqual({ extensionId: 'demo', viewId: 'v', title: 'Demo view' });
+    useUi.setState({ phone: false });
+    localStorage.removeItem('dm-phone-view');
   });
 });
 

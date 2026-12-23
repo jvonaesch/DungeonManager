@@ -48,11 +48,13 @@ function fakeApi() {
     getGroup: () => group,
     addPanel: ({
       id,
+      component = 'document',
       params = { path: '' },
       position,
       inactive,
     }: {
       id: string;
+      component?: string;
       params?: DocumentParams;
       position?: { index?: number };
       inactive?: boolean;
@@ -61,7 +63,7 @@ function fakeApi() {
         id,
         params,
         group,
-        view: { contentComponent: 'document' },
+        view: { contentComponent: component },
         api: {
           setActive: () => void (state.activePanel = panel),
           close: () => {
@@ -182,6 +184,16 @@ describe('workspace in the phone layout', () => {
     localStorage.setItem('dm-phone-file:folder:Test', 'a.json');
     await useWorkspace.getState().restoreLayout();
     expect(paths()).toEqual(['a.json']);
+  });
+
+  it('reopens the remembered extension view (even before its extension is registered) and forgets it once a file opens', async () => {
+    useUi.setState({ phone: true });
+    localStorage.setItem('dm-phone-view', JSON.stringify({ extensionId: 'bard', viewId: 'music', title: 'Music' }));
+    await useWorkspace.getState().restoreLayout();
+    expect(api.panels.map((p) => p.id)).toEqual(['ext-bard-music']);
+    expect(api.panels[0].view.contentComponent).toBe('extensionView');
+    useWorkspace.getState().openFile('a.json');
+    expect(localStorage.getItem('dm-phone-view')).toBeNull();
   });
 
   it('keeps only the active tab when switching to the phone layout', () => {
