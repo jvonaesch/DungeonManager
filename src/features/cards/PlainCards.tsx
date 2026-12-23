@@ -163,7 +163,13 @@ function PlainCard({
         <div className="card__title tables__name card-index__title">{title}</div>
         {extras}
         {large && <CardEnlargeTool kind={kind} name={name} onEnlarge={() => setEnlarged(true)} />}
-        <CardOptionsTool kind={kind} name={name} live={live} items={() => entries} />
+        <CardOptionsTool
+          kind={kind}
+          name={name}
+          live={live}
+          items={() => entries}
+          onDone={editToggle?.editing ? editToggle.onToggle : undefined}
+        />
       </header>
       {children}
       {large && (
