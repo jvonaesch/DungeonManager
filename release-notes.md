@@ -6,3 +6,4 @@
 ### App
 
 - **Cards: while a card is edited, the `...` button is a tick that finishes editing.**
+- **Card index files have no Edit / View toggle any more:** each card is edited with its own pencil.
