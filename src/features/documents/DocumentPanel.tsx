@@ -203,7 +203,8 @@ function FilePanel({ params, api }: IDockviewPanelProps<DocumentParams>) {
           <CardIndexView
             path={path}
             index={parsed.data as CardIndex}
-            mode={mode}
+            mode="view"
+
             writable={writable}
             onChange={(next) => setText(path, serializeDataFile(next))}
           />

@@ -1029,7 +1029,13 @@ function TableCard({
         <CardLinkTool kind="table" link={table.link} />
         <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />
         {linkOptions && <CardEnlargeTool kind="table" name={name} onEnlarge={() => setEnlarged(true)} />}
-        <CardOptionsTool kind="table" name={name} live={live} items={optionItems} />
+        <CardOptionsTool
+          kind="table"
+          name={name}
+          live={live}
+          items={optionItems}
+          onDone={editing && !tabEdit ? onToggleEdit : undefined}
+        />
       </header>
 
       {linkOptions && (

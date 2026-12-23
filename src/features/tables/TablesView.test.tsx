@@ -340,8 +340,7 @@ describe('TablesView', () => {
     fireEvent.click(warning);
     menuItem('Roll again');
     expect(latest!.tables[0].outOfRange).toBeUndefined();
-    openCardMenu();
-    menuItem('Done editing');
+    fireEvent.click(screen.getByRole('button', { name: 'Done editing Weather' }));
     expect(screen.queryByRole('button', { name: /Warning/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '2d6' }));

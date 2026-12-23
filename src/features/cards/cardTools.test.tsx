@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from './cardTools';
 import { CARD_TOOLS } from './cardToolsConfig';
 
@@ -22,5 +22,13 @@ describe('card tools', () => {
     expect(screen.queryByRole('button')).toBeNull();
     rerender(<CardLinkTool kind="table" link={{ library: 'Loot' }} />);
     expect(screen.getByRole('button')).toBeInTheDocument();
+  });
+
+  it('replaces the options button by a confirm tick while the card is edited', () => {
+    let done = 0;
+    render(<CardOptionsTool kind="table" name="Loot" live items={() => []} onDone={() => done++} />);
+    expect(screen.queryByRole('button', { name: 'Loot actions' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Done editing Loot' }));
+    expect(done).toBe(1);
   });
 });

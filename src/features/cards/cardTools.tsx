@@ -46,19 +46,33 @@ export function CardEnlargeTool({
   );
 }
 
-/** The `...` button of a card head, opening `items` (only for cards that can be changed). */
+/** The `...` button of a card head, opening `items` (only for cards that can be changed); a confirm tick while the card is edited. */
 export function CardOptionsTool({
   kind,
   name,
   live,
   items,
+  onDone,
 }: {
   kind: CardToolsKind;
   name: string;
   live: boolean;
   items: () => MenuEntry[];
+  /** Set while the card itself is being edited: the `...` button then becomes a confirm tick that ends editing. */
+  onDone?: () => void;
 }) {
   if (!CARD_TOOLS[kind].options || !live) return null;
+  if (onDone)
+    return (
+      <button
+        type="button"
+        className="icon-button icon-button--small tables__more"
+        title="Done editing"
+        onClick={onDone}
+      >
+        <Icon name="check" size={14} label={`Done editing ${name}`} />
+      </button>
+    );
   return (
     <button
       type="button"

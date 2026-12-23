@@ -26,6 +26,8 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
   /** Texts have the Edit/View toggle too (they open in edit mode), but no JSON source. */
   const isText = !!path && isMarkdownPath(path);
   const isSheet = viewType !== null;
+  /** Card index files have no tab-wide edit mode: every card is edited with its own pencil. */
+  const hasMode = isSheet && viewType !== 'cardIndex';
   const writable = useCampaign((s) => !!s.fs?.writable);
   /** The phone layout shows one tab only, so there is nothing to split or close besides the tab itself. */
   const phone = useUi((s) => s.phone);
@@ -41,7 +43,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
     path && useWorkspace.getState().openFile(path, { direction, referenceGroup: group.id });
 
   // On the phone a text is always edited, so only sheets get the Done tick.
-  const toggles = (isSheet || (isText && !phone)) && !showSource && writable && !!panelId;
+  const toggles = (hasMode || (isText && !phone)) && !showSource && writable && !!panelId;
 
   // Phone, edit mode: a tick that switches back to view mode replaces the ⋯ menu (Phone Layout.md#One tab).
   if (phone && toggles && mode === 'edit')
@@ -60,7 +62,7 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
 
   return (
     <div className="tile-actions">
-      {(isSheet || isText) && !showSource && writable && panelId && !phone && (
+      {(hasMode || isText) && !showSource && writable && panelId && !phone && (
         <div
           className="mode-toggle"
           role="radiogroup"
@@ -75,11 +77,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                     ? 'Tables mode'
                     : viewType === 'spellList'
                       ? 'Spell list mode'
-                      : viewType === 'cardIndex'
-                        ? 'Card index mode'
-                        : viewType === 'item'
-                          ? 'Item mode'
-                          : 'Sheet mode'
+                      : viewType === 'item'
+                        ? 'Item mode'
+                        : 'Sheet mode'
           }
         >
           {(['view', 'edit'] as const).map((m) => (
@@ -103,11 +103,9 @@ export function TileMenu({ group, activePanel, panels, containerApi }: IDockview
                           ? 'Edit mode: every table at once (each table also has its own pencil)'
                           : viewType === 'spellList'
                             ? 'Edit mode: every list at once (each list also has its own pencil)'
-                            : viewType === 'cardIndex'
-                              ? 'Edit mode: every card at once (each card also has its own pencil)'
-                              : viewType === 'item'
-                                ? 'Edit mode: change the item'
-                                : 'Edit mode: change everything'
+                            : viewType === 'item'
+                              ? 'Edit mode: change the item'
+                              : 'Edit mode: change everything'
                     : viewType === 'initiative'
                       ? 'View mode: only live values (turns, initiative, HP, conditions)'
                       : viewType === 'party'

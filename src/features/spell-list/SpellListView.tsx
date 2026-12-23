@@ -520,7 +520,13 @@ function SpellCard({
         )}
         <SaveToLibraryButton<LibrarySpell> entry={spell} library={useSpellLibrary} noun="spell" />
         <CardEnlargeTool kind="spell" name={name} onEnlarge={() => setEnlarged(true)} />
-        <CardOptionsTool kind="spell" name={name} live={live} items={optionItems} />
+        <CardOptionsTool
+          kind="spell"
+          name={name}
+          live={live}
+          items={optionItems}
+          onDone={editing && !tabEdit ? onToggleEdit : undefined}
+        />
       </header>
 
       {body}
