@@ -49,7 +49,7 @@ The last roll is kept per open tab and is not saved. Adding, moving or removing 
 
 In edit mode the **roll button turns into an input** in the same place, with the same frame (`DieField` in `TablesView.tsx`, logic in `tableDice.ts`):
 
-- **Die**: drawn with a dashed mana-coloured frame so it reads as an editable field, not the roll button. Any dice notation the [[Dice Roller#Notation|dice roller]] reads, e.g. `2d6`, `1d100`, `1d8+2`, `4d6kh3`. Empty (placeholder *1d*n**) means one side per row, which follows the row count. Unreadable notation is marked as invalid (its error is the field's tooltip) and not saved.
+- **Die**: drawn with a transparent background and a gray dashed outline so it reads as an editable field, not the roll button. Any dice notation the [[Dice Roller#Notation|dice roller]] reads, e.g. `2d6`, `1d100`, `1d8+2`, `4d6kh3`. Empty (placeholder *1d*n**) means one side per row, which follows the row count. Unreadable notation is marked as invalid (its error is the field's tooltip) and not saved.
 - **(!)**: a small warning icon next to it, **only in edit mode**, when the die and the rows don't match. Its tooltip says how: *2d6 rolls 2–12, but the rows only go to 9: rolls of 10–12 are rolled again* (or *land on the last row*), or *1d4 rolls 1–4: rows 5–6 can never be rolled*. Clicking it opens a menu with what a roll without a row does: **Roll again** (default) or **Take the nearest row**. View mode shows no warning.
 
 Stored as `dice` and `outOfRange` on the table ([[Random Tables Format#Table]]).
