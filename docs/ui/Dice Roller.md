@@ -62,6 +62,7 @@ The top of the popup says what is rolled (`rollHeading()` in `rollHeading.ts`):
 | --- | --- |
 | `2d6+3`, `d20 - 1` | Dice plus or minus a modifier (`d20` = `1d20`) |
 | `1d8 + 2d6 + 1` | Mixed dice in one roll |
+| `2d6 1d8`, `d20 4d6kh3` | Two dice separated by a space only are read as joined by a plus |
 | `4d6kh3`, `2d20kl1`, `2d20k` | Keep the highest / lowest *n* dice (`k` = `kh`, no number = 1) |
 | `4d6dl1`, `5d10dh2` | Drop the lowest / highest *n* dice |
 | `adv`, `dis`, `d20 adv`, `1d20 disadvantage` | Advantage / disadvantage: `2d20kh1` / `2d20kl1` |

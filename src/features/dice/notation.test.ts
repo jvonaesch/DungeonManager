@@ -58,6 +58,18 @@ describe('parseNotation', () => {
     });
   });
 
+  it('reads two dice separated by a space as a plus', () => {
+    const parse = (text: string) => {
+      const r = parseNotation(text);
+      if (!r.ok) throw new Error(r.error);
+      return r.dice;
+    };
+    expect(parse('2d6 1d8')).toEqual(parse('2d6+1d8'));
+    expect(parse('d20  4d6kh3  d4 +2').groups).toHaveLength(3);
+    expect(parse('d20 adv')).toEqual(parse('d20adv'));
+    expect(parse('1d20 adv 1d6').groups).toHaveLength(2);
+  });
+
   it('reads keep and drop rules', () => {
     expect(parse('4d6kh3').groups[0].keep).toEqual({ mode: 'highest', count: 3 });
     expect(parse('4d6dl1').groups[0].keep).toEqual({ mode: 'highest', count: 3 });

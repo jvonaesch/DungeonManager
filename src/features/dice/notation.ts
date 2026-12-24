@@ -62,12 +62,16 @@ export interface ParseOptions {
   previousModifier?: number;
 }
 
+/** A die, or `adv` / `dis`, as typed; two of them side by side (only spaces between) read as joined by a plus. */
+const DIE_WORD = String.raw`(?<![a-z\d%])(?:\d*d(?:\d+|%)(?:(?:kh|kl|k|dh|dl|adv|dis)\d*)?|adv|dis)(?![a-z\d%])`;
+const TWO_DICE = new RegExp(`(${DIE_WORD})\\s+(?=${DIE_WORD})`, 'g');
+
 const TERM = /^(\d*)d(\d+|%)(?:(kh|kl|k|dh|dl|adv|dis)(\d*))?$/;
 
 /**
  * Parses dice notation. Accepts groups and numbers joined by `+` and `-`:
  * `2d6+3`, `d20 - 1`, `1d8 + 2d6`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest),
- * `4d6dl1` (drop lowest), `d%` (= d100), `adv` / `dis` (= `2d20kh1` / `2d20kl1`, also as `d20adv`) and `x`
+ * `4d6dl1` (drop lowest), two dice separated by a space only (`2d6 1d8`) are joined by a plus, `d%` (= d100), `adv` / `dis` (= `2d20kh1` / `2d20kl1`, also as `d20adv`) and `x`
  * (= the sum of the flat modifiers of the previous roll, see `ParseOptions`).
  */
 export function parseNotation(text: string, { previousModifier = 0 }: ParseOptions = {}): ParseResult {
@@ -77,6 +81,7 @@ export function parseNotation(text: string, { previousModifier = 0 }: ParseOptio
     .replace(/\badvantage\b/g, 'adv')
     .replace(/\bdisadvantage\b/g, 'dis')
     .replace(/(d\d+|d%)\s+(adv|dis)\b/g, '$1$2')
+    .replace(TWO_DICE, '$1+')
     .replace(/\s+/g, '');
   if (!input) return { ok: false, error: 'Type a roll, e.g. 2d6+3.' };
 

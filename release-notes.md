@@ -14,3 +14,4 @@
 - **Dice roller (experimental): type the roll in a text field** at the top, where dice show as chips with a cross; the die buttons and steppers moved to *Advanced*.
 - **Random tables: the die button stays level with the first line of a wrapping title.**
 - **Dice roller: taller chips in the text input; the group list is gone from Advanced** (the chips do the job), and the die selector sits below the text input as one line that scrolls sideways.
+- **Dice roller: two dice separated by a space are read as a plus** (`2d6 1d8` = `2d6 + 1d8`).
