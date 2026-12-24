@@ -16,9 +16,9 @@ import {
   type DiceGroup,
 } from './dice';
 import { DieFace } from './DieFace';
-import { DIE_SIDES, formatGroup, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
+import { DIE_SIDES, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
 import { rollHeading } from './rollHeading';
-import { MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
+import { MAX_DICE, MAX_MODIFIER, useRoller } from './rollerStore';
 import '../../styles/dice-roller.css';
 
 // CodeMirror is loaded when the popup first shows the text input, not with the app.
@@ -33,7 +33,7 @@ export function DiceRoller() {
   const { open, dice, active, label, title, extra, result, faces, shuffling, rollId, history, resultTarget, simple } =
     state;
   const rollNotation = useRoller((st) => st.rollNotation);
-  const { close, reroll, stop, setGroup, addGroup, removeGroup, selectGroup, setModifier } = state;
+  const { close, reroll, stop, setGroup, setModifier } = state;
   const keepRolling = useSettings((s) => s.keepRolling);
   const showHistory = useSettings((s) => s.rollHistory);
   const ref = useRef<HTMLDialogElement>(null);
@@ -223,6 +223,21 @@ export function DiceRoller() {
                 </p>
               )}
             </div>
+            <div className="dice-roller__types" role="radiogroup" aria-label="Die type">
+              {DIE_SIDES.map((sides) => (
+                <button
+                  key={sides}
+                  type="button"
+                  role="radio"
+                  aria-checked={group.sides === sides}
+                  aria-label={`d${sides}`}
+                  className="dice-roller__type"
+                  onClick={() => setGroup(active, { sides })}
+                >
+                  <DieFace sides={sides} size={36} />
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               className="text-button dice-roller__advanced-toggle"
@@ -235,58 +250,6 @@ export function DiceRoller() {
             </button>
             {showAdvanced && (
               <div id="dice-roller-advanced" className="dice-roller__advanced">
-                <div className="dice-roller__groups">
-                  <div className="dice-roller__group-list" role="radiogroup" aria-label="Dice groups">
-                    {dice.groups.map((g, i) => (
-                      <span key={i} className="dice-roller__group">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={i === active}
-                          className="dice-roller__group-select"
-                          onClick={() => selectGroup(i)}
-                        >
-                          {formatGroup(g)}
-                        </button>
-                        {dice.groups.length > 1 && (
-                          <button
-                            type="button"
-                            className="dice-roller__group-remove"
-                            onClick={() => removeGroup(i)}
-                            title={`Remove ${formatGroup(g)}`}
-                          >
-                            <Icon name="close" size={12} label={`Remove ${formatGroup(g)}`} />
-                          </button>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="text-button dice-roller__add"
-                    onClick={addGroup}
-                    disabled={dice.groups.length >= MAX_GROUPS}
-                  >
-                    <Icon name="plus" size={14} />
-                    Add dice
-                  </button>
-                </div>
-
-                <div className="dice-roller__types" role="radiogroup" aria-label="Die type">
-                  {DIE_SIDES.map((sides) => (
-                    <button
-                      key={sides}
-                      type="button"
-                      role="radio"
-                      aria-checked={group.sides === sides}
-                      aria-label={`d${sides}`}
-                      className="dice-roller__type"
-                      onClick={() => setGroup(active, { sides })}
-                    >
-                      <DieFace sides={sides} size={36} />
-                    </button>
-                  ))}
-                </div>
                 <div className="dice-roller__steppers">
                   <Stepper
                     label="Dice"

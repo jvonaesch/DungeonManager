@@ -13,3 +13,4 @@
 - **Random tables: rolling a table opens a simpler dice popup** with just the roll, the result and *Roll again* (Settings → *Always use the full dice popup* brings the full one back).
 - **Dice roller (experimental): type the roll in a text field** at the top, where dice show as chips with a cross; the die buttons and steppers moved to *Advanced*.
 - **Random tables: the die button stays level with the first line of a wrapping title.**
+- **Dice roller: taller chips in the text input; the group list is gone from Advanced** (the chips do the job), and the die selector sits below the text input as one line that scrolls sideways.

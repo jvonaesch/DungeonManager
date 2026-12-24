@@ -17,9 +17,8 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
                  │        (☆ Natural 20!)          │  only on a natural 20
                  ├─────────────────────────────────┤
                  │ [1d8×] + [2d6×] + 3             │  text input, Enter rolls (dice as chips)
+                 │ d4 d6 d8 d10 d12 d20 d100 ›     │  standard die type, one line, scrolls sideways
                  │ − Advanced                      │
-                 │ [1d8 ×] [2d6 ×]       + Add dice│  dice groups
-                 │ d4 d6 d8 d10 d12 d20 d100       │  standard die type
                  │ Dice − 2 +       Modifier − +3 +│
                  │ │ (d3) Custom die  Sides [ 3 ]│ │  any die size
                  │ └ Sum All Highest Lowest      ┘ │  keep highest / lowest
@@ -80,17 +79,17 @@ The token `x` stands for the **sum of all flat bonuses of the previous roll**, i
 
 ## Mixed dice
 
-A roll is a list of **dice groups** plus one modifier. The chips under the result show the groups; click one to select it, × removes it, **Add dice** adds a `1d6` group. The die type picker, the *Dice* stepper and the advanced options act on the selected group. Groups are separated by a `+` in the result.
+A roll is a list of **dice groups** plus one modifier. The chips of the [[#Text input]] show the groups (a cross removes one; a `+` adds one by typing). The die type picker, the *Dice* stepper and the advanced options act on the last group of the roll. Groups are separated by a `+` in the result.
 
 ## Text input
 
-*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** with a cross that removes it (and the plus next to it), unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing. Enter rolls the text ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
+*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the die type row (one line that scrolls sideways) sits right below it, and the other visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** with a cross that removes it (and the plus next to it), unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing. Enter rolls the text ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
 
 ## Advanced: visual controls, keep highest or lowest
 
 The **Advanced** toggle (plus icon) reveals:
 
-- **Dice groups, die type, Dice and Modifier steppers**: the click-only way to build a roll.
+- **Dice** and **Modifier** steppers. The dice groups themselves are the chips of the text input.
 - **Custom die**: a switch for [[#Any die size|dice of any size]].
 - **Sum: All / Highest / Lowest**: sum only the *k* highest or lowest dice of the selected group. Choosing Highest or Lowest with one die switches to two dice.
 - **Keep** stepper: *k*, from 1 to one less than the number of dice.
