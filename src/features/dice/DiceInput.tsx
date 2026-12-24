@@ -23,7 +23,7 @@ import { MAX_DICE, MAX_GROUPS, MAX_SIDES } from './notation';
  */
 
 /** A die as typed: `2d6`, `d20`, `d%`, `4d6kh3`, `4d6dl1`. */
-export const DIE_TOKEN = /\b\d*d(?:\d+|%)(?:(?:kh|kl|k|dh|dl)\d*)?(?![\w%])/gi;
+export const DIE_TOKEN = /\b\d*d(?:\d+|%)(?:(?:kh|kl|ke|k|dh|dl)\d*)?(?![\w%])/gi;
 
 const external = Annotation.define<boolean>();
 
@@ -48,6 +48,23 @@ function extent(text: string) {
     sides = Math.max(sides, die[2] === '%' ? 100 : Number(die[2]));
   }
   return { dice, sides, groups };
+}
+
+/**
+ * The roll as shown in the field: with a trailing space, so the cursor (which turns a die it touches back into plain
+ * text) does not land on the last pill when the field gets the focus.
+ */
+const shown = (text: string) => (text && !/\s$/.test(text) ? `${text} ` : text);
+
+/**
+ * What Enter does with the text: a dangling plus goes, the trailing space stays (or comes back, so the cursor never
+ * lands on the last pill), and the cleaned text is rolled.
+ */
+function commit(view: EditorView, submit: (text: string) => void) {
+  clearTrailingPlus(view);
+  const doc = view.state.doc.toString();
+  if (doc && !/\s$/.test(doc)) view.dispatch({ changes: { from: doc.length, insert: ' ' } });
+  submit(view.state.doc.toString().trim());
 }
 
 /** Removes a plus (and the spaces) left dangling at the end of the text; true if there was one. */
@@ -146,6 +163,7 @@ export default function DiceInput({
   onSubmit,
   onChange,
   onDone,
+  commitRef,
   label,
   placeholder: hint = '',
   invalid = false,
@@ -157,6 +175,8 @@ export default function DiceInput({
   onChange?: (text: string) => void;
   /** After Enter: where the focus goes (the roll button). Without it the field just loses the focus. */
   onDone?: () => void;
+  /** Filled with a function that does what Enter does with the text, for a button outside the field (*Roll again*). */
+  commitRef?: { current: (() => void) | null };
   label: string;
   placeholder?: string;
   invalid?: boolean;
@@ -174,15 +194,14 @@ export default function DiceInput({
     const editor = new EditorView({
       parent: host.current,
       state: EditorState.create({
-        doc: latest.current.text,
+        doc: shown(latest.current.text),
         extensions: [
           history(),
           keymap.of([
             {
               key: 'Enter',
               run: (v) => {
-                clearTrailingPlus(v);
-                latest.current.onSubmit(v.state.doc.toString());
+                commit(v, latest.current.onSubmit);
                 // The roll is done: leave the field (the cursor is gone, the dice show as pills again), by default
                 // to the roll button, so that Enter rolls again.
                 if (latest.current.onDone) latest.current.onDone();
@@ -234,9 +253,14 @@ export default function DiceInput({
             if (!tr.docChanged || tr.annotation(external) || !tr.isUserEvent('input')) return tr;
             const text = tr.newDoc.toString();
             const changes: { from: number; to: number; insert: string }[] = [];
+            // Only the spaces around the plus are touched (never the plus itself), so a cursor right after it stays there.
             for (const m of text.matchAll(/\s*\+\s*/g)) {
-              const wanted = (m.index === 0 ? '' : ' ') + '+ ';
-              if (m[0] !== wanted) changes.push({ from: m.index, to: m.index + m[0].length, insert: wanted });
+              const lead = m[0].length - m[0].trimStart().length;
+              const plus = m.index + lead;
+              const trail = m[0].length - lead - 1;
+              const wantedLead = m.index === 0 ? '' : ' ';
+              if (m[0].slice(0, lead) !== wantedLead) changes.push({ from: m.index, to: plus, insert: wantedLead });
+              if (m[0].slice(lead + 1) !== ' ') changes.push({ from: plus + 1, to: plus + 1 + trail, insert: ' ' });
             }
             return changes.length ? [tr, { changes, sequential: true }] : tr;
           }),
@@ -256,19 +280,22 @@ export default function DiceInput({
       }),
     });
     view.current = editor;
+    if (commitRef) commitRef.current = () => commit(editor, latest.current.onSubmit);
     return () => {
+      if (commitRef) commitRef.current = null;
       editor.destroy();
       view.current = null;
     };
     // Created once; props are read through `latest`.
-  }, [label, hint, describedBy]);
+  }, [label, hint, describedBy, commitRef]);
 
   // The roll changed elsewhere (the dice controls, a common roll): show its notation.
   useEffect(() => {
     const v = view.current;
     if (!v) return;
     const current = v.state.doc.toString();
-    if (current !== text) v.dispatch({ changes: minimalChange(current, text), annotations: external.of(true) });
+    if (current.trimEnd() !== text.trimEnd())
+      v.dispatch({ changes: minimalChange(current, shown(text)), annotations: external.of(true) });
   }, [text]);
 
   return <div className="dice-input" data-invalid={invalid || undefined} ref={host} />;

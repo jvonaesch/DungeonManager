@@ -17,9 +17,12 @@ export function isValidSides(sides: number): boolean {
   return Number.isInteger(sides) && sides >= MIN_SIDES && sides <= MAX_SIDES;
 }
 
-/** Sum only the `count` highest or lowest dice of a group (e.g. advantage = 2d20, keep highest 1). */
+/**
+ * Sum only some dice of a group: the `count` highest, the lowest, or the most extreme ones, those furthest from the
+ * die's average (e.g. advantage = 2d20, keep highest 1; an emphasis roll = 2d20, keep extreme 1).
+ */
 export interface Keep {
-  mode: 'highest' | 'lowest';
+  mode: 'highest' | 'lowest' | 'extreme';
   count: number;
 }
 
@@ -66,12 +69,24 @@ export function effectiveKeep(group: DiceGroup): Keep | undefined {
   return group.keep && group.keep.count >= 1 && group.keep.count < group.count ? group.keep : undefined;
 }
 
-/** Which dice count towards the total. Ties drop the later die. */
-export function keptDice(rolls: number[], keep: Keep | undefined): boolean[] {
+/**
+ * Which dice count towards the total. Ties drop the later die (for `extreme`, the lower one first). `extreme` needs the die's `sides`: it keeps the dice
+ * furthest from the average, (sides + 1) / 2 (on a d20, 1 and 20 are as extreme as it gets, then 2 and 19, ...).
+ */
+export function keptDice(rolls: number[], keep: Keep | undefined, sides = 0): boolean[] {
   if (!keep || keep.count >= rolls.length) return rolls.map(() => true);
+  const average = (sides + 1) / 2;
+  const rank = (value: number) =>
+    keep.mode === 'extreme' ? -Math.abs(value - average) : keep.mode === 'highest' ? -value : value;
   const order = rolls
     .map((value, index) => ({ value, index }))
-    .sort((a, b) => (keep.mode === 'highest' ? b.value - a.value : a.value - b.value) || a.index - b.index);
+    .sort(
+      (a, b) =>
+        rank(a.value) - rank(b.value) ||
+        // Equally extreme (1 and 20 on a d20): the better, higher roll counts.
+        (keep.mode === 'extreme' ? b.value - a.value : 0) ||
+        a.index - b.index,
+    );
   const kept = rolls.map(() => false);
   for (const { index } of order.slice(0, Math.max(0, keep.count))) kept[index] = true;
   return kept;
@@ -85,7 +100,7 @@ export function sumKept(groups: GroupResult[], modifier: number): number {
 
 export function rollGroup(group: DiceGroup, random: () => number = Math.random): GroupResult {
   const rolls = Array.from({ length: group.count }, () => Math.floor(random() * group.sides) + 1);
-  return { rolls, kept: keptDice(rolls, effectiveKeep(group)) };
+  return { rolls, kept: keptDice(rolls, effectiveKeep(group), group.sides) };
 }
 
 export function roll(diceRoll: DiceRoll, random: () => number = Math.random): DiceResult {
@@ -103,15 +118,25 @@ export function isNatural1(sides: DieSides, value: number, kept: boolean): boole
   return sides === 20 && value === 1 && kept;
 }
 
-/** Whether any kept d20 of a result shows a 1. */
+/**
+ * Natural 20s and 1s only mean something for a roll of d20s alone: one group of d20s (`1d20`, `6d20`, `2d20kh1`, advantage,
+ * disadvantage). Mixed with other dice, or other groups, nothing is called out.
+ */
+export function isSingleD20Roll(roll: DiceRoll): boolean {
+  return roll.groups.length === 1 && roll.groups[0].sides === 20;
+}
+
+/** Whether any kept d20 of a result shows a 1 (only for a roll of d20s alone, see `isSingleD20Roll`). */
 export function hasNatural1(result: DiceResult): boolean {
+  if (!isSingleD20Roll(result.dice)) return false;
   return result.groups.some((g, gi) =>
     g.rolls.some((value, i) => isNatural1(result.dice.groups[gi]?.sides ?? 0, value, g.kept[i])),
   );
 }
 
-/** Whether any kept d20 of a result shows a 20. */
+/** Whether any kept d20 of a result shows a 20 (only for a roll of d20s alone, see `isSingleD20Roll`). */
 export function hasNatural20(result: DiceResult): boolean {
+  if (!isSingleD20Roll(result.dice)) return false;
   return result.groups.some((g, gi) =>
     g.rolls.some((value, i) => isNatural20(result.dice.groups[gi]?.sides ?? 0, value, g.kept[i])),
   );

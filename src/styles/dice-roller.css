@@ -193,10 +193,13 @@
 }
 
 .dice-roller__count .num-field__input {
-  width: 2.4ch;
+  /* Two digits (the most is 20) plus the field's 4px padding on each side and a little room for the caret. */
+  width: calc(2ch + 10px);
 }
 
 .dice-roller__types {
+  /* The height of the buttons (die 36px + padding and border), also when the row is empty or scrolls. */
+  min-height: 46px;
   /* One line that scrolls sideways when the popup is narrow. */
   display: flex;
   gap: 4px;
@@ -347,11 +350,19 @@ kbd {
   vertical-align: middle;
 }
 
-.dice-input .cm-editor {
+.dice-input {
+  /* One line of the roll: the height of a pill with its margins. Lines have exactly this height, whether a die is a
+     pill or (with the cursor on it) plain text, so editing a die never makes the rows jump. */
+  --dice-line: calc(1.7 * 1.05rem + 6px);
+}
+
+.dice-input .cm-editor,
+.dice-input .cm-scroller,
+.dice-input .cm-content {
   background: transparent;
   outline: none;
   font-size: 1.05rem;
-  /* The font of the pills (and the die buttons). */
+  /* The font of the pills (and the die buttons); CodeMirror itself asks for a monospace one. */
   font-family: var(--font-heading);
   font-weight: 600;
 }
@@ -367,8 +378,10 @@ kbd {
 
 .dice-input .cm-line {
   padding: 0;
+  min-height: var(--dice-line);
+  line-height: var(--dice-line);
   /* Tighter spaces around the plus signs between the pills. */
-  word-spacing: -0.3em;
+  word-spacing: -0.1em;
 }
 
 .dice-input .cm-placeholder {
@@ -384,6 +397,8 @@ kbd {
   align-items: center;
   /* Air between the lines when the roll wraps. */
   margin-block: 3px;
+  /* Not the fixed line height of the field: the pill is as tall as its min-height says. */
+  line-height: normal;
   min-height: 1.7em;
   padding: 2px 12px;
   border-radius: 999px;

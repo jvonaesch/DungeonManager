@@ -11,7 +11,7 @@ export const MAX_MODIFIER = 99;
 export function formatGroup(group: DiceGroup): string {
   const keep = effectiveKeep(group);
   const base = `${group.count}d${group.sides}`;
-  return keep ? `${base}${keep.mode === 'highest' ? 'kh' : 'kl'}${keep.count}` : base;
+  return keep ? `${base}${keep.mode === 'highest' ? 'kh' : keep.mode === 'extreme' ? 'ke' : 'kl'}${keep.count}` : base;
 }
 
 /** Formats a roll as notation, e.g. `2d6 + 3`, `1d8 + 2d6 − 1` or `2d20kh1 + 5`. */
@@ -30,6 +30,8 @@ export function formatModifier(modifier: number): string {
 export function describeKeep(group: DiceGroup): string | null {
   const keep = effectiveKeep(group);
   if (!keep) return null;
+  if (keep.mode === 'extreme')
+    return group.count === 2 && keep.count === 1 ? 'Emphasis roll' : `Keep most extreme ${keep.count}`;
   if (group.sides === 20 && group.count === 2 && keep.count === 1)
     return keep.mode === 'highest' ? 'Advantage' : 'Disadvantage';
   return `Keep ${keep.mode} ${keep.count}`;
@@ -44,7 +46,7 @@ export function readableNotation({ groups, modifier }: DiceRoll): string {
     .map((g) => {
       const keep = describeKeep(g);
       if (!keep) return formatGroup(g);
-      if (keep === 'Advantage' || keep === 'Disadvantage') return keep;
+      if (keep === 'Advantage' || keep === 'Disadvantage' || keep === 'Emphasis roll') return keep;
       return `${g.count}d${g.sides} ${keep.toLowerCase()}`;
     })
     .join(' + ');
@@ -63,14 +65,14 @@ export interface ParseOptions {
 }
 
 /** A die, or `adv` / `dis`, as typed; two of them side by side (only spaces between) read as joined by a plus. */
-const DIE_WORD = String.raw`(?<![a-z\d%])(?:\d*d(?:\d+|%)(?:(?:kh|kl|k|dh|dl|adv|dis)\d*)?|adv|dis)(?![a-z\d%])`;
+const DIE_WORD = String.raw`(?<![a-z\d%])(?:\d*d(?:\d+|%)(?:(?:kh|kl|ke|k|dh|dl|adv|dis)\d*)?|adv|dis)(?![a-z\d%])`;
 const TWO_DICE = new RegExp(`(${DIE_WORD})\\s+(?=${DIE_WORD})`, 'g');
 
-const TERM = /^(\d*)d(\d+|%)(?:(kh|kl|k|dh|dl|adv|dis)(\d*))?$/;
+const TERM = /^(\d*)d(\d+|%)(?:(kh|kl|ke|k|dh|dl|adv|dis)(\d*))?$/;
 
 /**
  * Parses dice notation. Accepts groups and numbers joined by `+` and `-`:
- * `2d6+3`, `d20 - 1`, `1d8 + 2d6`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest),
+ * `2d6+3`, `d20 - 1`, `1d8 + 2d6`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest), `2d20ke1` (keep most extreme, an emphasis roll),
  * `4d6dl1` (drop lowest), two dice separated by a space only (`2d6 1d8`) are joined by a plus, `d%` (= d100), `adv` / `dis` (= `2d20kh1` / `2d20kl1`, also as `d20adv`) and `x`
  * (= the sum of the flat modifiers of the previous roll, see `ParseOptions`).
  */
@@ -110,7 +112,7 @@ export function parseNotation(text: string, { previousModifier = 0 }: ParseOptio
       continue;
     }
     const match = TERM.exec(term);
-    if (!match) return { ok: false, error: `"${term}" is not a roll. Use e.g. 2d6, 4d6kh3, +3 or +x.` };
+    if (!match) return { ok: false, error: `"${term}" is not a roll. Use e.g. 2d6, 4d6kh3, 2d20ke1, +3 or +x.` };
     if (negative) return { ok: false, error: 'Dice cannot be subtracted.' };
     const [, countText, sidesText, keepCode, keepText] = match;
     let count = countText ? Number(countText) : 1;
@@ -127,7 +129,7 @@ export function parseNotation(text: string, { previousModifier = 0 }: ParseOptio
         // Drop n highest / lowest = keep the rest from the other end.
         group.keep = { mode: keepCode === 'dl' ? 'highest' : 'lowest', count: count - n };
       } else {
-        group.keep = { mode: keepCode === 'kl' ? 'lowest' : 'highest', count: n };
+        group.keep = { mode: keepCode === 'kl' ? 'lowest' : keepCode === 'ke' ? 'extreme' : 'highest', count: n };
       }
       if (group.keep.count < 1) return { ok: false, error: `${term} would not keep any dice.` };
     }

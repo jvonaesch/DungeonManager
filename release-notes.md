@@ -21,6 +21,9 @@
 - **Dice roller: the plus button adds a d20** (or the game system's own die) and the die kind buttons change the last die of the roll.
 - **Dice roller: the dice chips are roomier, use the font of the die buttons, have tighter spaces around the plus signs and show a centred cross only on hover;** right-click a chip to remove it.
 - **Dice roller: a *Count* field next to *Advanced* sets how many dice** the current die rolls (3d6 to 4d6).
-- **Dice roller: a long roll wraps onto several lines (the popup resizes smoothly with motion enabled, also when more dice are rolled), the plus is inserted as soon as you type the next die, and the text uses the font of the chips.** The popup is a little narrower.
+- **Dice roller: a long roll wraps onto several lines (the popup resizes smoothly with motion enabled, also when more dice are rolled or the Natural 20 line appears), the plus is inserted as soon as you type the next die, and the text uses the font of the chips.** The popup is a little narrower.
 - **Dice roller: typing more dice, sides or groups than allowed is blocked right away,** and Enter rolls and moves to *Roll again* so the cursor is gone and Enter rolls again; a plus left at the end is cleared; a typed plus gets spaces around it.
 - **Dice roller: a d1 is allowed** (dice now go from 1 to 1000 sides).
+- **Dice roller: *Natural 20* and *Natural 1* only show for a roll of d20s alone** (`1d20`, `6d20`, `2d20kh1`, advantage, disadvantage, also with a constant added), not when mixed with other dice.
+- **Dice roller: *Roll again* (and Enter) uses what is typed in the dice field,** even if Enter was not pressed in the field first.
+- **Dice roller: `ke` keeps the most extreme dice** (furthest from the die's average): `2d20ke1` is an *emphasis roll* (on a tie the better roll counts). Also a new *Extreme* choice under *Sum* in Advanced.

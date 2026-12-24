@@ -72,6 +72,9 @@ describe('parseNotation', () => {
 
   it('reads keep and drop rules', () => {
     expect(parse('4d6kh3').groups[0].keep).toEqual({ mode: 'highest', count: 3 });
+    expect(parse('2d20ke1').groups[0].keep).toEqual({ mode: 'extreme', count: 1 });
+    expect(parse('2d20ke').groups[0].keep).toEqual({ mode: 'extreme', count: 1 });
+    expect(formatNotation(parse('2d20ke1 + 3'))).toBe('2d20ke1 + 3');
     expect(parse('4d6dl1').groups[0].keep).toEqual({ mode: 'highest', count: 3 });
     expect(parse('3d20kl1').groups[0].keep).toEqual({ mode: 'lowest', count: 1 });
     expect(parse('2d20k').groups[0].keep).toEqual({ mode: 'highest', count: 1 });
@@ -86,6 +89,8 @@ describe('parseNotation', () => {
     expect(parse('1d20 disadvantage').groups[0].keep).toEqual({ mode: 'lowest', count: 1 });
     expect(describeKeep(parse('adv').groups[0])).toBe('Advantage');
     expect(describeKeep(parse('4d6kh3').groups[0])).toBe('Keep highest 3');
+    expect(describeKeep(parse('2d20ke1').groups[0])).toBe('Emphasis roll');
+    expect(describeKeep(parse('4d6ke2').groups[0])).toBe('Keep most extreme 2');
   });
 
   it('reads x as the modifier of the previous roll', () => {

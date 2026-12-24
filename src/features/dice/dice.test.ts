@@ -44,6 +44,17 @@ describe('keptDice', () => {
     expect(keptDice([5, 5], { mode: 'highest', count: 1 })).toEqual([true, false]);
   });
 
+  it('keeps the dice furthest from the average for extreme, the higher one on a tie', () => {
+    // d20: the average is 10.5, so 2 (8.5 away) beats 12 (1.5 away) and 18 (7.5 away) beats 9.
+    expect(keptDice([12, 2], { mode: 'extreme', count: 1 }, 20)).toEqual([false, true]);
+    expect(keptDice([9, 18], { mode: 'extreme', count: 1 }, 20)).toEqual([false, true]);
+    expect(keptDice([1, 20, 10, 11], { mode: 'extreme', count: 2 }, 20)).toEqual([true, true, false, false]);
+    // As far from the average on both sides (1 and 20 on a d20): the better, higher roll is kept, in either order.
+    expect(keptDice([1, 20], { mode: 'extreme', count: 1 }, 20)).toEqual([false, true]);
+    expect(keptDice([20, 1], { mode: 'extreme', count: 1 }, 20)).toEqual([true, false]);
+    expect(keptDice([4, 4], { mode: 'extreme', count: 1 }, 20)).toEqual([true, false]);
+  });
+
   it('keeps everything without a rule', () => {
     expect(keptDice([1, 2], undefined)).toEqual([true, true]);
   });
@@ -62,6 +73,36 @@ describe('natural 1', () => {
     expect(hasNatural1(roll(dice(1, 20), () => 0))).toBe(true);
     expect(hasNatural1(roll(dice(1, 20), () => 0.5))).toBe(false);
     expect(hasNatural1(roll(dice(1, 6), () => 0))).toBe(false);
+    expect(hasNatural1(roll(dice(6, 20), () => 0))).toBe(true);
+    // Only a roll of d20s alone: not mixed with other dice or groups.
+    expect(
+      hasNatural1(
+        roll(
+          {
+            groups: [
+              { count: 1, sides: 20 },
+              { count: 1, sides: 6 },
+            ],
+            modifier: 0,
+          },
+          () => 0,
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      hasNatural1(
+        roll(
+          {
+            groups: [
+              { count: 1, sides: 20 },
+              { count: 1, sides: 20 },
+            ],
+            modifier: 0,
+          },
+          () => 0,
+        ),
+      ),
+    ).toBe(false);
     // Advantage with a 1 and a 20: the 1 is dropped.
     const values = [0, 0.999];
     expect(hasNatural1(roll(d20(0, 'advantage'), () => values.shift()!))).toBe(false);
@@ -74,6 +115,23 @@ describe('natural 20', () => {
     expect(hasNatural20(roll(dice(1, 20, 5), () => 0.5))).toBe(false);
     // A 20 on another die size does not count.
     expect(hasNatural20(roll(dice(1, 100), () => 0.195))).toBe(false);
+    expect(hasNatural20(roll(dice(6, 20), () => 0.999))).toBe(true);
+    // A constant (the modifier) does not count as another die.
+    expect(hasNatural20(roll(dice(1, 20, 5), () => 0.999))).toBe(true);
+    expect(
+      hasNatural20(
+        roll(
+          {
+            groups: [
+              { count: 1, sides: 20 },
+              { count: 1, sides: 6 },
+            ],
+            modifier: 0,
+          },
+          () => 0.999,
+        ),
+      ),
+    ).toBe(false);
     // Disadvantage with a 20 and a 1: the 20 is dropped.
     const values = [0.999, 0];
     expect(hasNatural20(roll(d20(0, 'disadvantage'), () => values.shift()!))).toBe(false);
