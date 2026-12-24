@@ -17,8 +17,8 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
                  │        (☆ Natural 20!)          │  only on a natural 20
                  ├─────────────────────────────────┤
                  │ [1d8×] + [2d6×] + 3             │  text input, Enter rolls (dice as chips)
-                 │ − Advanced                      │
                  │ d4 d6 d8 d10 d12 d20 d100 ›     │  standard die type, one line, scrolls sideways
+                 │ − Advanced                      │
                  │ Dice − 2 +       Modifier − +3 +│
                  │ │ (d3) Custom die  Sides [ 3 ]│ │  any die size
                  │ └ Sum All Highest Lowest      ┘ │  keep highest / lowest
@@ -83,13 +83,13 @@ A roll is a list of **dice groups** plus one modifier. The chips of the [[#Text 
 
 ## Text input
 
-*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** with a cross that removes it (and the plus next to it), unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing. Enter rolls the text ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
+*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the die type row (one line that scrolls sideways) sits right below it, and the other visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** with a cross that removes it (and the plus next to it), unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing. Enter rolls the text ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
 
 ## Advanced: visual controls, keep highest or lowest
 
 The **Advanced** toggle (plus icon) reveals:
 
-- **Die type** (one line that scrolls sideways), **Dice** and **Modifier** steppers: the click-only way to change a roll. The dice groups themselves are the chips of the text input.
+- **Dice** and **Modifier** steppers. The dice groups themselves are the chips of the text input.
 - **Custom die**: a switch for [[#Any die size|dice of any size]].
 - **Sum: All / Highest / Lowest**: sum only the *k* highest or lowest dice of the selected group. Choosing Highest or Lowest with one die switches to two dice.
 - **Keep** stepper: *k*, from 1 to one less than the number of dice.

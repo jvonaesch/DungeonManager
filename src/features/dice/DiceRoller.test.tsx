@@ -70,9 +70,10 @@ describe('dice roller popup', () => {
       await import('./DiceInput');
     });
     expect(screen.getByRole('textbox', { name: 'Roll', hidden: true })).toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup', { name: 'Die type', hidden: true })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
     expect(screen.getByRole('radiogroup', { name: 'Die type', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Modifier', hidden: true })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
+    expect(screen.getByRole('group', { name: 'Modifier', hidden: true })).toBeInTheDocument();
   });
 
   it('sums only the highest dice with the advanced option', () => {

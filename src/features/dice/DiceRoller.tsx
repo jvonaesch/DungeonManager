@@ -223,6 +223,21 @@ export function DiceRoller() {
                 </p>
               )}
             </div>
+            <div className="dice-roller__types" role="radiogroup" aria-label="Die type">
+              {DIE_SIDES.map((sides) => (
+                <button
+                  key={sides}
+                  type="button"
+                  role="radio"
+                  aria-checked={group.sides === sides}
+                  aria-label={`d${sides}`}
+                  className="dice-roller__type"
+                  onClick={() => setGroup(active, { sides })}
+                >
+                  <DieFace sides={sides} size={36} />
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               className="text-button dice-roller__advanced-toggle"
@@ -235,21 +250,6 @@ export function DiceRoller() {
             </button>
             {showAdvanced && (
               <div id="dice-roller-advanced" className="dice-roller__advanced">
-                <div className="dice-roller__types" role="radiogroup" aria-label="Die type">
-                  {DIE_SIDES.map((sides) => (
-                    <button
-                      key={sides}
-                      type="button"
-                      role="radio"
-                      aria-checked={group.sides === sides}
-                      aria-label={`d${sides}`}
-                      className="dice-roller__type"
-                      onClick={() => setGroup(active, { sides })}
-                    >
-                      <DieFace sides={sides} size={36} />
-                    </button>
-                  ))}
-                </div>
                 <div className="dice-roller__steppers">
                   <Stepper
                     label="Dice"
