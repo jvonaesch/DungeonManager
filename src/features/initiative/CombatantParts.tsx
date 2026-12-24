@@ -1,8 +1,42 @@
 import { Icon } from '../../icons/Icon';
 import type { StatSheet } from '../../types/statSheet';
-import { NumberField } from '../stat-sheet/fields';
+import { HitPointsBar, HitPointsFields } from '../stat-sheet/hitPoints';
 import { PortraitButton } from '../stat-sheet/PortraitButton';
+import { displayName } from '../campaign/fs/paths';
+import { previewAttributes } from '../text/linkPreview';
 import type { LiveValues } from './linkedSheets';
+
+/**
+ * Name of a combatant (participant, party member, stat card) that opens its stat sheet. Hovering it previews the sheet
+ * like a link in a text (the card stays while the pointer is on it, see `HoverPreview.tsx`), so every view gets it
+ * from here.
+ */
+export function SheetNameButton({
+  path,
+  onOpen,
+  className = '',
+  title = 'Open',
+  children,
+}: {
+  path: string;
+  onOpen: (e: React.MouseEvent) => void;
+  className?: string;
+  /** Tooltip; defaults to *Open <file name>*. */
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      {...previewAttributes({ file: path })}
+      className={`combatant__name combatant__name--link ${className}`.trim()}
+      title={title === 'Open' ? `Open ${displayName(path)}` : title}
+      onClick={onOpen}
+    >
+      {children}
+    </button>
+  );
+}
 
 /** Parts of an initiative participant row that the party view shares. See docs/ui/Initiative View.md */
 
@@ -57,48 +91,25 @@ export function HitPointsBlock({
   /** `damage` is set for a hit (death saves at 0 HP need the full amount); typed numbers have none. */
   onChange: (hp: LiveValues['hp'], damage?: number) => void;
 }) {
-  const ratio = hp.max > 0 ? Math.max(0, Math.min(1, hp.current / hp.max)) : 0;
-
   return (
     <div className="combatant__frame combatant__hp">
-      <span className="hp">
-        <Icon name="heart" size={14} label="Hit points" />
-        <NumberField
-          label={`${name} current hit points`}
-          value={hp.current}
-          min={-999}
-          max={9999}
-          editable={live}
-          className="hp__current"
-          // Set on Enter or leaving the field: damage side effects (concentration check, death saves) must not
-          // see the digits typed on the way, e.g. the 4 of 43.
-          deferred
-          onChange={(current) => onChange({ ...hp, current })}
-        />
-        <span className="text-muted">/</span>
-        <NumberField
-          label={`${name} maximum hit points`}
-          value={hp.max}
-          min={0}
-          editable={maxEditable}
-          onChange={(max) => onChange({ ...hp, max })}
-        />
-        {(live || hp.temp > 0) && (
-          <span className="hp__temp" title="Temporary hit points">
-            <span className="text-muted">Temp</span>
-            <NumberField
-              label={`${name} temporary hit points`}
-              value={hp.temp}
-              min={0}
-              editable={live}
-              onChange={(temp) => onChange({ ...hp, temp })}
-            />
-          </span>
-        )}
-      </span>
-      <span className="hp-bar" aria-hidden="true">
-        <span className="hp-bar__fill" style={{ width: `${ratio * 100}%` }} />
-      </span>
+      <HitPointsFields
+        hp={hp}
+        labels={{
+          current: `${name} current hit points`,
+          maximum: `${name} maximum hit points`,
+          temporary: `${name} temporary hit points`,
+        }}
+        currentEditable={live}
+        maxEditable={maxEditable}
+        tempEditable={live}
+        showTemp={live || hp.temp > 0}
+        deferred
+        icon={<Icon name="heart" size={14} label="Hit points" />}
+        tempTitle="Temporary hit points"
+        onChange={onChange}
+      />
+      <HitPointsBar hp={hp} />
     </div>
   );
 }

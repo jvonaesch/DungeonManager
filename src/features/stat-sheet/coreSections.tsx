@@ -18,6 +18,7 @@ import {
 } from './attackDrag';
 import { moveOrCopy } from '../workspace/dragCopy';
 import { RowMenu } from './RowMenu';
+import { HitPointsBar, HitPointsFields } from './hitPoints';
 import { asHealingAction, hasAttackDamage, itemAttack } from './itemAttack';
 import { useRowReorder } from './useRowReorder';
 import {
@@ -816,36 +817,20 @@ function HitPointsSection({ sheet, system, edit, live, set }: SheetContext) {
   const state = system.hitPointsState?.(sheet);
   return (
     <Stat label={system.terms.hitPoints} wide>
-      <span className="hp">
-        <NumberField
-          label={`Current ${system.terms.hitPoints.toLowerCase()}`}
-          value={sheet.hitPoints.current}
-          min={-999}
-          max={9999}
-          editable={live}
-          className="hp__current"
-          onChange={(current) => setHitPoints({ ...sheet.hitPoints, current })}
-        />
-        <span className="text-muted">/</span>
-        <NumberField
-          label={`Maximum ${system.terms.hitPoints.toLowerCase()}`}
-          value={sheet.hitPoints.max}
-          min={0}
-          editable={edit}
-          onChange={(max) => setHitPoints({ ...sheet.hitPoints, max })}
-        />
-        <span className="hp__temp">
-          <span className="text-muted">Temp</span>
-          <NumberField
-            label={`Temporary ${system.terms.hitPoints.toLowerCase()}`}
-            value={sheet.hitPoints.temp}
-            min={0}
-            editable={live}
-            onChange={(temp) => setHitPoints({ ...sheet.hitPoints, temp })}
-          />
-        </span>
-        {state && <span className="hp__state">{state}</span>}
-      </span>
+      <HitPointsFields
+        hp={sheet.hitPoints}
+        labels={{
+          current: `Current ${system.terms.hitPoints.toLowerCase()}`,
+          maximum: `Maximum ${system.terms.hitPoints.toLowerCase()}`,
+          temporary: `Temporary ${system.terms.hitPoints.toLowerCase()}`,
+        }}
+        currentEditable={live}
+        maxEditable={edit}
+        tempEditable={live}
+        state={state}
+        onChange={setHitPoints}
+      />
+      <HitPointsBar hp={sheet.hitPoints} block />
     </Stat>
   );
 }

@@ -30,7 +30,7 @@ import type { EquipmentItem, Feature, Spell } from '../../types/statSheet';
 import { useResolvedItems } from '../items/useItemLookup';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
 import { CombatantBar } from '../initiative/CombatantBar';
-import { Avatar, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
+import { Avatar, HitPointsBlock, SheetNameButton, SheetSourceIcon } from '../initiative/CombatantParts';
 import { ResourcePanel } from '../initiative/ResourcePanel';
 import { sheetWithResourceUsed } from '../initiative/resources';
 import { writeLiveValues, type LiveValues } from '../initiative/linkedSheets';
@@ -38,7 +38,7 @@ import { sheetSummary } from '../library/sheetLibrary';
 import { ConcentrationLine } from '../stat-sheet/ConcentrationLine';
 import '../../styles/initiative.css';
 import '../../styles/party.css';
-import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import type { LibraryScope } from '../library/libraryStore';
 import { useFeatureLibrary } from '../library/featureLibrary';
 import { useFeatureLookup, useResolvedFeatures } from '../features/useFeatureLookup';
 import {
@@ -176,6 +176,8 @@ function PlainCard({
       {large && (
         <Popup
           open={enlarged}
+          // The layout of the library's card for the same kind of entry (features, items, spells): large.
+          maximised={kind === 'feature' || kind === 'item'}
           titleIcon="cards"
           title={name}
           onClose={() => setEnlarged(false)}
@@ -218,10 +220,12 @@ export function FeatureCardView({
     live,
     () => onChange({ link: undefined }),
   );
-  const library = useSaveToLibrary(featureOfCard(card), useFeatureLibrary, (scope) => {
+  // Saving to the library (the bookmark or the menu) links the card to the entry it saved.
+  const linkSaved = (scope: LibraryScope) => {
     if (own.link) return;
     onChange({ link: scope === 'global' ? globalFeatureLink(card.name.trim()) : libraryFeatureLink(card.name.trim()) });
-  });
+  };
+  const library = useSaveToLibrary(featureOfCard(card), useFeatureLibrary, linkSaved);
   return (
     <PlainCard
       kind="feature"
@@ -298,7 +302,6 @@ export function FeatureCardView({
             />
           )}
           <CardLinkTool kind="feature" link={own.link} />
-          <SaveToLibraryButton entry={featureOfCard(card)} library={useFeatureLibrary} noun="feature" />
         </>
       }
     >
@@ -347,15 +350,11 @@ export function ItemCardView({
     () => onChange({ link: undefined }),
   );
   const statFields = useItemFields({ item: card, edit: fields, onChange: (patch) => change(patch) });
-  const library = useSaveToLibrary(
-    itemOfCard(card),
-    useItemLibrary,
-    (scope) => {
-      if (own.link) return;
-      onChange({ link: scope === 'global' ? globalItemLink(card.name.trim()) : libraryItemLink(card.name.trim()) });
-    },
-    syncedLibraryOf(own),
-  );
+  const linkSaved = (scope: LibraryScope) => {
+    if (own.link) return;
+    onChange({ link: scope === 'global' ? globalItemLink(card.name.trim()) : libraryItemLink(card.name.trim()) });
+  };
+  const library = useSaveToLibrary(itemOfCard(card), useItemLibrary, linkSaved, syncedLibraryOf(own));
   const contents = card.contents && card.contents.length > 0 && (
     <ul className="card-index__contents text-muted">
       {card.contents.map((c, i) => (
@@ -452,12 +451,6 @@ export function ItemCardView({
       extras={
         <>
           <CardLinkTool kind="item" link={own.link} />
-          <SaveToLibraryButton
-            entry={itemOfCard(card)}
-            library={useItemLibrary}
-            noun="item"
-            hide={syncedLibraryOf(own)}
-          />
         </>
       }
     >
@@ -561,14 +554,14 @@ export function StatCardView({ card, actions }: { card: StatCard; actions: Plain
           {sheet && <Avatar name={name} sheet={sheet} />}
           <span className="card-index__namewrap">
             {file ? (
-              <button
-                type="button"
-                className="card-index__link combatant__name combatant__name--link"
-                onClick={(e) => open(e)}
+              <SheetNameButton
+                path={file}
+                onOpen={(e) => open(e)}
+                className="card-index__link"
                 title="Open the stat sheet"
               >
                 {name}
-              </button>
+              </SheetNameButton>
             ) : (
               name
             )}

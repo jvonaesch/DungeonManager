@@ -36,7 +36,10 @@ export function endEntries(a: PlainCardActions, noun: string): (MenuEntry | null
   ];
 }
 
-/** Menu entries that save a card to the library (campaign and global), put after the card's own options. */
-export function libraryEntries(items: MenuEntry[]): (MenuEntry | null)[] {
-  return ['separator', ...items];
+/**
+ * The *Library* submenu of a card's options and right-click menu: save (or update) the card in the campaign and the
+ * global library, put after the card's own options. Nothing when there is no library to save to.
+ */
+export function libraryEntries(items: MenuEntry[]): MenuEntry[] {
+  return items.length ? ['separator', { label: 'Library', icon: 'bookmark', submenu: items }] : [];
 }

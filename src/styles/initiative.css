@@ -221,6 +221,8 @@
 }
 
 .roll.combatant__roll:hover {
+  /* No thin outline (the shared `.roll:hover` draws one); the colour and the soft background show it is a button. */
+  border-color: transparent;
   color: var(--color-mana-1);
 }
 
@@ -390,25 +392,6 @@
 /* Temp HP at the right end of the HP frame. */
 .combatant__hp .hp__temp {
   margin-left: auto;
-}
-
-.hp-bar {
-  display: block;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--color-border);
-}
-
-.hp-bar__fill {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--color-mana-1), var(--color-mana-2));
-  transition: width var(--duration) var(--ease);
-}
-
-.combatant--down .hp-bar__fill {
-  background: var(--color-danger);
 }
 
 .combatant__edit {

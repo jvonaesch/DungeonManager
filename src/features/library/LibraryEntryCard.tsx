@@ -160,5 +160,5 @@ function TableEntryCard({ table }: { table: LibraryTable }) {
     const file: Tables = { type: 'tables', version: 1, name: '', tables: [] } as unknown as Tables;
     return { ...file, tables: [fromLibraryTable(file, table)] };
   }, [table]);
-  return <TablesView path="" tables={tables} mode="view" writable={false} onChange={noop} bare />;
+  return <TablesView path="" tables={tables} mode="view" writable={false} onChange={noop} bare popout />;
 }

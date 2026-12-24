@@ -1809,15 +1809,36 @@ select {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
+  /* The icon stays level with the first row of the title, also when the title or its note wraps onto more rows. */
+  align-items: flex-start;
   gap: 8px;
   margin: 0;
   font-size: 1.6rem; /* as large as a file title (.text__title) */
+  line-height: 1.25;
+}
+
+.popup__header-slot:empty {
+  display: none;
 }
 
 .popup__title-icon {
   flex: none;
+  /* Centred on the first row: half of (the row's height - the icon's height). */
+  margin-top: calc((1.25em - 22px) / 2);
   color: var(--color-text-muted);
+}
+
+.popup__title-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4em;
+  min-width: 0;
+}
+
+.popup__title-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .popup__body {
@@ -1861,9 +1882,8 @@ select {
   white-space: nowrap;
 }
 
-/* The note behind a popup title, e.g. "(campaign library)". */
+/* The note behind a popup title, e.g. "(campaign library)"; it moves under the title when there is no room beside it. */
 .popup__title-note {
-  margin-left: 0.4em;
   color: var(--color-text-muted);
   font-family: var(--font-body);
   font-size: 0.55em;

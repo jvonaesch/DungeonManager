@@ -636,7 +636,8 @@ describe('TablesView', () => {
       tables: [{ id: 't', name: 'T', rows: [{ id: 'r', text: '[[aria|Aria]]' }] }],
     };
     render(<Harness initial={linked} />);
-    expect(rowsOf('T')[0].querySelector('.tables__row-file-icon')).not.toBeNull();
+    // A row that is just a link shows no icon for its file type.
+    expect(rowsOf('T')[0].querySelector('.tables__row-file-icon')).toBeNull();
     fireEvent.click(rowsOf('T')[0].querySelector('.tables__row-view')!);
     const view = await typeInRow('Row 1', 'a hero: [[aria|Aria]]');
     fireEvent.keyDown(view.contentDOM, { key: 'Enter' });
@@ -645,7 +646,7 @@ describe('TablesView', () => {
     expect(rowsOf('T')[0].querySelector('.tables__row-file-icon')).toBeNull();
     expect(screen.getByRole('link', { name: 'Aria' })).toBeInTheDocument();
   });
-  it('shows the file type of a linked entry on the right and uses table icons in the row menu', () => {
+  it('shows no file type icon for a linked entry and uses table icons in the row menu', () => {
     setFiles(['characters/aria.json']);
     const linked: Tables = {
       ...weather,
@@ -662,8 +663,7 @@ describe('TablesView', () => {
     };
     render(<Harness initial={linked} />);
     const [entry, plain] = rowsOf('T');
-    // The type isn't known without the file, so the generic file icon shows until it is read.
-    expect(entry.querySelector('.tables__row-file-icon')).toHaveAttribute('title', 'File');
+    expect(entry.querySelector('.tables__row-file-icon')).toBeNull();
     expect(plain.querySelector('.tables__row-file-icon')).toBeNull();
     fireEvent.contextMenu(plain);
     const items = useMenuStore
@@ -704,10 +704,21 @@ describe('right-click on a table card', () => {
     fireEvent.contextMenu(screen.getByRole('listitem', { name: 'Weather' }));
     const labels = menuEntries().flatMap((i) => (i === 'separator' ? [] : [i.label]));
     expect(labels).toEqual(expect.arrayContaining(['Edit', 'Remove table']));
-    expect(labels.some((l) => /global library/.test(l))).toBe(true);
+    // The library entries are in a *Library* submenu.
+    const library = menuEntries().find((i) => i !== 'separator' && i.label === 'Library');
+    expect(
+      !!library &&
+        isSubmenu(library) &&
+        library.submenu.some((e) => e !== 'separator' && /global library/.test(e.label)),
+    ).toBe(true);
     // Same options as the button.
     openCardMenu();
-    expect(menuEntries().flatMap((i) => (i === 'separator' ? [] : [i.label]))).toEqual(['Edit', 'Remove table']);
+    expect(menuEntries().flatMap((i) => (i === 'separator' ? [] : [i.label]))).toEqual([
+      'Edit',
+      'Library',
+      'Save to global library',
+      'Remove table',
+    ]);
   });
 
   it('leaves a row to its own menu', () => {

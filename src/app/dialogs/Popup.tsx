@@ -1,7 +1,14 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../icons/Icon';
+import { useSmoothHeight } from './useSmoothHeight';
 import type { IconName } from '../../icons/icons';
+
+/**
+ * The element in a popup's header (between the title and the buttons) that its content can put controls into with a
+ * portal, e.g. the roll button of a random table shown as the whole body of a popup. Null outside a popup.
+ */
+export const PopupHeaderSlot = createContext<HTMLElement | null>(null);
 
 /**
  * A generic large popup: a modal dialog with a title, a close button (also Esc or a click on the backdrop) and
@@ -44,6 +51,9 @@ export function Popup({
   titleField?: { value: string; onChange: (value: string) => void; label: string; placeholder?: string };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Every popup grows and shrinks smoothly when its content changes size (not with reduced motion).
+  useSmoothHeight(ref);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -84,16 +94,22 @@ export function Popup({
             ) : (
               <h2 className="popup__title">
                 {titleIcon && <Icon name={titleIcon} size={22} className="popup__title-icon" />}
-                {title}
-                {titleNote && <span className="popup__title-note">({titleNote})</span>}
+                {/* The note sits behind the title; with too little room it wraps to a line under it. */}
+                <span className="popup__title-text">
+                  <span className="popup__title-main">{title}</span>
+                  {titleNote && <span className="popup__title-note">({titleNote})</span>}
+                </span>
               </h2>
             )}
+            <span ref={setSlot} className="popup__header-slot" />
             {headerActions}
             <button type="button" className="icon-button" title="Close" onClick={onClose}>
               <Icon name="close" label={`Close ${title}`} />
             </button>
           </header>
-          <div className="popup__body">{children}</div>
+          <PopupHeaderSlot.Provider value={slot}>
+            <div className="popup__body">{children}</div>
+          </PopupHeaderSlot.Provider>
           {footer && <footer className="popup__footer">{footer}</footer>}
         </>
       )}

@@ -39,6 +39,19 @@
   background: var(--color-surface-raised);
 }
 
+.tables__card--popout {
+  /* A table that is the whole body of a popup: no frame or padding of its own, and no head (the roll button is in the
+     popup's header, the name is its title). */
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tables__card--popout > .tables__card-head {
+  display: none;
+}
+
 .tables__card--target {
   outline: var(--focus-width) dashed var(--color-mana-1);
   outline-offset: 2px;
@@ -185,7 +198,8 @@
   flex: none;
   gap: 4px;
   padding: 2px 8px;
-  border: none;
+  /* An invisible border as wide as the dashed frame of the die field (edit mode), so switching modes moves nothing. */
+  border: calc(var(--stroke) * 2) solid transparent;
   background: var(--color-surface); /* the slightly darker frame of the initiative stats (.combatant__frame) */
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -196,8 +210,14 @@
   margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 24px) / 2 + var(--title-nudge, 0em));
 }
 
+button.secondary-button.tables__roll:hover {
+  border-color: transparent;
+}
+
 button.secondary-button.tables__roll:hover:not(:disabled) {
   background: var(--color-hover);
+  /* The icon and the die turn blue on hover: this one rolls. (The die field of edit mode is no button and stays gray.) */
+  color: var(--color-mana-1);
 }
 
 .tables__roll:disabled {
@@ -361,11 +381,42 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   display: inline-grid;
 }
 
-/* A dashed frame in the mana colour, so the die is clearly an editable field and not the roll button. */
-.tables__die {
-  border-style: dashed;
-  border-color: var(--color-mana-1);
+/* A dashed gray frame on a transparent background, so the die is clearly an input and not the roll button. The long
+   selector beats `.secondary-button.tables__roll` (no border, a solid background) the die is built on. */
+.secondary-button.tables__roll.tables__die,
+.secondary-button.tables__roll.tables__die:hover {
+  /* The frame, the dice icon and the text are one colour (`currentColor`), a thicker dashed line. */
+  border: calc(var(--stroke) * 2) dashed currentColor;
+  background: transparent;
+  color: var(--color-text-muted);
   cursor: text;
+}
+
+/* Switching a card between view and edit mode swaps the roll button and the die field (they have the same size and
+   place). Each fades in from the look of the other, so the swap reads as one widget changing; with reduced motion
+   `--duration` is 0 and nothing animates. */
+.secondary-button.tables__roll.tables__die {
+  animation: tables-die-in calc(var(--duration) * 2) var(--ease);
+}
+
+button.secondary-button.tables__roll {
+  animation: tables-roll-in calc(var(--duration) * 2) var(--ease);
+}
+
+@keyframes tables-die-in {
+  from {
+    border-color: transparent;
+    background-color: var(--color-surface);
+    color: var(--color-text-strong);
+  }
+}
+
+@keyframes tables-roll-in {
+  from {
+    border-color: var(--color-text-muted);
+    background-color: transparent;
+    color: var(--color-text-muted);
+  }
 }
 
 .tables__die-sizer,
@@ -392,20 +443,21 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
 }
 
 .tables__die-input::placeholder {
-  color: var(--color-text-muted);
+  color: currentColor;
+  opacity: 1; /* the table's own die when the field is empty: as readable as typed text */
 }
 
 .tables__die-input:focus-visible {
   outline: none;
 }
 
-.tables__die[aria-invalid='true'],
-.tables__die:has(.tables__die-input[aria-invalid='true']) {
-  box-shadow: inset 0 0 0 var(--stroke) var(--color-danger);
+.secondary-button.tables__roll.tables__die[aria-invalid='true'],
+.secondary-button.tables__roll.tables__die:has(.tables__die-input[aria-invalid='true']) {
+  color: var(--color-danger);
 }
 
-.tables__die:focus-within {
-  box-shadow: inset 0 0 0 var(--stroke) var(--color-mana-1);
+.secondary-button.tables__roll.tables__die:focus-within {
+  color: var(--color-mana-1);
 }
 
 .tables__dice-warning {

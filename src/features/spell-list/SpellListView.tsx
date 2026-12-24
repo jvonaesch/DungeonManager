@@ -20,8 +20,8 @@ import { parseNotation } from '../dice/notation';
 import { MarkdownField } from '../text/MarkdownField';
 import { InlineField } from '../text/InlineField';
 import { InlineMarkdown } from '../text/TextView';
-import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
+import { libraryEntries } from '../cards/cardMenu';
 import { openSpellLibrary } from '../library/libraryPicker';
 import {
   SPELL_DETAIL_KEYS,
@@ -36,7 +36,8 @@ import { useSpellLookup } from './useSpellLookup';
 import { LinkedName } from '../library/LinkedName';
 import { libraryFallback } from '../library/libraryRef';
 import { EntryBody } from '../library/LibraryEntryCard';
-import { isSynced, resolveSpell } from './spellLinks';
+import { globalLink, isSynced, libraryLink, resolveSpell } from './spellLinks';
+import type { LibraryScope } from '../library/libraryStore';
 import { spellLinkItems } from './spellLinkMenu';
 import { nameEditable, sourceOf, writeSource } from './spellSource';
 import {
@@ -319,8 +320,13 @@ function SpellCard({
   const rollKind = spellRollKind(spell);
   const draggingSelf = useRef(false);
   const [enlarged, setEnlarged] = useState(false);
-  const library = useSaveToLibrary<LibrarySpell>(spell, useSpellLibrary);
-  /** The options of the `...` button; a right click on the card shows them too, followed by the library entries. */
+  // Saving to the library (the bookmark or the menu) links the card to the entry it saved.
+  const linkSaved = (scope: LibraryScope) => {
+    if (own.link) return;
+    onChange({ link: scope === 'global' ? globalLink(spell.name.trim()) : libraryLink(spell.name.trim()) });
+  };
+  const library = useSaveToLibrary<LibrarySpell>(spell, useSpellLibrary, linkSaved);
+  /** The options of the `...` button; a right click on the card shows them too, with the *Library* submenu. */
   const optionItems = (): MenuEntry[] => [
     ...(tabEdit
       ? []
@@ -335,6 +341,7 @@ function SpellCard({
     'separator' as const,
     { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
     { label: 'Move down', icon: 'chevron-down' as const, disabled: index === count - 1, onSelect: () => onMove(1) },
+    ...libraryEntries(library.items),
     'separator' as const,
     { label: 'Remove spell', icon: 'trash' as const, danger: true, onSelect: onRemove },
   ];
@@ -433,7 +440,7 @@ function SpellCard({
       onContextMenu={(e) => {
         if (!live || e.defaultPrevented || isTextField(e.target)) return;
         e.preventDefault();
-        openMenu({ x: e.clientX, y: e.clientY }, [...optionItems(), 'separator', ...library.items], `${name} options`);
+        openMenu({ x: e.clientX, y: e.clientY }, optionItems(), `${name} options`);
       }}
       onDragOver={(e) => {
         if (!acceptsDrag(e) || draggingSelf.current) return;
@@ -519,7 +526,6 @@ function SpellCard({
         ) : (
           <span className="text-muted spell-list__level">{spellLevelLabel(spell.level)}</span>
         )}
-        <SaveToLibraryButton<LibrarySpell> entry={spell} library={useSpellLibrary} noun="spell" />
         <CardEnlargeTool kind="spell" name={name} onEnlarge={() => setEnlarged(true)} />
         <CardOptionsTool
           kind="spell"
@@ -533,6 +539,7 @@ function SpellCard({
       {body}
       <Popup
         open={enlarged}
+        maximised
         titleIcon="cards"
         title={name}
         onClose={() => setEnlarged(false)}

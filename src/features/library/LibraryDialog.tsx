@@ -2,6 +2,7 @@ import { itemStats } from '../items/itemFields';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { Icon } from '../../icons/Icon';
+import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { Segmented } from '../../app/controls/Segmented';
 import { addToCardIndexEntries, hasCardKind } from './cardIndexMenu';
@@ -242,6 +243,7 @@ export function LibraryDialog() {
   const state = useLibraryPicker();
   const open = state.mode !== null;
   const ref = useRef<HTMLDialogElement>(null);
+  useSmoothHeight(ref);
 
   useEffect(() => {
     const dialog = ref.current;

@@ -62,19 +62,20 @@ async function typeInRow(label: string, text: string) {
 }
 
 describe('random table library', () => {
-  it('saves a table from its bookmark button to the campaign and the global library', async () => {
+  it('saves a table from its Library submenu to the campaign and the global library', async () => {
     render(
       <>
         <Harness initial={file} />
         <MenuHost />
       </>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Save Weather to the library' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weather actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Library' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to campaign library' })));
-    expect(screen.getByText('Saved to campaign library')).toBeInTheDocument();
     expect(await fs.exists(TABLE_LIBRARY_FILE)).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save Weather to the library' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weather actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Library' }));
     await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Save to global library' })));
     expect(useTableLibrary.getState().global).toEqual([{ name: 'Weather', rows: [{ text: 'Sun' }, { text: 'Rain' }] }]);
   });

@@ -5,7 +5,7 @@ import { CardIndexView } from './CardIndexView';
 import { CARD_DRAG_TYPE, FEATURE_DRAG_TYPE, ITEM_DRAG_TYPE } from './cardEdits';
 import { takeSheetItemLink } from '../items/itemLinks';
 import { newCardIndex, type CardIndex } from '../../types/cardIndex';
-import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
+import { isSubmenu, useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
 import { useDocuments } from '../documents/documentStore';
 import { newStatSheet } from '../../types/statSheet';
 import { parseDataFile, serializeDataFile } from '../../types/dataFile';
@@ -49,10 +49,12 @@ function Harness({ initial = start, mode = 'view' }: { initial?: CardIndex; mode
   );
 }
 
+/** The open menu's items, with the items of its submenus (the *Library* entries are in one). */
 const items = (): MenuItem[] =>
   useMenuStore
     .getState()
-    .open!.items.filter((i): i is Exclude<MenuEntry, 'separator'> => i !== 'separator') as MenuItem[];
+    .open!.items.flatMap((i) => (i !== 'separator' && isSubmenu(i) ? [i, ...i.submenu] : [i]))
+    .filter((i): i is Exclude<MenuEntry, 'separator'> => i !== 'separator') as MenuItem[];
 const choose = (label: string) =>
   act(() =>
     items()

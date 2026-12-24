@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
 import { useGameSystem } from '../../systems/campaignSystem';
 import { Icon } from '../../icons/Icon';
 import { useSettings } from '../settings/settingsStore';
@@ -432,43 +433,6 @@ export function DiceRoller() {
       </div>
     </dialog>
   );
-}
-
-/**
- * Smooth resizing: when the height of `box` changes because of what is inside it (a field that wraps onto more lines,
- * a row of rolled dice, the *Natural 20!* line appearing), it animates from the old height to the new one, so everything
- * below it slides along instead of jumping. Not with reduced motion (`--duration` is 0 then).
- */
-function useSmoothHeight(box: React.RefObject<HTMLElement | null>, deps: unknown[]) {
-  useEffect(() => {
-    const el = box.current;
-    if (!el || typeof ResizeObserver === 'undefined' || typeof el.animate !== 'function') return;
-    // The height the box has when nothing is animating.
-    let settled = el.getBoundingClientRect().height;
-    const observer = new ResizeObserver(() => {
-      // While the animation runs the height is the animated one: nothing to learn from it.
-      if (el.getAnimations().length) return;
-      const after = el.getBoundingClientRect().height;
-      const before = settled;
-      settled = after;
-      const duration = parseFloat(getComputedStyle(el).getPropertyValue('--duration')) * 2;
-      if (!duration || before === after || before <= 0) return;
-      const animation = el.animate(
-        [
-          { height: `${before}px`, overflow: 'hidden' },
-          { height: `${after}px`, overflow: 'hidden' },
-        ],
-        { duration, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-      );
-      // The content may have changed again meanwhile: the box then ends at whatever its natural height is.
-      animation.addEventListener('finish', () => {
-        settled = el.getBoundingClientRect().height;
-      });
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
 }
 
 /** Number of sides of a custom die (d1 to d1000); applied with Enter or when leaving the field. */

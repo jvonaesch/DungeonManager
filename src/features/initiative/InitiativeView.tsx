@@ -64,7 +64,7 @@ import { AddSourceCard, type AddSource } from './AddSourceCard';
 import { StrikeTools } from './StrikeTools';
 import { hitPointsAfter, type StrikeKind } from './strike';
 import { carriesDamage, damageKind, readDamageDrag, rollDamageAt, type DamageDrag } from './damageDrag';
-import { Avatar, CardEditToggle, HitPointsBlock, SheetSourceIcon } from './CombatantParts';
+import { Avatar, CardEditToggle, HitPointsBlock, SheetNameButton, SheetSourceIcon } from './CombatantParts';
 import { sheetWithResourceUsed, sheetWithTurnStarted, startTurn, withResourceUsed } from './resources';
 import { useDocuments } from '../documents/documentStore';
 import {
@@ -827,14 +827,9 @@ function ParticipantRow({
                   className="combatant__name-input"
                 />
               ) : p.statSheet && sheet ? (
-                <button
-                  type="button"
-                  className="combatant__name combatant__name--link"
-                  title={`Open ${displayName(p.statSheet)}`}
-                  onClick={(e) => openSheet(p.statSheet!, groupId, e)}
-                >
+                <SheetNameButton path={p.statSheet} onOpen={(e) => openSheet(p.statSheet!, groupId, e)}>
                   {p.name}
-                </button>
+                </SheetNameButton>
               ) : (
                 <span className="combatant__name">{p.name}</span>
               )}

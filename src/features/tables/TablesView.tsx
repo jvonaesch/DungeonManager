@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import type { RollTable, Tables } from '../../types/tables';
@@ -7,7 +8,7 @@ import { useRoller } from '../dice/rollerStore';
 import { parseNotation } from '../dice/notation';
 import { openMenu, type MenuEntry } from '../../app/menu/menuStore';
 import { confirm } from '../../app/dialogs/confirmStore';
-import { dirname, displayName, isMarkdownPath } from '../campaign/fs/paths';
+import { dirname, displayName } from '../campaign/fs/paths';
 import { useCampaign } from '../campaign/campaignStore';
 import { creatureSearchNow, openCreatureSearch } from '../sources/openCreatureSearch';
 import { dataFileLabels, newDataFile } from '../../types/dataFile';
@@ -19,15 +20,13 @@ import { useTableFocus } from './tableFocus';
 import { focusAnchor } from './focusAnchor';
 import { updateTableLinks } from '../documents/references';
 import { useWorkspace } from '../workspace/workspaceStore';
-import { fileTypeIcon, fileTypeLabel, useFileType } from '../campaign/fileType';
-import { useNoteIcon } from '../text/useNoteIcon';
+import { useFileType } from '../campaign/fileType';
 import { useNameField } from '../documents/namedFiles';
 import { TitleField } from '../documents/TitleField';
 import { InlineField } from '../text/InlineField';
 import { InlineMarkdown } from '../text/TextView';
 import { findTable } from '../text/anchors';
 import { listFiles, wikiInsertFor } from '../text/links';
-import type { DataFileType } from '../../types/dataFile';
 import { dropZone, isAfter, type DropZone } from '../party/dropZone';
 import { droppedAsCopy, moveOrCopy } from '../workspace/dragCopy';
 import { OVER_CARD, useDropHighlight } from '../party/useDropHighlight';
@@ -36,9 +35,10 @@ import { CARD_DRAG_TYPE } from '../cards/cardEdits';
 import { SPELL_DRAG_TYPE } from '../spell-list/spellListEdits';
 import { useFocusNew } from '../stat-sheet/useFocusNew';
 import { MAX_REROLLS, diceLabel, diceMismatch, firstRowNumber, rowForRoll, tableDice } from './tableDice';
-import { Popup } from '../../app/dialogs/Popup';
+import { Popup, PopupHeaderSlot } from '../../app/dialogs/Popup';
+import { libraryEntries } from '../cards/cardMenu';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from '../cards/cardTools';
-import { SaveToLibraryButton } from '../library/SaveToLibraryButton';
+import type { LibraryScope } from '../library/libraryStore';
 import { useSaveToLibrary } from '../library/useSaveToLibrary';
 import { openTableLibrary } from '../library/libraryPicker';
 import { fromLibraryTable, useTableLibrary } from '../library/tableLibrary';
@@ -88,6 +88,7 @@ import {
 } from './rowLink';
 import '../../styles/stat-sheet.css';
 import '../../styles/tables.css';
+import '../../styles/library.css';
 
 /**
  * The view of a random tables file: roll tables as cards. A table is rolled with one die that has as many
@@ -105,11 +106,18 @@ export interface TablesViewProps {
   onChange: (next: Tables) => void;
   /** Only the cards, without the file's heading and the add buttons (a preview of one table in a text). */
   bare?: boolean;
+  /**
+   * The table as the whole body of a popup (a library entry, an enlarged card): no frame, no head (the popup's title is
+   * the name) and the roll button goes into the popup's header (`PopupHeaderSlot`).
+   */
+  popout?: boolean;
   /** A table card of a card index that is linked to the library: the icon after its name and the link entries of its menu. */
   linkOptions?: {
     /** The name of a linked card, a link that opens the library entry (instead of the inline markdown). */
     name?: (text: string) => ReactNode;
     items?: MenuEntry[];
+    /** After the card was saved to a library (its bookmark): links the card to the entry it saved. */
+    onSaved?: (scope: LibraryScope) => void;
   };
 }
 
@@ -137,6 +145,7 @@ export function TablesView({
   writable,
   onChange,
   bare = false,
+  popout,
   linkOptions,
 }: TablesViewProps) {
   const tree = useCampaign((s) => s.tree);
@@ -518,6 +527,7 @@ export function TablesView({
             <TableCard
               key={table.id}
               linkOptions={linkOptions}
+              popout={popout}
               table={table}
               filePath={path}
               tabEdit={tabEdit}
@@ -595,9 +605,9 @@ export function TablesView({
 }
 
 /**
- * What a linked entry stands for, at the right end of its row (under the remove × in edit mode): the icon of the
- * file's type, or for a table of a tables file a table icon that shows and rolls that table. Nothing for plain
- * entries and for links to files that don't exist.
+ * What a linked entry stands for, at the right end of its row (under the remove × in edit mode): for a table of a
+ * tables file (or a table card of a card index) a table icon that shows and rolls that table. Nothing for plain
+ * entries, for links to other files (no file type icon) and for links to files that don't exist.
  */
 function RowTarget({
   text,
@@ -631,18 +641,10 @@ function RowTarget({
         <Icon name="table" size={14} label="Show and roll the table of this entry" />
       </button>
     );
-  return <RowFileIcon path={target} type={type} />;
+  return null;
 }
 
-/** The icon of a linked entry's file type; the tooltip names it. */
-function RowFileIcon({ path, type }: { path: string; type: DataFileType | null | undefined }) {
-  const noteIcon = useNoteIcon(path);
-  return (
-    <span className="tables__row-file-icon" title={isMarkdownPath(path) ? 'Text' : fileTypeLabel(type)}>
-      <Icon name={isMarkdownPath(path) ? noteIcon : fileTypeIcon(type)} size={14} />
-    </span>
-  );
-}
+const noop = () => {};
 
 /** Whether the element is something typed in (an input or text area), where mouse selection must not start a drag. */
 function isTextField(el: EventTarget): boolean {
@@ -651,6 +653,7 @@ function isTextField(el: EventTarget): boolean {
 
 function TableCard({
   linkOptions,
+  popout,
   table,
   filePath,
   tabEdit,
@@ -687,6 +690,7 @@ function TableCard({
   onTableDragEnd,
 }: {
   linkOptions?: TablesViewProps['linkOptions'];
+  popout?: TablesViewProps['popout'];
   table: RollTable;
   filePath: string;
   tabEdit: boolean;
@@ -732,6 +736,11 @@ function TableCard({
   /** A name or row is being typed in: its element is not draggable meanwhile, so text can be selected with the mouse. */
   const [naming, setNaming] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
+  // The table alone as a file, for the rollable copy in the enlarged popup.
+  const enlargedFile = useMemo<Tables>(
+    () => ({ type: 'tables', version: 1, name: '', tables: [table] }) as unknown as Tables,
+    [table],
+  );
   /** The entry being typed in (its editor is open); the others show their markdown. */
   const [active, setActive] = useState<string | null>(null);
   /** The text an entry had when typing in it started, for Escape. */
@@ -748,8 +757,8 @@ function TableCard({
   const first = firstRowNumber(table);
   const mismatch = edit ? diceMismatch(table) : null;
 
-  const library = useSaveToLibrary(table, useTableLibrary);
-  /** The options of the `...` button; a right click on the card shows them too, followed by the library entries. */
+  const library = useSaveToLibrary(table, useTableLibrary, linkOptions?.onSaved);
+  /** The options of the `...` button; a right click on the card shows them too, with the *Library* submenu. */
   const optionItems = (): MenuEntry[] => [
     ...(tabEdit
       ? []
@@ -761,6 +770,7 @@ function TableCard({
           },
         ]),
     ...(linkOptions?.items?.length ? [...linkOptions.items, 'separator' as const] : []),
+    ...libraryEntries(library.items),
     { label: 'Remove table', icon: 'trash' as const, danger: true, onSelect: onRemove },
   ];
 
@@ -866,10 +876,30 @@ function TableCard({
             ? ' tables__row--drop-after'
             : '';
 
+  const headerSlot = useContext(PopupHeaderSlot);
+  const rollButton = (
+    <button
+      type="button"
+      className="secondary-button tables__roll"
+      disabled={!canRoll}
+      title={
+        canRoll
+          ? `Roll ${label} on ${name}`
+          : table.dice
+            ? 'Add a row to roll on this table'
+            : 'Add at least two rows to roll on this table'
+      }
+      onClick={onRoll}
+    >
+      <Icon name="d20" size={14} />
+      {label}
+    </button>
+  );
+
   return (
     <li
       data-editing={edit || undefined}
-      className={`card tables__card${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
+      className={`card tables__card${popout ? ' tables__card--popout' : ''}${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       data-table-id={table.id}
       tabIndex={-1}
@@ -877,7 +907,7 @@ function TableCard({
         // Rows open their own menu (and prevent the default first).
         if (!live || e.defaultPrevented || isTextField(e.target)) return;
         e.preventDefault();
-        openMenu({ x: e.clientX, y: e.clientY }, [...optionItems(), 'separator', ...library.items], `${name} options`);
+        openMenu({ x: e.clientX, y: e.clientY }, optionItems(), `${name} options`);
       }}
       onDragOver={(e) => {
         // Rows and files land in the gap under the pointer (a row also carries its file, so it comes first).
@@ -1006,30 +1036,11 @@ function TableCard({
             {linkOptions?.name?.(name) ?? <InlineMarkdown path={filePath} text={name} />}
           </h3>
         )}
-        {edit ? (
-          <DieField table={table} name={name} onDice={onDice} />
-        ) : (
-          <button
-            type="button"
-            className="secondary-button tables__roll"
-            disabled={!canRoll}
-            title={
-              canRoll
-                ? `Roll ${label} on ${name}`
-                : table.dice
-                  ? 'Add a row to roll on this table'
-                  : 'Add at least two rows to roll on this table'
-            }
-            onClick={onRoll}
-          >
-            <Icon name="d20" size={14} />
-            {label}
-          </button>
-        )}
+        {/* The chain of a linked table sits between the name and the roll button (or the die field). */}
+        <CardLinkTool kind="table" link={table.link} />
+        {edit ? <DieField table={table} name={name} onDice={onDice} /> : popout ? null : rollButton}
         {mismatch && <DiceWarning table={table} name={name} mismatch={mismatch} onDice={onDice} />}
         {/* The tools come last, in the place they have on every card (see cardTools.tsx). */}
-        <CardLinkTool kind="table" link={table.link} />
-        <SaveToLibraryButton entry={table} library={useTableLibrary} noun="table" />
         {linkOptions && <CardEnlargeTool kind="table" name={name} onEnlarge={() => setEnlarged(true)} />}
         <CardOptionsTool
           kind="table"
@@ -1039,20 +1050,22 @@ function TableCard({
           onDone={editing && !tabEdit ? onToggleEdit : undefined}
         />
       </header>
+      {popout && headerSlot && createPortal(rollButton, headerSlot)}
 
       {linkOptions && (
-        <Popup open={enlarged} titleIcon="table" title={name} onClose={() => setEnlarged(false)}>
-          <p className="text-muted">{label}</p>
-          <ol className="tables__rows tables__rows--large" aria-label={`Rows of ${name}`}>
-            {table.rows.map((row, i) => (
-              <li key={row.id} className="tables__row">
-                <span className="tables__row-number num-value">{first + i}</span>
-                <span className="tables__row-text">
-                  <InlineMarkdown path={filePath} text={row.text} />
-                </span>
-              </li>
-            ))}
-          </ol>
+        // The layout of a library table's popup (library/LibraryEntryCard.tsx): the table drawn as a rollable card.
+        <Popup open={enlarged} fit titleIcon="table" title={name} onClose={() => setEnlarged(false)}>
+          <div className="library-card" data-kind="tables">
+            <TablesView
+              path={filePath}
+              tables={enlargedFile}
+              mode="view"
+              writable={false}
+              onChange={noop}
+              bare
+              popout
+            />
+          </div>
         </Popup>
       )}
 

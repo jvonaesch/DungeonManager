@@ -10,7 +10,7 @@
 - **Phone: the playback bar of an extension (Bard) stays visible and usable while the files popup is open** instead of being covered by it.
 - **Cards: while a card is edited, the `...` button is a tick that finishes editing.**
 - **Card index files have no Edit / View toggle any more:** each card is edited with its own pencil.
-- **Random tables: the die field in edit mode has a dashed frame,** so it is clearly editable.
+- **Random tables: the die field in edit mode is a thick dashed frame on a transparent background, with frame, dice icon and text in one colour,** so it is clearly an input.
 - **Cards: the bookmark and enlarge buttons are hidden while a card is edited** (everything else keeps its place).
 - **Random tables: rolling a table opens a simpler dice popup** with just the roll, the result and *Roll again* (Settings → *Always use the full dice popup* brings the full one back).
 - **Dice roller (experimental): type the roll in a text field** at the top, where dice show as chips with a cross; the die buttons and steppers moved to *Advanced*.
@@ -27,3 +27,16 @@
 - **Dice roller: *Natural 20* and *Natural 1* only show for a roll of d20s alone** (`1d20`, `6d20`, `2d20kh1`, advantage, disadvantage, also with a constant added), not when mixed with other dice.
 - **Dice roller: *Roll again* (and Enter) uses what is typed in the dice field,** even if Enter was not pressed in the field first.
 - **Dice roller: `ke` keeps the most extreme dice** (furthest from the die's average): `2d20ke1` is an *emphasis roll* (on a tie the better roll counts). Also a new *Extreme* choice under *Sum* in Advanced.
+- **Stat sheet: the hit points tile has a bar** under the numbers, the same as on initiative and party cards.
+- **Enlarged cards use the library popup layout:** an enlarged feature, item or spell card opens large and an enlarged random table can be rolled in its popup.
+- **Popups: the icon next to a title stays level with its first row, and the *(campaign library)* note moves under the title when there is no room beside it.**
+- **Random tables: a row that is just a link no longer shows the icon of its file type** (the icon that shows and rolls a linked table stays).
+- **Saving a card to the library from its bookmark now links it right away,** for features, items, spells and random tables in a card index (as the menu already did).
+- **Random table cards: the link icon of a linked table sits left of the roll button.**
+- **Random tables: the random table popup has its roll button in the header and the table fills the whole popup; switching a table card between view and edit mode no longer moves the die by a pixel.**
+- **Cards: the bookmark button is gone; saving a card to the library is in a *Library* submenu of its `...` and right-click menu** (it still links the card to the saved entry).
+- **Initiative: the roll initiative button no longer gets a thin outline on hover.**
+- **Random tables: the roll button turns blue on hover; the die field in edit mode stays gray.**
+- **Random tables: with motion enabled, switching a table card between view and edit mode fades the roll button and the die field into each other.**
+- **Popups resize smoothly with motion enabled,** e.g. an enlarged random table growing when its roll result shows.
+- **Hover previews on linked names:** characters in the initiative, party and card index preview their stat sheet on hover.

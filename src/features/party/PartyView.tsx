@@ -18,7 +18,7 @@ import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
 import { CombatantBar, barViewMenu, useBarPanel } from '../initiative/CombatantBar';
 import { carriesDamage, damageKind, readDamageDrag, rollDamageAt } from '../initiative/damageDrag';
-import { Avatar, CardEditToggle, HitPointsBlock, SheetSourceIcon } from '../initiative/CombatantParts';
+import { Avatar, CardEditToggle, HitPointsBlock, SheetNameButton, SheetSourceIcon } from '../initiative/CombatantParts';
 import {
   isSynced,
   linkedSheetOf,
@@ -468,16 +468,12 @@ function MemberCard({
                 className="combatant__name-input"
               />
             ) : member.statSheet && sheet ? (
-              <button
-                type="button"
-                className="combatant__name combatant__name--link"
-                title={`Open ${displayName(member.statSheet)}`}
-                onClick={(e) =>
-                  openInOtherTile(member.statSheet!, groupId, wantsBackgroundTab(e) ? 'background' : true)
-                }
+              <SheetNameButton
+                path={member.statSheet}
+                onOpen={(e) => openInOtherTile(member.statSheet!, groupId, wantsBackgroundTab(e) ? 'background' : true)}
               >
                 {name}
-              </button>
+              </SheetNameButton>
             ) : (
               <span className="combatant__name">{name}</span>
             )}

@@ -680,6 +680,14 @@ function LinkedTableCard({
             )
           : undefined,
         items: writable ? [...tableLinkEntries(card, lookup, apply)] : [],
+        // Saving the card to the library links it to the entry it saved.
+        onSaved: writable
+          ? (scope) => {
+              if (card.link) return;
+              const name = shown.name.trim();
+              onReplace({ ...card, link: scope === 'global' ? globalTableLink(name) : libraryTableLink(name) });
+            }
+          : undefined,
       }}
       onChange={change}
     />

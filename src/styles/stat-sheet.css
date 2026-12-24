@@ -370,6 +370,33 @@
   font-size: 0.95rem;
 }
 
+/* The bar under the hit points of a stat sheet, an initiative card and a party card (hitPoints.tsx). */
+.hp-bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+/* In the stat sheet's value row (a wrapping flex row) the bar takes a row of its own. */
+.hp-bar--block {
+  flex: 1 0 100%;
+  margin-top: 2px;
+}
+
+.hp-bar__fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-mana-1), var(--color-mana-2));
+  transition: width var(--duration) var(--ease);
+}
+
+.hp-bar--down .hp-bar__fill,
+.combatant--down .hp-bar__fill {
+  background: var(--color-danger);
+}
+
 /* A state the game system names next to the hit points, e.g. Draw Steel's Winded or Dying. */
 .hp__state {
   margin-left: 8px;
