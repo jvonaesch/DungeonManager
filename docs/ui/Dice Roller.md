@@ -62,6 +62,7 @@ The top of the popup says what is rolled (`rollHeading()` in `rollHeading.ts`):
 | --- | --- |
 | `2d6+3`, `d20 - 1` | Dice plus or minus a modifier (`d20` = `1d20`) |
 | `1d8 + 2d6 + 1` | Mixed dice in one roll |
+| `2d6 1d8`, `d20 4d6kh3` | Two dice separated by a space only are read as joined by a plus |
 | `4d6kh3`, `2d20kl1`, `2d20k` | Keep the highest / lowest *n* dice (`k` = `kh`, no number = 1) |
 | `4d6dl1`, `5d10dh2` | Drop the lowest / highest *n* dice |
 | `adv`, `dis`, `d20 adv`, `1d20 disadvantage` | Advantage / disadvantage: `2d20kh1` / `2d20kl1` |
@@ -83,7 +84,7 @@ A roll is a list of **dice groups** plus one modifier. The chips of the [[#Text 
 
 ## Text input
 
-*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the die type row (one line that scrolls sideways) sits right below it, and the other visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** with a cross that removes it (and the plus next to it), unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing. Enter rolls the text ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
+*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the die type row (one line that scrolls sideways) sits right below it, and the other visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** with a cross that removes it (and the plus next to it), unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing. A small **plus button** on the right of the field adds a `1d6` group (*Add dice*). Enter rolls the text ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
 
 ## Advanced: visual controls, keep highest or lowest
 

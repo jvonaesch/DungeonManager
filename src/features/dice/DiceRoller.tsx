@@ -18,7 +18,7 @@ import {
 import { DieFace } from './DieFace';
 import { DIE_SIDES, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
 import { rollHeading } from './rollHeading';
-import { MAX_DICE, MAX_MODIFIER, useRoller } from './rollerStore';
+import { MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
 import '../../styles/dice-roller.css';
 
 // CodeMirror is loaded when the popup first shows the text input, not with the app.
@@ -206,17 +206,28 @@ export function DiceRoller() {
         {!simple && (
           <section className="dice-roller__controls" aria-label="Dice">
             <div className="dice-roller__text">
-              <Suspense fallback={<span className="dice-roller__text-loading text-muted">{notation}</span>}>
-                <DiceInput
-                  text={notation}
-                  label="Roll"
-                  placeholder="e.g. 2d6+3, 1d8+2d6, 4d6kh3, adv+x"
-                  invalid={!!typeError}
-                  describedBy={typeError ? 'dice-roller-notation-error' : undefined}
-                  onChange={() => setTypeError(null)}
-                  onSubmit={(value) => setTypeError(rollNotation(value))}
-                />
-              </Suspense>
+              <div className="dice-roller__text-row">
+                <Suspense fallback={<span className="dice-roller__text-loading text-muted">{notation}</span>}>
+                  <DiceInput
+                    text={notation}
+                    label="Roll"
+                    placeholder="e.g. 2d6+3, 1d8+2d6, 4d6kh3, adv+x"
+                    invalid={!!typeError}
+                    describedBy={typeError ? 'dice-roller-notation-error' : undefined}
+                    onChange={() => setTypeError(null)}
+                    onSubmit={(value) => setTypeError(rollNotation(value))}
+                  />
+                </Suspense>
+                <button
+                  type="button"
+                  className="icon-button icon-button--small dice-roller__add"
+                  title="Add dice"
+                  onClick={state.addGroup}
+                  disabled={dice.groups.length >= MAX_GROUPS}
+                >
+                  <Icon name="plus" size={14} label="Add dice" />
+                </button>
+              </div>
               {typeError && (
                 <p id="dice-roller-notation-error" className="dice-roller__error" role="alert">
                   {typeError}
