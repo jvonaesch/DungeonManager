@@ -76,6 +76,14 @@ describe('dice roller popup', () => {
     expect(screen.getByRole('group', { name: 'Modifier', hidden: true })).toBeInTheDocument();
   });
 
+  it('adds a die group with the plus next to the text input', async () => {
+    useSettings.setState({ diceAnimation: false });
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add dice', hidden: true }));
+    expect(useRoller.getState().dice.groups).toHaveLength(2);
+  });
+
   it('sums only the highest dice with the advanced option', () => {
     useSettings.setState({ diceAnimation: false });
     render(<App />);
