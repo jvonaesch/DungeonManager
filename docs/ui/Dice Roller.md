@@ -128,6 +128,10 @@ The list is saved **per campaign** in `.dungeon-manager/common-rolls.json` (see 
 }
 ```
 
+## Simple popup
+
+Rolls on a random table open a reduced popup (`openRoller(…, { simple: true })`, `simple` in the roller store): the title, the dice and the total, the result target note and **Roll again**. The die type, count and modifier controls, *Advanced*, the [[#Common rolls]] panel and the history are left out. Any other roll opens the full popup, and so does every roll with *Always use the full dice popup* on in [[Settings]] (`fullDicePopup`, off by default).
+
 ## Natural 20
 
 When a kept d20 shows a 20, the die turns gold (`--color-crit`, see [[Visual Style#Theme tokens]]) with a soft glow, pops and sends out a burst ring, the total turns gold and a **Natural 20!** badge with a star appears. Screen readers hear "natural 20" with the die and the total. A 20 on a dropped die (e.g. disadvantage) does not count. With reduced motion only the colours, glow and badge remain. History entries of such rolls carry a star.

@@ -10,3 +10,4 @@
 - **Card index files have no Edit / View toggle any more:** each card is edited with its own pencil.
 - **Random tables: the die field in edit mode has a dashed frame,** so it is clearly editable.
 - **Cards: the bookmark and enlarge buttons are hidden while a card is edited** (everything else keeps its place).
+- **Random tables: rolling a table opens a simpler dice popup** with just the roll, the result and *Roll again* (Settings → *Always use the full dice popup* brings the full one back).
