@@ -12,3 +12,4 @@
 - **Cards: the bookmark and enlarge buttons are hidden while a card is edited** (everything else keeps its place).
 - **Random tables: rolling a table opens a simpler dice popup** with just the roll, the result and *Roll again* (Settings → *Always use the full dice popup* brings the full one back).
 - **Dice roller (experimental): type the roll in a text field** at the top, where dice show as chips with a cross; the die buttons and steppers moved to *Advanced*.
+- **Random tables: the die button stays level with the first line of a wrapping title.**
