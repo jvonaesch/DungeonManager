@@ -149,6 +149,12 @@
   flex: none;
 }
 
+/* A card being edited hides its bookmark and enlarge button but keeps their place, so the head does not shift. */
+.card[data-editing] .feature__bookmark,
+.card[data-editing] .card-index__enlarge {
+  visibility: hidden;
+}
+
 /* The body of a card shown large in a popup. */
 .card-index__large {
   min-width: min(60ch, 100%);

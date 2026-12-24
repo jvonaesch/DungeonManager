@@ -867,6 +867,7 @@ function TableCard({
 
   return (
     <li
+      data-editing={edit || undefined}
       className={`card tables__card${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       data-table-id={table.id}

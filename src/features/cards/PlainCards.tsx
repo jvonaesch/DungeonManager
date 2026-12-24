@@ -139,6 +139,7 @@ function PlainCard({
       aria-label={name}
       data-card-id={cardId}
       data-rarity={rarity}
+      data-editing={editToggle?.editing || undefined}
       tabIndex={-1}
       onContextMenu={(e) => {
         if (!live || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;

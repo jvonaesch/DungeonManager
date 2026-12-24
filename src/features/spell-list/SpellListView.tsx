@@ -425,6 +425,7 @@ function SpellCard({
 
   return (
     <li
+      data-editing={edit || undefined}
       className={`card tables__card spell-list__card${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       data-spell-id={own.id}
