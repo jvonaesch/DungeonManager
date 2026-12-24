@@ -187,7 +187,7 @@ describe('dice roller additions', () => {
     render(<App />);
     act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot', undefined, { simple: true }));
     expect(screen.getByRole('button', { name: 'Roll again', hidden: true })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add dice', hidden: true })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Die type', hidden: true })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Advanced', hidden: true })).toBeNull();
     act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot'));
     expect(screen.getByRole('button', { name: 'Advanced', hidden: true })).toBeInTheDocument();

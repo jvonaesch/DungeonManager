@@ -18,8 +18,7 @@ A popup that rolls dice and shows the result. It opens from the **Roll dice** bu
                  ├─────────────────────────────────┤
                  │ [1d8×] + [2d6×] + 3             │  text input, Enter rolls (dice as chips)
                  │ − Advanced                      │
-                 │ [1d8 ×] [2d6 ×]       + Add dice│  dice groups
-                 │ d4 d6 d8 d10 d12 d20 d100       │  standard die type
+                 │ d4 d6 d8 d10 d12 d20 d100 ›     │  standard die type, one line, scrolls sideways
                  │ Dice − 2 +       Modifier − +3 +│
                  │ │ (d3) Custom die  Sides [ 3 ]│ │  any die size
                  │ └ Sum All Highest Lowest      ┘ │  keep highest / lowest
@@ -80,7 +79,7 @@ The token `x` stands for the **sum of all flat bonuses of the previous roll**, i
 
 ## Mixed dice
 
-A roll is a list of **dice groups** plus one modifier. The chips under the result show the groups; click one to select it, × removes it, **Add dice** adds a `1d6` group. The die type picker, the *Dice* stepper and the advanced options act on the selected group. Groups are separated by a `+` in the result.
+A roll is a list of **dice groups** plus one modifier. The chips of the [[#Text input]] show the groups (a cross removes one; a `+` adds one by typing). The die type picker, the *Dice* stepper and the advanced options act on the last group of the roll. Groups are separated by a `+` in the result.
 
 ## Text input
 
@@ -90,7 +89,7 @@ A roll is a list of **dice groups** plus one modifier. The chips under the resul
 
 The **Advanced** toggle (plus icon) reveals:
 
-- **Dice groups, die type, Dice and Modifier steppers**: the click-only way to build a roll.
+- **Die type** (one line that scrolls sideways), **Dice** and **Modifier** steppers: the click-only way to change a roll. The dice groups themselves are the chips of the text input.
 - **Custom die**: a switch for [[#Any die size|dice of any size]].
 - **Sum: All / Highest / Lowest**: sum only the *k* highest or lowest dice of the selected group. Choosing Highest or Lowest with one die switches to two dice.
 - **Keep** stepper: *k*, from 1 to one less than the number of dice.

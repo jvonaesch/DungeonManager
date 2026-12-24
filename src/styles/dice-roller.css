@@ -181,10 +181,15 @@
 }
 
 .dice-roller__types {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
-  justify-items: center;
+  /* One line that scrolls sideways when the popup is narrow. */
+  display: flex;
   gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.dice-roller__types > .dice-roller__type {
+  flex: none;
 }
 
 .dice-roller__type {
@@ -314,8 +319,9 @@ kbd {
 .dice-input__chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 2px 0 8px;
+  gap: 4px;
+  min-height: 1.9em;
+  padding: 3px 4px 3px 10px;
   border-radius: 999px;
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 var(--stroke) var(--color-border);
@@ -347,36 +353,7 @@ kbd {
   color: var(--color-danger);
 }
 
-/* ---- Dice groups ---- */
-.dice-roller__groups {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.dice-roller__group-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.dice-roller__group {
-  display: inline-flex;
-  align-items: stretch;
-  border: var(--stroke) solid var(--color-border);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.dice-roller__group:has([aria-checked='true']) {
-  border-color: var(--color-border-strong);
-  background: var(--color-mana-soft);
-}
-
-.dice-roller__group-select,
-.dice-roller__group-remove,
+/* ---- Chips of the advanced options ---- */
 .dice-roller__chip {
   padding: 3px 8px;
   border: 0;
@@ -389,26 +366,11 @@ kbd {
     background-color var(--duration) var(--ease);
 }
 
-.dice-roller__group-select[aria-checked='true'] {
-  color: var(--color-mana-1);
-  font-weight: 600;
-}
-
-.dice-roller__group-remove {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 6px;
-  color: var(--color-text-muted);
-}
-
-.dice-roller__group-select:hover,
-.dice-roller__group-remove:hover,
 .dice-roller__chip:hover {
   color: var(--color-text-strong);
   background: var(--color-hover);
 }
 
-.dice-roller__add,
 .dice-roller__advanced-toggle {
   display: inline-flex;
   align-items: center;
