@@ -182,4 +182,18 @@ describe('dice roller additions', () => {
     expect(screen.getByRole('status', { name: 'Total', hidden: true })).toHaveTextContent('natural 20');
     vi.restoreAllMocks();
   });
+
+  it('shows only the roll, the result and Roll again in the simple popup', () => {
+    render(<App />);
+    act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot', undefined, { simple: true }));
+    expect(screen.getByRole('button', { name: 'Roll again', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add dice', hidden: true })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Die type', hidden: true })).toBeNull();
+    act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot'));
+    expect(screen.getByRole('radiogroup', { name: 'Die type', hidden: true })).toBeInTheDocument();
+    // The setting forces the full popup.
+    useSettings.setState({ fullDicePopup: true });
+    act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot', undefined, { simple: true }));
+    expect(screen.getByRole('radiogroup', { name: 'Die type', hidden: true })).toBeInTheDocument();
+  });
 });
