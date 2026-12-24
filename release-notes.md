@@ -8,3 +8,4 @@
 - **Phone: the playback bar of an extension (Bard) stays visible and usable while the files popup is open** instead of being covered by it.
 - **Cards: while a card is edited, the `...` button is a tick that finishes editing.**
 - **Card index files have no Edit / View toggle any more:** each card is edited with its own pencil.
+- **Random tables: the die field in edit mode has a dashed frame,** so it is clearly editable.
