@@ -222,7 +222,7 @@ export function DiceRoller() {
                   type="button"
                   className="icon-button icon-button--small dice-roller__add"
                   title="Add dice"
-                  onClick={state.addGroup}
+                  onClick={() => state.addGroup(system.addDice)}
                   disabled={dice.groups.length >= MAX_GROUPS}
                 >
                   <Icon name="plus" size={14} label="Add dice" />
@@ -240,10 +240,10 @@ export function DiceRoller() {
                   key={sides}
                   type="button"
                   role="radio"
-                  aria-checked={group.sides === sides}
+                  aria-checked={dice.groups[dice.groups.length - 1]?.sides === sides}
                   aria-label={`d${sides}`}
                   className="dice-roller__type"
-                  onClick={() => setGroup(active, { sides })}
+                  onClick={() => setGroup(dice.groups.length - 1, { sides })}
                 >
                   <DieFace sides={sides} size={36} />
                 </button>

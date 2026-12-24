@@ -82,7 +82,8 @@ interface RollerState {
   stop: () => void;
   /** Changes one dice group and rolls again. */
   setGroup: (index: number, patch: Partial<DiceGroup>) => void;
-  addGroup: () => void;
+  /** Adds a dice group (default 1d20) and rolls; the dice popup passes the die its game system adds. */
+  addGroup: (group?: DiceGroup) => void;
   removeGroup: (index: number) => void;
   selectGroup: (index: number) => void;
   /** Changes the modifier; only the total is updated. */
@@ -249,11 +250,11 @@ export const useRoller = create<RollerState>()(
           set({ active: index });
           start({ ...dice, groups });
         },
-        addGroup: () => {
+        addGroup: (group = { count: 1, sides: 20 }) => {
           const { dice } = get();
           if (dice.groups.length >= MAX_GROUPS) return;
           set({ active: dice.groups.length });
-          start({ ...dice, groups: [...dice.groups, { count: 1, sides: 6 }] });
+          start({ ...dice, groups: [...dice.groups, normaliseGroup(group)] });
         },
         removeGroup: (index) => {
           const { dice, active } = get();

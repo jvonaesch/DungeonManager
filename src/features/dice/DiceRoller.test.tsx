@@ -81,7 +81,19 @@ describe('dice roller popup', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add dice', hidden: true }));
-    expect(useRoller.getState().dice.groups).toHaveLength(2);
+    expect(useRoller.getState().dice.groups).toEqual([
+      { count: 1, sides: 20 },
+      { count: 1, sides: 20 },
+    ]);
+  });
+
+  it('puts the die kind buttons on the last group of the roll', () => {
+    useSettings.setState({ diceAnimation: false });
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add dice', hidden: true }));
+    fireEvent.click(screen.getByRole('radio', { name: 'd8', hidden: true }));
+    expect(useRoller.getState().dice.groups.map((g) => g.sides)).toEqual([20, 8]);
   });
 
   it('sums only the highest dice with the advanced option', () => {
