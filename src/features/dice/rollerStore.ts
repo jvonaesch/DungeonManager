@@ -67,12 +67,14 @@ interface RollerState {
   history: HistoryEntry[];
   /** Where the total goes when a caller asked for it (e.g. "Entered as initiative"), shown in the popup. */
   resultTarget?: string;
+  /** The reduced popup (only the roll, the result and *Roll again*), used for random table rolls. */
+  simple: boolean;
 
   /**
    * Opens the popup and rolls immediately. With `onResult`, the revealed total (and that of every reroll or
    * modifier change until the next roll is opened) is passed back, e.g. to enter it as initiative.
    */
-  openRoller: (dice?: DiceRoll, label?: string, onResult?: ResultCallback) => void;
+  openRoller: (dice?: DiceRoll, label?: string, onResult?: ResultCallback, options?: { simple?: boolean }) => void;
   close: () => void;
   /** Rolls the current dice again. */
   reroll: () => void;
@@ -212,11 +214,13 @@ export const useRoller = create<RollerState>()(
         shuffling: false,
         rollId: 0,
         history: [],
+        simple: false,
 
-        openRoller: (dice, label, onResult) => {
+        openRoller: (dice, label, onResult, options) => {
           resultCallback = onResult;
           set({
             open: true,
+            simple: !!options?.simple && !useSettings.getState().fullDicePopup,
             label,
             title: undefined,
             extra: undefined,

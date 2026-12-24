@@ -35,6 +35,7 @@ The search box above the tabs filters the settings of **all** tabs at once: whil
 | Play | Show un-set proficiencies on creatures | on / off | off | The same for creature sheets |
 | Play | Animate dice rolls | on / off | on | Shuffles the numbers for ~0.5 s in the [[Dice Roller]]; always off when motion is reduced |
 | Play | Rolling a hit die uses it up | on / off | on | Pressing the roll button of a hit die on a sheet takes one die from the dice left ([[Stat Sheet View#Hit dice]]) |
+| Play | Always use the full dice popup | on / off | off | Random table rolls open the full [[Dice Roller]] instead of the [[Dice Roller#Simple popup|simple popup]] |
 | Play | Keep rolling until stopped | on / off | off | The dice keep shuffling until `Enter` or **Stop** is pressed ([[Dice Roller#Behaviour]]); needs dice animation and full motion |
 | Play | Show the minus sign of healing rolls | on / off | off | Negative damage rolls (`-1d8-4`) heal; they show as a green button without the sign unless this is on ([[Dice Roller#Healing rolls]]) |
 | Play | Roll history | on / off | off | Lists recent rolls in the dice popup, kept across reloads ([[Dice Roller#Roll history]]) |

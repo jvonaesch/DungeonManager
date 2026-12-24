@@ -256,6 +256,7 @@ export function TablesView({
         },
         { target: `Row highlighted in ${name}` },
       ),
+      { simple: true },
     );
   };
 

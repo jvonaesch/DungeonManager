@@ -363,6 +363,12 @@ function SettingsContent({ shown }: { shown: boolean }) {
                     onChange={(keepRolling) => settings.update({ keepRolling })}
                   />
                   <Toggle
+                    label="Always use the full dice popup"
+                    hint="Random table rolls open the popup with all its controls instead of the simple one."
+                    checked={settings.fullDicePopup}
+                    onChange={(fullDicePopup) => settings.update({ fullDicePopup })}
+                  />
+                  <Toggle
                     label="Show the minus sign of healing rolls"
                     hint="A negative roll (-1d8-4) heals instead of hurting. It is drawn as a green button without the sign; this shows the sign too."
                     checked={settings.showHealingSign}

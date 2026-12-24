@@ -35,6 +35,8 @@ export interface Settings {
   diceAnimation: boolean;
   /** Keep the dice shuffling until Enter or Stop is pressed instead of stopping after ~0.5 s. */
   keepRolling: boolean;
+  /** Every roll opens the full dice popup; off: random table rolls open the simple one (roll, result, Roll again). */
+  fullDicePopup: boolean;
   /** Show the minus sign of healing rolls (`-1d8-4`); hidden by default (the button is green instead). */
   showHealingSign: boolean;
   /** Pressing the roll button of a hit die uses one of the dice left. */
@@ -102,6 +104,7 @@ export const defaultSettings: Settings = {
   showNotes: true,
   diceAnimation: true,
   keepRolling: false,
+  fullDicePopup: false,
   showHealingSign: false,
   spendHitDieOnRoll: true,
   rollHistory: false,
