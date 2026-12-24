@@ -356,6 +356,13 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
   display: inline-grid;
 }
 
+/* A dashed frame in the mana colour, so the die is clearly an editable field and not the roll button. */
+.tables__die {
+  border-style: dashed;
+  border-color: var(--color-mana-1);
+  cursor: text;
+}
+
 .tables__die-sizer,
 .tables__die-input {
   grid-area: 1 / 1;
