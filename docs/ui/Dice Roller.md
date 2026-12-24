@@ -68,9 +68,9 @@ The top of the popup says what is rolled (`rollHeading()` in `rollHeading.ts`):
 | `adv`, `dis`, `d20 adv`, `1d20 disadvantage` | Advantage / disadvantage: `2d20kh1` / `2d20kl1` |
 | `2d20kh1 + x`, `adv + x`, `1d20 − x + 2` | `x` is the modifier of the previous roll (see [[#Carrying the bonus over]]) |
 | `d%` | `1d100` |
-| `2d7`, `d3`, `1d1000` | Any die size from d2 to d1000 |
+| `2d7`, `d3`, `1d1000` | Any die size from d1 to d1000 |
 
-Limits: dice with 2 to 1000 sides (`MIN_SIDES`, `MAX_SIDES`); 1–20 dice per group; up to 6 groups; modifier −99 to +99 (after `x` is filled in); `x` at most once. Dice cannot be subtracted. `formatNotation()` writes rolls back in the same notation (`1d8 + 4d6kh3 − 1`, with a typographic minus).
+Limits: dice with 1 to 1000 sides (`MIN_SIDES`, `MAX_SIDES`); 1–20 dice per group; up to 6 groups; modifier −99 to +99 (after `x` is filled in); `x` at most once. Dice cannot be subtracted. `formatNotation()` writes rolls back in the same notation (`1d8 + 4d6kh3 − 1`, with a typographic minus).
 
 ### Carrying the bonus over
 
@@ -84,7 +84,7 @@ A roll is a list of **dice groups** plus one modifier. The chips of the [[#Text 
 
 ## Text input
 
-*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the die type row (one line that scrolls sideways) sits right below it, and the other visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** with a cross that removes it (and the plus next to it), unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing. A small **plus button** on the right of the field adds a group (*Add dice*): a single d20, or what the game system sets as `addDice` (Draw Steel: `2d10`). The die kind buttons below replace the die of the **last** group of the roll. Enter rolls the text ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
+*Experimental.* The roll is typed in a text field at the top of the popup (`DiceInput.tsx`, a one-line CodeMirror editor, lazy-loaded); the die type row (one line that scrolls sideways; the *Count* field of the current die sits at the right end of the *Advanced* row below it) sits right below it, and the other visual controls moved to [[#Advanced: visual controls, keep highest or lowest|Advanced]]. It works like the [[Markdown Fields|markdown fields]]: no outline, and a die that reads as a die (`2d6`, `4d6kh3`, `d%`) is drawn as an inline **chip** in the heading font of the die buttons; a cross that removes it (and the plus next to it, then the focus goes to *Roll again*, not into the text) grows in when the chip is hovered, and a right-click on the chip offers *Remove*, unless the cursor is on it, then it is plain text again. A doubled plus (`+ +`) is reduced to one while typing, and typing a second die after a space inserts the plus at once, and a typed plus gets a space on each side (deleting is not touched). Typing more dice in a group, more sides or more groups than the limits (`MAX_DICE`, `MAX_SIDES`, `MAX_GROUPS`) is blocked at once. A long roll wraps onto several lines (with motion enabled the text box and the row of rolled dice animate their height, so the popup grows and shrinks smoothly), with the add button beside the bottom one. A **Count** field (the shared number field with arrows) at the right end of the die type row sets how many dice the current group rolls. A small **plus button** on the right of the field adds a group (*Add dice*): a single d20, or what the game system sets as `addDice` (Draw Steel: `2d10`). The die kind buttons below replace the die of the **last** group of the roll. Enter rolls the text and leaves the field for the *Roll again* button, so the cursor disappears and Enter rolls again (a plus left dangling at the end is cleared then) ([[#Notation]]); an unreadable roll underlines the text and says why. The field always shows the current roll, also after the buttons or a common roll changed it.
 
 ## Advanced: visual controls, keep highest or lowest
 
@@ -99,7 +99,7 @@ Dropped dice are shown faded and announced as "dropped". The roll in words under
 
 ## Any die size
 
-The die type picker only holds the standard dice. Any other size is an advanced configuration: the **Custom die** switch (with a circle) in the advanced options switches the selected group to the last custom size used (d3 at first) and shows a **Sides** field (2 to 1000); `Enter` or leaving the field rolls with the new size. Switching it off goes back to a d20. Typed notation such as `2d7` or `1d30` works too. Dice without a shape of their own are drawn as a circle.
+The die type picker only holds the standard dice. Any other size is an advanced configuration: the **Custom die** switch (with a circle) in the advanced options switches the selected group to the last custom size used (d3 at first) and shows a **Sides** field (1 to 1000); `Enter` or leaving the field rolls with the new size. Switching it off goes back to a d20. Typed notation such as `2d7` or `1d30` works too. Dice without a shape of their own are drawn as a circle.
 
 ## System outcome
 
@@ -160,7 +160,7 @@ With *Roll history* turned on in [[Settings]] (off by default), every revealed r
 | `DiceRoll` | `{ groups: DiceGroup[], modifier }` |
 | `DiceResult` | `{ dice, groups: { rolls, kept }[], total }` |
 
-`DieSides` is any whole number from 2 to 1000; `DIE_SIDES` lists the standard dice and `isStandardDie()` / `isValidSides()` check sizes.
+`DieSides` is any whole number from 1 to 1000; `DIE_SIDES` lists the standard dice and `isStandardDie()` / `isValidSides()` check sizes.
 
 Helpers: `dice(count, sides, modifier)` and `d20(bonus, 'normal' | 'advantage' | 'disadvantage')` build rolls; `roll(dice, random?)` rolls them (the random source is injectable for tests); `keptDice()` decides which dice count (ties drop the later die); `hasNatural20()` / `hasNatural1()` check a result for a kept 20 / 1 on a d20.
 

@@ -125,7 +125,7 @@ describe('changing the dice', () => {
     useRoller.getState().openRoller();
     expect(useRoller.getState().rollNotation('1d8 + 2d6 + 1')).toBeNull();
     expect(useRoller.getState().dice.groups).toHaveLength(2);
-    expect(useRoller.getState().rollNotation('2d1')).toContain('d1');
+    expect(useRoller.getState().rollNotation('2d0')).toContain('d0');
   });
 });
 

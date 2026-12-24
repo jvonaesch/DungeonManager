@@ -5,7 +5,7 @@ export type DieSides = number;
 /** The standard dice, offered as buttons in the popup and drawn with their own shape. */
 export const DIE_SIDES: readonly DieSides[] = [4, 6, 8, 10, 12, 20, 100];
 
-export const MIN_SIDES = 2;
+export const MIN_SIDES = 1;
 export const MAX_SIDES = 1000;
 
 /** Standard dice have their own pictogram; all other sizes are drawn as a circle. */

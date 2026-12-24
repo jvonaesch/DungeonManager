@@ -18,6 +18,7 @@ import {
 import { DieFace } from './DieFace';
 import { DIE_SIDES, formatModifier, formatNotation, MAX_SIDES, MIN_SIDES } from './notation';
 import { rollHeading } from './rollHeading';
+import { NumberField } from '../stat-sheet/fields';
 import { MAX_DICE, MAX_GROUPS, MAX_MODIFIER, useRoller } from './rollerStore';
 import '../../styles/dice-roller.css';
 
@@ -38,6 +39,8 @@ export function DiceRoller() {
   const showHistory = useSettings((s) => s.rollHistory);
   const ref = useRef<HTMLDialogElement>(null);
   const rollButton = useRef<HTMLButtonElement>(null);
+  const textBox = useRef<HTMLDivElement>(null);
+  const resultBox = useRef<HTMLElement>(null);
   // null: open automatically when the active group keeps only some dice or uses a custom die size. Once toggled, the choice
   // sticks until reload, so someone who types rolls keeps the Roll field in reach.
   const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
@@ -53,6 +56,9 @@ export function DiceRoller() {
     }
     if (!open && dialog.open) dialog.close?.();
   }, [open]);
+
+  useSmoothHeight(textBox, [open, simple]);
+  useSmoothHeight(resultBox, [open, simple]);
 
   const group: DiceGroup = dice.groups[active] ?? dice.groups[0];
   const keep = effectiveKeep(group);
@@ -129,6 +135,7 @@ export function DiceRoller() {
         <section
           className={`dice-roller__result${natural20 ? ' dice-roller__result--natural20' : ''}${natural1 ? ' dice-roller__result--natural1' : ''}`}
           aria-busy={shuffling}
+          ref={resultBox}
         >
           <ul className="dice-roller__dice" aria-label="Rolled dice">
             {dice.groups.map((g, gi) => {
@@ -205,7 +212,7 @@ export function DiceRoller() {
 
         {!simple && (
           <section className="dice-roller__controls" aria-label="Dice">
-            <div className="dice-roller__text">
+            <div className="dice-roller__text" ref={textBox}>
               <div className="dice-roller__text-row">
                 <Suspense fallback={<span className="dice-roller__text-loading text-muted">{notation}</span>}>
                   <DiceInput
@@ -215,6 +222,7 @@ export function DiceRoller() {
                     invalid={!!typeError}
                     describedBy={typeError ? 'dice-roller-notation-error' : undefined}
                     onChange={() => setTypeError(null)}
+                    onDone={() => rollButton.current?.focus()}
                     onSubmit={(value) => setTypeError(rollNotation(value))}
                   />
                 </Suspense>
@@ -249,16 +257,29 @@ export function DiceRoller() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="text-button dice-roller__advanced-toggle"
-              aria-expanded={showAdvanced}
-              aria-controls="dice-roller-advanced"
-              onClick={() => setAdvancedOpen(!showAdvanced)}
-            >
-              <Icon name={showAdvanced ? 'minus' : 'plus'} size={14} />
-              Advanced
-            </button>
+            <div className="dice-roller__advanced-row">
+              <button
+                type="button"
+                className="text-button dice-roller__advanced-toggle"
+                aria-expanded={showAdvanced}
+                aria-controls="dice-roller-advanced"
+                onClick={() => setAdvancedOpen(!showAdvanced)}
+              >
+                <Icon name={showAdvanced ? 'minus' : 'plus'} size={14} />
+                Advanced
+              </button>
+              <span className="stat__inline dice-roller__count">
+                <span className="text-muted">Count</span>
+                <NumberField
+                  label="Count"
+                  value={group.count}
+                  min={1}
+                  max={MAX_DICE}
+                  editable
+                  onChange={(count) => setGroup(active, { count })}
+                />
+              </span>
+            </div>
             {showAdvanced && (
               <div id="dice-roller-advanced" className="dice-roller__advanced">
                 <div className="dice-roller__steppers">
@@ -379,7 +400,39 @@ export function DiceRoller() {
   );
 }
 
-/** Number of sides of a custom die (d2 to d1000); applied with Enter or when leaving the field. */
+/**
+ * Smooth resizing: when the first child of `box` (a field that wraps onto more lines, a row of rolled dice) changes
+ * its height, the box animates from its old height to the new one, so everything below it slides along instead of
+ * jumping. Not with reduced motion (`--duration` is 0 then).
+ */
+function useSmoothHeight(box: React.RefObject<HTMLElement | null>, deps: unknown[]) {
+  useEffect(() => {
+    const el = box.current;
+    const content = el?.firstElementChild;
+    if (!el || !content || typeof ResizeObserver === 'undefined' || typeof el.animate !== 'function') return;
+    let contentHeight = content.getBoundingClientRect().height;
+    const observer = new ResizeObserver(() => {
+      const next = content.getBoundingClientRect().height;
+      const after = el.getBoundingClientRect().height;
+      const before = after - (next - contentHeight);
+      contentHeight = next;
+      const duration = parseFloat(getComputedStyle(el).getPropertyValue('--duration')) * 2;
+      if (!duration || before === after || before <= 0) return;
+      el.animate(
+        [
+          { height: `${before}px`, overflow: 'hidden' },
+          { height: `${after}px`, overflow: 'hidden' },
+        ],
+        { duration, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+      );
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
+/** Number of sides of a custom die (d1 to d1000); applied with Enter or when leaving the field. */
 function SidesField({ sides, onChange }: { sides: number; onChange: (sides: number) => void }) {
   const [text, setText] = useState(String(sides));
   const value = Number(text);

@@ -17,7 +17,7 @@
 
 .dice-roller[open] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(460px, calc(100vw - 32px)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) min(420px, calc(100vw - 32px)) minmax(0, 1fr);
   align-items: start;
   gap: 12px;
 }
@@ -180,6 +180,22 @@
   border-bottom: var(--stroke) solid var(--color-border);
 }
 
+.dice-roller__advanced-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The count of the current die, at the right end of the Advanced row. */
+.dice-roller__count {
+  flex: none;
+}
+
+.dice-roller__count .num-field__input {
+  width: 2.4ch;
+}
+
 .dice-roller__types {
   /* One line that scrolls sideways when the popup is narrow. */
   display: flex;
@@ -190,6 +206,15 @@
 
 .dice-roller__types > .dice-roller__type {
   flex: none;
+}
+
+/* Centred when they fit; auto margins (not justify-content) keep the first die reachable when the row scrolls. */
+.dice-roller__types > .dice-roller__type:first-child {
+  margin-left: auto;
+}
+
+.dice-roller__types > .dice-roller__type:last-child {
+  margin-right: auto;
 }
 
 .dice-roller__type {
@@ -291,10 +316,14 @@ kbd {
 
 .dice-roller__text-row {
   display: flex;
-  align-items: center;
+  /* With a roll that wraps onto several lines, the plus button stays level with the last one (the text baseline;
+     the first value is the fallback where last-baseline alignment is missing). */
+  align-items: flex-end;
+  align-items: last baseline;
   gap: 4px;
 }
 
+/* The roll takes the free width. */
 .dice-roller__text-row > .dice-input,
 .dice-roller__text-row > .dice-roller__text-loading {
   flex: 1 1 auto;
@@ -304,13 +333,27 @@ kbd {
 /* The add button hugs the chips: a small plus with little padding. */
 .dice-roller__add {
   flex: none;
-  padding: 2px;
+  /* Not a grid or flex box: the button's baseline is that of a line of text in the font of the roll, so the row can
+     put it on the baseline of the roll's last line and the plus sits level with that text. */
+  display: block;
+  padding: 2px 6px;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.dice-roller__add svg {
+  vertical-align: middle;
 }
 
 .dice-input .cm-editor {
   background: transparent;
   outline: none;
   font-size: 1.05rem;
+  /* The font of the pills (and the die buttons). */
+  font-family: var(--font-heading);
+  font-weight: 600;
 }
 
 .dice-input .cm-editor.cm-focused {
@@ -324,6 +367,8 @@ kbd {
 
 .dice-input .cm-line {
   padding: 0;
+  /* Tighter spaces around the plus signs between the pills. */
+  word-spacing: -0.3em;
 }
 
 .dice-input .cm-placeholder {
@@ -337,30 +382,69 @@ kbd {
 .dice-input__chip {
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  /* Air between the lines when the roll wraps. */
+  margin-block: 3px;
   min-height: 1.7em;
-  padding: 1px 4px 1px 7px;
+  padding: 2px 12px;
   border-radius: 999px;
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 var(--stroke) var(--color-border);
+  /* The font of the labels on the die buttons. */
+  font-family: var(--font-heading);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
+/* The cross takes no room until the pill is hovered (or holds focus); then the pill grows by a slot at its right end
+   and the cross sits in the exact centre of that slot (two bars instead of a glyph, so nothing is off-centre). */
 .dice-input__remove {
-  display: inline-grid;
-  place-items: center;
-  width: 1em;
-  height: 1em;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 0;
+  align-self: stretch;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-text-muted);
-  font: inherit;
-  font-size: 0.8em;
-  line-height: 1;
+  font-size: 0; /* hides the × glyph; the bars below are the cross */
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.3);
   cursor: pointer;
-  transition: color var(--duration) var(--ease);
+  transition:
+    width var(--duration) var(--ease),
+    margin var(--duration) var(--ease),
+    opacity var(--duration) var(--ease),
+    transform var(--duration) var(--ease),
+    color var(--duration) var(--ease);
+}
+
+.dice-input__remove::before,
+.dice-input__remove::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 2px;
+  margin: -1px 0 0 -4.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.dice-input__remove::after {
+  transform: rotate(-45deg);
+}
+
+.dice-input__chip:hover .dice-input__remove,
+.dice-input__remove:focus-visible {
+  width: 24px;
+  margin-right: -9px; /* the slot reaches into the padding, so its centre is about half a pill height from the rounded end */
+  opacity: 1;
+  transform: none;
 }
 
 .dice-input__remove:hover {
@@ -398,6 +482,10 @@ kbd {
 
 .dice-roller__advanced-toggle {
   align-self: flex-start;
+}
+
+.dice-roller__advanced-row > .dice-roller__advanced-toggle {
+  align-self: auto;
 }
 
 /* ---- Advanced: keep highest / lowest ---- */
@@ -794,7 +882,7 @@ kbd {
 /* ---- Narrow windows: no room beside the roller, so the common rolls go below it ---- */
 @media (width < 900px) {
   .dice-roller[open] {
-    grid-template-columns: min(460px, calc(100vw - 32px));
+    grid-template-columns: min(420px, calc(100vw - 32px));
     justify-content: center;
   }
 
