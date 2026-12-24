@@ -11,3 +11,4 @@
 - **Random tables: the die field in edit mode has a dashed frame,** so it is clearly editable.
 - **Cards: the bookmark and enlarge buttons are hidden while a card is edited** (everything else keeps its place).
 - **Random tables: rolling a table opens a simpler dice popup** with just the roll, the result and *Roll again* (Settings → *Always use the full dice popup* brings the full one back).
+- **Dice roller (experimental): type the roll in a text field** at the top, where dice show as chips with a cross; the die buttons and steppers moved to *Advanced*.

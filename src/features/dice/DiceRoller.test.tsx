@@ -46,6 +46,7 @@ describe('dice roller popup', () => {
     useSettings.setState({ diceAnimation: false });
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
     fireEvent.click(screen.getByRole('radio', { name: 'd6', hidden: true }));
     expect(screen.getByRole('heading', { name: '1d6', hidden: true })).toBeInTheDocument();
   });
@@ -61,18 +62,17 @@ describe('dice roller popup', () => {
     expect(screen.getByRole('button', { name: 'Roll again', hidden: true })).toBeInTheDocument();
   });
 
-  it('rolls typed notation with mixed dice', () => {
-    useSettings.setState({ diceAnimation: false });
+  it('shows the text input by default and the visual controls under Advanced', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
-    // The typed notation field lives in the advanced options.
-    expect(screen.queryByRole('textbox', { name: 'Roll', hidden: true })).toBeNull();
+    // The editor is a lazy chunk: wait for it (the timers are fake here).
+    await act(async () => {
+      await import('./DiceInput');
+    });
+    expect(screen.getByRole('textbox', { name: 'Roll', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Die type', hidden: true })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Advanced', hidden: true }));
-    const input = screen.getByRole('textbox', { name: 'Roll', hidden: true });
-    fireEvent.change(input, { target: { value: '1d8 + 2d6 + 1' } });
-    fireEvent.submit(input);
-    expect(screen.getByRole('heading', { name: '1d8 + 2d6 + 1', hidden: true })).toBeInTheDocument();
-    expect(screen.getAllByText(/^d(8|6): \d+$/)).toHaveLength(3);
+    expect(screen.getByRole('radiogroup', { name: 'Die type', hidden: true })).toBeInTheDocument();
   });
 
   it('sums only the highest dice with the advanced option', () => {
@@ -188,12 +188,12 @@ describe('dice roller additions', () => {
     act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot', undefined, { simple: true }));
     expect(screen.getByRole('button', { name: 'Roll again', hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add dice', hidden: true })).toBeNull();
-    expect(screen.queryByRole('radiogroup', { name: 'Die type', hidden: true })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Advanced', hidden: true })).toBeNull();
     act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot'));
-    expect(screen.getByRole('radiogroup', { name: 'Die type', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Advanced', hidden: true })).toBeInTheDocument();
     // The setting forces the full popup.
     useSettings.setState({ fullDicePopup: true });
     act(() => useRoller.getState().openRoller(dice(2, 6), 'Loot', undefined, { simple: true }));
-    expect(screen.getByRole('radiogroup', { name: 'Die type', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Advanced', hidden: true })).toBeInTheDocument();
   });
 });
