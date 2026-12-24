@@ -103,8 +103,14 @@ describe('changing the dice', () => {
     expect(useRoller.getState().active).toBe(1);
     expect(useRoller.getState().result!.groups).toHaveLength(2);
     useRoller.getState().removeGroup(0);
-    expect(useRoller.getState().dice.groups).toEqual([{ count: 1, sides: 6 }]);
+    expect(useRoller.getState().dice.groups).toEqual([{ count: 1, sides: 20 }]);
     expect(useRoller.getState().active).toBe(0);
+  });
+
+  it('adds the die a game system asks for', () => {
+    useRoller.getState().openRoller(dice(1, 8));
+    useRoller.getState().addGroup({ count: 2, sides: 10 });
+    expect(useRoller.getState().dice.groups[1]).toEqual({ count: 2, sides: 10 });
   });
 
   it('keeps the keep count below the dice count', () => {

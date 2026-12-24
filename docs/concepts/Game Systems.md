@@ -52,7 +52,7 @@ D&D sections: `dnd5e.identity`, `dnd5e.initiative`, `dnd5e.proficiency`, `dnd5e.
 
 ## Rolls
 
-- `checkDice(bonus)`: what an attribute check rolls (`1d20 + bonus`, `2d10 + bonus`), `defaultDice` what the dice popup starts with.
+- `checkDice(bonus)`: what an attribute check rolls (`1d20 + bonus`, `2d10 + bonus`), `defaultDice` what the dice popup starts with, `addDice` (optional) the group its plus button adds (a d20 when absent; Draw Steel sets `2d10`).
 - `commonRolls`: the default *Common rolls* of a campaign that has not changed them ([[Dice Roller#Common rolls]]): Advantage and Disadvantage in D&D, Edge and Bane in Draw Steel.
 - `rollOutcome(result)`: a line under the total, e.g. Draw Steel's tier.
 

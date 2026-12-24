@@ -1,7 +1,7 @@
 import type { AnyIconName } from '../icons/extensionIcons';
 import type { ComponentType, ReactNode } from 'react';
 import type { Command } from '../features/commands/registry';
-import type { DiceResult, DiceRoll } from '../features/dice/dice';
+import type { DiceGroup, DiceResult, DiceRoll } from '../features/dice/dice';
 import type { EquipmentItem, Feature, StatSheet } from '../types/statSheet';
 
 /**
@@ -140,6 +140,8 @@ export interface GameSystem {
   checkDice: (bonus: number) => DiceRoll;
   /** The dice the popup starts with when nothing was rolled yet. */
   defaultDice: DiceRoll;
+  /** The dice group the plus button of the dice popup adds (Draw Steel: 2d10); a single d20 when absent. */
+  addDice?: DiceGroup;
   /** Default entries of the dice popup's *Common rolls* (a campaign can change them). */
   commonRolls: readonly SystemCommonRoll[];
   /** What a roll means beyond its total, shown under it (Draw Steel's power roll tiers); null for nothing. */
