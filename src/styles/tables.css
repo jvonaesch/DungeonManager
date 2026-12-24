@@ -189,6 +189,11 @@
   background: var(--color-surface); /* the slightly darker frame of the initiative stats (.combatant__frame) */
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+  /* As tall as the icon buttons and level with the first line of the title when it wraps (see `.tables__card-head > .icon-button`). */
+  box-sizing: border-box;
+  height: 24px;
+  align-self: flex-start;
+  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 24px) / 2 + var(--title-nudge, 0em));
 }
 
 button.secondary-button.tables__roll:hover:not(:disabled) {
