@@ -134,6 +134,11 @@
  */
 .tables__card-head {
   --title-lh: 1.3;
+  /*
+   * The middle of the title's first line, from its top. `useTitleCentre` (cards/titleCentre.ts) measures it from the real
+   * font of the title; without it (no canvas) the middle of the line box plus the nudge is used.
+   */
+  --title-mid: var(--title-centre, calc(var(--title-lh) * var(--title-size, 1em) / 2 + var(--title-nudge, 0em)));
 }
 
 .card-index__item[data-card-kind='item'] .tables__card-head,
@@ -157,7 +162,7 @@
 .card-index__lead {
   flex: none;
   align-self: flex-start;
-  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 16px) / 2 + var(--title-nudge, 0em));
+  margin-block-start: calc(var(--title-mid) - 16px / 2);
   color: var(--color-text-muted);
 }
 
@@ -165,20 +170,25 @@
   align-self: flex-start;
   width: 28px;
   height: 28px;
-  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 28px) / 2 + var(--title-nudge, 0em));
+  margin-block-start: calc(var(--title-mid) - 28px / 2);
   border-radius: 7px;
 }
 
 /* The buttons after a title (save to library, enlarge, menu) stay level with its first line when the title wraps. */
 .tables__card-head > .icon-button {
   align-self: flex-start;
-  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 24px) / 2 + var(--title-nudge, 0em));
+  margin-block-start: calc(var(--title-mid) - 24px / 2);
 }
 
 /* The link icon after a title (spell, feature, item). */
 .tables__card-head > .spell__link-icon {
   align-self: flex-start;
-  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 12px) / 2);
+  align-items: center;
+  box-sizing: border-box;
+  height: 24px;
+  /* Not the lowercase offset of the links in a text: the head centres it on the title with the margin. */
+  top: 0;
+  margin-block-start: calc(var(--title-mid) - 24px / 2);
 }
 
 /* The name of a stat card with its source icon: the icon is centred with the first line of the name. */
@@ -191,7 +201,7 @@
 
 .card-index__namewrap .combatant__source {
   align-items: center;
-  height: calc(var(--title-lh) * var(--title-size, 1em));
+  height: calc(var(--title-mid) * 2);
 }
 
 .secondary-button.tables__roll {
@@ -207,7 +217,7 @@
   box-sizing: border-box;
   height: 24px;
   align-self: flex-start;
-  margin-block-start: calc((var(--title-lh) * var(--title-size, 1em) - 24px) / 2 + var(--title-nudge, 0em));
+  margin-block-start: calc(var(--title-mid) - 24px / 2);
 }
 
 button.secondary-button.tables__roll:hover {
@@ -754,4 +764,93 @@ button.secondary-button.tables__roll {
 
 .item-fields__add {
   color: var(--color-text-muted);
+}
+
+/*
+ * The chain of a linked card as the last symbol of its title's last line (`CardLinkTool inline`). The box is 12px tall
+ * with its bottom edge on the baseline (`overflow: hidden` makes an inline box's baseline its bottom edge, so the box
+ * is the same in every font), then moved down with a relative offset (which leaves the layout, and so the line spacing,
+ * alone) until its middle is half a cap height above the baseline: the middle of a capital, from the font's own
+ * metrics (`cap`, in the title's font). Mixed-case titles (item and stat cards) take the middle between the x-height
+ * and the cap height.
+ */
+.card-title__link {
+  --glyph-mid: calc(0.5cap);
+  position: relative;
+  top: calc(6px - var(--glyph-mid));
+  display: inline-block;
+  overflow: hidden;
+  width: 12px;
+  height: 12px;
+  margin-inline-start: 6px;
+  line-height: 0;
+  vertical-align: baseline;
+}
+
+.card-index__item[data-card-kind='item'] .card-title__link,
+.card-index__item[data-card-kind='stat'] .card-title__link {
+  --glyph-mid: calc(0.25cap + 0.25ex);
+}
+
+.card-title__link .spell__link-icon {
+  top: 0;
+  color: var(--color-text-muted);
+  display: flex;
+}
+
+/* On an item card of a card index the stats and tags sit together in one slightly darker, rounded box (not in popups or files). */
+.card-index__item[data-card-kind='item'] .item-fields {
+  /* As much padding as the gap between the pills; the box's radius is the pill's plus the padding, so the corners are concentric. */
+  --pill-radius: 13px; /* about half the height of a pill */
+  --pill-gap: 6px;
+  padding: var(--pill-gap);
+  border-radius: calc(var(--pill-radius) + var(--pill-gap));
+  background: var(--color-surface);
+}
+
+/* The pills in it have the colour of the card and a fixed radius. */
+.card-index__item[data-card-kind='item'] .item-fields .item-fields__widget,
+.card-index__item[data-card-kind='item'] .item-fields .tag {
+  border-radius: var(--pill-radius);
+  background: var(--color-surface-raised);
+}
+
+/* Past two rows the pills of an item card fold behind a small gray *Show more* at the bottom of the frame. */
+.item-fields__clip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-fields--folded {
+  position: relative;
+  overflow: hidden; /* the rounded corners clip the fade */
+}
+
+.item-fields__more {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.item-fields__more:hover {
+  color: var(--color-text);
+}
+
+/* Folded: the top of the third row shows under a fade of the frame's colour, with *Show more* on it. */
+.item-fields__more--fade {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  align-self: auto;
+  margin: 0;
+  padding: 18px 12px 6px;
+  border-radius: 0 0 inherit inherit;
+  background: linear-gradient(to bottom, transparent, var(--color-surface) 65%);
+  text-align: start;
 }

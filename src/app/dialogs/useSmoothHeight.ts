@@ -5,6 +5,9 @@ import { useEffect, type RefObject } from 'react';
  * a row of rolled dice, the *Natural 20!* line appearing, the body of a popup changing), it animates from the old height to the new one, so everything
  * below it slides along instead of jumping. Not with reduced motion (`--duration` is 0 then).
  */
+/** The id of the animations of `Reveal`, which a box that animates its height leaves alone. */
+export const REVEAL_ANIMATION = 'reveal';
+
 export function useSmoothHeight(box: RefObject<HTMLElement | null>, deps: unknown[] = []) {
   useEffect(() => {
     const el = box.current;
@@ -15,10 +18,15 @@ export function useSmoothHeight(box: RefObject<HTMLElement | null>, deps: unknow
       // While the animation runs the height is the animated one: nothing to learn from it.
       if (el.getAnimations().length) return;
       const after = el.getBoundingClientRect().height;
+      // A widget enlarging in or shrinking out (`Reveal`) changes the height by itself, frame by frame: just follow it.
+      if (el.getAnimations({ subtree: true }).some((a) => a.id === REVEAL_ANIMATION)) {
+        settled = after;
+        return;
+      }
       const before = settled;
       settled = after;
       const duration = parseFloat(getComputedStyle(el).getPropertyValue('--duration')) * 2;
-      if (!duration || before === after || before <= 0) return;
+      if (!duration || Math.abs(before - after) < 0.5 || before <= 0) return;
       const release = muteScrollbars(el);
       const animation = el.animate(
         [

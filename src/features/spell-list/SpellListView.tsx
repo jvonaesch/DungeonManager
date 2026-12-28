@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
+import { useTitleCentre } from '../cards/titleCentre';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from '../cards/cardTools';
 import { Icon } from '../../icons/Icon';
 import { Popup } from '../../app/dialogs/Popup';
@@ -315,6 +317,11 @@ function SpellCard({
   const change = (patch: Partial<ListedSpell>) => (source ? void writeSource(source, patch) : onChange(patch));
   const [target, setTarget] = useDropHighlight<DropZone>();
   const [naming, setNaming] = useState(false);
+  const headRef = useRef<HTMLElement>(null);
+  useTitleCentre(headRef);
+  // Going into edit mode (or anything else) that changes the height of the card animates it, like a popup.
+  const cardRef = useRef<HTMLElement>(null);
+  useSmoothHeight(cardRef);
   const name = plainName(spell.name).trim() || 'Untitled spell';
   const details = spellDetailRows(spell);
   const rollKind = spellRollKind(spell);
@@ -432,6 +439,7 @@ function SpellCard({
 
   return (
     <li
+      ref={cardRef as React.RefObject<HTMLLIElement>}
       data-editing={edit || undefined}
       className={`card tables__card spell-list__card${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
@@ -461,6 +469,7 @@ function SpellCard({
       }}
     >
       <header
+        ref={headRef}
         className="tables__card-head"
         draggable={live && !naming}
         onFocus={(e) => isTextField(e.target) && setNaming(true)}
@@ -493,6 +502,12 @@ function SpellCard({
             label="Spell name"
             value={own.name}
             fallback={name}
+            display={
+              <>
+                {own.name}
+                <CardLinkTool kind="spell" link={own.link} inline />
+              </>
+            }
             editable
             multiline
             onChange={(next) => onChange({ name: next })}
@@ -508,9 +523,10 @@ function SpellCard({
             ) : (
               <InlineMarkdown path={filePath} text={spell.name} />
             )}
+            <CardLinkTool kind="spell" link={own.link} inline />
           </h3>
         )}
-        <CardLinkTool kind="spell" link={own.link} />
+        {fields && (!source || nameEditable(source)) && <CardLinkTool kind="spell" link={own.link} />}
         {fields ? (
           <span className="attack__field">
             <span className="text-muted">Level</span>

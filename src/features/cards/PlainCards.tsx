@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Reveal } from '../../app/dialogs/Reveal';
+import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
+import { useTitleCentre } from './titleCentre';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from './cardTools';
 import type { CardToolsKind } from './cardToolsConfig';
 import { restMessage, restSheet, type RestKind } from '../stat-sheet/rest';
@@ -131,10 +134,16 @@ function PlainCard({
   rarity,
 }: FrameProps) {
   const [naming, setNaming] = useState(false);
+  const headRef = useRef<HTMLElement>(null);
+  useTitleCentre(headRef);
+  // Going into edit mode (or anything else) that changes the height of the card animates it, like a popup.
+  const cardRef = useRef<HTMLElement>(null);
+  useSmoothHeight(cardRef);
   const [enlarged, setEnlarged] = useState(false);
   const entries = menu.filter((m): m is MenuEntry => m !== null);
   return (
     <div
+      ref={cardRef as React.RefObject<HTMLDivElement>}
       className="card tables__card card-index__plain"
       aria-label={name}
       data-card-id={cardId}
@@ -148,6 +157,7 @@ function PlainCard({
       }}
     >
       <header
+        ref={headRef}
         className="tables__card-head card-index__head"
         draggable={live && !naming}
         onFocus={(e) =>
@@ -285,12 +295,13 @@ export function FeatureCardView({
                 <InlineMarkdown path={path} text={card.source} />
               </span>
             )}
+            <CardLinkTool kind="feature" link={own.link} inline />
           </>
         )
       }
       extras={
         <>
-          {fields && (
+          <Reveal show={!!fields}>
             <InlineField
               path={path}
               label="Feature source"
@@ -300,8 +311,8 @@ export function FeatureCardView({
               onChange={(next) => change({ source: next || undefined })}
               className="feature__source-input"
             />
-          )}
-          <CardLinkTool kind="feature" link={own.link} />
+          </Reveal>
+          {fields && (!source || featureNameEditable(source)) && <CardLinkTool kind="feature" link={own.link} />}
         </>
       }
     >
@@ -349,7 +360,7 @@ export function ItemCardView({
     live,
     () => onChange({ link: undefined }),
   );
-  const statFields = useItemFields({ item: card, edit: fields, onChange: (patch) => change(patch) });
+  const statFields = useItemFields({ item: card, edit: fields, onChange: (patch) => change(patch), fold: true });
   const linkSaved = (scope: LibraryScope) => {
     if (own.link) return;
     onChange({ link: scope === 'global' ? globalItemLink(card.name.trim()) : libraryItemLink(card.name.trim()) });
@@ -383,7 +394,9 @@ export function ItemCardView({
       large={
         fields ? (
           <>
-            {statFields.buttons && <div className="item-fields__buttons">{statFields.buttons}</div>}
+            <Reveal show={!!statFields.buttons} className="reveal--block">
+              <div className="item-fields__buttons">{statFields.buttons}</div>
+            </Reveal>
             {statFields.widgets}
             <MarkdownField
               path={path}
@@ -436,25 +449,29 @@ export function ItemCardView({
               onChange={(next) => change({ name: next })}
             />
           ) : (
+            <>
+              <LinkedName kind="items" link={own.link}>
+                {name}
+              </LinkedName>
+              <CardLinkTool kind="item" link={own.link} inline />
+            </>
+          )
+        ) : own.link ? (
+          <>
             <LinkedName kind="items" link={own.link}>
               {name}
             </LinkedName>
-          )
-        ) : own.link ? (
-          <LinkedName kind="items" link={own.link}>
-            {name}
-          </LinkedName>
+            <CardLinkTool kind="item" link={own.link} inline />
+          </>
         ) : (
           <InlineMarkdown path={path} text={card.name || 'Unnamed item'} />
         )
       }
-      extras={
-        <>
-          <CardLinkTool kind="item" link={own.link} />
-        </>
-      }
+      extras={fields && (!source || itemNameEditable(source)) ? <CardLinkTool kind="item" link={own.link} /> : null}
     >
-      {statFields.buttons && <div className="item-fields__buttons">{statFields.buttons}</div>}
+      <Reveal show={!!statFields.buttons} className="reveal--block">
+        <div className="item-fields__buttons">{statFields.buttons}</div>
+      </Reveal>
       {statFields.widgets}
       {fields ? (
         <MarkdownField

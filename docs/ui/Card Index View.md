@@ -86,3 +86,9 @@ A stat card is drawn like a member of a [[Party View|party]]: portrait, name (op
 **Enlarged cards use the library's popup layout.** A card of a kind the library knows (feature, item, spell, table) enlarges into the same popup as its library entry ([[Library Links#The card]]): features, items and spells large (`maximised`), a table as a **rollable** card (`TablesView` with `bare`, in a `fit` popup) instead of a plain list of rows.
 
 **Saving to the library** is in a *Library* submenu of the `...` menu and the right-click menu of a card (*Save to / Update in global library*, *… campaign library*), not a bookmark button in the head; saving also links the card to the library entry it saved.
+
+## Card head alignment
+
+The icon, picture, link icon, roll button and buttons in a card head are centred with the **first line of the title**, even when the title wraps and whatever its font. `useTitleCentre()` (`features/cards/titleCentre.ts`, used by the heads of card index, random table and spell cards) measures the real font of the title on a canvas (ascent, descent, cap height, x-height, half-leading) and sets `--title-centre` on the head; `tables.css` positions the items from `--title-mid`. Without a canvas (tests) the middle of the line box is used. See [[Visual Style]] and [[index]].
+
+The **link chain** of a linked card (always gray) (`CardLinkTool inline`) is the last symbol of the title's last line, like the source icon of a party member (`.card-title__link` in `tables.css`), a 12px box on the baseline moved by a relative offset so its middle is half a cap height up (`cap`/`ex` units of the title font, so it is text-aligned in any font) without changing the line spacing. While a title is edited as a field the chain stays a head item beside it. Icons next to text are always text-aligned: this is the standard for every new one.

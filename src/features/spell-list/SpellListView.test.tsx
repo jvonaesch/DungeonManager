@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { SpellListView } from './SpellListView';
 import { newSpellList, type SpellList } from '../../types/spellList';
-import { useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
+import { isSubmenu, useMenuStore, type MenuEntry, type MenuItem } from '../../app/menu/menuStore';
 import { useLibraryPicker } from '../library/libraryPicker';
 import { useSpellLibrary } from '../library/spellLibrary';
 import { globalLink } from './spellLinks';
@@ -36,7 +36,8 @@ function Harness({ initial, mode = 'view' }: { initial: SpellList; mode?: 'view'
 const items = (): MenuItem[] =>
   useMenuStore
     .getState()
-    .open!.items.filter((i): i is Exclude<MenuEntry, 'separator'> => i !== 'separator') as MenuItem[];
+    .open!.items.flatMap((i) => (i !== 'separator' && isSubmenu(i) ? [i, ...i.submenu] : [i]))
+    .filter((i): i is Exclude<MenuEntry, 'separator'> => i !== 'separator') as MenuItem[];
 
 beforeEach(() => {
   latest = undefined;

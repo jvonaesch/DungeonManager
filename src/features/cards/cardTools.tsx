@@ -14,13 +14,25 @@ import { CARD_LIBRARY_KIND, CARD_TOOLS, type CardToolsKind } from './cardToolsCo
 export function CardLinkTool({
   kind,
   link,
+  inline,
 }: {
   kind: CardToolsKind;
   link: (LinkTarget & { sync?: boolean }) | undefined;
+  /** Inside the title text, as the last symbol of its last line (like the source icon of a party member), not a head item. */
+  inline?: boolean;
 }) {
   const library = CARD_LIBRARY_KIND[kind];
   if (!CARD_TOOLS[kind].link || !link || !library) return null;
-  return <LinkIcon link={link} kind={library} onOpen={() => openLinkSource(link, library)} />;
+  const icon = <LinkIcon link={link} kind={library} onOpen={() => openLinkSource(link, library)} />;
+  // The word joiner keeps the icon on the line of the last word.
+  return inline ? (
+    <span className="card-title__link">
+      {'\u2060'}
+      {icon}
+    </span>
+  ) : (
+    icon
+  );
 }
 
 /** The Enlarge button of a card head. */

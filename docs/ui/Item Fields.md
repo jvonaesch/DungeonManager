@@ -42,3 +42,7 @@ A rarity colours the frame of the item's picture (item file and item card) and i
 ## On a stat sheet
 
 Rows of a stat sheet's equipment list are one line; the fields and tags an item has (for instance an imported battleaxe's damage and tags) show as read-only pills in the details the row's chevron opens, in view and edit mode. An item with *Damage* can become an attack: [[Stat Sheet View#Attacks from items]]. Editing them happens in the item's own file or card; see [[Item View]].
+
+On an item card of a [[Card Index View|card index]] the stat widgets and the tags share one slightly darker box with rounded corners, the pills in it have the card colour (`.item-fields`, only on the card, not in popups or item files). See [[index]].
+
+**Folding.** Past two rows of pills the rest of an item card's pills is folded: the top of the third row shows under a fade with a small gray *Show more* on it, and clicking it opens the rest in place (not a popup) with the same smooth height transition as the popups (`FoldedFrame` in `ItemFieldBar.tsx`, `useSmoothHeight`); *Show less* closes it. Rows are counted from the real positions of the pills, so it follows the width of the card. Not while editing and not in popups or files.

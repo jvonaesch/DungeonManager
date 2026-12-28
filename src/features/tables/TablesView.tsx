@@ -1,4 +1,7 @@
 import { createPortal } from 'react-dom';
+import { Reveal } from '../../app/dialogs/Reveal';
+import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
+import { useTitleCentre } from '../cards/titleCentre';
 import { useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
@@ -735,6 +738,11 @@ function TableCard({
   const [gap, setGap] = useDropHighlight<RowPlace>();
   /** A name or row is being typed in: its element is not draggable meanwhile, so text can be selected with the mouse. */
   const [naming, setNaming] = useState(false);
+  const headRef = useRef<HTMLElement>(null);
+  useTitleCentre(headRef);
+  // Going into edit mode (or anything else) that changes the height of the card animates it, like a popup.
+  const cardRef = useRef<HTMLElement>(null);
+  useSmoothHeight(cardRef);
   const [enlarged, setEnlarged] = useState(false);
   // The table alone as a file, for the rollable copy in the enlarged popup.
   const enlargedFile = useMemo<Tables>(
@@ -898,6 +906,7 @@ function TableCard({
 
   return (
     <li
+      ref={cardRef as React.RefObject<HTMLLIElement>}
       data-editing={edit || undefined}
       className={`card tables__card${popout ? ' tables__card--popout' : ''}${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
@@ -991,6 +1000,7 @@ function TableCard({
       }}
     >
       <header
+        ref={headRef}
         className="tables__card-head"
         draggable={live && !naming}
         onFocus={(e) => isTextField(e.target) && setNaming(true)}
@@ -1015,7 +1025,10 @@ function TableCard({
             value={table.name}
             fallback={name}
             display={
-              linkOptions?.name?.(table.name.trim()) ?? <InlineMarkdown path={filePath} text={table.name.trim()} />
+              <>
+                {linkOptions?.name?.(table.name.trim()) ?? <InlineMarkdown path={filePath} text={table.name.trim()} />}
+                <CardLinkTool kind="table" link={table.link} inline />
+              </>
             }
             editable
             multiline
@@ -1034,10 +1047,9 @@ function TableCard({
         ) : (
           <h3 className="card__title tables__name">
             {linkOptions?.name?.(name) ?? <InlineMarkdown path={filePath} text={name} />}
+            <CardLinkTool kind="table" link={table.link} inline />
           </h3>
         )}
-        {/* The chain of a linked table sits between the name and the roll button (or the die field). */}
-        <CardLinkTool kind="table" link={table.link} />
         {edit ? <DieField table={table} name={name} onDice={onDice} /> : popout ? null : rollButton}
         {mismatch && <DiceWarning table={table} name={name} mismatch={mismatch} onDice={onDice} />}
         {/* The tools come last, in the place they have on every card (see cardTools.tsx). */}
@@ -1177,7 +1189,7 @@ function TableCard({
                   </span>
                 )}
                 {!edit && <RowTarget text={row.text} path={filePath} files={files} onShow={onShowLinked} />}
-                {edit && (
+                <Reveal show={edit}>
                   <button
                     type="button"
                     className="icon-button icon-button--small tables__row-remove"
@@ -1186,7 +1198,7 @@ function TableCard({
                   >
                     <Icon name="close" size={12} label={`Remove row ${first + i}`} />
                   </button>
-                )}
+                </Reveal>
                 {edit && i === sides - 1 && (
                   <RowGap bottom label={`Add a row to ${name}`} onAdd={() => onInsertRow(sides)} />
                 )}

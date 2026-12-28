@@ -41,3 +41,8 @@
 - **Popups resize smoothly with motion enabled,** e.g. an enlarged random table growing when its roll result shows.
 - **Hover previews on linked names:** characters in the initiative, party and card index preview their stat sheet on hover.
 - **Dice roller:** the Advanced panel only opens when you click it, not when a roll with keep or a custom die is typed.
+- Card heads: icons and buttons are centred with the first line of the title, whatever its font.
+- Item cards: stats and tags sit together in one slightly darker rounded box.
+- Item cards: pills past the second row fold behind a fade with *Show more*.
+- Cards resize smoothly when edit mode changes their height (with motion enabled).
+- Edit-only widgets (item field toggles, feature source, table row remove button) enlarge in and shrink out when you switch modes, with motion enabled.

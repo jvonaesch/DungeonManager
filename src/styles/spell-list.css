@@ -33,6 +33,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  /* Always gray, whatever the colour of the title it sits in. */
+  color: var(--color-text-muted);
   cursor: pointer;
 }
