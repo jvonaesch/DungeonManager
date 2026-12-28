@@ -45,7 +45,7 @@ export function DiceRoller() {
   const resultBox = useRef<HTMLElement>(null);
   // null: open automatically when the active group keeps only some dice or uses a custom die size. Once toggled, the choice
   // sticks until reload, so someone who types rolls keeps the Roll field in reach.
-  const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   // The size the custom die button switches to; follows the last custom size used.
   const [customSides, setCustomSides] = useState(3);
 
@@ -78,7 +78,8 @@ export function DiceRoller() {
 
   // Remember the last custom size (state adjusted during render, see react.dev "You might not need an effect").
   if (customDie && customSides !== group.sides) setCustomSides(group.sides);
-  const showAdvanced = advancedOpen ?? (!!keep || customDie);
+  // Only the user opens the advanced panel (a roll with keep or a custom die, typed or rolled with Enter, does not).
+  const showAdvanced = advancedOpen;
   const waitingForStop = shuffling && keepRolling;
   const notation = formatNotation(dice);
   useEffect(() => {

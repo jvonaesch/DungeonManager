@@ -40,3 +40,4 @@
 - **Random tables: with motion enabled, switching a table card between view and edit mode fades the roll button and the die field into each other.**
 - **Popups resize smoothly with motion enabled,** e.g. an enlarged random table growing when its roll result shows.
 - **Hover previews on linked names:** characters in the initiative, party and card index preview their stat sheet on hover.
+- **Dice roller:** the Advanced panel only opens when you click it, not when a roll with keep or a custom die is typed.

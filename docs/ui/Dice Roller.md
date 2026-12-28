@@ -89,7 +89,7 @@ A roll is a list of **dice groups** plus one modifier. The chips of the [[#Text 
 
 ## Advanced: visual controls, keep highest or lowest
 
-The **Advanced** toggle (plus icon) reveals:
+The **Advanced** toggle (plus icon) reveals (it opens only when the user clicks it, never because a roll uses keep or a custom die):
 
 - **Dice** and **Modifier** steppers. The dice groups themselves are the chips of the text input.
 - **Custom die**: a switch for [[#Any die size|dice of any size]].
