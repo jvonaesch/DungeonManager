@@ -145,6 +145,8 @@ A missing heading or table shows a message in the tile; a missing file stays a m
 
 ### Hover previews
 
+There is **one** hover preview system for the whole app, `HoverPreview.tsx`: anything that carries `data-preview-*` attributes (`previewAttributes()`: links in texts and tables, the linked names of cards, the name buttons of initiative, party and stat cards) gets the same card, and the card **stays while the pointer is on it**: scrolling elsewhere, a layout change or an animation under it do not close it, only leaving the link and the card, a click outside, a key or an enlarge does. Any new hover preview must go through it (set the attributes), never its own popover.
+
 In an open popup (a maximised library card, an enlarged card of a card index) the cards are mounted inside that popup, so they show above it (`previewHost()` in `HoverPreview.tsx`).
 
 The **linked names** of stat sheet features, spells and items and of the cards of a card index (`LinkedName`) preview what they point at too: the card of the file they follow, or else the library entry.

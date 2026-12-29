@@ -21,14 +21,17 @@ export function smoothHeight(el: HTMLElement): () => void {
   const observer = new ResizeObserver(() => {
     // While the animation runs the height is the animated one: nothing to learn from it.
     if (el.getAnimations().length) return;
+    // A box that is as tall as the tallest one of its row (a stretched grid or flex item) changes with its row-mates, and
+    // they with it: they all animate together from their old to their new height, in one go, never one after the other.
+    const stretched = stretchedByRow(el);
     // A widget (`Reveal`) or a box inside (a card in a popup) changes the height by itself, frame by frame: just follow it.
-    if (el.getAnimations({ subtree: true }).some((a) => a.id === REVEAL_ANIMATION || a.id === SMOOTH_ANIMATION)) {
+    // For a stretched box that includes a widget of a row-mate, which drives the whole row frame by frame.
+    const scope = stretched && el.parentElement ? el.parentElement : el;
+    if (scope.getAnimations({ subtree: true }).some((a) => a.id === REVEAL_ANIMATION || a.id === SMOOTH_ANIMATION)) {
       state.height = el.getBoundingClientRect().height;
       return;
     }
-    // A box that is as tall as the tallest one of its row (a stretched grid or flex item) changes with its row-mates, and
-    // they with it: they all animate together from their old to their new height, in one go, never one after the other.
-    const group = stretchedByRow(el)
+    const group = stretched
       ? [...(el.parentElement?.children ?? [])].filter(
           (c): c is HTMLElement => c instanceof HTMLElement && settledHeights.has(c),
         )

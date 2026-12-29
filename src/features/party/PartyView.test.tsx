@@ -372,9 +372,13 @@ describe('right-click on a member card', () => {
     const labels = useMenuStore
       .getState()
       .open!.items.flatMap((i) => (i === 'separator' ? [] : isSubmenu(i) ? [i.label] : [i.label]));
-    expect(labels).toEqual(
-      expect.arrayContaining(['Edit', 'Open stat sheet', 'Move up', 'Move down', 'Remove from party']),
-    );
-    expect(labels.some((l) => /global library/.test(l))).toBe(true);
+    expect(labels).toEqual(expect.arrayContaining(['Edit', 'Move up', 'Move down', 'Remove from party']));
+    // The card index's layout: the link's own submenu holds opening the sheet and the save-to-library entries.
+    const items = useMenuStore.getState().open!.items;
+    const link = items.find((i) => i !== 'separator' && isSubmenu(i) && i.label.startsWith('Linked to'));
+    const inside = link && isSubmenu(link) ? link.submenu.map((e) => (e === 'separator' ? '-' : e.label)) : [];
+    expect(inside).toContain('Open stat sheet');
+    expect(inside).toContain('Unlink');
+    expect(inside.some((l) => /global library/.test(l))).toBe(true);
   });
 });

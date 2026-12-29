@@ -48,7 +48,9 @@ import { canSpendHitDice, type HitDiceSpent } from '../stat-sheet/hitDice';
 import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { openInOtherTile, wantsBackgroundTab } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
-import { dropZone, isAfter, type DropZone } from './dropZone';
+import { layoutLinkMenu } from '../library/linkMenuLayout';
+import { memberLinkParts, useSheetFileMatch } from './memberLinks';
+import { dropZone, isAfter, isNoopDrop, type DropZone } from './dropZone';
 import { useDropHighlight } from './useDropHighlight';
 import {
   MEMBER_DRAG_TYPE,
@@ -88,6 +90,9 @@ export interface PartyViewProps {
 }
 
 const writeSheet = (path: string, sheet: StatSheet) => useDocuments.getState().setText(path, serializeDataFile(sheet));
+
+/** The member being dragged right now (the drag data can't be read while dragging over), to tell moves that change nothing. */
+let draggingMember: { party: string; id: string } | null = null;
 
 const membersFrom = (entries: DroppedEntry[]): PartyMember[] =>
   entries.map((e) => (e.kind === 'sheet' ? memberFromSheet(e.path, e.sheet) : e.member));
@@ -149,7 +154,7 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
     writable && (e.dataTransfer.types.includes(DRAG_TYPE) || e.dataTransfer.types.includes(MEMBER_DRAG_TYPE));
   /**
    * A drop on the view adds what was dropped. A member of this party dropped on a card swaps places with it (middle)
-   * or moves before / after it (edges, see dropZone.ts); dropped on the view outside the cards it moves to the end.
+   * or moves before / after it (edges, see dropZone.ts); dropped on the view outside the cards nothing happens.
    */
   const drop = async (data: DataTransfer, on?: { index: number; zone: DropZone }) => {
     const dragged = data.types.includes(MEMBER_DRAG_TYPE) ? readMemberDrag(data.getData(MEMBER_DRAG_TYPE)) : null;
@@ -158,7 +163,8 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
       const onto = on ? party.members[on.index] : undefined;
       if (on && onto && on.zone === 'swap') return onChange(swapMembers(party, dragged.member.id, onto.id));
       const from = party.members.findIndex((m) => m.id === dragged.member.id);
-      const target = on ? on.index + (isAfter(on.zone) ? 1 : 0) : party.members.length;
+      if (!on) return;
+      const target = on.index + (isAfter(on.zone) ? 1 : 0);
       return onChange(moveMember(party, dragged.member.id, from >= 0 && from < target ? target - 1 : target));
     }
     const fs = useCampaign.getState().fs;
@@ -171,7 +177,13 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
     if (!acceptsDrag(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = e.dataTransfer.types.includes(MEMBER_DRAG_TYPE) ? 'move' : 'copy';
-    setDropping(true);
+    // A member over a card shows that card's own frame (swap / before / after), never the view's on top of it.
+    const onCard =
+      e.dataTransfer.types.includes(MEMBER_DRAG_TYPE) &&
+      e.target instanceof Element &&
+      !!e.target.closest('.party__member');
+    // One of its own members dragged over the view outside the cards stays where it is: no frame, no move.
+    setDropping(!onCard && draggingMember?.party !== path);
   };
 
   /** A party just created from the toolbar starts with its name selected; the file follows the name. */
@@ -271,6 +283,14 @@ export function PartyView({ path, party, mode, writable, onChange, groupId }: Pa
               onRemove={() => onChange({ ...party, members: party.members.filter((m) => m.id !== member.id) })}
               onDropMember={(data, zone) => void drop(data, { index: i, zone })}
               acceptsDrag={acceptsDrag}
+              isNoopDrop={(zone) =>
+                draggingMember?.party === path &&
+                isNoopDrop(
+                  party.members.findIndex((m) => m.id === draggingMember?.id),
+                  i,
+                  zone,
+                )
+              }
             />
           ))}
         </ul>
@@ -319,6 +339,7 @@ function MemberCard({
   onRemove,
   onDropMember,
   acceptsDrag,
+  isNoopDrop,
 }: {
   member: PartyMember;
   index: number;
@@ -335,6 +356,8 @@ function MemberCard({
   onRemove: () => void;
   onDropMember: (data: DataTransfer, zone: DropZone) => void;
   acceptsDrag: (e: DragEvent) => boolean;
+  /** Whether dropping the dragged member of this party in the zone would change nothing (no highlight then). */
+  isNoopDrop: (zone: DropZone) => boolean;
 }) {
   // The pencil puts just this card into edit mode while the tab is in view mode.
   const [editing, setEditing] = useState(false);
@@ -358,6 +381,7 @@ function MemberCard({
   const [barPanel, setBarPanel] = useBarPanel();
   const attacks = sheet?.attacks ?? NO_ATTACKS;
   const library = useSaveToLibrary(sheet ?? ({ name } as StatSheet), useSheetLibrary);
+  const sheetFile = useSheetFileMatch(member);
 
   return (
     <li
@@ -378,6 +402,15 @@ function MemberCard({
           barPanel,
           setBarPanel,
         );
+        const linkMenu = layoutLinkMenu({
+          ...memberLinkParts(
+            member,
+            sheetFile,
+            onUpdate,
+            () => member.statSheet && openInOtherTile(member.statSheet, groupId, true),
+          ),
+          saves: sheet ? library.items : [],
+        });
         if (!live && view.length === 0) return;
         e.preventDefault();
         openMenu(
@@ -385,24 +418,8 @@ function MemberCard({
           !live
             ? view
             : [
-                ...(member.statSheet && sheet
-                  ? [
-                      {
-                        label: 'Open stat sheet',
-                        icon: 'user' as const,
-                        onSelect: () => openInOtherTile(member.statSheet!, groupId, true),
-                      },
-                    ]
-                  : []),
-                ...(member.statSheet && sheet ? ['separator' as const] : []),
-                { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
-                {
-                  label: 'Move down',
-                  icon: 'chevron-down' as const,
-                  disabled: index === count - 1,
-                  onSelect: () => onMove(1),
-                },
-                'separator' as const,
+                // The card index's layout: Edit, the link options (link to the stat sheet file with the member's name,
+                // or the link's own submenu; save-to-library entries in the *Library* submenu), move, remove, then *View*.
                 ...(tabEdit
                   ? []
                   : [
@@ -412,9 +429,18 @@ function MemberCard({
                         onSelect: () => setEditing(!editing),
                       },
                     ]),
+                ...linkMenu,
+                ...(tabEdit && !linkMenu.length ? [] : ['separator' as const]),
+                { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
+                {
+                  label: 'Move down',
+                  icon: 'chevron-down' as const,
+                  disabled: index === count - 1,
+                  onSelect: () => onMove(1),
+                },
+                'separator' as const,
                 { label: 'Remove from party', icon: 'trash' as const, danger: true, onSelect: onRemove },
                 ...(view.length ? (['separator', ...view] as MenuEntry[]) : []),
-                ...(sheet ? (['separator', ...library.items] as MenuEntry[]) : []),
               ],
           `${name} options`,
         );
@@ -427,7 +453,8 @@ function MemberCard({
           return;
         }
         if (!acceptsDrag(e) || !e.dataTransfer.types.includes(MEMBER_DRAG_TYPE)) return;
-        setTarget(dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
+        const zone = dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY);
+        setTarget(isNoopDrop(zone) ? false : zone);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(false);
@@ -445,7 +472,8 @@ function MemberCard({
         if (!acceptsDrag(e) || !e.dataTransfer.types.includes(MEMBER_DRAG_TYPE)) return;
         e.preventDefault();
         e.stopPropagation();
-        onDropMember(e.dataTransfer, dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY));
+        const zone = dropZone(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY);
+        if (!isNoopDrop(zone)) onDropMember(e.dataTransfer, zone);
       }}
     >
       <header
@@ -453,9 +481,11 @@ function MemberCard({
         draggable={live}
         title={live ? 'Drag to reorder, or into an initiative or another party' : undefined}
         onDragStart={(e) => {
+          draggingMember = { party: partyPath, id: member.id };
           e.dataTransfer.setData(MEMBER_DRAG_TYPE, JSON.stringify({ party: partyPath, member: { ...member, name } }));
           e.dataTransfer.effectAllowed = 'copyMove';
         }}
+        onDragEnd={() => (draggingMember = null)}
       >
         <Avatar name={name} sheet={sheet} />
         <div className="combatant__identity">

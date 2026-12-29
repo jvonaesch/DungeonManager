@@ -535,18 +535,20 @@ export function InitiativeView({ path, initiative, mode, writable, onChange, gro
             <Icon name="sort" size={16} />
             Sort
           </button>
-          {edit && (
-            <button
-              type="button"
-              className="text-button"
-              data-command="reset-encounter"
-              onClick={() => onChange(resetEncounter(initiative))}
-              title="Back to round 1 and clear all initiative values"
-            >
-              <Icon name="refresh" size={16} />
-              Reset
-            </button>
-          )}
+          <Reveal show={edit}>
+            {edit && (
+              <button
+                type="button"
+                className="text-button"
+                data-command="reset-encounter"
+                onClick={() => onChange(resetEncounter(initiative))}
+                title="Back to round 1 and clear all initiative values"
+              >
+                <Icon name="refresh" size={16} />
+                Reset
+              </button>
+            )}
+          </Reveal>
         </div>
       )}
 

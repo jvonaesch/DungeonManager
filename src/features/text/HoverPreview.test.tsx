@@ -126,4 +126,20 @@ describe('HoverPreview', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     a.remove();
   });
+
+  it('keeps a card open while the pointer is on it, whatever scrolls elsewhere', async () => {
+    render(<HoverPreview />);
+    const a = link();
+    fireEvent.mouseMove(a, { clientX: 50, clientY: 50 });
+    await act(async () => {
+      vi.advanceTimersByTime(HOVER_DELAY + 10);
+    });
+    const card = screen.getByRole('tooltip');
+    fireEvent.mouseMove(card, { clientX: 60, clientY: 70 });
+    fireEvent.scroll(document.body);
+    await act(async () => {
+      vi.advanceTimersByTime(LEAVE_DELAY + 100);
+    });
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  });
 });

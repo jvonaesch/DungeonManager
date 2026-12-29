@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Reveal } from '../../app/dialogs/Reveal';
 import { LinkIcon } from '../library/LinkIcon';
 import { choose } from '../../app/dialogs/confirmStore';
 import { Icon } from '../../icons/Icon';
@@ -398,17 +399,19 @@ function AttacksSection({ path, sheet, edit, live, who, set }: SheetContext) {
             )}
           </ul>
         )}
-        {edit && (
-          <AddButton
-            onClick={() => {
-              focusNew.request(`attack:${sheet.attacks.length}`);
-              attackFolds.expand(sheet.attacks.length);
-              set({ attacks: [...sheet.attacks, { name: '', damage: '' }] });
-            }}
-          >
-            Add attack/healing
-          </AddButton>
-        )}
+        <Reveal show={edit} block>
+          {edit && (
+            <AddButton
+              onClick={() => {
+                focusNew.request(`attack:${sheet.attacks.length}`);
+                attackFolds.expand(sheet.attacks.length);
+                set({ attacks: [...sheet.attacks, { name: '', damage: '' }] });
+              }}
+            >
+              Add attack/healing
+            </AddButton>
+          )}
+        </Reveal>
       </Card>
     </>
   );
@@ -722,39 +725,41 @@ function FeaturesSection({ path, sheet, system, edit, live, set }: SheetContext)
             );
           })}
         </ul>
-        {edit && (
-          <div className="sheet__add-row">
-            <AddButton
-              onClick={() => {
-                focusNew.request(`feature:${sheet.features.length}`);
-                featureFolds.expand(sheet.features.length);
-                set({ features: [...sheet.features, { name: '', description: '' }] });
-              }}
-            >
-              Add feature
-            </AddButton>
-            <button
-              type="button"
-              className="text-button sheet__add"
-              onClick={() =>
-                openFeatureLibrary((feature, scope) =>
-                  set({
-                    features: [
-                      ...sheet.features,
-                      linkedSheetFeature(
-                        feature,
-                        scope === 'global' ? globalFeatureLink(feature.name) : libraryFeatureLink(feature.name),
-                      ),
-                    ],
-                  }),
-                )
-              }
-            >
-              <Icon name="book" size={14} />
-              Add from library
-            </button>
-          </div>
-        )}
+        <Reveal show={edit} block>
+          {edit && (
+            <div className="sheet__add-row">
+              <AddButton
+                onClick={() => {
+                  focusNew.request(`feature:${sheet.features.length}`);
+                  featureFolds.expand(sheet.features.length);
+                  set({ features: [...sheet.features, { name: '', description: '' }] });
+                }}
+              >
+                Add feature
+              </AddButton>
+              <button
+                type="button"
+                className="text-button sheet__add"
+                onClick={() =>
+                  openFeatureLibrary((feature, scope) =>
+                    set({
+                      features: [
+                        ...sheet.features,
+                        linkedSheetFeature(
+                          feature,
+                          scope === 'global' ? globalFeatureLink(feature.name) : libraryFeatureLink(feature.name),
+                        ),
+                      ],
+                    }),
+                  )
+                }
+              >
+                <Icon name="book" size={14} />
+                Add from library
+              </button>
+            </div>
+          )}
+        </Reveal>
       </Card>
     </>
   );
@@ -1510,28 +1515,30 @@ function EquipmentCard({
           {unpackError}
         </p>
       )}
-      {edit && (
-        <div className="sheet__add-row">
-          <AddButton
-            onClick={() => {
-              itemFolds.expand(items.length);
-              focusNew.request(`item:${items.length}`);
-              set({ equipment: [...items, { name: '', quantity: 1 }] });
-            }}
-          >
-            Add item
-          </AddButton>
-          <button
-            type="button"
-            className="text-button sheet__add"
-            aria-label="Add from library (items)"
-            onClick={addFromLibrary}
-          >
-            <Icon name="book" size={14} />
-            Add from library
-          </button>
-        </div>
-      )}
+      <Reveal show={edit} block>
+        {edit && (
+          <div className="sheet__add-row">
+            <AddButton
+              onClick={() => {
+                itemFolds.expand(items.length);
+                focusNew.request(`item:${items.length}`);
+                set({ equipment: [...items, { name: '', quantity: 1 }] });
+              }}
+            >
+              Add item
+            </AddButton>
+            <button
+              type="button"
+              className="text-button sheet__add"
+              aria-label="Add from library (items)"
+              onClick={addFromLibrary}
+            >
+              <Icon name="book" size={14} />
+              Add from library
+            </button>
+          </div>
+        )}
+      </Reveal>
       {!edit && live && (
         <form
           className="sheet__add-row item-add"
@@ -1651,11 +1658,13 @@ function ResourcesCard({
           </li>
         ))}
       </ul>
-      {edit && (
-        <AddButton onClick={() => set({ resources: [...resources, { name: '', max: 2, used: 0 }] })}>
-          Add resource
-        </AddButton>
-      )}
+      <Reveal show={edit} block>
+        {edit && (
+          <AddButton onClick={() => set({ resources: [...resources, { name: '', max: 2, used: 0 }] })}>
+            Add resource
+          </AddButton>
+        )}
+      </Reveal>
     </Card>
   );
 }

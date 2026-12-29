@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Reveal } from '../../app/dialogs/Reveal';
 import { dice } from '../dice/dice';
 import { applyHealing } from '../initiative/turnOrder';
 import { useSettings } from '../settings/settingsStore';
@@ -137,7 +138,9 @@ export function HitDiceRows({
           )}
         </div>
       ))}
-      {edit && <AddButton onClick={addRow}>Add hit dice</AddButton>}
+      <Reveal show={edit} block>
+        {edit && <AddButton onClick={addRow}>Add hit dice</AddButton>}
+      </Reveal>
     </div>
   );
 }

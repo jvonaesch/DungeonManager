@@ -57,6 +57,8 @@ export function HoverPreview() {
       leaving = undefined;
     };
     const inPreview = (t: EventTarget | null) => t instanceof Element && !!t.closest('.hover-preview');
+    /** Whether the pointer is on a card right now: then nothing but leaving it (or an enlarge) closes it, not a scroll or a layout change elsewhere. */
+    let overCard = false;
     /** The nesting level of the card the element is in (0 = outermost), -1 outside all cards. */
     const levelOf = (t: Element | null) => {
       const card = t?.closest<HTMLElement>('.hover-preview');
@@ -75,6 +77,7 @@ export function HoverPreview() {
       close(0);
     };
     const onMove = (e: MouseEvent) => {
+      overCard = inPreview(e.target);
       // While a card is enlarged the page is inert, but links in the popup (or in cards on top of it) get previews.
       const floor = pinnedNow() ? pinnedCount : 0;
       if (floor && !(e.target instanceof Element && e.target.closest('dialog[open]'))) return;
@@ -117,9 +120,12 @@ export function HoverPreview() {
       }, HOVER_DELAY);
     };
     const onDown = (e: Event) => !pinnedNow() && !inPreview(e.target) && hide();
-    const onScroll = (e: Event) => !pinnedNow() && !inPreview(e.target) && hide();
+    const onScroll = (e: Event) => !overCard && !pinnedNow() && !inPreview(e.target) && hide();
     const onKey = () => !pinnedNow() && hide();
-    const onLeave = () => !pinnedNow() && hide();
+    const onLeave = () => {
+      overCard = false;
+      if (!pinnedNow()) hide();
+    };
     document.addEventListener('mousemove', onMove, { passive: true });
     document.addEventListener('mousedown', onDown, true);
     document.addEventListener('keydown', onKey, true);

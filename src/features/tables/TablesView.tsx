@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { Reveal } from '../../app/dialogs/Reveal';
 import { HintLine } from '../../app/dialogs/HintLine';
 import { useTitleCentre } from '../cards/titleCentre';
 import { useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -1210,18 +1211,20 @@ function TableCard({
         </ol>
       )}
 
-      {edit && sides === 0 && (
-        <div className="tables__row-adder">
-          <button
-            type="button"
-            className="icon-button icon-button--small tables__row-add"
-            title="Add row"
-            onClick={() => onInsertRow(0)}
-          >
-            <Icon name="plus" size={14} label={`Add a row to ${name}`} />
-          </button>
-        </div>
-      )}
+      <Reveal show={edit && sides === 0} block>
+        {edit && sides === 0 && (
+          <div className="tables__row-adder">
+            <button
+              type="button"
+              className="icon-button icon-button--small tables__row-add"
+              title="Add row"
+              onClick={() => onInsertRow(0)}
+            >
+              <Icon name="plus" size={14} label={`Add a row to ${name}`} />
+            </button>
+          </div>
+        )}
+      </Reveal>
     </li>
   );
 }

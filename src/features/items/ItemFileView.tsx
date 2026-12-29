@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Reveal } from '../../app/dialogs/Reveal';
 import { confirm } from '../../app/dialogs/confirmStore';
 import { openMenu } from '../../app/menu/menuStore';
 import { useUi } from '../../app/uiStore';
@@ -235,30 +236,32 @@ export function ItemFileView({ path, item: own, mode, writable, onChange }: Item
               </li>
             ))}
           </ul>
-          {fields && (
-            <>
-              <div className="item-file__pack-add">
-                <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
-                {srd && (
-                  <button
-                    type="button"
-                    className="text-button sheet__add"
-                    onClick={() =>
-                      openSrdEquipment((picked) =>
-                        setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
-                      )
-                    }
-                  >
-                    <Icon name="book" size={14} />
-                    Add from SRD
-                  </button>
-                )}
-              </div>
-              <p className="text-muted item-file__pack-hint">
-                A pack can be unpacked on a stat sheet: it is replaced by these items.
-              </p>
-            </>
-          )}
+          <Reveal show={fields} block>
+            {fields && (
+              <>
+                <div className="item-file__pack-add">
+                  <AddButton onClick={() => setContents([...contents, { name: '', quantity: 1 }])}>Add item</AddButton>
+                  {srd && (
+                    <button
+                      type="button"
+                      className="text-button sheet__add"
+                      onClick={() =>
+                        openSrdEquipment((picked) =>
+                          setContents([...(latest.current.contents ?? []), { name: picked.name, quantity: 1 }]),
+                        )
+                      }
+                    >
+                      <Icon name="book" size={14} />
+                      Add from SRD
+                    </button>
+                  )}
+                </div>
+                <p className="text-muted item-file__pack-hint">
+                  A pack can be unpacked on a stat sheet: it is replaced by these items.
+                </p>
+              </>
+            )}
+          </Reveal>
         </section>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Reveal } from '../../app/dialogs/Reveal';
 import { useTitleCentre } from '../cards/titleCentre';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from '../cards/cardTools';
 import { Icon } from '../../icons/Icon';
@@ -423,11 +424,13 @@ function SpellCard({
               compact
             />
           </div>
-          {edit && synced && !source && (
-            <p className="text-muted spell__linked-note">
-              Updates from its source. Switch that off in the spell&apos;s menu to edit a copy.
-            </p>
-          )}
+          <Reveal show={edit && synced && !source} block>
+            {edit && synced && !source && (
+              <p className="text-muted spell__linked-note">
+                Updates from its source. Switch that off in the spell&apos;s menu to edit a copy.
+              </p>
+            )}
+          </Reveal>
         </>
       )}
     </>

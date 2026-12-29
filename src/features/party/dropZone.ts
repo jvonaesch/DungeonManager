@@ -25,3 +25,13 @@ export function dropZone(
 
 /** Whether the zone puts the dragged card after the target card. */
 export const isAfter = (zone: DropZone) => zone === 'bottom' || zone === 'right';
+
+/**
+ * Whether dropping the card at index `from` on the card at index `on` in this zone would leave the order as it is (on
+ * itself, or before the next / after the previous card), which therefore isn't shown as a drop target.
+ */
+export function isNoopDrop(from: number, on: number, zone: DropZone): boolean {
+  if (from < 0) return false;
+  if (from === on) return true;
+  return isAfter(zone) ? from === on + 1 : zone !== 'swap' && from === on - 1;
+}

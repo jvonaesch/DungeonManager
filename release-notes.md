@@ -13,7 +13,7 @@
 - **Enlarged cards use the library popup layout:** an enlarged feature, item or spell card opens large, and an enlarged random table can be rolled in its popup.
 - **Card heads:** icons, buttons and the gray link chain of a linked card are centred with the first line of the title, whatever its font; the chain sits at the end of the title's last line.
 - **Cards (including initiative and party cards) resize smoothly whenever their height changes, and widgets that only exist in one mode or state enlarge in and shrink out** (item field toggles, the source of a feature, the edit tools of initiative and party cards, the *Rolled* line of a random table, the concentration and death save hints of initiative; with motion enabled).
-- **Hover previews on linked names:** characters in the initiative, party and card index preview their stat sheet on hover.
+- **Hover previews on linked names:** characters in the initiative, party and card index preview their stat sheet on hover, and a preview stays open while the pointer is on it, even when something scrolls or moves under it.
 
 ### Items
 
@@ -29,6 +29,7 @@
 ### Stat sheet, initiative and party
 
 - **Party: the up / down arrows are gone** (drag a card or use *Move up* / *Move down* in its menu), **all cards of a row are as tall as the tallest one,** and they no longer keep resizing when edit mode is entered.
+- **Party: the right-click menu of a member follows the card layout:** *Link to stat sheet* (a file with the member's name) under *Edit*, and the save-to-library entries in a *Library* submenu.
 - **Stat sheet: the hit points tile has a bar** under the numbers, the same as on initiative and party cards.
 - **Initiative: the roll initiative button no longer gets a thin outline on hover.**
 
