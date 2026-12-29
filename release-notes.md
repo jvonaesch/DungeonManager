@@ -29,7 +29,8 @@
 ### Stat sheet, initiative and party
 
 - **Party: the up / down arrows are gone** (drag a card or use *Move up* / *Move down* in its menu), **all cards of a row are as tall as the tallest one,** and they no longer keep resizing when edit mode is entered.
-- **Party: the right-click menu of a member follows the card layout:** *Link to stat sheet* (a file with the member's name) under *Edit*, and the save-to-library entries in a *Library* submenu.
+- **Party: the corner button of a member card is the `...` menu** (a check while the card is edited, like the other cards), and **the menu follows the card layout:** *Link to stat sheet* (a file or sheet with the member's name, with a warning before card data is overwritten) under *Edit*, and the save-to-library entries in a *Library* submenu.
+- **Initiative and party: the open spell, feature, item, attack or resource list closes when another button of the card is pressed** (e.g. add a status effect), so it no longer covers what that opens.
 - **Stat sheet: the hit points tile has a bar** under the numbers, the same as on initiative and party cards.
 - **Initiative: the roll initiative button no longer gets a thin outline on hover.**
 

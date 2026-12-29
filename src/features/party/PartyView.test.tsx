@@ -224,15 +224,18 @@ describe('PartyView', () => {
     expect(data[DRAG_TYPE]).toBe('parties/heroes.json');
   });
 
-  it('switches a single member card to edit mode with its pencil', async () => {
+  it('switches a single member card to edit mode from its more menu, and back with the tick', async () => {
     render(<Harness initial={partyOf(ARIA, MIRA)} />);
     const card = await screen.findByRole('listitem', { name: 'Mira' });
     expect(within(card).queryByLabelText('Mira maximum hit points')).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: 'Edit Mira' }));
+    useMenuStore.setState({ open: null });
+    fireEvent.click(within(card).getByRole('button', { name: 'Mira actions' }));
+    const edit = useMenuStore.getState().open!.items.find((i) => i !== 'separator' && i.label === 'Edit');
+    act(() => (edit as { onSelect: () => void }).onSelect());
     expect(within(card).getByRole('button', { name: 'Done editing Mira' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Done editing Aria Windrunner' })).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'Done editing Mira' }));
-    expect(within(card).getByRole('button', { name: 'Edit Mira' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Mira actions' })).toBeInTheDocument();
   });
 
   it('adds ad-hoc members, edits their values and edits them in edit mode', async () => {

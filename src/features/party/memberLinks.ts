@@ -5,7 +5,8 @@ import type { StatSheet } from '../../types/statSheet';
 import { useCampaign } from '../campaign/campaignStore';
 import { displayName } from '../campaign/fs/paths';
 import { useDocuments } from '../documents/documentStore';
-import { listFiles } from '../text/links';
+import { confirm } from '../../app/dialogs/confirmStore';
+import { findSheetByName } from '../library/fileSearch';
 import { memberFromSheet } from './partyMembers';
 
 /**
@@ -14,29 +15,14 @@ import { memberFromSheet } from './partyMembers';
  * submenu to open the sheet or unlink. Members never link to library entries. `apply` stores the changed member.
  */
 
-/** The path of the stat sheet file of the campaign whose file name is `name` (case ignored), or null. */
-export async function findSheetFile(name: string): Promise<string | null> {
-  const wanted = name.trim().toLocaleLowerCase();
-  if (!wanted) return null;
-  const candidates = listFiles(useCampaign.getState().tree).filter(
-    (p) => /\.json$/i.test(p) && displayName(p).trim().toLocaleLowerCase() === wanted,
-  );
-  for (const p of candidates) {
-    await useDocuments.getState().load(p);
-    const doc = useDocuments.getState().docs[p];
-    if (doc?.parsed.status === 'valid' && doc.parsed.type === 'statSheet') return p;
-  }
-  return null;
-}
-
-/** The stat sheet file with the member's name while the member is not linked (looked up when the name or the files change). */
+/** The stat sheet file that goes by the member's name (file or sheet name) while the member is not linked (looked up when the name or the files change). */
 export function useSheetFileMatch(member: Pick<PartyMember, 'name' | 'statSheet'>): string | undefined {
   const tree = useCampaign((s) => s.tree);
   const name = member.statSheet ? '' : member.name;
   const [found, setFound] = useState<{ name: string; path: string } | null>(null);
   useEffect(() => {
     let live = true;
-    void findSheetFile(name).then((path) => {
+    void findSheetByName(name).then((path) => {
       if (live) setFound(path ? { name, path } : null);
     });
     return () => {
@@ -57,11 +43,41 @@ export function linkMemberToSheet(member: PartyMember, path: string, sheet: Stat
   };
 }
 
+/** What linking the member to the sheet replaces: its own values that the sheet doesn't agree with. */
+export function overwrittenByLink(member: PartyMember, sheet: StatSheet): string[] {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const out: string[] = [];
+  const synced = sheet.kind === 'character';
+  if (synced && member.name.trim().toLocaleLowerCase() !== sheet.name.trim().toLocaleLowerCase()) out.push('the name');
+  if (synced && !same(member.hp, sheet.hitPoints)) out.push('the hit points');
+  if (synced && !same(member.statusEffects, sheet.statusEffects)) out.push('the status effects');
+  if (synced && (member.concentration ?? null) !== (sheet.concentration ?? null)) out.push('the concentration');
+  if (member.armorClass !== undefined && member.armorClass !== sheet.armorClass) out.push('the armor class');
+  return out;
+}
+
+/**
+ * Switches a linked member's sync on (live values come from the sheet) or off. Un-syncing keeps the values as they are
+ * (what the sheet showed becomes the member's own HP, conditions and concentration) under the name it showed.
+ */
+export function syncPatch(sheet: StatSheet | undefined, on: boolean, name: string): Partial<PartyMember> {
+  const values = sheet
+    ? {
+        hp: { ...sheet.hitPoints },
+        statusEffects: [...sheet.statusEffects],
+        concentration: sheet.concentration,
+      }
+    : {};
+  return on ? { sync: true, ...values } : { sync: false, name, ...values };
+}
+
 export function memberLinkParts(
   member: PartyMember,
   file: string | undefined,
   apply: (patch: Partial<PartyMember>) => void,
   openSheet: () => void,
+  sheet?: StatSheet,
+  name = member.name,
 ): { linked?: MenuEntry[]; fileLinks?: MenuEntry[] } {
   if (member.statSheet) {
     return {
@@ -70,6 +86,12 @@ export function memberLinkParts(
           label: `Linked to "${displayName(member.statSheet)}" (stat sheet)`,
           icon: 'link',
           submenu: [
+            {
+              // Named after what it does, not after the current state.
+              label: member.sync ? 'Keep own HP and conditions' : 'Sync HP and conditions with the sheet',
+              icon: member.sync ? 'link' : 'check',
+              onSelect: () => apply(syncPatch(sheet, !member.sync, name)),
+            },
             { label: 'Open stat sheet', icon: 'user', onSelect: openSheet },
             {
               label: 'Unlink',
@@ -91,10 +113,23 @@ export function memberLinkParts(
           void useDocuments
             .getState()
             .load(file)
-            .then(() => {
+            .then(async () => {
               const doc = useDocuments.getState().docs[file];
-              if (doc?.parsed.status === 'valid' && doc.parsed.type === 'statSheet')
-                apply(linkMemberToSheet(member, file, doc.parsed.data as StatSheet));
+              if (doc?.parsed.status !== 'valid' || doc.parsed.type !== 'statSheet') return;
+              const sheet = doc.parsed.data as StatSheet;
+              const replaced = overwrittenByLink(member, sheet);
+              if (
+                replaced.length &&
+                !(await confirm({
+                  title: 'Overwrite card data?',
+                  message: `${member.name} differs from the stat sheet ${displayName(file)}. Linking replaces ${replaced.join(', ')} of the card with the sheet's.`,
+                  confirmLabel: 'Link and overwrite',
+                  danger: true,
+                  defaultCancel: true,
+                }))
+              )
+                return;
+              apply(linkMemberToSheet(member, file, sheet));
             });
         },
       },

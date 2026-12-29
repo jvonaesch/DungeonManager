@@ -159,7 +159,16 @@ export function CombatantBar({
   return (
     <div className="combatant-bar" ref={bar}>
       {hasButtons && (
-        <div className="combatant-bar__buttons" ref={buttons} role="toolbar" aria-label={`${name} tools`}>
+        <div
+          className="combatant-bar__buttons"
+          ref={buttons}
+          role="toolbar"
+          aria-label={`${name} tools`}
+          // Any button but the list buttons (which switch the open list) closes the open list, so it never sits over what the button opens.
+          onClickCapture={(e) => {
+            if (panel && !(e.target as Element).closest('[data-bar-panel]')) setPanel(null);
+          }}
+        >
           {live && (
             <button
               type="button"
@@ -176,6 +185,7 @@ export function CombatantBar({
               type="button"
               className="icon-button icon-button--small"
               aria-expanded={panel === 'spells'}
+              data-bar-panel
               title="Spell list"
               onClick={() => toggle('spells')}
             >
@@ -187,6 +197,7 @@ export function CombatantBar({
               type="button"
               className="icon-button icon-button--small"
               aria-expanded={panel === 'features'}
+              data-bar-panel
               title="Feature list"
               onClick={() => toggle('features')}
             >
@@ -198,6 +209,7 @@ export function CombatantBar({
               type="button"
               className="icon-button icon-button--small"
               aria-expanded={panel === 'attacks'}
+              data-bar-panel
               title="Attack list"
               onClick={() => toggle('attacks')}
             >
@@ -209,6 +221,7 @@ export function CombatantBar({
               type="button"
               className="icon-button icon-button--small"
               aria-expanded={panel === 'items'}
+              data-bar-panel
               title="Item list"
               onClick={() => toggle('items')}
             >
@@ -220,6 +233,7 @@ export function CombatantBar({
               type="button"
               className="icon-button icon-button--small"
               aria-expanded={panel === 'resources'}
+              data-bar-panel
               title="Actions and resources"
               onClick={() => toggle('resources')}
             >

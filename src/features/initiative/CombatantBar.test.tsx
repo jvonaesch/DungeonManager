@@ -231,3 +231,17 @@ describe('barViewMenu', () => {
     expect(barViewMenu({}, null, set)).toEqual([]);
   });
 });
+
+describe('the open list and the other buttons', () => {
+  it('closes when the status effect button is pressed, and the list buttons switch or close it', () => {
+    bar();
+    const list = screen.getByRole('button', { name: 'Aria feature list' });
+    fireEvent.click(list);
+    expect(list).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a status effect to Aria' }));
+    expect(list).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(list);
+    fireEvent.click(list);
+    expect(list).toHaveAttribute('aria-expanded', 'false');
+  });
+});

@@ -8,6 +8,7 @@ import { toLibraryItem, type LibraryItem } from './itemLibrary';
 import type { LibraryKind } from './libraryPicker';
 import type { LibrarySpell } from './spellLibrary';
 import type { TreeNode } from '../campaign/fs/types';
+import { displayName } from '../campaign/fs/paths';
 
 /**
  * Search of the campaign's files for library entries, below the global and campaign library: item files, the item,
@@ -147,3 +148,19 @@ export async function findSameNameCard(
 
 /** Forgets what was read (tests). */
 export const clearFileSearchCache = () => cache.clear();
+
+/**
+ * The stat sheet file of the campaign that goes by `name` (case ignored): a file named like that, else one whose sheet has
+ * that name. For linking an unlinked party member to its sheet.
+ */
+export async function findSheetByName(name: string): Promise<string | null> {
+  if (!name.trim()) return null;
+  let bySheetName: string | null = null;
+  for (const { path, lastModified } of jsonFiles(useCampaign.getState().tree)) {
+    const parsed = await readParsed(path, lastModified);
+    if (!parsed || parsed.status !== 'valid' || parsed.type !== 'statSheet') continue;
+    if (key(displayName(path)) === key(name)) return path;
+    if (!bySheetName && key((parsed.data as StatSheet).name) === key(name)) bySheetName = path;
+  }
+  return bySheetName;
+}

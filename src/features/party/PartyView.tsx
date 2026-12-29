@@ -19,7 +19,8 @@ import { useDocuments } from '../documents/documentStore';
 import { AddFold } from '../initiative/AddFold';
 import { CombatantBar, barViewMenu, useBarPanel } from '../initiative/CombatantBar';
 import { carriesDamage, damageKind, readDamageDrag, rollDamageAt } from '../initiative/damageDrag';
-import { Avatar, CardEditToggle, HitPointsBlock, SheetNameButton, SheetSourceIcon } from '../initiative/CombatantParts';
+import { CardOptionsTool } from '../cards/cardTools';
+import { Avatar, HitPointsBlock, SheetNameButton, SheetSourceIcon } from '../initiative/CombatantParts';
 import {
   isSynced,
   linkedSheetOf,
@@ -49,7 +50,7 @@ import { useTimedNote } from '../stat-sheet/useTimedNote';
 import { openInOtherTile, wantsBackgroundTab } from '../workspace/workspaceStore';
 import { readDroppedFiles, type DroppedEntry } from './partyFiles';
 import { layoutLinkMenu } from '../library/linkMenuLayout';
-import { memberLinkParts, useSheetFileMatch } from './memberLinks';
+import { memberLinkParts, syncPatch, useSheetFileMatch } from './memberLinks';
 import { dropZone, isAfter, isNoopDrop, type DropZone } from './dropZone';
 import { useDropHighlight } from './useDropHighlight';
 import {
@@ -383,67 +384,71 @@ function MemberCard({
   const library = useSaveToLibrary(sheet ?? ({ name } as StatSheet), useSheetLibrary);
   const sheetFile = useSheetFileMatch(member);
 
+  /** The options of the card: its `...` button and right-click menu (empty when there is nothing to offer). */
+  const optionsMenu = (): MenuEntry[] => {
+    const view = barViewMenu(
+      {
+        spells: spells.length > 0,
+        features: features.length > 0,
+        attacks: attacks.length > 0,
+        items: items.length > 0,
+        resources: true,
+      },
+      barPanel,
+      setBarPanel,
+    );
+    const linkMenu = layoutLinkMenu({
+      ...memberLinkParts(
+        member,
+        sheetFile,
+        onUpdate,
+        () => member.statSheet && openInOtherTile(member.statSheet, groupId, true),
+        sheet,
+        name,
+      ),
+      saves: sheet ? library.items : [],
+    });
+    return !live
+      ? view
+      : [
+          // The card index's layout: Edit, the link options (link to the stat sheet file with the member's name,
+          // or the link's own submenu; save-to-library entries in the *Library* submenu), move, remove, then *View*.
+          ...(tabEdit
+            ? []
+            : [
+                {
+                  label: editing ? 'Done editing' : 'Edit',
+                  icon: editing ? ('check' as const) : ('pencil' as const),
+                  onSelect: () => setEditing(!editing),
+                },
+              ]),
+          ...linkMenu,
+          ...(tabEdit && !linkMenu.length ? [] : ['separator' as const]),
+          { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
+          {
+            label: 'Move down',
+            icon: 'chevron-down' as const,
+            disabled: index === count - 1,
+            onSelect: () => onMove(1),
+          },
+          'separator' as const,
+          { label: 'Remove from party', icon: 'trash' as const, danger: true, onSelect: onRemove },
+          ...(view.length ? (['separator', ...view] as MenuEntry[]) : []),
+        ];
+  };
+
   return (
     <li
       className={`card party__member${target ? ` party__member--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
       onContextMenu={(e) => {
-        // The same options as the card's buttons (edit, move, remove) and, for a linked sheet, the library entries.
+        // The same options as the card's `...` button.
         if (e.defaultPrevented || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
           return;
-        const view = barViewMenu(
-          {
-            spells: spells.length > 0,
-            features: features.length > 0,
-            attacks: attacks.length > 0,
-            items: items.length > 0,
-            resources: true,
-          },
-          barPanel,
-          setBarPanel,
-        );
-        const linkMenu = layoutLinkMenu({
-          ...memberLinkParts(
-            member,
-            sheetFile,
-            onUpdate,
-            () => member.statSheet && openInOtherTile(member.statSheet, groupId, true),
-          ),
-          saves: sheet ? library.items : [],
-        });
-        if (!live && view.length === 0) return;
+        const entries = optionsMenu();
+        if (!entries.length) return;
         e.preventDefault();
-        openMenu(
-          { x: e.clientX, y: e.clientY },
-          !live
-            ? view
-            : [
-                // The card index's layout: Edit, the link options (link to the stat sheet file with the member's name,
-                // or the link's own submenu; save-to-library entries in the *Library* submenu), move, remove, then *View*.
-                ...(tabEdit
-                  ? []
-                  : [
-                      {
-                        label: editing ? 'Done editing' : 'Edit',
-                        icon: editing ? ('check' as const) : ('pencil' as const),
-                        onSelect: () => setEditing(!editing),
-                      },
-                    ]),
-                ...linkMenu,
-                ...(tabEdit && !linkMenu.length ? [] : ['separator' as const]),
-                { label: 'Move up', icon: 'chevron-up' as const, disabled: index === 0, onSelect: () => onMove(-1) },
-                {
-                  label: 'Move down',
-                  icon: 'chevron-down' as const,
-                  disabled: index === count - 1,
-                  onSelect: () => onMove(1),
-                },
-                'separator' as const,
-                { label: 'Remove from party', icon: 'trash' as const, danger: true, onSelect: onRemove },
-                ...(view.length ? (['separator', ...view] as MenuEntry[]) : []),
-              ],
-          `${name} options`,
-        );
+        openMenu({ x: e.clientX, y: e.clientY }, entries, `${name} options`);
       }}
       onDragOver={(e) => {
         if (carriesDamage(e)) {
@@ -535,7 +540,13 @@ function MemberCard({
             )}
           </div>
         )}
-        {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={() => setEditing(!editing)} />}
+        <CardOptionsTool
+          kind="stat"
+          name={name}
+          live={live}
+          items={optionsMenu}
+          onDone={live && !tabEdit && editing ? () => setEditing(false) : undefined}
+        />
       </header>
 
       <Reveal show={!!(edit && member.statSheet)} block>
@@ -545,18 +556,7 @@ function MemberCard({
               <input
                 type="checkbox"
                 checked={!!member.sync}
-                onChange={(e) =>
-                  onUpdate(
-                    e.target.checked && sheet
-                      ? {
-                          sync: true,
-                          hp: { ...sheet.hitPoints },
-                          statusEffects: [...sheet.statusEffects],
-                          concentration: sheet.concentration,
-                        }
-                      : { sync: false, name },
-                  )
-                }
+                onChange={(e) => onUpdate(syncPatch(sheet, e.target.checked, name))}
               />
               Sync HP and conditions
             </label>
