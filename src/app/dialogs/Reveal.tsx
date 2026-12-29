@@ -14,7 +14,18 @@ function motionOn(): boolean {
  * without animating. The last content is kept while shrinking out, as the parent may have dropped it already.
  * See docs/ui/Popup.md#Smooth resizing
  */
-export function Reveal({ show, children, className = '' }: { show: boolean; children: ReactNode; className?: string }) {
+export function Reveal({
+  show,
+  children,
+  className = '',
+  block,
+}: {
+  show: boolean;
+  children: ReactNode;
+  className?: string;
+  /** A full-width widget (a hint line): it grows in height only, over its whole width, instead of growing from a point. */
+  block?: boolean;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const [mounted, setMounted] = useState(show);
   // The last content, kept while shrinking out (state adjusted during render, see react.dev "You might not need an effect").
@@ -38,20 +49,19 @@ export function Reveal({ show, children, className = '' }: { show: boolean; chil
     const column = parent.flexDirection.startsWith('column');
     const gap = parseFloat(column ? parent.rowGap : parent.columnGap) || 0;
     const margin = column ? 'marginTop' : 'marginLeft';
+    // The text keeps its size (no scaling): the box only opens up, clipped, so no scroll bar can show.
     const closed = {
-      width: '0px',
+      ...(block ? {} : { width: '0px' }),
       height: '0px',
       opacity: 0,
-      transform: 'scale(0.5)',
       overflow: 'hidden',
       [margin]: `${-gap}px`,
     };
     const open = {
       [margin]: '0px',
-      width: `${box.width}px`,
+      ...(block ? {} : { width: `${box.width}px` }),
       height: `${box.height}px`,
       opacity: 1,
-      transform: 'scale(1)',
       overflow: 'hidden',
     };
     const animation = el.animate(show ? [closed, open] : [open, closed], {
@@ -66,7 +76,7 @@ export function Reveal({ show, children, className = '' }: { show: boolean; chil
   }, [show, mounted]);
   if (!mounted) return null;
   return (
-    <span ref={ref} className={`reveal ${className}`.trim()}>
+    <span ref={ref} className={`reveal${block ? ' reveal--block' : ''} ${className}`.trim()}>
       {show ? children : kept}
     </span>
   );

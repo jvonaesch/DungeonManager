@@ -2052,8 +2052,11 @@ select {
 .reveal {
   display: inline-flex;
   max-width: 100%;
-  transform-origin: left center;
 }
 .reveal--block {
-  display: flex;
+  display: block;
+  /* In a grid (an initiative row) a hint line spans the whole row, as the hint itself used to. */
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
 }

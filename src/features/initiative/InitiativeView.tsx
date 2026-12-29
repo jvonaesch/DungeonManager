@@ -1,4 +1,6 @@
 import { useResolvedFeatures } from '../features/useFeatureLookup';
+import { Reveal } from '../../app/dialogs/Reveal';
+import { HintLine } from '../../app/dialogs/HintLine';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
 import type { Attack, EquipmentItem, Feature, Spell } from '../../types/statSheet';
 import { useResolvedItems } from '../items/useItemLookup';
@@ -845,62 +847,68 @@ function ParticipantRow({
                 {(down || dead) && <span className="combatant__down-label">{dead ? 'Dead' : 'Down'}</span>}
               </span>
             )}
-            {edit && p.statSheet && (
-              <span className="combatant__link-edit">
-                <label className="check-label">
-                  <input
-                    type="checkbox"
-                    checked={!!p.sync}
-                    onChange={(e) => onUpdate(e.target.checked ? { sync: true, ...syncCopy(sheet) } : { sync: false })}
-                  />
-                  Sync HP and conditions
-                </label>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => onUpdate({ statSheet: undefined, sync: undefined })}
-                >
-                  Unlink
-                </button>
-              </span>
-            )}
-          </div>
-
-          {edit && (
-            <div className="combatant__edit">
-              {!sheet && (
-                <span className="stat__inline" title="Dexterity modifier: initiative bonus and tie-breaker">
-                  <span className="text-muted">Dex</span>
-                  <NumberField
-                    label={`${p.name} dexterity modifier`}
-                    value={p.dexModifier ?? 0}
-                    min={-10}
-                    max={20}
-                    editable
-                    onChange={(dexModifier) => onUpdate({ dexModifier })}
-                  />
+            <Reveal show={!!(edit && p.statSheet)} block>
+              {edit && p.statSheet && (
+                <span className="combatant__link-edit">
+                  <label className="check-label">
+                    <input
+                      type="checkbox"
+                      checked={!!p.sync}
+                      onChange={(e) =>
+                        onUpdate(e.target.checked ? { sync: true, ...syncCopy(sheet) } : { sync: false })
+                      }
+                    />
+                    Sync HP and conditions
+                  </label>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => onUpdate({ statSheet: undefined, sync: undefined })}
+                  >
+                    Unlink
+                  </button>
                 </span>
               )}
-              <button
-                type="button"
-                className="icon-button icon-button--small"
-                title="Move up"
-                disabled={first}
-                onClick={() => onMove(-1)}
-              >
-                <Icon name="chevron-up" size={14} label={`Move ${p.name} up`} />
-              </button>
-              <button
-                type="button"
-                className="icon-button icon-button--small"
-                title="Move down"
-                disabled={last}
-                onClick={() => onMove(1)}
-              >
-                <Icon name="chevron-down" size={14} label={`Move ${p.name} down`} />
-              </button>
-            </div>
-          )}
+            </Reveal>
+          </div>
+
+          <Reveal show={edit} className="combatant__edit-slot">
+            {edit && (
+              <div className="combatant__edit">
+                {!sheet && (
+                  <span className="stat__inline" title="Dexterity modifier: initiative bonus and tie-breaker">
+                    <span className="text-muted">Dex</span>
+                    <NumberField
+                      label={`${p.name} dexterity modifier`}
+                      value={p.dexModifier ?? 0}
+                      min={-10}
+                      max={20}
+                      editable
+                      onChange={(dexModifier) => onUpdate({ dexModifier })}
+                    />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="icon-button icon-button--small"
+                  title="Move up"
+                  disabled={first}
+                  onClick={() => onMove(-1)}
+                >
+                  <Icon name="chevron-up" size={14} label={`Move ${p.name} up`} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button icon-button--small"
+                  title="Move down"
+                  disabled={last}
+                  onClick={() => onMove(1)}
+                >
+                  <Icon name="chevron-down" size={14} label={`Move ${p.name} down`} />
+                </button>
+              </div>
+            )}
+          </Reveal>
           {live && !tabEdit && <CardEditToggle name={p.name} editing={editing} onToggle={() => setEditing(!editing)} />}
         </div>
 
@@ -976,37 +984,43 @@ function ParticipantRow({
               editable={live}
               onChange={(deathSaves) => onLive({ deathSaves })}
             />
-            {damageFail && (
-              <DamageFailHint
-                name={p.name}
-                fail={damageFail}
-                onMark={onMarkDamageFail}
-                onDismiss={onDismissDamageFail}
-              />
-            )}
-            {deathRoll && (
-              <DeathSaveHint
-                name={p.name}
-                result={deathRoll.result}
-                flashy={deathFlashy}
-                onRolled={onDeathRolled}
-                onDismiss={onDismissDeathRoll}
-              />
-            )}
+            <HintLine show={!!damageFail}>
+              {damageFail && (
+                <DamageFailHint
+                  name={p.name}
+                  fail={damageFail}
+                  onMark={onMarkDamageFail}
+                  onDismiss={onDismissDamageFail}
+                />
+              )}
+            </HintLine>
+            <HintLine show={!!deathRoll}>
+              {deathRoll && (
+                <DeathSaveHint
+                  name={p.name}
+                  result={deathRoll.result}
+                  flashy={deathFlashy}
+                  onRolled={onDeathRolled}
+                  onDismiss={onDismissDeathRoll}
+                />
+              )}
+            </HintLine>
           </span>
         )}
-        {check && values.concentration && (
-          <ConcentrationHint
-            name={p.name}
-            concentration={values.concentration}
-            check={check}
-            bonus={concentrationBonus(p, sheets)}
-            flashy={flashy}
-            onRolled={onSaveRolled}
-            onEnd={() => onLive({ concentration: null })}
-            onDismiss={onDismissCheck}
-          />
-        )}
+        <HintLine show={!!(check && values.concentration)}>
+          {check && values.concentration && (
+            <ConcentrationHint
+              name={p.name}
+              concentration={values.concentration}
+              check={check}
+              bonus={concentrationBonus(p, sheets)}
+              flashy={flashy}
+              onRolled={onSaveRolled}
+              onEnd={() => onLive({ concentration: null })}
+              onDismiss={onDismissCheck}
+            />
+          )}
+        </HintLine>
         <CombatantBar
           name={p.name}
           live={live}

@@ -1,4 +1,5 @@
 import { useResolvedFeatures } from '../features/useFeatureLookup';
+import { Reveal } from '../../app/dialogs/Reveal';
 import { useResolvedSpells } from '../spell-list/useSpellLookup';
 import type { Attack, EquipmentItem, Feature, Spell } from '../../types/statSheet';
 import { useResolvedItems } from '../items/useItemLookup';
@@ -504,67 +505,43 @@ function MemberCard({
             )}
           </div>
         )}
-        {edit && (
-          <span className="party__member-tools">
-            {
-              <>
-                <button
-                  type="button"
-                  className="icon-button icon-button--small"
-                  title="Move up"
-                  disabled={index === 0}
-                  onClick={() => onMove(-1)}
-                >
-                  <Icon name="chevron-up" size={14} label={`Move ${name} up`} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button icon-button--small"
-                  title="Move down"
-                  disabled={index === count - 1}
-                  onClick={() => onMove(1)}
-                >
-                  <Icon name="chevron-down" size={14} label={`Move ${name} down`} />
-                </button>
-              </>
-            }
-          </span>
-        )}
         {live && !tabEdit && <CardEditToggle name={name} editing={editing} onToggle={() => setEditing(!editing)} />}
       </header>
 
-      {edit && member.statSheet && (
-        <span className="combatant__link-edit">
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={!!member.sync}
-              onChange={(e) =>
-                onUpdate(
-                  e.target.checked && sheet
-                    ? {
-                        sync: true,
-                        hp: { ...sheet.hitPoints },
-                        statusEffects: [...sheet.statusEffects],
-                        concentration: sheet.concentration,
-                      }
-                    : { sync: false, name },
-                )
+      <Reveal show={!!(edit && member.statSheet)} block>
+        {edit && member.statSheet && (
+          <span className="combatant__link-edit">
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={!!member.sync}
+                onChange={(e) =>
+                  onUpdate(
+                    e.target.checked && sheet
+                      ? {
+                          sync: true,
+                          hp: { ...sheet.hitPoints },
+                          statusEffects: [...sheet.statusEffects],
+                          concentration: sheet.concentration,
+                        }
+                      : { sync: false, name },
+                  )
+                }
+              />
+              Sync HP and conditions
+            </label>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() =>
+                onUpdate({ statSheet: undefined, sync: undefined, name, armorClass: armorClass ?? undefined })
               }
-            />
-            Sync HP and conditions
-          </label>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() =>
-              onUpdate({ statSheet: undefined, sync: undefined, name, armorClass: armorClass ?? undefined })
-            }
-          >
-            Unlink
-          </button>
-        </span>
-      )}
+            >
+              Unlink
+            </button>
+          </span>
+        )}
+      </Reveal>
 
       {linked?.status === 'loading' ? (
         <p className="text-muted">Loading…</p>

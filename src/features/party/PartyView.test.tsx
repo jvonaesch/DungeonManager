@@ -227,15 +227,15 @@ describe('PartyView', () => {
   it('switches a single member card to edit mode with its pencil', async () => {
     render(<Harness initial={partyOf(ARIA, MIRA)} />);
     const card = await screen.findByRole('listitem', { name: 'Mira' });
-    expect(within(card).queryByRole('button', { name: 'Move Mira up' })).toBeNull();
+    expect(within(card).queryByLabelText('Mira maximum hit points')).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'Edit Mira' }));
-    expect(within(card).getByRole('button', { name: 'Move Mira up' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Move Aria Windrunner/ })).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Done editing Mira' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Done editing Aria Windrunner' })).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'Done editing Mira' }));
-    expect(within(card).queryByRole('button', { name: 'Move Mira up' })).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Edit Mira' })).toBeInTheDocument();
   });
 
-  it('adds ad-hoc members, edits their values and reorders in edit mode', async () => {
+  it('adds ad-hoc members, edits their values and edits them in edit mode', async () => {
     render(<Harness initial={partyOf(ARIA)} mode="edit" />);
     fireEvent.click(screen.getByRole('button', { name: 'Add members' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Ad hoc' }));
@@ -246,8 +246,8 @@ describe('PartyView', () => {
     expect(within(card).getByRole('img', { name: 'Ad hoc, without a stat sheet' })).toBeInTheDocument();
     fireEvent.change(within(card).getByLabelText('Torch bearer maximum hit points'), { target: { value: '6' } });
     expect(latest.members[1].hp.max).toBe(6);
-    fireEvent.click(within(card).getByRole('button', { name: 'Move Torch bearer up' }));
-    expect(latest.members.map((m) => m.statSheet ?? m.name)).toEqual(['Torch bearer', ARIA]);
+    // The order is changed by dragging a card or with *Move up* in its menu (there are no arrow buttons).
+    expect(within(card).queryByRole('button', { name: 'Move Torch bearer up' })).toBeNull();
   });
 
   it('adds from the library, from a file and ad hoc through the add card', async () => {

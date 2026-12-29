@@ -33,6 +33,7 @@ import { PreviewBadge } from './app/preview/PreviewBadge';
 import { CommandPalette, useCommandShortcut } from './features/commands/CommandPalette';
 import { ExtensionShell } from './features/extensions/ExtensionSlots';
 import './features/documents/references';
+import { installSmoothCards } from './app/smoothCards';
 
 /**
  * Root component: the three-column window layout, or on small screens the phone layout
@@ -49,6 +50,8 @@ export default function App() {
   useDragScroll();
   // Reopen the campaign that was open last time (docs/concepts/Campaign Vault.md#Reopening on start).
   useEffect(() => void useCampaign.getState().restoreLast(), []);
+  // Every card (`.card`, `.combatant`) resizes smoothly when its height changes, with motion enabled.
+  useEffect(() => installSmoothCards(), []);
   const phone = usePhoneLayout();
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   const filesOpen = useUi((s) => s.filesOpen);

@@ -1,6 +1,5 @@
 import { createPortal } from 'react-dom';
-import { Reveal } from '../../app/dialogs/Reveal';
-import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
+import { HintLine } from '../../app/dialogs/HintLine';
 import { useTitleCentre } from '../cards/titleCentre';
 import { useContext, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Icon } from '../../icons/Icon';
@@ -617,11 +616,14 @@ function RowTarget({
   path,
   files,
   onShow,
+  ghost,
 }: {
   text: string;
   path: string;
   files: string[];
   onShow: (target: string, heading: string, rollIt: boolean) => void;
+  /** Edit mode: keeps the room of the button (so the text does not move or rewrap) without showing it. */
+  ghost?: boolean;
 }) {
   const link = useMemo(() => rowLinkOf(text), [text]);
   const target = link ? resolveRowLink(link, files, path) : null;
@@ -637,7 +639,9 @@ function RowTarget({
     return (
       <button
         type="button"
-        className="tables__row-file-icon tables__row-table-jump"
+        className={`tables__row-file-icon tables__row-table-jump${ghost ? ' tables__row-table-jump--ghost' : ''}`}
+        tabIndex={ghost ? -1 : undefined}
+        aria-hidden={ghost || undefined}
         title="Show and roll this table"
         onClick={() => onShow(target, link.heading, true)}
       >
@@ -740,9 +744,6 @@ function TableCard({
   const [naming, setNaming] = useState(false);
   const headRef = useRef<HTMLElement>(null);
   useTitleCentre(headRef);
-  // Going into edit mode (or anything else) that changes the height of the card animates it, like a popup.
-  const cardRef = useRef<HTMLElement>(null);
-  useSmoothHeight(cardRef);
   const [enlarged, setEnlarged] = useState(false);
   // The table alone as a file, for the rollable copy in the enlarged popup.
   const enlargedFile = useMemo<Tables>(
@@ -906,7 +907,6 @@ function TableCard({
 
   return (
     <li
-      ref={cardRef as React.RefObject<HTMLLIElement>}
       data-editing={edit || undefined}
       className={`card tables__card${popout ? ' tables__card--popout' : ''}${fileTarget || (gap && sides === 0) ? ' tables__card--files' : ''}${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}
@@ -1081,17 +1081,19 @@ function TableCard({
         </Popup>
       )}
 
-      {rolled && (
-        <p className="tables__result" role="status">
-          <span>
-            Rolled <strong className="num-value">{rolled.total}</strong>
-            {rolled.total !== first + rolled.index && <> (row {first + rolled.index})</>}
-          </span>
-          <button type="button" className="text-button" onClick={onClearRoll}>
-            Clear
-          </button>
-        </p>
-      )}
+      <HintLine show={!!rolled}>
+        {rolled && (
+          <p className="tables__result" role="status">
+            <span>
+              Rolled <strong className="num-value">{rolled.total}</strong>
+              {rolled.total !== first + rolled.index && <> (row {first + rolled.index})</>}
+            </span>
+            <button type="button" className="text-button" onClick={onClearRoll}>
+              Clear
+            </button>
+          </p>
+        )}
+      </HintLine>
 
       {sides === 0 ? (
         <p className="text-muted tables__empty-rows">
@@ -1188,17 +1190,17 @@ function TableCard({
                     )}
                   </span>
                 )}
-                {!edit && <RowTarget text={row.text} path={filePath} files={files} onShow={onShowLinked} />}
-                <Reveal show={edit}>
+                <RowTarget text={row.text} path={filePath} files={files} onShow={onShowLinked} ghost={edit} />
+                {edit && (
                   <button
                     type="button"
                     className="icon-button icon-button--small tables__row-remove"
                     title="Remove row"
                     onClick={() => onRemoveRow(row.id)}
                   >
-                    <Icon name="close" size={12} label={`Remove row ${first + i}`} />
+                    <Icon name="close" size={10} label={`Remove row ${first + i}`} />
                   </button>
-                </Reveal>
+                )}
                 {edit && i === sides - 1 && (
                   <RowGap bottom label={`Add a row to ${name}`} onAdd={() => onInsertRow(sides)} />
                 )}

@@ -262,10 +262,12 @@ button.secondary-button.tables__roll:hover:not(:disabled) {
 .tables__row {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  /* The number is on the baseline of the first line of the text, whatever the font and however many lines the text has. */
+  align-items: baseline;
+  gap: 16px;
   min-height: 2rem;
-  padding: 3px 6px;
+  /* Always room for the remove × (edit mode), there or not, so the text never changes its width or its line breaks. */
+  padding: 3px 18px 3px 6px; /* the 14px cross + 4px */
   border-bottom: var(--stroke) solid var(--color-border);
   border-radius: 0;
   background: transparent; /* a row is part of the table, not a button */
@@ -535,14 +537,32 @@ button.secondary-button.tables__roll {
   border-color: transparent;
 }
 
-/* The remove × floats over the right end of the row in edit mode, so the text keeps its width and wrapping. */
+/* The remove × fades in and floats over the right end of the row in edit mode, so the text keeps its width and wrapping. */
 .tables__row-remove {
   position: absolute;
   top: 50%;
-  right: 2px;
+  /* The cross itself sits directly against the padding of the card (the right edge of the row), without a background of its own. */
+  right: 0;
   z-index: 1;
+  width: 14px;
+  height: 14px;
+  min-width: 0;
+  padding: 0;
   transform: translateY(-50%);
-  background: var(--color-surface-raised);
+  background: none;
+  animation: tables-remove-in calc(var(--duration) * 2) var(--ease);
+}
+
+button.icon-button.tables__row-remove:hover {
+  /* No background on hover: the cross itself turns white. */
+  background: none;
+  color: var(--color-text-strong);
+}
+
+@keyframes tables-remove-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .tables__name .title-field__sizer {
@@ -562,6 +582,11 @@ button.secondary-button.tables__roll {
   border: 0;
   background: none;
   cursor: pointer;
+}
+
+.tables__row-table-jump--ghost {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .tables__row-table-jump:hover {
@@ -853,4 +878,9 @@ button.secondary-button.tables__roll {
   border-radius: 0 0 inherit inherit;
   background: linear-gradient(to bottom, transparent, var(--color-surface) 65%);
   text-align: start;
+}
+
+/* The file jump button of a row stays centred with the first line of the text whatever the other items of the row do. */
+.tables__row > .tables__row-file-icon {
+  align-self: center;
 }

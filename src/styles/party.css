@@ -38,6 +38,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
+  /* Every card is as tall as the tallest one of its row. */
+  align-items: stretch;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -45,6 +47,7 @@
 
 .party__member {
   display: flex;
+  height: 100%;
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px 16px;
@@ -89,11 +92,6 @@
 .party__member-head .combatant__identity {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.party__member-tools {
-  display: inline-flex;
-  gap: 2px;
 }
 
 /* The HP block without the damage field fills the card. */

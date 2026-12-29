@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Reveal } from '../../app/dialogs/Reveal';
-import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
 import { useTitleCentre } from './titleCentre';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from './cardTools';
 import type { CardToolsKind } from './cardToolsConfig';
@@ -136,14 +135,10 @@ function PlainCard({
   const [naming, setNaming] = useState(false);
   const headRef = useRef<HTMLElement>(null);
   useTitleCentre(headRef);
-  // Going into edit mode (or anything else) that changes the height of the card animates it, like a popup.
-  const cardRef = useRef<HTMLElement>(null);
-  useSmoothHeight(cardRef);
   const [enlarged, setEnlarged] = useState(false);
   const entries = menu.filter((m): m is MenuEntry => m !== null);
   return (
     <div
-      ref={cardRef as React.RefObject<HTMLDivElement>}
       className="card tables__card card-index__plain"
       aria-label={name}
       data-card-id={cardId}
@@ -394,7 +389,7 @@ export function ItemCardView({
       large={
         fields ? (
           <>
-            <Reveal show={!!statFields.buttons} className="reveal--block">
+            <Reveal show={!!statFields.buttons} block>
               <div className="item-fields__buttons">{statFields.buttons}</div>
             </Reveal>
             {statFields.widgets}
@@ -469,7 +464,7 @@ export function ItemCardView({
       }
       extras={fields && (!source || itemNameEditable(source)) ? <CardLinkTool kind="item" link={own.link} /> : null}
     >
-      <Reveal show={!!statFields.buttons} className="reveal--block">
+      <Reveal show={!!statFields.buttons} block>
         <div className="item-fields__buttons">{statFields.buttons}</div>
       </Reveal>
       {statFields.widgets}

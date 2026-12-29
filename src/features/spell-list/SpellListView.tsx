@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { useSmoothHeight } from '../../app/dialogs/useSmoothHeight';
 import { useTitleCentre } from '../cards/titleCentre';
 import { CardEnlargeTool, CardLinkTool, CardOptionsTool } from '../cards/cardTools';
 import { Icon } from '../../icons/Icon';
@@ -319,9 +318,6 @@ function SpellCard({
   const [naming, setNaming] = useState(false);
   const headRef = useRef<HTMLElement>(null);
   useTitleCentre(headRef);
-  // Going into edit mode (or anything else) that changes the height of the card animates it, like a popup.
-  const cardRef = useRef<HTMLElement>(null);
-  useSmoothHeight(cardRef);
   const name = plainName(spell.name).trim() || 'Untitled spell';
   const details = spellDetailRows(spell);
   const rollKind = spellRollKind(spell);
@@ -439,7 +435,6 @@ function SpellCard({
 
   return (
     <li
-      ref={cardRef as React.RefObject<HTMLLIElement>}
       data-editing={edit || undefined}
       className={`card tables__card spell-list__card${target ? ` tables__card--${target === 'swap' ? 'target' : `drop-${target}`}` : ''}`}
       aria-label={name}

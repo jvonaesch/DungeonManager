@@ -164,7 +164,11 @@
   margin-left: auto;
 }
 
-.combatant__edit + .card-edit-toggle {
+.combatant__edit-slot {
+  margin-left: auto;
+}
+
+.combatant__edit-slot + .card-edit-toggle {
   margin-left: 0;
 }
 
@@ -423,7 +427,8 @@
 /* ---- Concentration save after damage (see Initiative View.md#Concentration saves) ---- */
 .concentration-check {
   display: flex;
-  flex-wrap: wrap;
+  /* One line when it fits, otherwise the text is cut off with an ellipsis (the buttons stay). */
+  flex-wrap: nowrap;
   grid-column: 1 / -1;
   align-items: center;
   gap: 6px 10px;
@@ -438,6 +443,10 @@
 
 .concentration-check > span {
   flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .concentration-check--pending {
