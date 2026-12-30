@@ -27,7 +27,7 @@ The search box above the tabs filters the settings of **all** tabs at once: whil
 | --- | --- | --- | --- | --- |
 | Appearance | Theme | System / Light / Dark | System | `data-theme`, see [[Visual Style#Theme tokens]] |
 | Appearance | Contrast | System / Normal / High | System | `data-contrast`, see [[Visual Style#Accessibility]] |
-| Appearance | Motion | System / Full / Reduced | System | `data-motion`, see [[Visual Style#Accessibility]] |
+| Appearance | Motion | System / Full / Reduced | Full | `data-motion`, see [[Visual Style#Accessibility]] |
 | Play | Sheets and initiative open in | View mode / Edit mode | View mode | Mode of new [[Stat Sheet View]] and [[Initiative View]] tabs (newly created stat sheets always open in edit mode), see [[Stat Sheet View#Modes]] and [[Initiative View#Modes]] |
 | Play | Show un-set proficiencies on characters | on / off | on | Lists saving throws and skills without proficiency in view mode; each sheet can override it, see [[Stat Sheet View#Un-set proficiencies]] |
 | Play | Show notes on sheets, encounters and parties | on / off | on | The Notes panel at the bottom of [[Stat Sheet View#Notes|stat sheets]], [[Initiative View#Notes|initiative files]] and [[Party View#Notes|parties]]; off hides the panel and keeps the text in the file |

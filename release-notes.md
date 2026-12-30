@@ -7,6 +7,10 @@
 -->
 ## Notes
 
+### Settings
+
+- **Smooth resizing and fading now work on desktop and Android**: *Motion* is *Full* by default (it followed the system setting, which turns animations off on most desktop and Android devices). Choose *System* to follow the device again.
+
 ### Cards
 
 - **Saving a card to the library is in a *Library* submenu of its `...` and right-click menu** (the bookmark button is gone); it links the card to the saved entry right away (features, items, spells, random tables).

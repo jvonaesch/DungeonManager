@@ -94,7 +94,7 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   theme: 'system',
-  motion: 'system',
+  motion: 'full',
   contrast: 'system',
   colorTheme: 'default',
   customThemes: [],
@@ -143,9 +143,11 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'dm-settings',
-      version: 5,
+      version: 6,
       // v2: the concentration default moved from "popup" to "hint"; saved defaults follow it.
       // v5: the library opens as a tab by default; the setting was off by default for a few hours, so a saved "off" is the old default.
+      // v6: motion defaults to "full": with "system" the transitions were off on every device whose OS has animations
+      // turned off (Windows "Animation effects", Android "Remove animations"), which is the usual state on desktop and Android.
       // v3: `sheetNotes` ('bottom' | 'column' | 'hidden') became the on/off setting `showNotes`.
       migrate: (saved, version) => {
         const state = saved as Partial<Settings> & { sheetNotes?: string };
@@ -161,6 +163,7 @@ export const useSettings = create<SettingsState>()(
         }
         if (version < 5 && state.libraryAsTab === false) state.libraryAsTab = true;
         if (version < 2 && state.concentrationPrompt === 'popup') state.concentrationPrompt = 'hint';
+        if (version < 6 && state.motion === 'system') state.motion = 'full';
         return state as SettingsState;
       },
     },
