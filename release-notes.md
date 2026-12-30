@@ -7,6 +7,10 @@
 -->
 ## Notes
 
+### Settings
+
+- **Smooth resizing and fading work in the installed/web builds again**: they were practically invisible outside development mode. *Motion* is also *Full* by default now (it followed the system setting, which many desktop and Android devices turn off); choose *System* to follow the device again.
+
 ### Cards
 
 - **Saving a card to the library is in a *Library* submenu of its `...` and right-click menu** (the bookmark button is gone); it links the card to the saved entry right away (features, items, spells, random tables).

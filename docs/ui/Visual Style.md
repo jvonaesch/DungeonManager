@@ -54,7 +54,7 @@ The settings also offer ready-made themes (downloadable with a right-click) and 
 ## Accessibility
 
 - **High contrast** (`data-contrast="more"`): full-strength text, stronger and 2px borders, 3px focus rings, medium body weight, brighter (dark) or deeper (light) accents.
-- **Reduced motion** (`data-motion="reduced"`): `--duration` becomes 0 and all transitions and animations are switched off. Before the app has started, the OS setting is honoured via a media query. Components that animate in JavaScript (e.g. the [[Dice Roller]]) check `useResolvedPreferences().motion`.
+- **Reduced motion** (`data-motion="reduced"`): `--duration` becomes 0 and all transitions and animations are switched off. The setting defaults to *Full*, not *System*: many desktop and Android devices have OS animations switched off (Windows *Animation effects*, Android *Remove animations*), which with *System* silently disabled every transition and resize; saved *System* values were migrated to *Full* (store version 6). Before the app has started, the OS setting is honoured via a media query. Components that animate in JavaScript (e.g. the [[Dice Roller]]) check `useResolvedPreferences().motion`.
 - Every interactive element has a visible `:focus-visible` ring.
 - Icon-only buttons carry an accessible label (see [[Icons]]).
 

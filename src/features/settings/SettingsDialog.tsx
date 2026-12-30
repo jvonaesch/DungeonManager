@@ -294,7 +294,7 @@ function SettingsContent({ shown }: { shown: boolean }) {
                   />
                   <Segmented<Settings['motion']>
                     label="Motion"
-                    hint="Reduced turns off transitions and dice animations."
+                    hint="Full is the default. Reduced turns off transitions and dice animations; System follows the operating system, which on many desktop and Android devices has animations switched off."
                     value={settings.motion}
                     onChange={(motion) => settings.update({ motion })}
                     choices={[

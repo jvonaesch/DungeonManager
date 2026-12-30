@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { motionDuration } from './motionDuration';
 
 /** The id of the animations of `Reveal`, which a box that animates its height leaves alone. */
 export const REVEAL_ANIMATION = 'reveal';
@@ -52,7 +53,7 @@ function resize(el: HTMLElement) {
   const after = el.getBoundingClientRect().height;
   const before = state.height;
   state.height = after;
-  const duration = parseFloat(getComputedStyle(el).getPropertyValue('--duration')) * 2;
+  const duration = motionDuration(el) * 2;
   if (!duration || Math.abs(before - after) < 0.5 || before <= 0) return;
   const release = muteScrollbars(el);
   const animation = el.animate(
