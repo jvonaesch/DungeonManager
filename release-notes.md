@@ -9,7 +9,7 @@
 
 ### Settings
 
-- **Smooth resizing and fading now work on desktop and Android**: *Motion* is *Full* by default (it followed the system setting, which turns animations off on most desktop and Android devices). Choose *System* to follow the device again.
+- **Smooth resizing and fading work in the installed/web builds again**: they were practically invisible outside development mode. *Motion* is also *Full* by default now (it followed the system setting, which many desktop and Android devices turn off); choose *System* to follow the device again.
 
 ### Cards
 

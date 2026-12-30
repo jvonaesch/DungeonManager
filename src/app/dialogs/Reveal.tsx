@@ -1,9 +1,10 @@
 import { REVEAL_ANIMATION } from './useSmoothHeight';
+import { motionDuration } from './motionDuration';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Whether motion is on (the page's `--duration` is not 0). */
 function motionOn(): boolean {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--duration')) > 0;
+  return motionDuration() > 0;
 }
 
 /**
@@ -40,7 +41,7 @@ export function Reveal({
     const wasFirst = first.current;
     first.current = false;
     if ((wasFirst && show) || !el || typeof el.animate !== 'function') return;
-    const duration = parseFloat(getComputedStyle(el).getPropertyValue('--duration')) * 2;
+    const duration = motionDuration(el) * 2;
     if (!duration) return;
     const box = el.getBoundingClientRect();
     // The flex gap the closed widget would still leave is taken back with a negative margin, so nothing jumps when
